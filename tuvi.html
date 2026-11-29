@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lá số Tử vi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f5f8;color:#212529}
+.wrap{max-width:980px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:#868e96;gap:3px}
+input,select{height:40px;border:1px solid #ced4da;border-radius:8px;padding:0 10px;font-size:15px;background:#fff;color:#212529}
+button.go{height:40px;padding:0 20px;border:0;border-radius:8px;background:#4263eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.note{font-size:12px;color:#868e96;margin-top:8px}
+.err{color:#e03131;margin-top:8px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:linear-gradient(160deg,#1b1f3b,#2b2150);padding:8px;border-radius:14px}
+.cell{border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.06);min-height:132px;padding:7px;font-size:12px;display:flex;flex-direction:column;gap:3px;color:#d8dcf5;cursor:pointer;transition:.15s}
+.cell:hover{background:rgba(255,255,255,.12)}
+.cell.ming{border-color:#ffd43b}
+.cell.cur .dx{color:#ffd43b}
+.cell.sel{background:rgba(255,212,59,.22);border-color:#ffd43b;box-shadow:0 0 0 2px #ffd43b inset}
+.cell.rel{background:rgba(116,192,252,.2);border-color:#74c0fc}
+.cell.dim{opacity:.4}
+.center{grid-column:2/4;grid-row:2/4;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:5px;background:rgba(0,0,0,.28);color:#eef0ff;overflow:auto;max-height:420px}
+.center h3{margin:0 0 2px;font-size:15px;color:#ffd43b}
+.center b{color:#ffe066}
+.center .s{border-left:3px solid #ff8787;padding-left:8px;margin:2px 0}
+.center .s i{font-style:normal;color:#ff8787;font-weight:700}
+.center .hint{font-size:11px;color:#a5acd8}
+.center .x{background:none;border:1px solid rgba(255,255,255,.3);color:#eef0ff;border-radius:6px;cursor:pointer;font-size:11px;padding:2px 8px;align-self:flex-start}
+.pn{font-weight:700;font-size:13px;color:#fff}
+.gz{color:#8e95c4;font-size:11px}
+.st{display:flex;flex-wrap:wrap;gap:2px 7px}
+.maj{font-weight:700;font-size:14px;color:#ff8787}
+.maj .br{font-weight:400;font-size:10px;color:#a5acd8}
+.min{color:#91a7ff}
+.sha{color:#868e96}
+.sh{display:inline-block;padding:0 4px;border-radius:4px;color:#fff;font-size:10px;margin-left:3px;font-weight:600}
+.sh.l{background:#2f9e44}.sh.q{background:#f08c00}.sh.k{background:#1c7ed6}.sh.j{background:#e03131}
+.tag{font-size:10px;padding:0 5px;border-radius:4px;background:#ffd43b;color:#1b1f3b;margin-left:4px;font-weight:700}
+.dx{margin-top:auto;font-size:11px;color:#8e95c4}
+.sec h2{font-size:15px;margin:0 0 8px}
+.pat{display:flex;flex-wrap:wrap;gap:6px}
+.pt{padding:5px 9px;border-radius:8px;font-size:13px;border:1px solid #dee2e6;background:#f8f9fa}
+.pt small{color:#868e96;font-size:11px}
+.pt.excellent{background:#fff3bf;border-color:#fcc419}.pt.good{background:#d3f9d8;border-color:#69db7c}.pt.caution{background:#ffe3e3;border-color:#ff8787}
+.vh{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px}
+.vh input{width:100px}
+.vh .r{margin:3px 0;font-size:13px}
+.r{margin:3px 0;font-size:13px}
+.lg h2{font-size:15px;margin:0 0 4px}
+.lg .pal{margin:10px 0 2px;font-weight:700;color:#364fc7}
+.lg .pal small{font-weight:400;color:#868e96}
+.lg .ln{margin:4px 0 4px 8px;padding-left:8px;border-left:3px solid #ff8787;font-size:13px}
+.lg .ln b{color:#c92a2a}
+.lg .ln .sub{display:block;color:#495057;font-size:12px}
+.lg .ln .bad{color:#e03131}.lg .ln .ok{color:#2b8a3e}
+.center .lg .ln{border-color:#ff8787}.center .lg .ln b{color:#ff8787}.center .lg .ln .sub{color:#c5cbee}.center .lg .bad{color:#ffa8a8}.center .lg .ok{color:#8ce99a}.center .lg .ln small{color:#a5acd8}
+.legend{font-size:12px;color:#868e96;margin:8px 2px 0}
+@media(max-width:640px){.cell{min-height:108px;font-size:11px;padding:5px}.maj{font-size:12px}.center{font-size:12px;max-height:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="card">
+  <h1>🔮 Lá số Tử vi Đẩu số</h1>
+  <div class="row">
+   <label>Tên<input autocomplete="off" id="nm" maxlength="16" placeholder="Tên (tùy chọn)" style="width:130px"></label>
+   <label>Ngày sinh (dương lịch)<input autocomplete="off" id="d" type="date" value="1990-05-15"></label>
+   <label>Giờ sinh<input autocomplete="off" id="t" type="time" value="14:30"></label>
+   <label>Giới tính<select autocomplete="off" id="g"><option value="male">Nam</option><option value="female">Nữ</option></select></label>
+   <label>Nơi sinh<select autocomplete="off" id="c">
+     <option value="">Không hiệu chỉnh giờ</option>
+     <option value="105.85|420">Hà Nội</option>
+     <option value="106.70|420">TP. Hồ Chí Minh</option>
+     <option value="108.20|420">Đà Nẵng</option>
+     <option value="139.70|540">Tokyo</option>
+     <option value="135.50|540">Osaka</option>
+   </select></label>
+   <button class="go" id="go">Lập lá số</button>
+  </div>
+  <div class="note">Lá số được tính ngay trên máy bạn. Khi bạn bấm <b>Lập lá số</b>, thông tin bạn nhập (tên, ngày giờ sinh, giới tính, nơi sinh) được gửi cho chủ trang để xem lại; trang không tự điền lại và không cho ai khác xem. Chọn nơi sinh thì giờ được đổi sang giờ mặt trời thật (có thể làm giờ sinh lệch sang giờ khác). Chỉ mang tính giải trí.</div>
+  <div class="err" id="err"></div>
+ </div>
+ <div id="out"></div>
+ <div class="note" style="text-align:center;margin:8px 0 20px">Thuật toán: dự án mã nguồn mở ziwei-doushu (giấy phép MIT) và thư viện iztro.</div>
+</div>
+<script type="module">
+import { PAL_ORDER, PAL_KEY, TOPIC, STAR_IN, SIHUA_AT, BRIGHT_NOTE, AUX } from './tuvi_text.js?v=1';
+import { makeChart, detectPatterns, getDaXianSiHua, getLiuNianSiHua, getYearBranchIndex, getDaXianIndexForYear } from './ziwei.bundle.js?v=3';
+
+// Tên sao / cung chuyển sang Hán-Việt
+const V = {
+ 紫微:'Tử Vi',天机:'Thiên Cơ',太阳:'Thái Dương',武曲:'Vũ Khúc',天同:'Thiên Đồng',廉贞:'Liêm Trinh',天府:'Thiên Phủ',太阴:'Thái Âm',贪狼:'Tham Lang',巨门:'Cự Môn',天相:'Thiên Tướng',天梁:'Thiên Lương',七杀:'Thất Sát',破军:'Phá Quân',
+ 左辅:'Tả Phù',右弼:'Hữu Bật',文昌:'Văn Xương',文曲:'Văn Khúc',天魁:'Thiên Khôi',天钺:'Thiên Việt',禄存:'Lộc Tồn',天马:'Thiên Mã',
+ 擎羊:'Kình Dương',陀罗:'Đà La',火星:'Hỏa Tinh',铃星:'Linh Tinh',地空:'Địa Không',地劫:'Địa Kiếp',天空:'Thiên Không',截空:'Tiệt Không',旬空:'Tuần Không',副截:'Phó Tiệt',副旬:'Phó Tuần',
+ 红鸾:'Hồng Loan',天喜:'Thiên Hỷ',天姚:'Thiên Diêu',咸池:'Hàm Trì',龙池:'Long Trì',凤阁:'Phượng Các',华盖:'Hoa Cái',三台:'Tam Thai',八座:'Bát Tọa',恩光:'Ân Quang',天贵:'Thiên Quý',台辅:'Thai Phụ',封诰:'Phong Cáo',
+ 天官:'Thiên Quan',天福:'Thiên Phúc',天厨:'Thiên Trù',天才:'Thiên Tài',天寿:'Thiên Thọ',天巫:'Thiên Vu',天月:'Thiên Nguyệt',天德:'Thiên Đức',月德:'Nguyệt Đức',龙德:'Long Đức',解神:'Giải Thần',年解:'Niên Giải',
+ 劫煞:'Kiếp Sát',破碎:'Phá Toái',孤辰:'Cô Thần',寡宿:'Quả Tú',天哭:'Thiên Khốc',天虚:'Thiên Hư',天伤:'Thiên Thương',天使:'Thiên Sứ',天刑:'Thiên Hình',阴煞:'Âm Sát',大耗:'Đại Hao',蜚廉:'Phi Liêm',
+ 命宫:'Mệnh',兄弟:'Huynh đệ',夫妻:'Phu thê',子女:'Tử tức',财帛:'Tài bạch',疾厄:'Tật ách',迁移:'Thiên di',仆役:'Nô bộc',交友:'Nô bộc',官禄:'Quan lộc',田宅:'Điền trạch',福德:'Phúc đức',父母:'Phụ mẫu',
+ 水二局:'Thủy nhị cục',木三局:'Mộc tam cục',金四局:'Kim tứ cục',土五局:'Thổ ngũ cục',火六局:'Hỏa lục cục',
+ 阳男:'Dương nam',阴男:'Âm nam',阳女:'Dương nữ',阴女:'Âm nữ'
+};
+const GAN = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
+const CHI = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+const BR_H = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const v = s => V[s] || s;
+const SH = { 禄:['l','Lộc'], 权:['q','Quyền'], 科:['k','Khoa'], 忌:['j','Kỵ'] };
+const pillar = s => { const g = '甲乙丙丁戊己庚辛壬癸'.indexOf(s[0]), c = BR_H.indexOf(s[1]); return (GAN[g] || s[0]) + ' ' + (CHI[c] || s[1]); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Vị trí cung trên lưới 4x4 (Tỵ trên-trái, đi theo chiều kim đồng hồ): chi → [hàng, cột]
+const POS = { 5:[0,0],6:[0,1],7:[0,2],8:[0,3],9:[1,3],10:[2,3],11:[3,3],0:[3,2],1:[3,1],2:[3,0],3:[2,0],4:[1,0] };
+
+const STAR_INFO = {
+ 紫微:'Đế tinh: có phong thái lãnh đạo, tự trọng, thích được tôn trọng; hợp vị trí điều hành.',
+ 天机:'Mưu trí, linh hoạt, hay suy tính, ham học hỏi; hợp công việc dùng đầu óc, tham mưu.',
+ 太阳:'Nhiệt tình, rộng rãi, thích giúp người; gắn với danh tiếng, nam giới, sự nghiệp ngoài xã hội.',
+ 武曲:'Tài tinh: quyết đoán, giỏi tiền bạc, ý chí cứng; hợp tài chính, kinh doanh, kỹ thuật.',
+ 天同:'Phúc tinh: hiền hòa, thích hưởng thụ, ngại tranh đua; đời sống thường êm đềm.',
+ 廉贞:'Cá tính mạnh, tham vọng, đa tình, nhiều mâu thuẫn trong lòng; làm gì cũng dốc hết mình.',
+ 天府:'Kho tàng: ổn định, thận trọng, giỏi giữ của; được người tin cậy.',
+ 太阴:'Dịu dàng, tinh tế, giàu cảm xúc; gắn với nhà đất, tiền tích lũy, phụ nữ.',
+ 贪狼:'Đa tài, nhiều ham muốn, giỏi giao tiếp, đào hoa; thích thử nhiều thứ.',
+ 巨门:'Giỏi ăn nói, hay nghi ngờ, dễ vướng thị phi; hợp nghề dùng lời nói, nghiên cứu.',
+ 天相:'Hay giúp đỡ, giữ lễ nghĩa, nhận trách nhiệm; nhiều khi vì người khác mà lo.',
+ 天梁:'Che chở, cao thượng, thích lo cho người; có tính người lớn, thường được quý nhân giúp.',
+ 七杀:'Dũng mãnh, độc lập, dám làm; đời nhiều biến động và thử thách lớn.',
+ 破军:'Phá cũ lập mới, thích thay đổi, liều lĩnh; cuộc đời hay có bước ngoặt.'
+};
+const PALACE_INFO = {
+ 命宫:'Bản thân: tính cách, tài năng, vận trình chung của cả đời.',
+ 兄弟:'Anh chị em và bạn bè thân; cũng cho thấy sự hỗ trợ ngang hàng.',
+ 夫妻:'Hôn nhân, người bạn đời, chuyện tình cảm lâu dài.',
+ 子女:'Con cái, người dưới quyền, và cả sự sáng tạo.',
+ 财帛:'Cách kiếm tiền, giữ tiền, quan hệ với tài chính.',
+ 疾厄:'Sức khỏe, thể chất, những điểm yếu cần chú ý.',
+ 迁移:'Ra ngoài, đi xa, hình ảnh ngoài xã hội, môi trường bên ngoài.',
+ 仆役:'Bạn bè, đồng nghiệp, người dưới; mối quan hệ xã hội.',
+ 交友:'Bạn bè, đồng nghiệp, người dưới; mối quan hệ xã hội.',
+ 官禄:'Công việc, sự nghiệp, hướng đi nghề nghiệp.',
+ 田宅:'Nhà đất, tài sản, nơi ở và gốc gác gia đình.',
+ 福德:'Đời sống tinh thần, sở thích, phúc phần, cách nghỉ ngơi.',
+ 父母:'Cha mẹ, cấp trên, người lớn; cả giấy tờ, học hành.'
+};
+const SH_INFO = { 禄:'Hóa Lộc: thuận lợi, có lộc, dễ kiếm được.', 权:'Hóa Quyền: có quyền, chủ động, muốn nắm quyền kiểm soát.', 科:'Hóa Khoa: danh tiếng, được quý nhân và sự nể trọng.', 忌:'Hóa Kỵ: vướng mắc, lo lắng; chỗ này cần cẩn thận hơn.' };
+const BR_ADJ = { 庙:'Miếu', 旺:'Vượng', 得:'Đắc', 利:'Lợi', 平:'Bình', 不:'Bất', 陷:'Hãm' };
+const PV = {"巨日同宫": "Cự Nhật đồng cung", "魁钺同会": "Khôi Việt đồng hội", "紫府同宫": "Tử Phủ đồng cung", "廉贞天相格": "Liêm Trinh Thiên Tướng cách", "空劫夹命": "Không Kiếp giáp mệnh", "天马入命": "Thiên Mã nhập mệnh", "府相朝垣": "Phủ Tướng triều viên", "铃贪格": "Linh Tham cách", "武贪格": "Vũ Tham cách", "双禄朝垣": "Song Lộc triều viên", "日月同宫": "Nhật Nguyệt đồng cung", "机月同梁三星会": "Cơ Nguyệt Đồng Lương tam tinh hội", "辅弼同会": "Phụ Bật đồng hội", "生不逢时": "Sinh bất phùng thời", "日月同临": "Nhật Nguyệt đồng lâm", "禄存守命": "Lộc Tồn thủ mệnh", "天马在迁": "Thiên Mã tại Thiên di", "日月并明": "Nhật Nguyệt tịnh minh", "君子在野": "Quân tử tại dã", "化禄入财": "Hóa Lộc nhập Tài", "紫府朝垣": "Tử Phủ triều viên", "辅弼夹命": "Phụ Bật giáp mệnh", "火贪格": "Hỏa Tham cách", "杀破狼": "Sát Phá Tham", "七杀朝斗": "Thất Sát triều đẩu", "坐贵向贵": "Tọa quý hướng quý", "禄存守身": "Lộc Tồn thủ thân", "禄马佩印": "Lộc Mã bội ấn", "巨火羊": "Cự Hỏa Dương", "紫微入命": "Tử Vi nhập mệnh", "廉杀羊": "Liêm Sát Dương", "昌曲同会": "Xương Khúc đồng hội", "日月夹财": "Nhật Nguyệt giáp Tài", "机月同梁": "Cơ Nguyệt Đồng Lương", "火铃夹命": "Hỏa Linh giáp mệnh", "日出扶桑": "Nhật xuất Phù Tang", "财与囚仇": "Tài dữ tù cừu", "武曲七杀": "Vũ Khúc Thất Sát", "天同天梁格": "Đồng Lương cách", "月落亥宫": "Nguyệt lạc Hợi cung", "化权入官": "Hóa Quyền nhập Quan", "日月藏辉": "Nhật Nguyệt tàng huy", "昌曲夹命": "Xương Khúc giáp mệnh", "石中隐玉": "Thạch trung ẩn ngọc", "君臣庆会": "Quân thần khánh hội", "辅弼拱主": "Phụ Bật củng chủ", "一生孤贫": "Nhất sinh cô bần", "三奇加会": "Tam kỳ gia hội", "科权禄拱": "Khoa Quyền Lộc củng", "权禄生逢": "Quyền Lộc sinh phùng", "羊刃入庙": "Dương nhận nhập miếu", "明禄暗禄": "Minh Lộc ám Lộc", "马落空亡": "Mã lạc không vong", "日月照璧": "Nhật Nguyệt chiếu bích", "铃昌陀武": "Linh Xương Đà Vũ", "昌曲坐命": "Xương Khúc tọa mệnh", "巨机居卯": "Cự Cơ cư Mão", "魁钺夹命": "Khôi Việt giáp mệnh", "日月夹命": "Nhật Nguyệt giáp mệnh", "月生沧海": "Nguyệt sinh Thương Hải", "武曲守垣": "Vũ Khúc thủ viên", "科权双会": "Khoa Quyền song hội", "财禄夹马": "Tài Lộc giáp Mã", "金灿光辉": "Kim xán quang huy", "科明暗禄": "Khoa minh ám Lộc", "刑囚夹印": "Hình tù giáp ấn", "马头带箭": "Mã đầu đới tiễn", "明珠出海": "Minh châu xuất hải", "两重华盖": "Lưỡng trùng Hoa Cái", "贪火相逢": "Tham Hỏa tương phùng", "羊陀夹忌": "Dương Đà giáp Kỵ"};
+const SHV = { 禄:'Lộc', 权:'Quyền', 科:'Khoa', 忌:'Kỵ' }, WHERE = { 命:'Mệnh', 迁:'Thiên di', 身:'Thân', 财:'Tài', 官:'Quan' };
+function patName(n) {
+  if (PV[n]) return PV[n];
+  const m = n.match(/^(.+)化(禄|权|科|忌)入(命|迁|身|财|官)$/);
+  if (m) return `${v(m[1])} hóa ${SHV[m[2]]} nhập ${WHERE[m[3]]}`;
+  return n;
+}
+const LV = { excellent: ['Cách rất tốt', 'excellent'], good: ['Cách tốt', 'good'], neutral: ['Trung tính', ''], caution: ['Cần lưu ý', 'caution'] };
+let CH = null, INP = null, SEL = -1, YEAR = new Date().getFullYear();
+
+function patternsHtml() {
+  let list = [];
+  try { list = detectPatterns(CH); } catch (e) { return ''; }
+  if (!list.length) return '<div class="card sec"><h2>Cách cục</h2><div class="note">Không nhận ra cách cục nổi bật nào.</div></div>';
+  const order = { excellent: 0, good: 1, neutral: 2, caution: 3 };
+  list.sort((a, b) => order[a.level] - order[b.level]);
+  const seen = new Set();
+  const html = list.filter(p => !seen.has(p.name) && seen.add(p.name)).map(p => {
+    const l = LV[p.level] || ['', ''];
+    return `<span class="pt ${l[1]}"><b>${esc(patName(p.name))}</b> <small>${esc(l[0])}${p.palaces && p.palaces.length ? ' · ' + p.palaces.map(x => esc(v(x))).join(', ') : ''}</small></span>`;
+  }).join('');
+  return `<div class="card sec"><h2>Cách cục nhận ra (${seen.size})</h2><div class="pat">${html}</div><div class="note">Tự nhận dạng theo cổ thư (Tử Vi Đẩu Số Toàn Thư, Cốt Tủy Phú…). Chỉ mang tính tham khảo, giải trí.</div></div>`;
+}
+function starPalace(n) { const q = CH.palaces.find(p => p.stars.some(s => s.name === n)); return q ? v(q.name) : '?'; }
+function yearHtml() {
+  const c = CH, y = YEAR;
+  const dxi = getDaXianIndexForYear(c, y), dx = c.daXians[dxi];
+  const br = getYearBranchIndex(y), ln = getLiuNianSiHua(y), lp = palByBranch(br);
+  const topic = q => TOPIC[PAL_KEY[q.name] || q.name] || '';
+  const SY = { 禄: 'dễ có lộc, thuận lợi, nên tận dụng cơ hội.', 权: 'chủ động, có sức bật, nên nắm lấy quyền quyết định.', 科: 'dễ được tiếng tốt, có người giúp đỡ.', 忌: 'dễ vướng mắc, lo nghĩ; nên cẩn thận, đừng vội quyết.' };
+  const palOf = n => c.palaces.find(q => q.stars.some(z => z.name === n));
+  const trList = t => ['禄', '权', '科', '忌'].map(k => { const q = palOf(t[k]); return `<div class="ln"><b>Hóa ${SHV[k]}</b> <small>(${esc(v(t[k]))})</small> rơi vào cung <b>${q ? esc(v(q.name)) : '?'}</b>${q ? ` <small>· ${esc(topic(q))}</small>` : ''}: ${SY[k]}</div>`; }).join('');
+  let dxH = '<div class="r">Năm này chưa vào đại hạn nào (đang ở tuổi nhỏ).</div>';
+  if (dx) {
+    const dp = palByBranch(dx.palaceBranch), ds = getDaXianSiHua(c, dxi);
+    dxH = `<div class="pal">Đại hạn của bạn: ${dx.startAge}–${dx.endAge} tuổi <small>· khoảng 10 năm</small></div>
+      <div class="r">Đại hạn này đóng ở cung <b>${esc(v(dp.name))}</b> (${esc(topic(dp))}), nên trong 10 năm này chuyện <b>${esc(topic(dp).toLowerCase())}</b> thường là trọng tâm.</div>${lgLines(dp).join('')}
+      <div class="r" style="margin-top:6px"><b>Tứ hóa của đại hạn</b> (can ${GAN[ds.stemIndex]}):</div>${trList(ds.transforms)}`;
+  }
+  return `<div class="card sec lg"><h2>🕰️ Vận hạn theo năm</h2>
+    <div class="note" style="margin:0 0 8px">Lá số gốc cho thấy con người bạn; <b>vận hạn</b> cho biết từng giai đoạn nên chú ý điều gì. <b>Đại hạn</b> là một chặng khoảng 10 năm, đóng ở một cung (cung đó là trọng tâm của 10 năm). <b>Lưu niên</b> là từng năm: mỗi năm Mệnh của năm đó rơi vào một cung khác. <b>Tứ hóa</b> của năm chỉ ra chỗ dễ thuận (Lộc, Quyền, Khoa) và chỗ cần cẩn thận (Kỵ).</div>
+    <div class="vh"><label>Xem năm (dương lịch)<input autocomplete="off" id="yr" type="number" min="1900" max="2100" value="${y}"></label><button class="go" id="yrgo">Xem</button></div>
+    ${dxH}
+    <div class="pal" style="margin-top:12px">Năm ${y} <small>· ${GAN[ln.stemIndex]} ${CHI[br]}</small></div>
+    <div class="r">Mệnh của năm ${y} rơi vào cung <b>${esc(v(lp.name))}</b> (${esc(topic(lp))}), nên năm nay chuyện <b>${esc(topic(lp).toLowerCase())}</b> dễ nổi lên.</div>${lgLines(lp).join('')}
+    <div class="r" style="margin-top:6px"><b>Tứ hóa của năm ${y}</b> (can ${GAN[ln.stemIndex]}) cho biết:</div>${trList(ln.transforms)}
+    <div class="note" style="margin-top:8px">Lời giải thích mang tính tham khảo, giải trí; tuổi mụ tính theo âm lịch, năm tính theo can chi dương lịch.</div></div>`;
+}
+
+function lgLines(p) {
+  const key = PAL_KEY[p.name] || p.name, idx = PAL_ORDER.indexOf(key);
+  const maj = majOf(p);
+  const stars = maj.length ? maj : (p.borrowedStars || []).map(n => ({ name: n, borrowed: true }));
+  const out = [];
+  for (const st of stars) {
+    const txt = idx >= 0 && STAR_IN[st.name] ? STAR_IN[st.name][idx] : '';
+    if (!txt) continue;
+    const subs = [];
+    const bn = st.brightnessRaw ? BRIGHT_NOTE[st.brightnessRaw] : '';
+    if (bn) subs.push(`<span class="${st.brightnessRaw === '陷' || st.brightnessRaw === '不' ? 'bad' : 'ok'}">${esc(bn)}</span>`);
+    if (st.siHua && SIHUA_AT[st.siHua]) subs.push(`<span class="${st.siHua === '忌' ? 'bad' : 'ok'}">${esc(SIHUA_AT[st.siHua])}</span>`);
+    out.push(`<div class="ln"><b>${esc(v(st.name))}</b>${st.borrowed ? ' <small>(cung vô chính diệu, mượn sao đối cung, ảnh hưởng nhẹ hơn)</small>' : ''}: ${esc(txt)}${subs.length ? `<span class="sub">${subs.join(' ')}</span>` : ''}</div>`);
+  }
+  const aux = p.stars.filter(x => x.type !== 'major' && AUX[x.name]).map(x => AUX[x.name]);
+  if (aux.length) out.push(`<div class="ln"><span class="sub">${aux.map(esc).join(' · ')}</span></div>`);
+  // tứ hóa nằm ở sao phụ (Xương, Khúc, Phụ, Bật...)
+  for (const x of p.stars.filter(z => z.type !== 'major' && z.siHua && SIHUA_AT[z.siHua])) out.push(`<div class="ln"><b>${esc(v(x.name))}</b>: <span class="${x.siHua === '忌' ? 'bad' : 'ok'}">${esc(SIHUA_AT[x.siHua])}</span></div>`);
+  return out;
+}
+function luanGiaiHtml() {
+  const keys = ['命宫', '官禄', '财帛', '夫妻', '迁移', '疾厄', '福德'];
+  const parts = keys.map(k => {
+    const pp = CH.palaces.find(x => x.name === k);
+    if (!pp) return '';
+    const lines = lgLines(pp);
+    return `<div class="pal">${esc(v(pp.name))} <small>· ${esc(TOPIC[k])}</small></div>${lines.length ? lines.join('') : '<div class="ln"><span class="sub">Không có chính tinh rõ ràng; ý nghĩa nghiêng theo các cung đối diện và hợp chiếu.</span></div>'}`;
+  }).join('');
+  return `<div class="card lg"><h2>📖 Luận giải tổng quan</h2><div class="note" style="margin:0 0 4px">Ghép theo sao nằm trong từng cung của lá số này. Bấm vào một cung trên lá số để xem riêng cung đó.</div>${parts}<div class="note">Lời luận giải do tôi viết ngắn gọn, để tham khảo và giải trí; mỗi người một hoàn cảnh, không phải lời tiên đoán.</div></div>`;
+}
+
+function palByBranch(b) { return CH.palaces.find(p => p.branch === b); }
+const majOf = p => p.stars.filter(s => s.type === 'major');
+const shT = s => s.siHua && SH[s.siHua] ? `<span class="sh ${SH[s.siHua][0]}">${SH[s.siHua][1]}</span>` : '';
+
+function centerHtml() {
+  const c = CH, li = c.lunarInfo;
+  if (SEL < 0) {
+    const sihua = c.palaces.flatMap(p => p.stars.filter(s => s.siHua && SH[s.siHua]).map(s => `${v(s.name)} hóa ${SH[s.siHua][1]} (cung ${v(p.name)})`));
+    return `<div><b>${esc(INP.name || 'Lá số')}</b> · ${INP.gender === 'male' ? 'Nam' : 'Nữ'}</div>
+    <div>Dương lịch: ${INP.d.split('-').reverse().join('/')} ${INP.t}</div>
+    <div>Âm lịch: ${li.lunarDay}/${li.isLeapMonth ? 'nhuận ' : ''}${li.lunarMonth}/${li.lunarYear} (${GAN[li.yearStem]} ${CHI[li.yearBranch]})</div>
+    <div>Tứ trụ: ${li.fourPillars.map(pillar).join(' · ')}</div>
+    <div>Cục: <b>${esc(v(c.wuxingJuName))}</b> · ${esc(v(c.yinYangGender || ''))}</div>
+    <div>Mệnh chủ: ${esc(v(c.mingZhu || ''))} · Thân chủ: ${esc(v(c.shenZhu || ''))}</div>
+    <div>Tuổi mụ: ${c.currentAge}</div>
+    <div>Tứ hóa năm sinh: ${sihua.length ? sihua.map(esc).join('; ') : '—'}</div>
+    <div class="hint">👆 Bấm vào một cung để xem ý nghĩa, các sao và tam phương tứ chính (cung đối diện + hai cung hợp).</div>`;
+  }
+  const p = palByBranch(SEL), maj = majOf(p);
+  const rel = [(SEL + 6) % 12, (SEL + 4) % 12, (SEL + 8) % 12].map(palByBranch);
+  const relH = rel.map(q => `<div>• <b>${esc(v(q.name))}</b>: ${majOf(q).map(s => esc(v(s.name))).join(', ') || '(vô chính diệu)'}</div>`).join('');
+  const starH = (maj.length ? maj : []).map(s => `<div class="s"><i>${esc(v(s.name))}</i>${s.brightnessRaw ? ` (${BR_ADJ[s.brightnessRaw] || ''})` : ''}${shT(s)}<br>${esc(STAR_INFO[s.name] || '')}${s.siHua && SH_INFO[s.siHua] ? `<br><b>${esc(SH_INFO[s.siHua])}</b>` : ''}</div>`).join('');
+  const emptyH = !maj.length ? `<div class="s">Cung này <b>không có chính tinh</b>${p.borrowedStars?.length ? `; mượn sao cung đối diện: <b>${p.borrowedStars.map(x => esc(v(x))).join(', ')}</b>` : ''}. Ý nghĩa nghiêng nhiều theo các cung đối diện và hợp chiếu.</div>` : '';
+  const oth = p.stars.filter(s => s.type !== 'major' && s.siHua && SH[s.siHua]).map(s => `<div class="s"><i>${esc(v(s.name))}</i>${shT(s)}<br>${esc(SH_INFO[s.siHua])}</div>`).join('');
+  return `<h3>Cung ${esc(v(p.name))} · ${GAN[p.stem]} ${CHI[p.branch]}${p.isShenGong ? ' · Thân' : ''}</h3>
+    <div>${esc(PALACE_INFO[p.name] || '')}</div><div class="lg">${lgLines(p).join('')}</div>${emptyH}${oth}
+    <div style="margin-top:4px"><b>Tam phương tứ chính</b> (đối cung + hai cung hợp):</div>${relH}
+    <button class="x" data-x>Bỏ chọn</button>`;
+}
+
+function draw(c, inp) {
+  CH = c; INP = inp; SEL = -1; paint();
+}
+function paint() {
+  const c = CH, curAge = c.currentAge;
+  const relSet = SEL < 0 ? new Set() : new Set([(SEL + 6) % 12, (SEL + 4) % 12, (SEL + 8) % 12]);
+  let cells = '';
+  for (const p of c.palaces) {
+    const [r, col] = POS[p.branch];
+    const maj = majOf(p), oth = p.stars.filter(s => s.type !== 'major');
+    const majH = maj.map(s => `<span class="maj">${esc(v(s.name))}${s.brightnessRaw ? `<span class="br"> ${esc(BR_ADJ[s.brightnessRaw] || '')}</span>` : ''}${shT(s)}</span>`).join('');
+    const empty = !maj.length && p.borrowedStars?.length ? `<span class="sha">(mượn: ${p.borrowedStars.map(x => esc(v(x))).join(', ')})</span>` : '';
+    const othH = oth.map(s => `<span class="${s.type === 'sha' ? 'sha' : 'min'}">${esc(v(s.name))}${shT(s)}</span>`).join('');
+    const dx = p.daXianAge ? `Đại hạn ${p.daXianAge[0]}–${p.daXianAge[1]}` : '';
+    const cur = curAge && p.daXianAge && curAge >= p.daXianAge[0] && curAge <= p.daXianAge[1];
+    const cls = ['cell', p.isMingGong ? 'ming' : '', cur ? 'cur' : '', SEL === p.branch ? 'sel' : '', relSet.has(p.branch) ? 'rel' : '', SEL >= 0 && SEL !== p.branch && !relSet.has(p.branch) ? 'dim' : ''].join(' ');
+    cells += `<div class="${cls}" data-b="${p.branch}" style="grid-row:${r + 1};grid-column:${col + 1}">
+      <div><span class="pn">${esc(v(p.name))}</span>${p.isShenGong ? '<span class="tag">Thân</span>' : ''}<span class="gz"> ${GAN[p.stem]} ${CHI[p.branch]}</span></div>
+      <div class="st">${majH}${empty}</div><div class="st">${othH}</div><div class="dx">${dx}${cur ? ' · đang trong hạn này' : ''}</div></div>`;
+  }
+  document.getElementById('out').innerHTML = `<div class="card" style="padding:8px"><div class="board">${cells}<div class="center">${centerHtml()}</div></div>
+    <div class="legend">Viền vàng = cung Mệnh · Nền sáng = cung được chọn · Xanh = tam phương tứ chính · <span class="sh l">Lộc</span> <span class="sh q">Quyền</span> <span class="sh k">Khoa</span> <span class="sh j">Kỵ</span> = tứ hóa năm sinh. Lời giải thích chỉ mang tính tham khảo, giải trí.</div></div>${luanGiaiHtml()}${yearHtml()}${patternsHtml()}`;
+}
+document.getElementById('out').addEventListener('click', e => {
+  if (!CH) return;
+  if (e.target.id === 'yrgo') { const y = +document.getElementById('yr').value; if (y >= 1900 && y <= 2100) { YEAR = y; paint(); } return; }
+  if (e.target.closest('[data-x]')) { SEL = -1; paint(); return; }
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const b = +cell.dataset.b; SEL = SEL === b ? -1 : b; paint();
+});
+
+function run() {
+  const err = document.getElementById('err'); err.textContent = '';
+  try {
+    const d = document.getElementById('d').value, t = document.getElementById('t').value || '12:00';
+    if (!d) throw new Error('Nhập ngày sinh.');
+    const [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number);
+    const gender = document.getElementById('g').value;
+    const cv = document.getElementById('c').value.split('|');
+    const chart = makeChart({ year: y, month: m, day: dd, hour: h, minute: mi, gender, longitude: cv[0] ? +cv[0] : undefined, utcOffsetMinutes: cv[1] ? +cv[1] : 420 });
+    draw(chart, { d, t, gender, name: document.getElementById('nm').value.trim() });
+    return true;
+  } catch (e) { err.textContent = 'Không lập được lá số: ' + e.message; document.getElementById('out').innerHTML = ''; return false; }
+}
+document.getElementById('go').onclick = () => {
+  if (!run()) return;
+  try {
+    if (window.parent !== window) {
+      const sel = document.getElementById('c');
+      window.parent.postMessage({ type: 'tuvi-log', name: document.getElementById('nm').value.trim(), d: document.getElementById('d').value, t: document.getElementById('t').value || '12:00', g: document.getElementById('g').value, place: sel.value ? sel.options[sel.selectedIndex].text : '' }, location.origin);
+    }
+  } catch (e) {}
+};
+
+
+run();
+</script>
+</body>
+</html>

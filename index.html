@@ -485,12 +485,14 @@ function updateClock() {
 
 /* ============ Giao diện ============ */
 const nguOn = () => window.SHOW_NGU !== false;   // config.js: SHOW_NGU = false thì ẩn tab Ngủ đêm
+const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
 const donateOn = () => window.SHOW_DONATE !== false;   // config.js: SHOW_DONATE = false thì ẩn tab Ủng hộ 1 bát ramen
 function render() {
   syncGc(); syncWg();
   if (game === 'donate' && !donateOn()) game = 'masoi';
   if (game === 'ngu' && !nguOn()) game = 'masoi';
+  if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f4f5f8"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());
   if (game === 'gchat') return gchatRender();
@@ -557,6 +559,7 @@ function shell(inner) {
       ${gt('gchat', 'chat', 'Chat tổng')}
       ${nguOn() ? gt('ngu', 'moon', 'Ngủ đêm') : ''}
       ${menuOn() ? gt('menu', 'ramen', 'Thực đơn') : ''}
+      ${tuviOn() ? gt('tuvi', 'moon', 'Tử vi') : ''}
       ${donateOn() ? gt('donate', 'ramen', 'Ủng hộ 1 bát ramen') : ''}
       <div class="sep"></div>
       ${it('home', 'home', inRoom ? 'Rời phòng' : 'Trang chủ', !inRoom)}
@@ -651,9 +654,10 @@ function homeHTML() {
         <div class="sel"><span style="color:#868E96;font-size:13px">Tên</span><input data-bind="name" maxlength="16" placeholder="Tên của bạn" value="${esc(homeName)}" autocomplete="off"></div>
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
-      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Chat tổng</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ngủ đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
+      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Chat tổng</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ngủ đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
+      ${tuviOn() ? '<div class="note" style="margin-top:6px">🔮 Mời mọi người xem thử lá số Tử vi của mình: nhập ngày giờ sinh là có ngay. <button class="vm" data-act="go" data-game="tuvi">Xem Tử vi ›</button></div>' : ''}
     </div>
     ${roomsCardHTML()}
     ${wgCardHTML()}
@@ -1049,6 +1053,27 @@ async function copyText(t) {
   catch (e) { inviteMsg = 'Chọn và sao chép nội dung này:'; inviteText = t; }
   render(); setTimeout(() => { inviteMsg = ''; inviteText = ''; if (game === 'donate') render(); }, inviteText ? 20000 : 3000);
 }
+
+// Tab Tử vi: ghi lại những gì người dùng nhập (chỉ ghi thêm; chủ xem trong Firebase Console, mục tuvi_log)
+let tuviLogAt = 0;
+window.addEventListener('message', async ev => {
+  try {
+    const fr = document.querySelector('iframe[title="Tử vi"]');
+    if (!fr || ev.source !== fr.contentWindow || ev.origin !== location.origin) return;
+    const m = ev.data;
+    if (!m || m.type !== 'tuvi-log' || !B || B.mode !== 'firebase') return;
+    if (Date.now() - tuviLogAt < 5000) return;   // chống ghi dồn dập
+    const str = (x, n) => String(x == null ? '' : x).slice(0, n);
+    const rec = { d: str(m.d, 10), t: str(m.t, 5), g: m.g === 'female' ? 'female' : 'male', at: tnow() };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.d) || !/^\d{2}:\d{2}$/.test(rec.t)) return;
+    const name = str(m.name, 30).trim(), place = str(m.place, 30).trim();
+    if (name) rec.name = name;
+    if (place) rec.place = place;
+    tuviLogAt = Date.now();
+    await B.set('tuvi_log/' + tnow().toString(36) + '_' + rid(), rec);
+  } catch (e) {}
+});
+
 async function sendMessage() {
   const text = msgText.trim().slice(0, 500), name = msgName.trim().slice(0, 30);
   if (!text) { msgStatus = 'err:Hãy viết nội dung lời nhắn.'; return render(); }
@@ -1612,7 +1637,7 @@ async function caroSendChat() {
   caroFocusChat(0);
 }
 function caroHomeHTML() {
-  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Chat tổng</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ngủ đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
+  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Chat tổng</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ngủ đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
   const me2 = auth ? (rankList().find(x => x.key === auth.key) || { win: 0, loss: 0, draw: 0, games: 0 }) : null;
   const top = !auth ? `<div class="card searchcard">
       <div class="sec">Đăng nhập để chơi cờ caro</div>
@@ -1746,7 +1771,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'join') { game === 'caro' ? caroJoin() : joinOrCreate(); } else if (a === 'leave') { game === 'caro' ? caroLeave() : leave(); }
-  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu') { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
+  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu' || game === 'tuvi') { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
   else if (a === 'cycleNight') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'nightTime', NIGHT_OPTIONS[(NIGHT_OPTIONS.indexOf(durOf(S, 'night')) + 1) % NIGHT_OPTIONS.length]); }
   else if (a === 'cycleCap') { if (S && S.host === me.pid && S.phase === 'lobby') { const n = Object.keys(S.players || {}).length, nx = CAP_OPTIONS[(CAP_OPTIONS.indexOf(capOf(S)) + 1) % CAP_OPTIONS.length]; if (nx < n) { const ok = CAP_OPTIONS.filter(c => c >= n && c !== capOf(S)); if (!ok.length) return flash('Đang có ' + n + ' người chơi, không giảm được.'); B.set(base() + 'maxPlayers', ok[0]); } else B.set(base() + 'maxPlayers', nx); } }
   else if (a === 'toggleExtraPanel') { extraOpen = !extraOpen; render(); }
@@ -1882,7 +1907,7 @@ await resumeAuth();
 cme = JSON.parse(store().getItem('caro_me') || 'null');
 if (cme && !auth) { store().removeItem('caro_me'); cme = null; }   // chưa đăng nhập thì không tự vào phòng
 const qGame = new URLSearchParams(location.search).get('game');
-if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
+if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
 if (game === 'caro') { if (cme) caroEnter(cme); else render(); } else if (me) enter(me); else render();
 </script>
 </body>
