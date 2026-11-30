@@ -153,6 +153,7 @@
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--surf2);border-radius:12px;padding:10px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
   .msg{margin:5px 0;overflow-wrap:anywhere}
   .vl{margin:3px 0;overflow-wrap:anywhere} .vl .vc{display:inline-block;min-width:20px;text-align:center;background:var(--pri-soft);color:var(--pri);border-radius:999px;font-weight:700;font-size:12px;padding:0 6px;margin:0 2px} button.ptile.skipv{border-style:dashed}
+  .icp{display:flex;flex-wrap:wrap;gap:2px;background:var(--surf2);border-radius:10px;padding:4px;margin-bottom:6px} .icp button{border:0;background:none;color:var(--text);cursor:pointer;font:19px/1 'Apple Symbols','Segoe UI Symbol','Noto Sans Symbols 2','Noto Sans Symbols',sans-serif;width:32px;height:32px;border-radius:8px} .icp button:hover{background:var(--surf3)} .icp.qc button.qp{width:auto;height:30px;padding:0 10px;font-size:13px;line-height:1;font-family:inherit;border:1px solid var(--bd);background:var(--surf);border-radius:999px;color:var(--text)} .icp.qc{gap:5px} button.icb{min-width:42px !important;padding:0 8px;font:20px/1 'Apple Symbols','Segoe UI Symbol',sans-serif}
   .qt{border-left:3px solid var(--pri);background:var(--surf2);border-radius:6px;padding:2px 8px;margin:0 0 4px;font-size:12px;color:var(--mute);overflow-wrap:anywhere} .qt b{color:var(--pri);margin-right:4px}
   .rp{border:0;background:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 4px;margin-left:2px;opacity:.55} .rp:hover{opacity:1;color:var(--pri)} .rpbar{display:flex;align-items:center;gap:6px;background:var(--surf2);border-left:3px solid var(--pri);border-radius:8px;padding:4px 8px;margin-bottom:6px;font-size:12px;color:var(--mute)} .rpbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rpbar b{color:var(--pri)} .rpbar a{cursor:pointer;color:var(--mute);font-weight:700;padding:0 4px}
   .msg .chn{font-weight:700;font-size:12px;padding:1px 7px;border-radius:999px;margin-right:2px} .chn.day{background:#E8F1FD;color:#1371E2} .chn.wolf{background:#FDECEC;color:#DC2626} .chn.dead{background:var(--surf3);color:var(--mute)} .msg b{color:var(--pri)} .msg.wolfmsg b{color:var(--red)} .msg.deadmsg b{color:var(--faint)}
@@ -1256,6 +1257,17 @@ const wolfAlias = pid => {   // khán giả không thấy tên thật của Sói
   return i >= 0 ? 'Sói ' + (i + 1) : 'Sói';
 };
 /* Trả lời / trích dẫn: nội dung tin được mã hoá "⁣tên⁣trích⁣lời" nên không cần đổi luật Firebase; máy cũ chỉ thấy chữ thường */
+const SYMS = '☺ ☹ ♥ ★ ✓ ✗ ☠ ? ! …'.split(' ').map(c => /[?!…→←↑↓]/.test(c) ? c : c + '︎');   // biểu tượng đơn sắc (không emoji màu): ︎ ép dạng chữ
+let iconOpen = '';
+const icoBtn = k => `<button class="ghost icb" data-act="ico" data-k="${esc(k)}" title="Chat nhanh">☺︎</button>`;
+const QUICK = ['Tôi là dân làng', 'Tôi nghi ngờ bạn', 'Đồng ý', 'Không đồng ý', 'Chờ đã', 'Bỏ qua lượt này', 'Nói thêm đi', 'Tin tôi', 'Cẩn thận!', 'Cảm ơn', 'Chơi tiếp nhé'];   // chat nhanh: bấm là gửi luôn
+const icoBar = k => iconOpen === k ? `<div class="icp qc">${QUICK.map(c => `<button class="qp" data-act="icoput" data-k="${esc(k)}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div><div class="icp">${SYMS.map(c => `<button data-act="icoput" data-k="${esc(k)}" data-c="${c}">${c}</button>`).join('')}</div>` : '';
+function icoPut(k, c) {   // gửi ngay, giữ nguyên chữ đang gõ dở trong ô nhập
+  if (k.startsWith('chat:')) { const ch = k.slice(5), old = chatDrafts[ch] || ''; chatDrafts[ch] = c; sendChat(ch); chatDrafts[ch] = old; }
+  else if (k === 'cchat') { const old = cDraft; cDraft = c; caroSendChat(); cDraft = old; }
+  else if (k === 'gchat') { const old = gcDraft; gcDraft = c; gcSend(); gcDraft = old; }
+  render(); const i = document.querySelector(k.startsWith('chat:') ? `[data-bind=chat][data-ch="${k.slice(5)}"]` : '[data-bind=' + k + ']'); if (i && !i.disabled) { i.focus({ preventScroll: true }); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} }
+}
 const RQ = '⁣';
 let replyTo = null;   // { k: 'chat:day' | 'cchat' | 'gchat', n, x }
 function parseMsg(t) { t = String(t == null ? '' : t); if (t[0] !== RQ) return { b: t }; const a = t.split(RQ); return a.length >= 4 ? { n: a[1], x: a[2], b: a.slice(3).join(RQ) } : { b: t }; }
@@ -1271,8 +1283,8 @@ function chatBox(ch) {
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span></div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  ${rpBar('chat:' + ch)}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
-  <button class="primary" data-act="send" data-ch="${ch}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
+  ${rpBar('chat:' + ch)}${icoBar('chat:' + ch)}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${icoBtn('chat:' + ch)}<button class="primary" data-act="send" data-ch="${ch}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 function chatSplit() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
@@ -1293,8 +1305,8 @@ function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khu
   <div class="chatlist" id="chatlist-merged">${msgs.length ? msgs.map(([, m]) => msgBub(m, true)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${tabs.length > 1 ? `<div class="tabs"><span class="note" style="align-self:center">Gửi tới:</span>${tabs.map(t => `<button class="${chatTab === t[0] ? 'sel' : ''}" data-act="chatTab" data-ch="${t[0]}">${t[1]}</button>`).join('')}</div>` : ''}
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  ${rpBar('chat:' + chatTab)}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
-  <button class="primary" data-act="send" data-ch="${chatTab}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
+  ${rpBar('chat:' + chatTab)}${icoBar('chat:' + chatTab)}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${icoBtn('chat:' + chatTab)}<button class="primary" data-act="send" data-ch="${chatTab}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 async function sendChat(ch) {
   ch = ch || chatTab; const raw = (chatDrafts[ch] || '').trim().slice(0, 200); if (!raw || !S || chatRule(ch)) return; const text = withReply('chat:' + ch, raw, 300);
@@ -1412,7 +1424,7 @@ function gcCardHTML(embedded) {   // khung chat tổng: dùng ở tab Chat tổn
   return `<div class="card chat" style="height:${embedded ? 'min(1000px,140vh)' : 'min(1000px,140vh)'};position:static"><div class="sec">💬 Chat tổng <span class="note" style="font-weight:400">· mọi người chơi đều thấy · tin giữ ${GC_KEEP_DAYS} ngày</span></div>
     <div id="gchatlist">${gcListHTML()}</div>
     ${name ? `<div class="note" style="margin-bottom:6px">Bạn là <b>${esc(name)}</b> · <a href="#" data-act="gchange" style="color:var(--pri)">đổi tên</a></div>
-    ${rpBar('gchat')}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off"><button class="primary" data-act="gsend">Gửi</button></div>`
+    ${rpBar('gchat')}${icoBar('gchat')}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off">${icoBtn('gchat')}<button class="primary" data-act="gsend">Gửi</button></div>`
     : `<div class="chatrow"><input data-bind="gname" maxlength="20" placeholder="Nhập tên của bạn để chat" value="${esc(gcName)}" autocomplete="off"><button class="primary" data-act="gname">Vào chat</button></div>`}
     ${gcErr ? `<div class="err">${esc(gcErr)}</div>` : ''}</div>`;
 }
@@ -1884,8 +1896,8 @@ function caroChatHTML() {
   return `<div class="card chat" style="height:360px;position:static"><div class="sec">💬 Chat</div>
   <div id="cchatlist">${msgs.length ? msgs.map(([, m]) => `<div class="msg"><b ${m.pid === cme.pid ? 'style="color:var(--green)"' : ''}>${esc(m.name)}</b>${m.spec ? ' <span class="chip mute" style="height:18px;font-size:10px;padding:0 6px">khán giả</span>' : ''}:${rpBtn('cchat', m.name, m.text)} ${msgInner(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why ? `<div class="note" style="margin-bottom:8px">${why}</div>` : ''}
-  ${rpBar('cchat')}<div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
-  <button class="primary" data-act="csend" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
+  ${rpBar('cchat')}${icoBar('cchat')}<div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${icoBtn('cchat')}<button class="primary" data-act="csend" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 async function caroSendChat() {
   const raw = cDraft.trim().slice(0, 200); if (!raw || !C) return; const text = withReply('cchat', raw, 300);
@@ -2003,6 +2015,8 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'reply') { replyTo = { k: el.dataset.k, n: el.dataset.n, x: el.dataset.x }; render(); const kk = el.dataset.k; const i = document.querySelector(kk.startsWith('chat:') ? `[data-bind=chat][data-ch="${kk.slice(5)}"]` : '[data-bind=' + kk + ']'); if (i && !i.disabled) i.focus({ preventScroll: true }); return; }
+  if (a === 'ico') { iconOpen = iconOpen === el.dataset.k ? '' : el.dataset.k; render(); return; }
+  if (a === 'icoput') { icoPut(el.dataset.k, el.dataset.c); return; }
   if (a === 'rpx') { replyTo = null; render(); return; }
   if (a === 'lang') { const l = el.dataset.l; setLang(lang === l ? 'vi' : l); return; }
   if (a === 'mode') { setMode(mode === 'dark' ? 'light' : 'dark'); return; }
