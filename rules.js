@@ -91,9 +91,11 @@ const winKey = win => { const w = String(win); return w.startsWith('Dân') ? 'vi
 function sideOf(room, id) {   // phe của người này khi ván kết thúc: vill | wolf | love (cặp đôi khác phe) | white
   const c = coupleOf(room);
   if (c && c.includes(id) && inPack(room, c[0]) !== inPack(room, c[1])) return 'love';
-  return (room.roles || {})[id] === 'whitewolf' ? 'white' : inPack(room, id) ? 'wolf' : 'vill';
+  if ((room.roles || {})[id] === 'whitewolf') return room.winSide === 'wolf' && room.players && room.players[id] && room.players[id].alive ? 'wolf' : 'white';   // Sói trắng còn sống lúc bầy Sói thắng: tính thắng cùng phe Sói
+  return inPack(room, id) ? 'wolf' : 'vill';
 }
-export function gameRecord(room, win, now) {   // chỉ tính người thật, và ván phải có từ 2 người thật trở lên (chơi với người máy một mình không tính)
+export function gameRecord(room0, win, now) {
+  const room = { ...room0, winSide: winKey(win) };   // chỉ tính người thật, và ván phải có từ 2 người thật trở lên (chơi với người máy một mình không tính)
   const p = {}; let humans = 0;
   for (const [id, pl] of Object.entries(room.players || {})) {
     const r = (room.roles || {})[id]; if (pl.bot || !r) continue;
@@ -122,6 +124,7 @@ export function winnerOf(players, roles, deadId, ctx = {}) {   // deadId: một 
   const W = rest.filter(id => roles[id] === 'whitewolf').length, wolves = rest.filter(id => pack(id) && roles[id] !== 'whitewolf').length, others = rest.length - W - wolves;
   if (lov.length && alive.length === 2) return 'Cặp đôi thắng! Hai người yêu nhau sống sót đến cuối cùng.';
   if (W && alive.length === 1) return 'Sói trắng thắng! Một mình sống sót đến cuối cùng.';
+  if (!lov.length && W && wolves && wolves + W >= others) return 'Sói thắng! Bầy Sói (cả Sói trắng) đã bằng hoặc hơn dân.';   // Sói trắng còn sống cùng Sói thường thì cùng thắng, không bị tính thua
   if (!lov.length && !W) {
     if (wolves === 0) return 'Dân làng thắng! Đã diệt hết Sói.';
     if (wolves >= others) return 'Sói thắng! Số Sói đã bằng hoặc hơn dân.';
@@ -343,7 +346,7 @@ function nightPlan(room, now) {
   let note = wolfTxt + (poisonT ? (wolfDied ? ` và ${nm(poisonT)} bị đầu độc chết` : `, còn ${nm(poisonT)} bị đầu độc chết`) : (!wolfDied && !extra.length ? ' nên không ai chết' : ''));
   note = [note, ...extra].join('. ') + '.';
   let announce = 'Đêm qua ' + note.replace(/^Có/, 'có');
-  if (room.hideRoles) {   // chế độ căng: không lộ lý do (Sói không cắn / Bảo vệ cứu / Phù thủy cứu / đầu độc), chỉ báo ai chết hoặc đêm an toàn
+  {   // luôn luôn không lộ lý do (đúng luật gốc): không nói Bảo vệ/Phù thủy cứu, đầu độc, Sói trắng, kiếm Hiệp sĩ; chỉ báo ai chết hoặc đêm an toàn (Sói không cắn / Bảo vệ cứu / Phù thủy cứu / đầu độc), chỉ báo ai chết hoặc đêm an toàn
     // Sói không cắn ai và không ai chết: nói rõ "Sói không cắn ai". Có người chết (kể cả bị đầu độc) thì chỉ báo tên, không nói gì thêm để khỏi lộ Phù thủy
     const quiet = !victims.length ? 'Sói không cắn ai, không ai chết.' : 'An toàn, không ai chết.';
     note = deaths.length ? `${deaths.map(nm).join(' và ')} đã chết.` : quiet;
@@ -356,7 +359,8 @@ function nightPlan(room, now) {
   if (hunterId) {   // chờ Thợ săn chọn người bắn rồi mới xét thắng thua và sang ngày
     u.phase = 'vote'; u.hunter = { id: hunterId, src: 'night' };   // phase lưu là 'vote' để trang cũ (chưa biết bước Thợ săn) không bị lỗi; trang mới nhận ra bước này nhờ room.hunter
     u.votes = null; u.hunterShot = null; u.deadline = now + DUR.hunter * 1000;
-    u.announce = announce + `\nThợ săn ${nm(hunterId)} bị loại và được bắn một người trước khi gục.`;
+    u.hunter.pre = deaths.slice();   // chỉ để gộp thông báo; không công bố ai là Thợ săn
+    u.announce = announce;
     return { u, g: null };
   }
   const ctx = { turned, couple };
@@ -399,7 +403,8 @@ function votePlan(room, now) {
   if (hid) {   // Thợ săn bị treo cổ (hoặc chết theo người yêu): được bắn một người trước khi gục
     u.phase = 'vote'; u.hunter = { id: hid, src: 'vote' };   // xem chú thích ở trên
     u.votes = null; u.hunterShot = null; u.deadline = now + DUR.hunter * 1000;
-    u.announce = announce + `\nThợ săn ${players[hid].name} được bắn một người trước khi gục.`;
+    u.hunter.pre = deaths.slice();
+    u.announce = announce;
     return { u, g: null };
   }
   const win = winnerOf(players, roles, deaths, ctxOf(room));
@@ -420,9 +425,13 @@ function hunterPlan(room, now) {   // Thợ săn đã chọn người bắn (ho�
   if (deaths.some(id => roles[id] === 'pup')) u.dbl = r + 1;   // Sói con chết: đêm sau bầy Sói cắn 2 người
   u['log/' + lk(r, h.src === 'night' ? 2 : 4)] = note;
   const win = winnerOf(players, roles, deaths, ctxOf(room));
-  if (win) { u.phase = 'end'; u.winner = win; u.announce = note; u.deadline = null; u.endedAt = now; u['log/999'] = '🏁 ' + win; }
-  else if (h.src === 'night') { u.phase = 'day'; u.announce = note; u.deadline = now + durOf(room, 'day') * 1000; }
-  else { u.phase = 'night'; u.round = r + 1; u.announce = note + `\nĐêm ${r + 1} bắt đầu…`; u.deadline = now + durOf(room, 'night') * 1000; }
+  const nmOf = id => players[id].name, pre = (h.pre || []).filter(id => players[id]), shot = deaths.filter(id => !pre.includes(id));
+  let pub;   // thông báo chung: không nói ai là Thợ săn, không nói ai bị Thợ săn bắn
+  if (h.src === 'night') pub = `Đêm qua ${[...pre, ...shot].map(nmOf).join(' và ')} đã chết.`;
+  else pub = `Làng treo cổ ${pre.slice(0, 1).map(nmOf).join('')}.` + (pre.length > 1 || shot.length ? ` ${[...pre.slice(1), ...shot].map(nmOf).join(' và ')} cũng đã chết.` : '');
+  if (win) { u.phase = 'end'; u.winner = win; u.announce = pub; u.deadline = null; u.endedAt = now; u['log/999'] = '🏁 ' + win; }
+  else if (h.src === 'night') { u.phase = 'day'; u.announce = pub; u.deadline = now + durOf(room, 'day') * 1000; }
+  else { u.phase = 'night'; u.round = r + 1; u.announce = pub + `\nĐêm ${r + 1} bắt đầu…`; u.deadline = now + durOf(room, 'night') * 1000; }
   return { u, g: win ? gameRecord(room, win, now) : null };
 }
 
