@@ -637,7 +637,7 @@ const ICONS = {
 };
 const ic = (n, extra = '') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${ICONS[n]}</svg>`;
 let sideOpen = false, themeOpen = false;
-const THEMES = [['1', '1 · Mặc định'], ['excel', '2 · Excel'], ['word', '3 · Word']];
+const THEMES = [['1', '1 · Mazii'], ['excel', '2 · Excel'], ['word', '3 · Word']];
 let theme = '1';
 try { const t = localStorage.getItem('masoi_theme'); if (THEMES.some(x => x[0] === t)) theme = t; } catch (e) {}
 function applyTheme() {
