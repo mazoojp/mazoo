@@ -216,6 +216,99 @@
   @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day,.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:380px}.chat{position:static;height:380px}}
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
+
+  /* ===== Giao diện 2 (Excel) và 3 (Word): nút chọn ở thanh trên; giao diện 1 là mặc định ===== */
+  .thwrap{position:relative;display:inline-block}
+  .thmenu{position:absolute;right:0;top:46px;z-index:60;background:#fff;border:1px solid #d5d9e0;border-radius:10px;box-shadow:0 8px 24px #0003;padding:6px;min-width:190px}
+  .thmenu button{display:flex;width:100%;text-align:left;gap:8px;border:0 !important;background:transparent !important;border-radius:8px;min-height:38px;font-weight:500}
+  .thmenu button:hover{background:#f0f2f5 !important} .thmenu button.on{background:var(--pri-soft) !important;color:var(--pri-text);font-weight:700}
+  @media(max-width:600px){.thbtn .tx{display:none}}
+  .deco{display:none}
+  html[data-theme=excel] .deco.xl,html[data-theme=word] .deco.wd{display:block}
+  html[data-theme=excel],html[data-theme=word]{--card:#fff}
+  html[data-theme=excel] body,html[data-theme=word] body{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.35}
+  html[data-theme=excel] button,html[data-theme=word] button,html[data-theme=excel] input,html[data-theme=word] input{border-radius:2px !important}
+  html[data-theme=excel] input,html[data-theme=word] input{height:34px}
+  html[data-theme=excel] button,html[data-theme=word] button{min-height:30px;padding:4px 12px;font-weight:400}
+  html[data-theme=excel] .sidebar .it svg,html[data-theme=word] .sidebar .it svg,html[data-theme=excel] .sidebar .hb,html[data-theme=word] .sidebar .hb,html[data-theme=excel] .sidebar .sep,html[data-theme=word] .sidebar .sep,html[data-theme=excel] .sidebar .sp,html[data-theme=word] .sidebar .sp,html[data-theme=excel] .logo,html[data-theme=word] .logo{display:none !important}
+  html[data-theme=excel] .sidebar .it span,html[data-theme=word] .sidebar .it span{opacity:1}
+  html[data-theme=excel] .card,html[data-theme=word] .card{border-radius:0;box-shadow:none}
+  html[data-theme=excel] .chip,html[data-theme=word] .chip{border-radius:2px}
+  /* --- chung: các nút/tab/thẻ dùng màu của giao diện --- */
+  html[data-theme=excel]{--pri:#217346;--pri-d:#185C37;--pri-soft:#E2F0E8;--pri-text:#217346;--navy:#185C37;--bg:#fff;--line:#d4d4d4}
+  html[data-theme=word]{--pri:#2B579A;--pri-d:#1E3F73;--pri-soft:#E3EAF6;--pri-text:#2B579A;--navy:#1E3F73;--bg:#E6E6E6;--line:#c8c8c8}
+  html[data-theme=excel] .page :is(div,button,input,a,span,section):not(.av):not(.sw):not(.o),html[data-theme=word] .page :is(div,button,input,a,span,section):not(.av):not(.sw):not(.o){border-radius:2px !important}
+  /* ===== EXCEL ===== */
+  .xl-title{background:#217346;color:#fff;height:30px;display:flex;align-items:center;gap:14px;padding:0 0 0 10px;font-size:12px;white-space:nowrap;overflow:hidden}
+  .xl-title .logo2{width:18px;height:18px;background:#fff;color:#217346;font-weight:800;font-size:13px;display:grid;place-items:center;border-radius:2px}
+  .xl-title .sw{display:inline-block;width:26px;height:12px;border-radius:7px;border:1px solid #fff;vertical-align:middle;margin:0 4px;position:relative} .xl-title .sw::after{content:"";position:absolute;left:2px;top:1.5px;width:7px;height:7px;border-radius:50%;background:#fff}
+  .xl-title .nm{font-weight:600} .xl-title .srch{background:#fff;color:#666;border-radius:2px;padding:2px 90px 2px 8px;margin-left:30px} .xl-title .grow{flex:1}
+  .wc{display:flex;height:30px} .wc b{width:46px;display:grid;place-items:center;font-weight:400;font-size:13px} .wc b:hover{background:#ffffff26}
+  .xl-tabs{background:#217346;color:#fff;display:flex;gap:2px;padding:0 6px;font-size:12px;height:28px;align-items:flex-end;overflow:hidden;white-space:nowrap}
+  .xl-tabs span{padding:5px 12px;line-height:16px} .xl-tabs span.on{background:#F3F3F3;color:#217346;font-weight:600;border-radius:2px 2px 0 0}
+  .rib{background:#F3F3F3;border-bottom:1px solid #d4d4d4;display:flex;height:92px;padding:4px 6px 0;color:#333;font-size:11px;overflow:hidden;white-space:nowrap;cursor:default}
+  .rib .g{display:flex;flex-direction:column;border-right:1px solid #d9d9d9;padding:0 8px;min-width:0}
+  .rib .gb{flex:1;display:flex;align-items:flex-start;gap:6px;padding-top:2px}
+  .rib .gl{text-align:center;color:#666;font-size:11px;height:16px;line-height:16px}
+  .rib .big{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 6px;min-width:44px;text-align:center;line-height:1.15;white-space:normal;max-width:80px} .rib .big i{font-style:normal;font-size:24px;line-height:30px;color:#217346}
+  .rib .col{display:flex;flex-direction:column;gap:3px;padding-top:2px} .rib .sm{padding:1px 4px;line-height:15px} .rib .row{display:flex;gap:4px;align-items:center;height:22px}
+  .rib .row>span,.rib .row>b,.rib .row>i,.rib .row>u{min-width:20px;height:20px;line-height:20px;text-align:center;font-style:normal;text-decoration:none;border:1px solid transparent}
+  .rib .row>u{text-decoration:underline} .rib .row>i{font-style:italic} .rib .dd{border:1px solid #bdbdbd !important;background:#fff;padding:0 6px;text-align:left !important} .rib .w90{min-width:92px !important} .rib .w34{min-width:40px !important} .rib .wide{padding:0 4px;min-width:0 !important}
+  html[data-theme=word] .rib .big i{color:#2B579A}
+  html[data-theme=excel] .shell{min-height:0}
+  html[data-theme=excel] .content{position:relative;padding-bottom:56px}
+  html[data-theme=excel] .topbar{height:30px;background:#fff;border-bottom:1px solid #d4d4d4;padding:0 6px 0 0;gap:6px;position:static;font-size:13px}
+  html[data-theme=excel] .topbar::before{content:"A1";display:inline-block;width:64px;height:22px;line-height:20px;border:1px solid #bdbdbd;border-top:0;border-left:0;padding-left:8px;font-size:12px;color:#333}
+  html[data-theme=excel] .greet{margin-left:4px;font-weight:400;font-size:13px;display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden} html[data-theme=excel] .greet::before{content:"✕  ✓  ƒx";font-size:12px;color:#777;letter-spacing:1px;font-style:italic;padding-right:6px;border-right:1px solid #ccc}
+  html[data-theme=excel] .topbar .tb,html[data-theme=excel] .topbar .sq{height:24px;min-height:24px;font-size:12px;padding:0 8px}
+  html[data-theme=excel] .user{width:24px;height:24px;padding:1px}
+  .xl-col{display:flex;height:20px;background:#E6E6E6;border-bottom:1px solid #bdbdbd;font-size:12px;color:#444;overflow:hidden;margin-left:0;position:relative}
+  .xl-col span{flex:0 0 64px;text-align:center;line-height:19px;border-right:1px solid #c6c6c6} .xl-col span:first-child{flex:0 0 40px;background:#E6E6E6}
+  .xl-rows{position:absolute;left:0;top:50px;bottom:0;width:40px;background:#E6E6E6;border-right:1px solid #bdbdbd;overflow:hidden;font-size:12px;color:#444;z-index:1}
+  .xl-rows span{display:block;height:20px;line-height:19px;text-align:center;border-bottom:1px solid #c6c6c6}
+  html[data-theme=excel] .page{max-width:none;margin:0;padding:10px 16px 20px 56px;background-color:#fff;background-image:linear-gradient(#e1e1e1 1px,transparent 1px),linear-gradient(90deg,#e1e1e1 1px,transparent 1px);background-size:64px 20px;background-position:40px 0;flex:1}
+  html[data-theme=excel] .sec{font-size:14px} html[data-theme=excel] .card{border:1px solid #bdbdbd}
+  html[data-theme=excel] .sidebar{position:fixed;left:0;right:0;bottom:22px;top:auto;width:auto;height:28px;flex:none;flex-direction:row;align-items:stretch;padding:0 0 0 40px;background:#F3F3F3;border-top:1px solid #bdbdbd;z-index:15;overflow-x:auto;overflow-y:hidden}
+  html[data-theme=excel] .sidebar.open{width:auto}
+  html[data-theme=excel] .sidebar .it{width:auto;height:27px;padding:0 14px;font-size:12px;color:#333;border-radius:0;border-right:1px solid #d0d0d0;background:transparent;gap:0}
+  html[data-theme=excel] .sidebar .it:hover{background:#e6e6e6;color:#111} html[data-theme=excel] .sidebar .it.on{background:#fff;color:#217346;font-weight:700;box-shadow:inset 0 -3px 0 #217346}
+  .xl-status{position:fixed;left:0;right:0;bottom:0;height:22px;background:#217346;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:16;white-space:nowrap;overflow:hidden}
+  .wd-status{position:fixed;left:0;right:0;bottom:0;height:22px;background:#2B579A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:16;white-space:nowrap;overflow:hidden}
+  @media(max-width:760px){.rib{display:none}.xl-tabs span:nth-child(n+7){display:none}.xl-title .srch{display:none}}
+  /* ===== WORD ===== */
+  .wd-title{background:#2B579A;color:#fff;height:30px;display:flex;align-items:center;gap:14px;padding:0 0 0 10px;font-size:12px;white-space:nowrap;overflow:hidden}
+  .wd-title .logo2{width:18px;height:18px;background:#fff;color:#2B579A;font-weight:800;font-size:13px;display:grid;place-items:center;border-radius:2px}
+  .wd-title .nm{font-weight:600} .wd-title .srch{background:#fff;color:#666;border-radius:2px;padding:2px 90px 2px 8px;margin-left:30px} .wd-title .grow{flex:1}
+  .wd-title .sw{display:inline-block;width:26px;height:12px;border-radius:7px;border:1px solid #fff;vertical-align:middle;margin:0 4px;position:relative} .wd-title .sw::after{content:"";position:absolute;left:2px;top:1.5px;width:7px;height:7px;border-radius:50%;background:#fff}
+  .wd-tabs{background:#2B579A;color:#fff;display:flex;gap:2px;padding:0 6px;font-size:12px;height:28px;align-items:flex-end;overflow:hidden;white-space:nowrap}
+  .wd-tabs span{padding:5px 12px;line-height:16px} .wd-tabs span.on{background:#F3F3F3;color:#2B579A;font-weight:600;border-radius:2px 2px 0 0}
+  .wd-ruler{height:18px;background:#fff;border-bottom:1px solid #d4d4d4;position:relative;overflow:hidden}
+  .wd-ruler::before{content:"";position:absolute;left:260px;right:120px;top:5px;height:8px;background:repeating-linear-gradient(90deg,#999 0 1px,transparent 1px 12px);opacity:.6}
+  .wd-ruler::after{content:"";position:absolute;left:260px;right:120px;top:8px;height:2px;background:#dcdcdc}
+  html[data-theme=word] .shell{min-height:0}
+  html[data-theme=word] .sidebar{position:sticky;top:0;width:240px;flex:0 0 240px;height:calc(100vh - 22px);background:#fff;border-right:1px solid #d4d4d4;padding:0;color:#333}
+  html[data-theme=word] .sidebar.open{width:240px;flex-basis:240px}
+  html[data-theme=word] .sidebar::before{content:"Điều hướng";order:-2;display:block;padding:12px 16px 4px;font-size:15px;color:#333}
+  html[data-theme=word] .sidebar::after{content:"Tiêu đề    Trang    Kết quả";order:-1;display:block;padding:6px 16px 8px;font-size:12px;color:#2B579A;border-bottom:1px solid #e1e1e1;margin-bottom:6px;white-space:pre}
+  html[data-theme=word] .sidebar .it{height:30px;padding:0 16px 0 28px;font-size:13px;color:#222;border-radius:0;background:transparent;gap:0;position:relative}
+  html[data-theme=word] .sidebar .it::before{content:"▸";position:absolute;left:12px;color:#777;font-size:10px}
+  html[data-theme=word] .sidebar .it:hover{background:#ececec;color:#000} html[data-theme=word] .sidebar .it.on{background:#e1e6f0;color:#1E3F73;font-weight:600;box-shadow:inset 3px 0 0 #2B579A}
+  html[data-theme=word] .content{background:#E6E6E6;padding-bottom:30px}
+  html[data-theme=word] .topbar{height:34px;background:#F3F3F3;border-bottom:1px solid #d4d4d4;position:static;padding:0 12px;font-size:13px}
+  html[data-theme=word] .greet{margin-left:0;font-weight:400;font-size:13px;color:#555}
+  html[data-theme=word] .topbar .tb,html[data-theme=word] .topbar .sq{height:24px;min-height:24px;font-size:12px;padding:0 8px}
+  html[data-theme=word] .user{width:24px;height:24px;padding:1px}
+  html[data-theme=word] .page{background:#fff;max-width:816px;margin:18px auto 20px;padding:clamp(16px,5vw,64px) clamp(14px,6vw,72px);min-height:900px;box-shadow:0 0 0 1px #d0d0d0,0 3px 10px #0003;width:calc(100% - 32px)}
+  html[data-theme=word] .card{background:transparent;border:1px solid #bfbfbf;padding:12px 14px}
+  html[data-theme=word] .sec{font-size:16px;font-weight:400;color:#2F5496;font-family:"Calibri Light",Calibri,Carlito,sans-serif}
+  html[data-theme=word] button:not([class]),html[data-theme=word] button.ghost,html[data-theme=word] button.tb{background:#f3f3f3;border:1px solid #adadad;color:#222}
+  html[data-theme=word] button:not([class]):hover:not(:disabled),html[data-theme=word] button.tb:hover:not(:disabled){background:#e1e1e1}
+  @media(max-width:900px){
+    html[data-theme=word] .sidebar{position:fixed;left:0;right:0;bottom:22px;top:auto;width:auto;height:30px;flex:none;flex-direction:row;padding:0;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid #bdbdbd;z-index:15}
+    html[data-theme=word] .sidebar::before,html[data-theme=word] .sidebar::after{display:none}
+    html[data-theme=word] .sidebar .it{width:auto;padding:0 14px;border-right:1px solid #ddd} html[data-theme=word] .sidebar .it::before{display:none}
+    html[data-theme=word] .content{padding-bottom:60px}
+  }
 </style>
 </head>
 <body>
@@ -543,7 +636,56 @@ const ICONS = {
   spark: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'
 };
 const ic = (n, extra = '') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${ICONS[n]}</svg>`;
-let sideOpen = false;
+let sideOpen = false, themeOpen = false;
+const THEMES = [['1', '1 · Mặc định'], ['excel', '2 · Excel'], ['word', '3 · Word']];
+let theme = '1';
+try { const t = localStorage.getItem('masoi_theme'); if (THEMES.some(x => x[0] === t)) theme = t; } catch (e) {}
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  document.title = theme === 'excel' ? 'Sổ1 - Excel' : theme === 'word' ? 'Tài liệu1 - Word' : 'Ma sói online';
+  let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+  const mk = (bg, ch) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="${bg}"/><text x="16" y="23" font-size="20" font-weight="700" font-family="Arial" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
+  l.href = theme === 'excel' ? mk('#217346', 'X') : theme === 'word' ? mk('#2B579A', 'W') : mk('#1371E2', '狼');
+}
+function setTheme(t) {
+  if (!THEMES.some(x => x[0] === t)) return;
+  theme = t; themeOpen = false;
+  try { localStorage.setItem('masoi_theme', t); } catch (e) {}
+  applyTheme(); render();
+}
+applyTheme();
+const rib = {
+  g: (label, body) => `<div class="g"><div class="gb">${body}</div><div class="gl">${label}</div></div>`,
+  big: (i, t) => `<div class="big"><i>${i}</i><span>${t}</span></div>`,
+  col: (...a) => `<div class="col">${a.map(x => `<div class="sm">${x}</div>`).join('')}</div>`
+};
+const WIN = '<span class="wc"><b>—</b><b>☐</b><b>✕</b></span>';
+function decoTop() {
+  if (theme === 'excel') {
+    const r = rib;
+    return `<div class="deco xl"><div class="xl-title"><span class="logo2">X</span><span>Tự động lưu <i class="sw"></i> Tắt</span><span class="nm">Sổ1 - Excel</span><span class="srch">🔍 Tìm kiếm</span><span class="grow"></span>${WIN}</div>
+    <div class="xl-tabs"><span>Tệp</span><span class="on">Trang đầu</span><span>Chèn</span><span>Bố trí trang</span><span>Công thức</span><span>Dữ liệu</span><span>Xem lại</span><span>Dạng xem</span><span>Trợ giúp</span></div>
+    <div class="rib">${r.g('Bảng tạm', r.big('📋', 'Dán') + r.col('✂ Cắt', '⧉ Sao chép', '🖌 Sao chép định dạng'))}${r.g('Phông chữ', `<div class="col"><div class="row"><span class="dd w90">Calibri ▾</span><span class="dd w34">11 ▾</span><span>A▴</span><span>A▾</span></div><div class="row"><b>B</b><i>I</i><u>U</u><span>▦ ▾</span><span style="color:#c00;font-weight:700">A ▾</span></div></div>`)}${r.g('Căn chỉnh', `<div class="col"><div class="row"><span>≡</span><span>≡</span><span>≡</span><span class="wide">⮐ Ngắt dòng</span></div><div class="row"><span>⇤</span><span>⇥</span><span class="wide">▭ Gộp &amp; Căn giữa ▾</span></div></div>`)}${r.g('Số', `<div class="col"><div class="row"><span class="dd w90">Chung ▾</span></div><div class="row"><span>$</span><span>%</span><span>,</span><span>.0</span><span>.00</span></div></div>`)}${r.g('Kiểu', r.big('▤', 'Định dạng có điều kiện') + r.big('▦', 'Định dạng dạng bảng') + r.big('▭', 'Kiểu ô'))}${r.g('Ô', r.big('⊞', 'Chèn') + r.big('⊟', 'Xóa') + r.big('▥', 'Định dạng'))}${r.g('Chỉnh sửa', r.col('Σ Tự động tính tổng ▾', '⬇ Điền ▾', '✦ Xóa ▾') + r.big('⇅', 'Sắp xếp &amp; Lọc') + r.big('🔍', 'Tìm &amp; Chọn'))}</div></div>`;
+  }
+  if (theme === 'word') {
+    const r = rib;
+    return `<div class="deco wd"><div class="wd-title"><span class="logo2">W</span><span>Tự động lưu <i class="sw"></i> Tắt</span><span class="nm">Tài liệu1 - Word</span><span class="srch">🔍 Tìm kiếm</span><span class="grow"></span>${WIN}</div>
+    <div class="wd-tabs"><span>Tệp</span><span class="on">Trang đầu</span><span>Chèn</span><span>Thiết kế</span><span>Bố cục</span><span>Tham chiếu</span><span>Thư</span><span>Xem lại</span><span>Dạng xem</span><span>Trợ giúp</span></div>
+    <div class="rib">${r.g('Bảng tạm', r.big('📋', 'Dán') + r.col('✂ Cắt', '⧉ Sao chép', '🖌 Sao chép định dạng'))}${r.g('Phông chữ', `<div class="col"><div class="row"><span class="dd w90">Calibri (Nội dung) ▾</span><span class="dd w34">11 ▾</span><span>A▴</span><span>A▾</span></div><div class="row"><b>B</b><i>I</i><u>U</u><span>ab</span><span>x₂</span><span>x²</span><span style="color:#c00;font-weight:700">A ▾</span></div></div>`)}${r.g('Đoạn văn', `<div class="col"><div class="row"><span>•≡</span><span>1≡</span><span>⇤≡</span><span>≡⇥</span><span>¶</span></div><div class="row"><span>≡</span><span>≡</span><span>≡</span><span>≡</span><span>‡≡</span></div></div>`)}${r.g('Kiểu', `<div class="row" style="height:50px;gap:6px"><span class="dd" style="height:48px !important;line-height:48px !important;min-width:70px;text-align:center !important">AaBbCc<br></span><span class="dd" style="height:48px !important;line-height:48px !important;min-width:70px;text-align:center !important">AaBbCc</span><span class="dd" style="height:48px !important;line-height:48px !important;min-width:70px;text-align:center !important;color:#2F5496;font-size:15px">AaBbCc</span></div>`)}${r.g('Chỉnh sửa', r.col('🔍 Tìm ▾', 'ab Thay thế', '▭ Chọn ▾'))}</div>
+    <div class="wd-ruler"></div></div>`;
+  }
+  return '';
+}
+function decoGrid() {
+  if (theme !== 'excel') return '';
+  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), rows = Array.from({ length: 150 }, (_, i) => `<span>${i + 1}</span>`).join('');
+  return `<div class="deco xl"><div class="xl-col"><span></span>${L.map(c => `<span>${c}</span>`).join('')}</div><div class="xl-rows">${rows}</div></div>`;
+}
+function decoBottom() {
+  if (theme === 'excel') return '<div class="deco xl"><div class="xl-status"><span>Sẵn sàng</span><span>▦ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
+  if (theme === 'word') return '<div class="deco wd"><div class="wd-status"><span>Trang 1 / 1 &nbsp;&nbsp; 0 từ &nbsp;&nbsp; Tiếng Việt (Việt Nam)</span><span>▭ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
+  return '';
+}
 function shell(inner) {
   const caro = game === 'caro', cx = caro ? (cme || auth) : me, inRoom = caro ? !!(cme && C) : !!(me && S);
   const notices = (newVer ? UPD_NOTE : '') + (B.mode === 'local' ? '<div class="banner">Chế độ thử: chỉ chơi được giữa các tab cùng một trình duyệt. Điền <b>config.js</b> (Firebase) để chơi online.</div>' : '');
@@ -551,7 +693,7 @@ function shell(inner) {
   const gt = (g, icon, label) => `<button class="it ${game === g ? 'on' : ''}" data-act="go" data-game="${g}" title="${label}">${ic(icon)}<span>${label}</span></button>`;
   const logo = caro ? '<span class="logo"><span class="m">cờ</span><span class="o" style="font-size:11px">XO</span><span class="s">caro</span></span>'
     : '<span class="logo"><span class="m">ma</span><span class="o">狼</span><span class="s">sói</span></span>';
-  return `<div class="shell">
+  return `${decoTop()}<div class="shell">
     <aside class="sidebar ${sideOpen ? 'open' : ''}">
       <button class="hb" data-act="side" title="Thu gọn / mở rộng">${ic('menu')}</button>
       ${gt('masoi', 'users', 'Ma sói')}
@@ -577,12 +719,13 @@ function shell(inner) {
         ${B.mode === 'firebase' ? `<span class="chip green" title="Số người đang mở trang web">🟢 <span class="onlinecnt">${onlineN}</span><span class="lbl">&nbsp;online</span></span>` : ''}
         ${inRoom ? `<span class="chip">Phòng ${esc(cx.code)}</span>` : ''}
         ${inRoom ? '<button class="primary tb hide" data-act="invite">Mời bạn bè</button>' : ''}
+        <span class="thwrap"><button class="tb thbtn" data-act="theme" title="Chọn giao diện">🎨<span class="tx"> Giao diện</span></button>${themeOpen ? `<div class="thmenu">${THEMES.map(([k, n]) => `<button class="${theme === k ? 'on' : ''}" data-act="setTheme" data-th="${k}">${theme === k ? '✓' : '&nbsp;&nbsp;'} ${n}</button>`).join('')}</div>` : ''}</span>
         <button class="tb" data-act="help">Cách chơi</button>
         ${cx ? `<span class="user">${avatar(cx.name, '', game === 'caro' ? cx.pid : '')}</span>` : ''}
-      </header>
+      </header>${decoGrid()}
       <main class="page">${notices}${inner}</main>
     </div>
-  </div>${showHelp ? helpHTML() : ''}${caro && showRank ? rankModalHTML() : ''}${inviteMsg ? `<div class="toast" role="status">${inviteMsg}${inviteText ? `<input readonly value="${esc(inviteText)}" onfocus="this.select()" style="margin-top:8px;height:38px">` : ''}</div>` : ''}`;
+  </div>${decoBottom()}${showHelp ? helpHTML() : ''}${caro && showRank ? rankModalHTML() : ''}${inviteMsg ? `<div class="toast" role="status">${inviteMsg}${inviteText ? `<input readonly value="${esc(inviteText)}" onfocus="this.select()" style="margin-top:8px;height:38px">` : ''}</div>` : ''}`;
 }
 function caroHelpHTML() {
   return `<div class="modal" data-act="helpBg"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">📖 Cách chơi cờ caro</div><button data-act="help">Đóng</button></div>
@@ -1742,8 +1885,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (k === 'code' || k === 'name')) { e.preventDefault(); game === 'caro' ? caroJoin() : joinOrCreate(); }
 });
 document.addEventListener('click', e => {
+  if (themeOpen && !e.target.closest('.thwrap')) { themeOpen = false; render(); }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
+  if (a === 'theme') { themeOpen = !themeOpen; render(); return; }
+  if (a === 'setTheme') { setTheme(el.dataset.th); return; }
   if (a === 'helpBg') { if (e.target === el) { showHelp = false; render(); } return; }
   if (a === 'cell') { caroMove(+el.dataset.r, +el.dataset.c); return; }
   if (a === 'crematch') { caroRematch(); return; }
