@@ -151,7 +151,7 @@
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:#f9f9fb;border-radius:12px;padding:10px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
   .msg{margin:5px 0;overflow-wrap:anywhere}
   .msg .chn{font-weight:700;font-size:12px;padding:1px 7px;border-radius:999px;margin-right:2px} .chn.day{background:#E8F1FD;color:#1371E2} .chn.wolf{background:#FDECEC;color:#DC2626} .chn.dead{background:#EEF0F3;color:#6B7280} .msg b{color:var(--pri)} .msg.wolfmsg b{color:var(--red)} .msg.deadmsg b{color:var(--faint)}
-  .chat.sm{height:min(340px,55vh);position:static;margin-bottom:12px} .chat.sm.day{height:min(640px,90vh)} .chat.sm.dead{height:min(560px,80vh)} .chat.sm.wolf,.chat.sm.love{height:min(420px,65vh)} .chat.day{border-top:4px solid var(--pri)} .chat.wolf{border-top:4px solid #DC2626;background:#fffafa} .chat.dead{border-top:4px solid #6B7280}
+  .chat.sm{height:min(340px,55vh);position:static;margin-bottom:12px} .chat.sm.day{height:min(640px,90vh)} .chat.sm.dead{height:min(560px,80vh)} .chat.sm.wolf,.chat.sm.love{height:min(420px,65vh)} .chat.day{border-top:4px solid var(--pri)} .chat.wolf{border-top:4px solid #DC2626;background:#fffafa} .chat.dead{border-top:4px solid #6B7280} .chat.spec{border-top:4px solid #7C3AED;background:#fcfaff} .chn.spec{background:#F1EAFE;color:#7C3AED}
   .chat .open{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;background:#E7F7EE;color:#12803A} .chat .closed{background:#EEF0F3;color:#6B7280}
   .msg.bub{display:flex;flex-direction:column;align-items:flex-start;margin:7px 0} .msg.bub .who{font-size:11px;color:var(--mute);margin:0 6px 2px} .msg.bub .tx{background:#fff;border:1px solid #e5e7eb;border-radius:14px 14px 14px 4px;padding:6px 11px;max-width:85%;overflow-wrap:anywhere}
   .msg.bub.mine{align-items:flex-end} .msg.bub.mine .tx{border-radius:14px 14px 4px 14px}   /* tin của mình vẫn nền trắng như của người khác, chỉ nằm bên phải */
@@ -641,7 +641,7 @@ function helpHTML() {
     <li><b>Tiên tri</b>: đừng lộ vai quá sớm, Sói sẽ cắn bạn đầu tiên.</li>
     <li><b>Bảo vệ</b>: đoán xem Sói định cắn ai.</li>
     <li>Lỡ thoát giữa ván? Mở lại link, nhập <b>đúng tên cũ</b> và số phòng để vào lại (nếu mất mạng đột ngột, chờ khoảng 30 giây). Không dùng được tên của người đang chơi.</li>
-    <li>Phòng đã đủ người hoặc ván đã bắt đầu? Bạn vào <b>Khán đài</b> 👀: thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”), không thấy vai hay hành động bí mật, và không chat được. Chủ phòng có thể bật hoặc tắt Khán đài.</li>
+    <li>Phòng đã đủ người hoặc ván đã bắt đầu? Bạn vào <b>Khán đài</b> 👀: thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”), không thấy vai hay hành động bí mật. Khán giả có khung <b>Chat khán đài</b> riêng để nói chuyện với nhau (người chơi không thấy). Chủ phòng có thể bật hoặc tắt Khán đài.</li>
   </ul></div></div>`;
 }
 
@@ -803,7 +803,7 @@ function specHTML() {
   out += rolesSummary() + recapHTML();
   const full = Object.keys(p).length >= capOf(S);
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
-  out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật, và không chat được.</div>`;
+  out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
   if (S.winner) out += `<div class="card ann"><b>${esc(S.winner)}</b></div>`;
   if (S.phase === 'day') {
@@ -950,7 +950,7 @@ function gameHTML() {
 
 /* ============ Chat ============ */
 function chatTabs() {
-  if (me.spec) return S.phase === 'lobby' ? [['day', 'Chung']] : [['day', 'Chung'], ['wolf', 'Sói'], ['dead', 'Người chết']];
+  if (me.spec) return [['spec', 'Khán đài']];
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
   const t = [['day', 'Chung']];
   if (inPack(S, me.pid)) t.push(['wolf', 'Sói']);
@@ -958,7 +958,7 @@ function chatTabs() {
   return t;
 }
 function chatRule(ch) {   // trả về '' nếu được viết, ngược lại là lý do
-  if (me.spec) return 'Khán giả không chat được.';
+  if (me.spec) return ch === 'spec' ? '' : 'Khán giả chỉ chat ở khung Khán đài (các khung khác chỉ để đọc).';
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive, ph = S.phase;
   if (ph === 'lobby') return ch === 'day' ? '' : 'Kênh này chưa mở.';   // phòng chờ: ai cũng chat được để rủ nhau bắt đầu
   if (ch === 'day') {
@@ -989,8 +989,9 @@ function chatRule(ch) {   // trả về '' nếu được viết, ngược lại
   if (ch === 'dead') return alive && ph !== 'end' ? 'Chỉ người đã chết dùng kênh này.' : '';
   return 'Kênh không hợp lệ.';
 }
-const CH_NAME = { day: 'Chung', wolf: 'Sói', dead: 'Người chết', love: 'Cặp đôi', sis: 'Chị em' };
+const CH_NAME = { spec: 'Khán đài', day: 'Chung', wolf: 'Sói', dead: 'Người chết', love: 'Cặp đôi', sis: 'Chị em' };
 function chatSees(ch) {   // kênh nào mình được đọc
+  if (ch === 'spec') return !!me.spec;   // khung Khán đài: chỉ khán giả đọc, người chơi không thấy
   if (ch === 'day' || me.spec || S.phase === 'end') return true;
   if (ch === 'wolf') return inPack(S, me.pid);
   if (ch === 'love') return !!loveOf(me.pid);
@@ -1008,7 +1009,7 @@ const wolfAlias = pid => {   // khán giả không thấy tên thật của Sói
 const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}</div><div class="tx">${esc(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 function chatBox(ch) {
   const why = chatRule(ch), draft = chatDrafts[ch] || '';
-  const T = { day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết', 'chỉ người chết thấy'] }[ch];
+  const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết', 'chỉ người chết thấy'] }[ch];
   const msgs = chatMsgs(ch);
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span></div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
@@ -1026,9 +1027,9 @@ function chatSplit() {
   return chs.length > 1 ? `<div class="chatpair ${chs.length === 3 ? 'three' : ''}" style="--n:${Math.min(chs.length, 2)}">${boxes}</div>` : boxes;   // từ 2 khung trở lên: xếp ngang nhau, đứng yên khi cuộn trang
 }
 function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khung gộp; đang chơi: các khung tách riêng; hết ván: chỉ còn một khung chat chung
-  if (S.phase === 'end') return chatBox('day');
-  if (S.phase !== 'lobby') return chatSplit();
-  const tabs = chatTabs().filter(t => !me.spec); if (!tabs.some(t => t[0] === chatTab)) chatTab = 'day';
+  if (S.phase === 'end') return (me.spec ? chatBox('spec') : '') + chatBox('day');
+  if (S.phase !== 'lobby') return (me.spec ? chatBox('spec') : '') + chatSplit();
+  const tabs = chatTabs(); if (me.spec) chatTab = 'spec'; else if (!tabs.some(t => t[0] === chatTab)) chatTab = 'day';
   const msgs = Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80);
   const why = chatRule(chatTab);
   return `<div class="card chat"><div class="sec">💬 Chat</div>
