@@ -152,6 +152,8 @@
   /* khung chat không cuộn: tin mới nằm dưới cùng, tin cũ vượt quá khung thì bị cắt bỏ, chỉ còn tin mới */
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--surf2);border-radius:12px;padding:10px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
   .msg{margin:5px 0;overflow-wrap:anywhere}
+  .qt{border-left:3px solid var(--pri);background:var(--surf2);border-radius:6px;padding:2px 8px;margin:0 0 4px;font-size:12px;color:var(--mute);overflow-wrap:anywhere} .qt b{color:var(--pri);margin-right:4px}
+  .rp{border:0;background:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 4px;margin-left:2px;opacity:.55} .rp:hover{opacity:1;color:var(--pri)} .rpbar{display:flex;align-items:center;gap:6px;background:var(--surf2);border-left:3px solid var(--pri);border-radius:8px;padding:4px 8px;margin-bottom:6px;font-size:12px;color:var(--mute)} .rpbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rpbar b{color:var(--pri)} .rpbar a{cursor:pointer;color:var(--mute);font-weight:700;padding:0 4px}
   .msg .chn{font-weight:700;font-size:12px;padding:1px 7px;border-radius:999px;margin-right:2px} .chn.day{background:#E8F1FD;color:#1371E2} .chn.wolf{background:#FDECEC;color:#DC2626} .chn.dead{background:var(--surf3);color:var(--mute)} .msg b{color:var(--pri)} .msg.wolfmsg b{color:var(--red)} .msg.deadmsg b{color:var(--faint)}
   .chat.sm{height:min(340px,55vh);position:static;margin-bottom:12px} .chat.sm.day{height:min(640px,90vh)} .chat.sm.dead{height:min(560px,80vh)} .chat.sm.wolf,.chat.sm.love{height:min(420px,65vh)} .chat.day{border-top:4px solid var(--pri)} .chat.wolf{border-top:4px solid #DC2626;background:#fffafa} .chat.dead{border-top:4px solid #6B7280} .chat.spec{border-top:4px solid #7C3AED;background:#fcfaff} .chn.spec{background:#F1EAFE;color:#7C3AED}
   .chat .open{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;background:#E7F7EE;color:#12803A} .chat .closed{background:var(--surf3);color:var(--mute)}
@@ -1243,7 +1245,15 @@ const wolfAlias = pid => {   // khán giả không thấy tên thật của Sói
   const roles = S.roles || {}, pl = S.players || {}, ws = Object.keys(roles).filter(id => inPack(S, id)).sort((a, b) => ((pl[a] || {}).t || 0) - ((pl[b] || {}).t || 0)), i = ws.indexOf(pid);
   return i >= 0 ? 'Sói ' + (i + 1) : 'Sói';
 };
-const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}</div><div class="tx">${esc(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
+/* Trả lời / trích dẫn: nội dung tin được mã hoá "⁣tên⁣trích⁣lời" nên không cần đổi luật Firebase; máy cũ chỉ thấy chữ thường */
+const RQ = '⁣';
+let replyTo = null;   // { k: 'chat:day' | 'cchat' | 'gchat', n, x }
+function parseMsg(t) { t = String(t == null ? '' : t); if (t[0] !== RQ) return { b: t }; const a = t.split(RQ); return a.length >= 4 ? { n: a[1], x: a[2], b: a.slice(3).join(RQ) } : { b: t }; }
+const msgInner = t => { const m = parseMsg(t); return (m.n ? `<div class="qt"><b>${esc(m.n)}</b>${esc(m.x)}</div>` : '') + esc(m.b); };
+const rpBtn = (k, n, text) => `<button class="rp" data-act="reply" data-k="${esc(k)}" data-n="${esc(n)}" data-x="${esc(parseMsg(text).b.slice(0, 40))}" title="Trả lời tin này">↩</button>`;
+const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Trả lời <b>${esc(replyTo.n)}</b> ${esc(replyTo.x)}</span><a data-act="rpx" title="Bỏ trả lời">✕</a></div>` : '';
+function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; return q + body.slice(0, Math.max(1, max - q.length)); }
+const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = me.spec && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 function chatBox(ch) {
   const why = chatRule(ch), draft = chatDrafts[ch] || '';
   const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết', 'chỉ người chết thấy'] }[ch];
@@ -1251,7 +1261,7 @@ function chatBox(ch) {
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span></div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  <div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('chat:' + ch)}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
   <button class="primary" data-act="send" data-ch="${ch}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 function chatSplit() {
@@ -1273,11 +1283,11 @@ function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khu
   <div class="chatlist" id="chatlist-merged">${msgs.length ? msgs.map(([, m]) => msgBub(m, true)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${tabs.length > 1 ? `<div class="tabs"><span class="note" style="align-self:center">Gửi tới:</span>${tabs.map(t => `<button class="${chatTab === t[0] ? 'sel' : ''}" data-act="chatTab" data-ch="${t[0]}">${t[1]}</button>`).join('')}</div>` : ''}
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  <div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('chat:' + chatTab)}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
   <button class="primary" data-act="send" data-ch="${chatTab}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 async function sendChat(ch) {
-  ch = ch || chatTab; const text = (chatDrafts[ch] || '').trim().slice(0, 200); if (!text || !S || chatRule(ch)) return;
+  ch = ch || chatTab; const raw = (chatDrafts[ch] || '').trim().slice(0, 200); if (!raw || !S || chatRule(ch)) return; const text = withReply('chat:' + ch, raw, 300);
   const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
   chatDrafts[ch] = '';
   await B.set(base() + 'chat/' + id, { c: ch, pid: me.pid, name: me.name, text, t: tnow(), ts: SV() });
@@ -1374,7 +1384,7 @@ function gcSetName() {
   setTimeout(() => { const i = document.querySelector('[data-bind=gchat]'); if (i) i.focus(); }, 0);
 }
 async function gcSend() {
-  const name = gcSaved(), text = gcDraft.trim().slice(0, 300); if (!name || !text) return;
+  const name = gcSaved(), raw = gcDraft.trim().slice(0, 300); if (!name || !raw) return; const text = withReply('gchat', raw, 300);
   if (Date.now() - gcSentAt < 1500) { gcErr = 'Bạn gửi hơi nhanh, đợi 1–2 giây nhé.'; return render(); }
   gcSentAt = Date.now(); gcDraft = ''; gcErr = '';
   const inp0 = document.querySelector('[data-bind=gchat]'); if (inp0) inp0.value = '';   // xoá ô nhập ngay (ở trang chủ không vẽ lại cả trang)
@@ -1385,14 +1395,14 @@ async function gcSend() {
 function gcListHTML() {
   const name = gcSaved(), msgs = Object.entries(gcMsgs).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const tm = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return (Date.now() - t > 86400000 ? p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' : '') + p(d.getHours()) + ':' + p(d.getMinutes()); };
-  return msgs.length ? msgs.map(([, m]) => `<div class="msg"><span class="note" style="font-size:11px">${tm(m.t)}</span> <b style="${m.name === name ? '' : 'color:#009765'}">${esc(m.name || 'Ẩn danh')}:</b> ${esc(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn nào. Hãy là người nói đầu tiên!</div>';
+  return msgs.length ? msgs.map(([, m]) => `<div class="msg"><span class="note" style="font-size:11px">${tm(m.t)}</span> <b style="${m.name === name ? '' : 'color:#009765'}">${esc(m.name || 'Ẩn danh')}:</b>${name ? rpBtn('gchat', m.name || 'Ẩn danh', m.text) : ''} ${msgInner(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn nào. Hãy là người nói đầu tiên!</div>';
 }
 function gcCardHTML(embedded) {   // khung chat tổng: dùng ở tab Chat tổng và nhúng ở trang chủ (dưới bảng Phòng đang mở)
   const name = gcSaved();
   return `<div class="card chat" style="height:${embedded ? 'min(1000px,140vh)' : 'min(1000px,140vh)'};position:static"><div class="sec">💬 Chat tổng <span class="note" style="font-weight:400">· mọi người chơi đều thấy · tin giữ ${GC_KEEP_DAYS} ngày</span></div>
     <div id="gchatlist">${gcListHTML()}</div>
     ${name ? `<div class="note" style="margin-bottom:6px">Bạn là <b>${esc(name)}</b> · <a href="#" data-act="gchange" style="color:var(--pri)">đổi tên</a></div>
-    <div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off"><button class="primary" data-act="gsend">Gửi</button></div>`
+    ${rpBar('gchat')}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off"><button class="primary" data-act="gsend">Gửi</button></div>`
     : `<div class="chatrow"><input data-bind="gname" maxlength="20" placeholder="Nhập tên của bạn để chat" value="${esc(gcName)}" autocomplete="off"><button class="primary" data-act="gname">Vào chat</button></div>`}
     ${gcErr ? `<div class="err">${esc(gcErr)}</div>` : ''}</div>`;
 }
@@ -1862,13 +1872,13 @@ function caroChatHTML() {
   const msgs = Object.entries(C.chat || {}).sort(msgOrder).slice(-80);
   const why = '';   // cờ caro: khán giả cũng chat được
   return `<div class="card chat" style="height:360px;position:static"><div class="sec">💬 Chat</div>
-  <div id="cchatlist">${msgs.length ? msgs.map(([, m]) => `<div class="msg"><b ${m.pid === cme.pid ? 'style="color:var(--green)"' : ''}>${esc(m.name)}</b>${m.spec ? ' <span class="chip mute" style="height:18px;font-size:10px;padding:0 6px">khán giả</span>' : ''}: ${esc(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
+  <div id="cchatlist">${msgs.length ? msgs.map(([, m]) => `<div class="msg"><b ${m.pid === cme.pid ? 'style="color:var(--green)"' : ''}>${esc(m.name)}</b>${m.spec ? ' <span class="chip mute" style="height:18px;font-size:10px;padding:0 6px">khán giả</span>' : ''}:${rpBtn('cchat', m.name, m.text)} ${msgInner(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why ? `<div class="note" style="margin-bottom:8px">${why}</div>` : ''}
-  <div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('cchat')}<div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
   <button class="primary" data-act="csend" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 async function caroSendChat() {
-  const text = cDraft.trim().slice(0, 200); if (!text || !C) return;
+  const raw = cDraft.trim().slice(0, 200); if (!raw || !C) return; const text = withReply('cchat', raw, 300);
   const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
   cDraft = '';
   await B.set(cbase() + 'chat/' + id, { pid: cme.pid, name: cme.name, text, t: tnow(), ts: SV(), ...(cme.spec ? { spec: true } : {}) });
@@ -1982,6 +1992,8 @@ document.addEventListener('click', e => {
   if (themeOpen && !e.target.closest('.thwrap')) { themeOpen = false; render(); }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
+  if (a === 'reply') { replyTo = { k: el.dataset.k, n: el.dataset.n, x: el.dataset.x }; render(); const kk = el.dataset.k; const i = document.querySelector(kk.startsWith('chat:') ? `[data-bind=chat][data-ch="${kk.slice(5)}"]` : '[data-bind=' + kk + ']'); if (i && !i.disabled) i.focus({ preventScroll: true }); return; }
+  if (a === 'rpx') { replyTo = null; render(); return; }
   if (a === 'lang') { const l = el.dataset.l; setLang(lang === l ? 'vi' : l); return; }
   if (a === 'mode') { setMode(mode === 'dark' ? 'light' : 'dark'); return; }
   if (a === 'theme') { themeOpen = !themeOpen; render(); return; }
