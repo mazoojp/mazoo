@@ -946,7 +946,7 @@ function specHTML() {
   out += rolesSummary() + recapHTML();
   const full = Object.keys(p).length >= capOf(S);
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
-  out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
+  if (S.phase !== 'lobby' && S.phase !== 'end') out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
   if (S.winner) out += `<div class="card ann"><b>${esc(S.winner)}</b></div>`;
   if (S.phase === 'day') {
