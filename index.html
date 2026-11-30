@@ -152,6 +152,7 @@
   /* khung chat không cuộn: tin mới nằm dưới cùng, tin cũ vượt quá khung thì bị cắt bỏ, chỉ còn tin mới */
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--surf2);border-radius:12px;padding:10px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
   .msg{margin:5px 0;overflow-wrap:anywhere}
+  .vl{margin:3px 0;overflow-wrap:anywhere} .vl .vc{display:inline-block;min-width:20px;text-align:center;background:var(--pri-soft);color:var(--pri);border-radius:999px;font-weight:700;font-size:12px;padding:0 6px;margin:0 2px} button.ptile.skipv{border-style:dashed}
   .qt{border-left:3px solid var(--pri);background:var(--surf2);border-radius:6px;padding:2px 8px;margin:0 0 4px;font-size:12px;color:var(--mute);overflow-wrap:anywhere} .qt b{color:var(--pri);margin-right:4px}
   .rp{border:0;background:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 4px;margin-left:2px;opacity:.55} .rp:hover{opacity:1;color:var(--pri)} .rpbar{display:flex;align-items:center;gap:6px;background:var(--surf2);border-left:3px solid var(--pri);border-radius:8px;padding:4px 8px;margin-bottom:6px;font-size:12px;color:var(--mute)} .rpbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rpbar b{color:var(--pri)} .rpbar a{cursor:pointer;color:var(--mute);font-weight:700;padding:0 4px}
   .msg .chn{font-weight:700;font-size:12px;padding:1px 7px;border-radius:999px;margin-right:2px} .chn.day{background:#E8F1FD;color:#1371E2} .chn.wolf{background:#FDECEC;color:#DC2626} .chn.dead{background:var(--surf3);color:var(--mute)} .msg b{color:var(--pri)} .msg.wolfmsg b{color:var(--red)} .msg.deadmsg b{color:var(--faint)}
@@ -353,8 +354,8 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261130c';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=2';
+import { VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261130d';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=3';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -709,7 +710,7 @@ function jaApply(root) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const nodes = []; for (let n = w.nextNode(); n; n = w.nextNode()) nodes.push(n);
     for (const n of nodes) {
-      const pe = n.parentElement; if (!pe || pe.closest('script,style,textarea,[data-nt],.bub .tx') || pe.matches('.msg')) continue;
+      const pe = n.parentElement; if (!pe || pe.closest('script,style,textarea,[data-nt],.bub .tx,.qt') || (pe.closest('.msg') && !pe.closest('.chn,.chip'))) continue;
       const v = n.nodeValue; if (!v.trim()) continue;
       const t = trText(v); if (t !== v) n.nodeValue = t;
     }
@@ -862,7 +863,7 @@ function helpHTML() {
     <li>🌙 <b>Ban đêm (mặc định ${DUR.night} giây, chủ phòng chỉnh được 20–90 giây)</b>: Sói, Tiên tri, Bảo vệ, Phù thủy chọn mục tiêu. Dân làng chờ trời sáng.</li>
     <li>🌅 <b>Mở đầu ván</b>: ván bắt đầu bằng một buổi sáng để mọi người làm quen và trò chuyện (chưa ai chết, chưa bỏ phiếu), hết giờ hoặc mọi người sẵn sàng thì trời tối, Đêm 1 bắt đầu.</li>
     <li>☀️ <b>Ban ngày (mặc định ${DUR.day} giây, chủ phòng chỉnh được 1–10 phút)</b>: biết ai chết, thảo luận trong chat để tìm Sói. Muốn sang bước tiếp thì bấm <b>Sẵn sàng bỏ phiếu</b>.</li>
-    <li>🗳️ <b>Bỏ phiếu (${DUR.vote} giây)</b>: mỗi người chọn một người để treo cổ. Người nhiều phiếu nhất chết và lộ vai (trừ khi chủ phòng tắt “Lộ vai khi chết” ở phòng chờ). Hòa phiếu thì <b>Trưởng làng chọn một trong những người hòa</b> để treo cổ (${DUR.tie} giây; Trưởng làng đã chết hoặc không quyết kịp thì mọi người hòa phiếu đều sống).</li>
+    <li>🗳️ <b>Bỏ phiếu (${DUR.vote} giây)</b>: mỗi người chọn một người để treo cổ, hoặc bấm <b>⏭️ Bỏ qua</b> nếu chưa chắc. Ai bỏ phiếu cho ai hiện công khai ngay và đổi phiếu được tới khi hết giờ. Nếu phiếu Bỏ qua không ít hơn phiếu cao nhất thì không ai bị treo. Người nhiều phiếu nhất chết và lộ vai (trừ khi chủ phòng tắt “Lộ vai khi chết” ở phòng chờ). Hòa phiếu thì <b>Trưởng làng chọn một trong những người hòa</b> để treo cổ (${DUR.tie} giây; Trưởng làng đã chết hoặc không quyết kịp thì mọi người hòa phiếu đều sống).</li>
     <li>Lặp lại ban đêm cho đến khi một phe thắng.</li>
   </ol>
   <h3>💬 Chat</h3>
@@ -986,9 +987,18 @@ function lobbyHTML() {
   </div><div class="stack">${chatHTML()}</div></div>`;
 }
 
+function voteLiveHTML() {   // ai đang bỏ phiếu cho ai (công khai, đổi phiếu được thì cập nhật ngay)
+  const v = S.votes || {}, pl = S.players || {}, roles = S.roles || {}, alive = Object.keys(pl).filter(id => pl[id].alive), by = {}, sk = [];
+  alive.forEach(id => { const t = v[id]; if (!t) return; if (t === 'skip') sk.push(id); else if (pl[t]) (by[t] = by[t] || []).push(id); });
+  const w = id => roles[id] === 'chief' && !S.hideRoles ? 2 : 1, tot = vs => vs.reduce((n, id) => n + w(id), 0), nm = id => esc(pl[id].name);
+  const lines = Object.entries(by).sort((a, b) => tot(b[1]) - tot(a[1])).map(([tg, vs]) => `<div class="vl"><b>${nm(tg)}</b> <span class="vc">${tot(vs)}</span> ← ${vs.map(id => id === me.pid ? '<u>' + nm(id) + '</u>' : nm(id)).join(', ')}</div>`);
+  if (sk.length) lines.push(`<div class="vl"><b>⏭️ Bỏ qua</b> <span class="vc">${tot(sk)}</span> ← ${sk.map(nm).join(', ')}</div>`);
+  const wait = alive.filter(id => !v[id]).map(nm);
+  return `<div class="card"><div class="sec">🗳️ Ai đang bỏ phiếu cho ai</div>${lines.length ? lines.join('') : '<div class="note">Chưa ai bỏ phiếu.</div>'}${wait.length ? `<div class="note" style="margin-top:6px">Chưa bỏ phiếu: ${wait.join(', ')}</div>` : ''}<div class="note" style="margin-top:6px">Phiếu “Bỏ qua” không ít hơn phiếu cao nhất thì hôm nay không ai bị treo. Ai cũng đổi được phiếu cho tới khi hết giờ (xong hết thì còn ${VOTE_GRACE / 1000} giây nữa mới chốt).</div></div>`;
+}
 function picker(cands, kind, label) {
   const p = S.players;
-  return `<div class="card"><div class="sec">${label}</div><div class="pgrid">${cands.map(id => `<button class="ptile ${pick === id ? 'sel' : ''}" data-act="pick" data-pid="${id}">${avatar(p[id].name)}<span class="nm">${esc(p[id].name)}</span></button>`).join('')}</div>
+  return `<div class="card"><div class="sec">${label}</div><div class="pgrid">${cands.map(id => `<button class="ptile ${pick === id ? 'sel' : ''}" data-act="pick" data-pid="${id}">${avatar(p[id].name)}<span class="nm">${esc(p[id].name)}</span></button>`).join('')}${kind === 'vote' ? `<button class="ptile skipv ${pick === 'skip' ? 'sel' : ''}" data-act="pick" data-pid="skip"><span style="font-size:26px;line-height:1">⏭️</span><span class="nm">Bỏ qua</span></button>` : ''}</div>
   <div class="row" style="margin-top:12px"><button class="primary" data-act="confirm" data-kind="${kind}" style="min-width:160px" ${pick ? '' : 'disabled'}>Xác nhận</button></div></div>`;
 }
 function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
@@ -1050,7 +1060,7 @@ function specHTML() {
     out += `<div class="card"><div class="sec">Sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'}</div>${alive.filter(id => rd[id]).length}/${alive.length} người đã sẵn sàng</div>`;
   } else if (S.phase === 'vote') {
     const v = Object.keys(S.votes || {});
-    out += `<div class="card"><div class="sec">Bỏ phiếu</div>${v.length}/${alive.length} người đã bỏ phiếu</div>`;
+    out += `<div class="card"><div class="sec">Bỏ phiếu</div>${v.length}/${alive.length} người đã bỏ phiếu</div>` + voteLiveHTML();
   } else if (S.phase === 'tie') out += `<div class="card tiecard"><div class="tt">🤔 Trưởng làng đang suy nghĩ… <span class="tcd"></span></div><div>Hòa phiếu, Trưởng làng đang quyết định treo ai.</div></div>`;
   out += `<div class="card"><div class="sec">Người chơi<span class="r">vai người sống được giữ kín</span></div>${playersGrid(S.phase === 'end', S.phase === 'lobby')}</div>`;
   if (S.phase === 'lobby') out += lastGameHTML();
@@ -1174,8 +1184,8 @@ function gameHTML() {
   } else if (S.phase === 'vote') {
     const v = S.votes || {}, cnt = alive.filter(id => v[id]).length;
     if (!iAlive) out += '<div class="card note">Bạn đã chết, không được bỏ phiếu.</div>';
-    else out += v[me.pid] ? `<div class="card">Bạn đã bỏ phiếu cho <b>${esc(p[v[me.pid]].name)}</b>.</div>` : picker(alive.filter(id => id !== me.pid), 'vote', myRole === 'chief' ? '👑 Bỏ phiếu treo cổ (lá phiếu của Trưởng làng tính là 2)' : 'Bỏ phiếu treo cổ');
-    out += `<p class="note" style="text-align:center">Đã bỏ phiếu: ${cnt}/${alive.length}</p>`;
+    else out += (v[me.pid] ? `<div class="card">${v[me.pid] === 'skip' ? 'Bạn đã bỏ qua phiếu (không chọn ai). Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.' : `Bạn đã bỏ phiếu cho <b>${esc((p[v[me.pid]] || {}).name || '?')}</b>. Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.`}</div>` : '') + picker(alive.filter(id => id !== me.pid), 'vote', myRole === 'chief' ? '👑 Bỏ phiếu treo cổ (lá phiếu của Trưởng làng tính là 2)' : 'Bỏ phiếu treo cổ');
+    out += voteLiveHTML() + `<p class="note" style="text-align:center">Đã bỏ phiếu: ${cnt}/${alive.length}</p>`;
   } else if (S.phase === 'end') {
     out += `<div class="card"><div class="sec">🎭 Ai là ai trong ván này</div>${revealHTML(Object.entries(p).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, v]) => ({ n: v.name, r: roles[id], a: v.alive })))}</div>`;
     out += `<div class="card ann"><b>${esc(S.winner || '')}</b><div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="againbtn" data-act="again" style="min-width:180px">Chơi ván mới</button><button data-act="toSpec">👀 Xuống khán đài</button><button class="ghost" data-act="leave">Thoát khỏi phòng</button></div></div>`;
@@ -1968,7 +1978,7 @@ async function submit(kind) {
   else if (kind === 'ww') await B.set(b + 'night/ww', t);
   else if (kind === 'cupidA') { cupidA = t; pick = null; render(); }
   else if (kind === 'cupidB') { if (cupidA) await B.set(b + 'night/cupid', { a: cupidA, b: t }); }
-  else if (kind === 'vote') await B.set(b + 'votes/' + me.pid, t);
+  else if (kind === 'vote') await B.update({ [b + 'votes/' + me.pid]: t, [b + 'voteLast']: tnow() });
   else if (kind === 'hunter') await B.set(b + 'hunterShot', t);
   else if (kind === 'tie') await B.set(b + 'tieShot', t);
   else if (kind === 'witchPoison') { witchOpen = false; await B.set(b + 'night/witch', { save: false, poison: t }); }

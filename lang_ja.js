@@ -239,7 +239,7 @@ export const JA_EXACT = {
 "Bạn bè vào là ván bắt đầu (X đi trước, chọn ngẫu nhiên).": "友だちが入るとゲームが始まります(Xが先手、ランダムで決定)。",
 "Bạn là": "あなたは",
 "Bạn đang ở Khán đài.": "あなたは観戦席にいます。",
-"Bạn đã bỏ phiếu cho": "あなたが投票した相手：",
+"Bạn đã bỏ phiếu cho": "あなたの投票先:",
 "Bạn đã chết.": "あなたは死亡しました。",
 "Bạn đã chọn bắn": "あなたが撃つ相手：",
 "Bạn đã soi": "あなたが占った相手：",
@@ -643,7 +643,16 @@ export const JA_EXACT = {
 "🤔 Hòa phiếu! Trưởng làng đang suy nghĩ để quyết định treo ai… Bạn có thể nhắn ở chat làng để thuyết phục.": "🤔 同票です！村長がだれを処刑するか考えています… 村チャットで説得してみましょう。",
 "🤝 Hòa! Bàn đã đầy. Bấm “Chơi lại” để đổi quân.": "🤝 引き分けです！盤面が埋まりました。「もう一度」を押すと先手後手が入れ替わります。",
 "🧙 Chờ Sói chọn xong để biết đêm nay ai bị cắn…": "🧙 人狼の選択が終わるのを待って、今夜だれが襲撃されたかを知りましょう…",
-"🎨 Giao diện": "🎨 テーマ"
+"🎨 Giao diện": "🎨 テーマ",
+"Bỏ qua": "スキップ",
+"🗳️ Ai đang bỏ phiếu cho ai": "🗳️ 誰が誰に投票しているか",
+"Chưa ai bỏ phiếu.": "まだ誰も投票していません。",
+"Trả lời tin này": "このメッセージに返信",
+"Bỏ trả lời": "返信をやめる",
+"⏭️ Bỏ qua": "⏭️ スキップ",
+"Bạn đã bỏ qua phiếu (không chọn ai). Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.": "あなたは投票をスキップしました(誰も選ばない)。時間内なら下で投票を変更できます。",
+"Phiếu “Bỏ qua” không ít hơn phiếu cao nhất thì hôm nay không ai bị treo. Ai cũng đổi được phiếu cho tới khi hết giờ (xong hết thì còn 6 giây nữa mới chốt).": "「スキップ」票が最多得票以上なら、今日は誰も吊られません。時間切れまで誰でも投票を変更できます(全員投票後、さらに6秒で確定)。",
+". Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.": "。時間内なら下で投票を変更できます。"
 };
 export const JA_EXACT_G = {
 "chết theo vì tình yêu.": "愛のために後を追って死亡しました。",
@@ -721,6 +730,7 @@ export const JA_PATS = [
   [/^🔔\ Có\ bản\ cập\ nhật\ mới\.\ Bấm\ F(\d+)\ \(hoặc\ Ctrl\ \+\ Shift\ \+\ R\)\ để\ tải\ lại\ trang\ nhé\.$/, "🔔 新しいバージョンがあります。F$1（または Ctrl + Shift + R）を押してページを再読み込みしてください。"],
   [/^\(từ\ (\d+)\ người\):\ Ban\ đầu\ là\ Dân\.\ Bị\ Sói\ cắn\ thì\ không\ chết\ mà\ hóa\ thành\ Sói\.$/, "（$1人から）：最初は村人です。人狼に襲撃されても死なず、人狼になります。"],
   [/^📋\ Ván\ này\ có:\ 🐺\ (\d+)\ Sói\ ·\ 🔮\ (\d+)\ Tiên\ tri\ ·\ 🛡️\ (\d+)\ Bảo\ vệ\ ·\ 🧑‍🌾\ (\d+)\ Dân\ làng$/, "📋 このゲームの構成：🐺 人狼$1 · 🔮 占い師$2 · 🛡️ 守護者$3 · 🧑‍🌾 村人$4"],
+  [/^Bạn\ đã\ bỏ\ phiếu\ cho\ (.+?)\.\ Còn\ thời\ gian\ thì\ bạn\ vẫn\ đổi\ được\ phiếu\ bên\ dưới\.$/, "あなたは$1に投票しました。時間内なら下で投票を変更できます。"],
   [/^Số\ phòng\ gồm\ (\d+)\ đến\ (\d+)\ chữ\ hoặc\ số\ \(không\ dấu,\ không\ ký\ tự\ đặc\ biệt\)\.$/, "ルーム番号は$1–$2文字の英数字(記号は不可)です。"],
   [/^🐺\ Sói\ con\ vừa\ chết:\ đêm\ nay\ bầy\ Sói\ cắn\ (\d+)\ người\.\ Chọn\ người\ thứ\ nhất\.$/, "🐺 子狼が死亡しました。今夜、人狼の群れは$1人を襲撃します。1人目を選んでください。"],
   [/^Sói\ con\ chết\ \(bất\ kỳ\ lý\ do\ gì\)\ thì\ đêm\ sau\ bầy\ Sói\ được\ cắn\ (\d+)\ người\.$/, "子狼が死亡すると（理由を問わず）、翌夜は人狼の群れが$1人を襲撃できます。"],
@@ -765,6 +775,7 @@ export const JA_PATS = [
   [/^👥\ Tối\ đa:\ (\d+)\ người$/, "👥 最大：$1人"],
   [/^Bỏ\ phiếu\ \((\d+)\ giây\)$/, "投票($1秒)"],
   [/^Tài\ liệu(\d+)\ \-\ Word$/, "Document$1 - Word"],
+  [/^Chưa\ bỏ\ phiếu:\ (.+?)$/, "未投票: $1"],
   [/^Đã\ tặng\ (\d+)\ vàng\.$/, "金$1を贈りました。"],
   [/^(\d+)\/(\d+)\ còn\ sống$/, "$1/$2人が生存"],
   [/^Đêm\ (\d+)\ bắt\ đầu…$/, "$1日目の夜が始まります…"],

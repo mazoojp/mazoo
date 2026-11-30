@@ -47,6 +47,7 @@ export const wwAllowed = room => {   // đêm nay Sói trắng có quyền cắn
 export const KNIGHT_DELAY = 2;   // số đêm từ lúc Hiệp sĩ bị cắn chết đến lúc Sói trúng kiếm độc chết
 export const LOVE_CHAT = 15;   // giây cặp đôi được nói chuyện riêng sau khi Cupid ghép (đêm 1)
 export const WITCH_EXTRA = 15;   // giây cộng thêm cho Phù thủy khi Sói đã chốt mục tiêu
+export const VOTE_GRACE = 6000;   // mọi người đã bỏ phiếu xong vẫn chờ thêm ngần này ms kể từ lá phiếu cuối (để kịp đổi phiếu/cản), hết giờ thì chốt sớm
 export const DUR = { night: 30, day: 120, vote: 60, hunter: 20, tie: 10 };   // giây (mặc định)
 export const DAY_OPTIONS = [60, 120, 180, 300, 600];   // thời gian thảo luận ban ngày mà chủ phòng được chọn (giây), lưu ở room.dayTime
 export const NIGHT_OPTIONS = [20, 30, 45, 60, 90];   // thời gian ban đêm (cả Sói chọn mục tiêu) mà chủ phòng được chọn, lưu ở room.nightTime
@@ -242,7 +243,7 @@ export function planStep(room, now) {
     }
   } else if (room.phase === 'vote') {
     const al = aliveIds(room), v = room.votes || {};
-    if ((al.length && al.every(id => v[id])) || expired) return votePlan(room, now);
+    if ((al.length && al.every(id => v[id]) && now - (room.voteLast || 0) >= VOTE_GRACE) || expired) return votePlan(room, now);
   }
   return null;
 }
@@ -371,13 +372,15 @@ function nightPlan(room, now) {
 function votePlan(room, now) {
   const players = room.players, roles = room.roles || {}, r = room.round, al = aliveIds(room);
   const v = {}; Object.entries(room.votes || {}).forEach(([id, t]) => { if (al.includes(id) && players[t] && players[t].alive) v[id] = t; });
-  const t = tally(v, id => roles[id] === 'chief' ? 2 : 1), u = { night: null, votes: null, ready: null };   // phiếu của Trưởng làng tính là 2
+  const wt = id => roles[id] === 'chief' ? 2 : 1, t = tally(v, wt), u = { night: null, votes: null, ready: null, voteLast: null };   // phiếu của Trưởng làng tính là 2
+  const sk = al.filter(id => (room.votes || {})[id] === 'skip'), skipW = sk.reduce((n, id) => n + wt(id), 0);   // phiếu “Bỏ qua”: không chọn ai; nếu ≥ số phiếu cao nhất thì hôm nay không ai bị treo
   let dead = null, announce, note;
   if (room.tie) {   // bước Trưởng làng phá hòa: chốt theo người Trưởng làng chọn (không chọn kịp thì không ai bị treo)
     const ids = Object.values(room.tie.ids || {}).filter(id => players[id] && players[id].alive), pk = ids.includes(room.tieShot) ? room.tieShot : null;
     u.tie = null; u.tieShot = null;
     if (pk) { dead = pk; announce = `Hòa phiếu, Trưởng làng chọn treo cổ ${players[dead].name}${room.hideRoles ? '.' : ` (${ROLE_NAME[roles[dead]]}).`}`; }
     else announce = 'Hòa phiếu và Trưởng làng không quyết kịp, mọi người hòa phiếu đều sống, hôm nay không ai bị treo cổ.';
+  } else if (skipW > 0 && skipW >= t.max) { announce = 'Số phiếu “Bỏ qua” không ít hơn số phiếu treo cổ, hôm nay không ai bị treo cổ.';
   } else if (t.top.length > 1 && t.max > 0 && (al.some(id => roles[id] === 'chief') || (room.hideRoles && Object.values(roles).includes('chief')))) {   // hòa phiếu: Trưởng làng (còn sống) chọn một trong những người hòa; chế độ căng thì luôn chờ đủ giờ để không lộ Trưởng làng còn sống hay không
     const cid = al.find(id => roles[id] === 'chief') || null;
     return { u: { tie: { ids: t.top, chief: cid }, tieShot: null, deadline: now + DUR.tie * 1000, announce: `Hòa phiếu giữa ${t.top.map(id => players[id].name).join(' và ')}. Trưởng làng đang suy nghĩ để quyết định treo ai (${DUR.tie} giây, không quyết kịp thì mọi người hòa phiếu đều sống).` }, g: null };
@@ -395,8 +398,8 @@ function votePlan(room, now) {
   // luật gốc: "(5 phiếu)" hoặc, khi có Trưởng làng bầu, "(5 người, 6 phiếu)". Chế độ căng: chỉ ghi số người, không để lộ ai là Trưởng làng
   const cnt = vs => room.hideRoles ? `${vs.length} người` : tot(vs) === vs.length ? `${vs.length} phiếu` : `${vs.length} người, ${tot(vs)} phiếu`;
   const parts = Object.entries(by).sort((a, b) => tot(b[1]) - tot(a[1])).map(([tg, vs]) => `${nm(tg)} ← ${vs.map(nm).join(', ')} (${cnt(vs)})`);
-  const abst = al.filter(id => !v[id]).map(nm);
-  const detail = '🗳️ Phiếu bầu:\n' + (parts.length ? parts.join('\n') : 'Không ai bỏ phiếu') + (abst.length && parts.length ? `\nKhông bỏ phiếu: ${abst.join(', ')}` : '');
+  const abst = al.filter(id => !v[id] && !sk.includes(id)).map(nm);
+  const detail = '🗳️ Phiếu bầu:\n' + (parts.length ? parts.join('\n') : sk.length ? 'Không ai bị chọn' : 'Không ai bỏ phiếu') + (sk.length ? `\n⏭️ Bỏ qua: ${sk.map(nm).join(', ')} (${room.hideRoles ? sk.length + ' người' : skipW + ' phiếu'})` : '') + (abst.length && (parts.length || sk.length) ? `\nKhông bỏ phiếu: ${abst.join(', ')}` : '');
   announce += '\n' + detail; note += '\n' + detail;
   u['log/' + lk(r, 3)] = note;
   const hid = deaths.find(id => roles[id] === 'hunter');
