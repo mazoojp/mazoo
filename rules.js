@@ -260,12 +260,12 @@ function switchPlan(room, c, now) {
 }
 function startPlan(room, ids, now) {
   const picks = extraPicks(room), rp = rolePlan(ids.length, picks), roles = assignRoles(ids, picks), dropped = Object.values(rp.bad), u = { cmd: null, phase: 'day', round: 0, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, chat: null, deadline: now + durOf(room, 'day') * 1000, announce: 'Ván bắt đầu! Buổi sáng mở đầu: mọi người làm quen và trò chuyện với nhau. Hết giờ thì trời tối, Đêm 1 bắt đầu.' + (dropped.length ? '\n⚠️ Bỏ vai không đủ điều kiện: ' + dropped.join(' ') : '') };   // mở đầu bằng một buổi sáng nói chuyện (không bỏ phiếu) rồi mới sang đêm 1
-  u.dead = null; u.witchUsed = null; u.hunter = null; u.hunterShot = null; u.last = null; u.couple = null; u.turned = null; u.knightMark = null; u.knightLast = null; u.dbl = null; u.tie = null; u.tieShot = null;
+  u.why = null; u.dead = null; u.witchUsed = null; u.hunter = null; u.hunterShot = null; u.last = null; u.couple = null; u.turned = null; u.knightMark = null; u.knightLast = null; u.dbl = null; u.tie = null; u.tieShot = null;
   ids.forEach(id => { u['roles/' + id] = roles[id]; u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = null; const pl = room.players[id]; if (pl) u['roster/' + id] = { name: pl.name, t: pl.t || 0, ...(pl.bot ? { bot: true } : {}) }; });
   return { u };
 }
 function againPlan(room) {
-  const u = { cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null };
+  const u = { why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null };
   Object.entries(room.players || {}).forEach(([id, p]) => { u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = p.bot ? true : null; });   // bot luôn sẵn sàng
   // giữ lại kết quả ván vừa rồi (người thắng, diễn biến, vai từng người) để phòng chờ vẫn hiện cho đến khi ván mới bắt đầu
   if (room.winner) u.last = { winner: room.winner, round: room.round || 0, t: room.endedAt || 0, log: room.log || {}, p: Object.entries(room.players || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, p]) => ({ n: p.name, r: (room.roles || {})[id] || null, a: !!p.alive, ...(p.bot ? { bot: true } : {}) })) };
@@ -318,6 +318,7 @@ function nightPlan(room, now) {
   });
   const wolfTxt = !victims.length ? 'Sói không cắn ai' : texts.join(', ');
   const deaths = [...bitDead]; if (poisonT && !deaths.includes(poisonT)) deaths.push(poisonT);
+  const why = {}; bitDead.forEach(d => { why[d] = 'wolf'; }); if (poisonT && !why[poisonT]) why[poisonT] = 'poison';   // lý do chết, chỉ để hiện ở bảng tổng kết cuối ván
   const extra = [];   // câu thêm của vai thêm
   // Hiệp sĩ bị Sói cắn chết: một Sói trong bầy trúng kiếm độc, sẽ chết sau 1 đêm (từ 12 người: 2 đêm)
   const kn = bitDead.find(id => roles[id] === 'knight');
@@ -328,16 +329,16 @@ function nightPlan(room, now) {
     if (cands.length) { u.knightMark = { id: hpick(cands, 'knight' + kn + r), at: r + delay }; extra.push(`Hiệp sĩ ${nm(kn)} trúng kế cuối: một con Sói trong bầy đã trúng kiếm độc và sẽ chết vào đêm ${r + delay}`); }
   }
   const km = room.knightMark;
-  if (km && km.at <= r) { if (live(km.id) && !deaths.includes(km.id)) { deaths.push(km.id); extra.push(`${nm(km.id)} chết vì trúng kiếm độc của Hiệp sĩ`); u.knightLast = { id: km.id, r }; } u.knightMark = null; }   // knightLast: để báo riêng cho bầy Sói biết vì sao Sói đó chết (cả khi chế độ căng)
+  if (km && km.at <= r) { if (live(km.id) && !deaths.includes(km.id)) { deaths.push(km.id); why[km.id] = 'knight'; extra.push(`${nm(km.id)} chết vì trúng kiếm độc của Hiệp sĩ`); u.knightLast = { id: km.id, r }; } u.knightMark = null; }   // knightLast: để báo riêng cho bầy Sói biết vì sao Sói đó chết (cả khi chế độ căng)
   // Sói trắng cắn trộm một Sói
   const wwId = wwAllowed(room) ? al.find(id => roles[id] === 'whitewolf') : null;
   if (wwId && live(n.ww) && n.ww !== wwId && inP(n.ww)) {
     if (guardPick === n.ww) { /* Bảo vệ đúng người nên cứu được */ }
-    else if (!deaths.includes(n.ww)) { deaths.push(n.ww); extra.push(`${nm(n.ww)} bị Sói trắng cắn chết`); }
+    else if (!deaths.includes(n.ww)) { deaths.push(n.ww); why[n.ww] = 'ww'; extra.push(`${nm(n.ww)} bị Sói trắng cắn chết`); }
   }
   // người yêu chết theo
   const wc = withCouple(room, deaths, couple); const chain = wc.chain; wc.deaths.forEach(d => { if (!deaths.includes(d)) deaths.push(d); });
-  chain.forEach(d => extra.push(`${nm(d)} chết theo vì tình yêu`));
+  chain.forEach(d => { extra.push(`${nm(d)} chết theo vì tình yêu`); why[d] = 'love'; });
   const wolfDied = bitDead.length > 0;
   let note = wolfTxt + (poisonT ? (wolfDied ? ` và ${nm(poisonT)} bị đầu độc chết` : `, còn ${nm(poisonT)} bị đầu độc chết`) : (!wolfDied && !extra.length ? ' nên không ai chết' : ''));
   note = [note, ...extra].join('. ') + '.';
@@ -348,7 +349,7 @@ function nightPlan(room, now) {
     note = deaths.length ? `${deaths.map(nm).join(' và ')} đã chết.` : quiet;
     announce = deaths.length ? `Đêm qua ${note}` : (!victims.length ? 'Đêm qua Sói không cắn ai, không ai chết.' : 'Đêm qua an toàn, không ai chết.');
   }
-  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; });
+  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: why[d] || '?', d: 'n' }; });
   if (deaths.some(id => roles[id] === 'pup')) u.dbl = r + 1;   // Sói con chết: đêm sau bầy Sói cắn 2 người
   u['log/' + lk(r, 1)] = note; u.announce = announce;
   const hunterId = deaths.find(id => roles[id] === 'hunter' && id !== poisonT);   // Thợ săn bị đầu độc thì không bắn được
@@ -379,7 +380,7 @@ function votePlan(room, now) {
   } else if (t.top.length === 1 && t.max > 0) { dead = t.top[0]; announce = `Làng treo cổ ${players[dead].name}${room.hideRoles ? '.' : ` (${ROLE_NAME[roles[dead]]}).`}`;   /* hideRoles: chế độ không lộ vai khi chết */ }
   else announce = 'Phiếu hòa hoặc không ai bỏ phiếu, hôm nay không ai bị treo cổ.';
   const wc = withCouple(room, dead ? [dead] : []), deaths = wc.deaths;   // người yêu của người bị treo chết theo
-  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; });
+  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: d === dead ? 'vote' : 'love', d: 'd' }; });
   if (wc.chain.length) announce += ' ' + wc.chain.map(id => players[id].name).join(' và ') + ' chết theo vì tình yêu.';
   if (deaths.some(id => roles[id] === 'pup')) u.dbl = r + 1;   // Sói con chết: đêm sau bầy Sói cắn 2 người
   note = dead ? announce : room.tie ? announce : 'Hòa phiếu, không ai bị treo cổ.';
@@ -412,7 +413,7 @@ function hunterPlan(room, now) {   // Thợ săn đã chọn người bắn (ho�
   const hn = players[h.id] ? players[h.id].name : 'Thợ săn', u = { hunter: null, hunterShot: null, votes: null, ready: null };
   let note;
   const wc = withCouple(room, pick ? [pick] : []), deaths = wc.deaths;
-  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; });
+  deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: d === pick ? 'hunter' : 'love', d: h.src === 'night' ? 'n' : 'd' }; });
   if (pick) { note = `Thợ săn ${hn} bắn ${players[pick].name} chết${room.hideRoles ? '' : ` (${ROLE_NAME[roles[pick]]})`}.`; }
   else note = `Thợ săn ${hn} không bắn ai.`;
   if (wc.chain.length) note += ' ' + wc.chain.map(id => players[id].name).join(' và ') + ' chết theo vì tình yêu.';

@@ -315,7 +315,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261128f';
+import { ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261130a';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -821,13 +821,15 @@ function knowsRole(id) {
   if (roles[my] === 'sister' && roles[id] === 'sister') return true;
   return loveOf(my) === id;
 }
+const WHY_TXT = { wolf: 'bị Sói cắn', poison: 'bị Phù thủy đầu độc', love: 'chết theo người yêu', knight: 'trúng kiếm độc của Hiệp sĩ', ww: 'bị Sói trắng cắn', vote: 'bị làng treo cổ', hunter: 'bị Thợ săn bắn' };
+const whyOf = id => { const w = (S.why || {})[id]; return w && WHY_TXT[w.k] ? `${w.d === 'd' ? 'Ngày' : 'Đêm'} ${w.r}: ${WHY_TXT[w.k]}` : ''; };
 function playersGrid(withRole, forLobby) {
   const p = S.players || {}, roles = S.roles || {}, host = S.host === me.pid;
   const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive;   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
   return `<div class="pgrid">${Object.entries(p).sort((a, b) => a[1].t - b[1].t).map(([id, v]) => {
     const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '');
     const meta = forLobby ? (v.ready ? '<span class="chip green" style="height:22px;font-size:11px">✅ sẵn sàng</span>' : '<span class="meta">⏳ chưa sẵn sàng</span>')
-      : ((withRole || (!v.alive && !S.hideRoles) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>` : v.alive ? '<span class="meta">còn sống</span>' : '<span class="meta">đã chết</span>');
+      : ((withRole || (!v.alive && !S.hideRoles) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>${!v.alive && withRole && whyOf(id) ? `<span class="meta" style="display:block;color:var(--red)">☠ ${esc(whyOf(id))}</span>` : ''}` : v.alive ? '<span class="meta">còn sống</span>' : '<span class="meta">đã chết</span>');
     const x = forLobby && v.bot && host ? `<button class="x ghost" data-act="rmBot" data-pid="${id}" style="min-height:28px;padding:2px 10px;font-size:12px">Xóa</button>`
       : forLobby && !v.bot && host && id !== me.pid && !v.ready ? `<button class="x ghost" data-act="kick" data-pid="${id}" title="Mời người chưa sẵn sàng ra khỏi phòng" style="min-height:28px;padding:2px 10px;font-size:12px">Mời ra</button>` : '';
     return `<div class="ptile ${v.alive ? '' : 'dead'}">${avatar(v.name)}<div style="min-width:0"><span class="nm">${esc(v.name)}${id === me.pid ? ' (bạn)' : ''}</span>${tags} ${meta}</div>${x}</div>`;

@@ -18,7 +18,7 @@ window.FIREBASE_CONFIG = {
 
 // ---- Tab "Ủng hộ 1 bát ramen" ----
 // Bật/tắt tab: false = ẩn hẳn khỏi thanh bên và trang đầu (link ?game=donate cũng không mở được). Đổi thành true để hiện lại.
-window.SHOW_DONATE = false;
+window.SHOW_DONATE = true;
 // Tab "Ngủ đêm": false = ẩn hẳn (đổi thành true để hiện lại).
 window.SHOW_NGU = false;
 window.SHOW_MENU = false;   // true thì hiện tab Thực đơn
@@ -31,8 +31,8 @@ window.DONATE = {
   coderCaption: '',            // chú thích dưới ảnh (để trống dùng câu mặc định)
   subMessage: '',              // dòng nhắn thêm dưới lời nhắn (để trống: "Không nhất thiết phải cả 1 bát đâu, 1 đũa ramen cũng được!")
   consentText: '',             // câu tick trước khi hiện mã QR (để trống dùng câu mặc định)
-  qrLabel: '',                 // tiêu đề thẻ QR, ví dụ 'Quét mã PayPay' (để trống: 'Quét mã QR')
-  qrImage: '',                 // ví dụ 'donate-qr.png' (đặt file ảnh cạnh index.html) hoặc link https
+  qrLabel: 'Quét mã PayPay',                 // tiêu đề thẻ QR, ví dụ 'Quét mã PayPay' (để trống: 'Quét mã QR')
+  qrImage: 'donate-qr.jpg',                 // ví dụ 'donate-qr.png' (đặt file ảnh cạnh index.html) hoặc link https
   accounts: [
     // { label: 'Vietcombank', value: '0123456789', note: 'Chủ tài khoản: NGUYEN VAN A' },
   ],
