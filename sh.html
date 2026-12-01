@@ -17,6 +17,7 @@
   button.primary{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
   button.ghost{background:transparent}
   button:disabled{opacity:.5;cursor:default}
+  textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--text);width:100%;resize:vertical}
   input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--text);min-height:38px}
   .note{color:var(--mute);font-size:12px}
   .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;background:var(--surf);border:1px solid var(--line);color:var(--mute)}
@@ -41,7 +42,7 @@
   .my{border-left:4px solid var(--pri)}
   .acts{display:flex;flex-direction:column;gap:6px}
   .acts button{text-align:left}
-  .log{max-height:220px;overflow-y:auto;font-size:13px}
+  .log{max-height:200px;overflow-y:auto;font-size:13px}
   .log div{padding:2px 0;border-bottom:1px dashed var(--line)}
   .win{background:#e8f7ef;border:1px solid var(--green);border-radius:12px;padding:10px;margin-bottom:10px}
   html[data-mode=dark] .win{background:#12301f}
@@ -52,7 +53,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './sh_rules.js?v=1';
+import * as R from './sh_rules.js?v=2';
 const { CHARS, FACTION, AREAS, EQUIP, CARD_NAME, CARD_DESC, MIN, MAX } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -199,6 +200,10 @@ function myCard() {
     <p class="note" style="margin:0">${esc(c.ab)}</p><p class="note" style="margin:2px 0 0">${esc(R.WIN_TXT[c.f] || '')}</p>${p.used && c.act ? '<p class="note" style="margin:2px 0 0">(Đã dùng khả năng.)</p>' : ''}` : '<p class="note">Thẻ đang ẩn.</p>'}
     ${p.eq && p.eq.length ? `<div style="margin-top:6px">${fmtEq(p)}</div>` : ''}</div>`;
 }
+function inbox() {
+  const mine = (G.notes || []).filter(n => n.to === pid || n.from === pid); if (!mine.length) return '';
+  return `<div class="card"><h2>✉️ Mật thư của bạn</h2>${mine.slice(-8).reverse().map(n => n.to === pid ? `<div class="p" style="margin-bottom:6px"><b>${esc(G.players[n.from] ? G.players[n.from].name : '?')}</b> gửi bạn: ${esc(n.t)}</div>` : `<div class="p note" style="margin-bottom:6px">Bạn gửi ${esc(G.players[n.to] ? G.players[n.to].name : '?')}: ${esc(n.t)}</div>`).join('')}</div>`;
+}
 function board() {
   const tokens = a => G.order.filter(id => G.players[id].alive && G.players[id].pos === a).map(id => `<span class="tok ${id === pid ? 'me' : ''}">${esc(G.players[id].name)}</span>`).join('');
   const cur = G.order[G.turn], cp = G.players[cur] ? G.players[cur].pos : -1;
@@ -217,9 +222,10 @@ function players() {
 function actions() {
   const cur = G.order[G.turn], cp = G.players[cur], mine = cur === pid && G.players[pid] && G.players[pid].alive;
   if (G.phase !== 'play') return '';
-  if (!mine) return `<div class="banner">⏳ Lượt của <b>${esc(cp.name)}</b>${cp.bot ? ' (người máy)' : ''}…</div>`;
+  const lastDice = [...G.log].reverse().find(x => x.includes('🎲')) || '';
+  if (!mine) return `<div class="banner">⏳ Lượt của <b>${esc(cp.name)}</b>${cp.bot ? ' (người máy)' : ''}…</div><div class="card"><div class="acts"><button class="primary" disabled>🎲 Tung xúc xắc</button><span class="note">${G.players[pid] && G.players[pid].alive ? 'Nút sẽ sáng lên khi đến lượt bạn.' : 'Bạn đang xem (đã gục hoặc không chơi).'}</span>${lastDice ? `<span class="note">Lần tung gần nhất: ${esc(lastDice)}</span>` : ''}</div></div>`;
   const p = cp; let h = '<div class="banner me">🎯 Đến lượt bạn</div><div class="card"><div class="acts">';
-  if (G.pend) { h += `<b>${esc(G.pend.p)}</b>` + G.pend.opts.map((o, i) => `<button data-a="pick" data-i="${i}">${esc(o.l)}</button>`).join(''); }
+  if (G.pend) { const her = G.pend.opts[0] && G.pend.opts[0].a.t === 'giveH'; h += `<b>${esc(G.pend.p)}</b>` + (her ? '<textarea id="note" maxlength="100" rows="2" placeholder="Lời nhắn riêng kèm theo (không bắt buộc, tối đa 100 chữ). Chỉ người nhận đọc được."></textarea>' : '') + G.pend.opts.map((o, i) => `<button data-a="pick" data-i="${i}">${esc(o.l)}</button>`).join(''); }
   else if (G.step === 'start') { h += '<button class="primary" data-a="cmd" data-k="roll">🎲 Tung xúc xắc</button>'; if (CHARS[p.ch].act && !p.used) h += `<button data-a="cmd" data-k="ability">✨ Khả năng: ${esc(CHARS[p.ch].act)}</button>`; }
   else if (G.step === 'area') h += `<b>Đang ở ${esc(AREAS[p.pos].n)}</b><button class="primary" data-a="cmd" data-k="use">Dùng hiệu ứng khu</button><button data-a="cmd" data-k="skip">Bỏ qua</button>`;
   else if (G.step === 'attack') {
@@ -235,17 +241,18 @@ function end() {
   return `<div class="win"><b>🏁 Ván kết thúc</b><br>${w.length ? 'Người thắng: ' + w.map(p => `<b>${esc(p.name)}</b> (${esc(CHARS[p.ch].n)})`).join(', ') : 'Không ai thắng.'}</div>
     <div class="row" style="margin-bottom:10px">${G.host === pid ? '<button class="primary" data-a="again">Chơi lại</button>' : '<span class="note">Chờ chủ phòng chơi lại…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>`;
 }
-let keepLog = { stick: true, top: 0 };
+let keepLog = { stick: true, top: 0 };   // nhật ký: mới nhất ở trên cùng; đang cuộn xuống đọc dòng cũ thì giữ nguyên chỗ
 function render() {
-  const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 8, top: lg.scrollTop };
+  const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop <= 8, top: lg.scrollTop };
   if (!code) { $app.innerHTML = entry(); return; }
   if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; return; }
   if (G.phase === 'lobby') { $app.innerHTML = lobby(); return; }
   const spec = !G.players[pid];
   $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🗡️ Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="leave">Rời</button></span></div>
-    ${G.phase === 'end' ? end() : actions()}${spec ? '' : myCard()}${board()}${players()}
-    <div class="card"><h2>Diễn biến</h2><div class="log" id="lg">${G.log.map(s => `<div>${esc(s)}</div>`).join('')}</div></div>`;
-  const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? l.scrollHeight : keepLog.top;
+    ${G.phase === 'end' ? end() : actions()}
+    <div class="card"><h2>Diễn biến <span class="note">· mới nhất ở trên</span></h2><div class="log" id="lg">${[...G.log].reverse().map(s => `<div>${esc(s)}</div>`).join('')}</div></div>
+    ${spec ? '' : myCard()}${spec ? '' : inbox()}${board()}${players()}`;
+  const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? 0 : keepLog.top;
 }
 $app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
@@ -256,7 +263,7 @@ $app.addEventListener('click', e => {
   else if (a === 'startgame') startGame();
   else if (a === 'again') again();
   else if (a === 'togglecard') { showCard = !showCard; render(); }
-  else if (a === 'pick') { send({ k: 'pick', i: +b.dataset.i }); }
+  else if (a === 'pick') { const nt = document.getElementById('note'); send({ k: 'pick', i: +b.dataset.i, ...(nt && nt.value.trim() ? { note: nt.value.trim().slice(0, 100) } : {}) }); }
   else if (a === 'cmd') { const c = { k: b.dataset.k }; if (b.dataset.to) c.to = b.dataset.to; send(c); }
 });
 B = await makeBackend();

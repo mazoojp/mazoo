@@ -76,6 +76,7 @@ export function norm(r) {
   r.players = r.players || {};
   r.order = Array.isArray(r.order) ? r.order : Object.values(r.order || {});
   r.log = Array.isArray(r.log) ? r.log : Object.values(r.log || {});
+  r.notes = Array.isArray(r.notes) ? r.notes : Object.values(r.notes || {});
   r.winners = Array.isArray(r.winners) ? r.winners : Object.values(r.winners || {});
   r.decks = r.decks || {};
   for (const k of ['w', 'b', 'h']) r.decks[k] = Array.isArray(r.decks[k]) ? r.decks[k] : Object.values(r.decks[k] || {});
@@ -161,7 +162,7 @@ function drawFrom(r, deck, by, rnd) {
   if (!r.decks[deck].length) r.decks[deck] = shuf(deck === 'w' ? DECK_W : deck === 'b' ? DECK_B : DECK_H, rnd);
   const c = r.decks[deck].shift(), nmDeck = deck === 'w' ? 'thẻ Sáng' : deck === 'b' ? 'thẻ Tối' : 'thẻ Mật thư';
   const who = nm(r, by);
-  if (deck === 'h') { say(r, `${who} rút một ${nmDeck}.`); r.pend = { by, p: 'Đưa thẻ Mật thư cho ai?', opts: optsOf(r, others(r, by), i => ({ t: 'giveH', to: i, c })) }; return; }
+  if (deck === 'h') { say(r, `${who} rút một ${nmDeck}.`); r.pend = { by, p: `Thẻ Mật thư của bạn: “${HER[c].t}” Đưa thẻ cho ai?`, opts: optsOf(r, others(r, by), i => ({ t: 'giveH', to: i, c })) }; return; }
   say(r, `${who} rút ${nmDeck}: ${CARD_NAME[c]}.`);
   if (EQUIP[c]) { equip(r, by, c); return; }
   const opts = (ids, f) => { if (ids.length) r.pend = { by, p: CARD_NAME[c] + ': chọn người', opts: optsOf(r, ids, f) }; };
@@ -249,7 +250,12 @@ export function apply(room0, c, now, rnd = Math.random) {
   if (r.pend) {
     if (c.k !== 'pick') return { err: 'Hãy chọn trước.' };
     const o = r.pend.opts[c.i]; if (!o) return { err: 'Lựa chọn không có.' };
-    r.pend = null; resolve(r, o.a, by, rnd); if (!r.pend && r.step === 'move') r.step = 'area'; after(r, now); return { r };
+    r.pend = null;
+    if (o.a.t === 'giveH') {   // lời nhắn riêng kèm thẻ Mật thư: chỉ người nhận (và người gửi) thấy, không vào nhật ký công khai
+      const t = String(c.note || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+      if (t) { r.notes = (r.notes || []).concat({ to: o.a.to, from: by, t, r: r.round }).slice(-30); say(r, '✉️ Thẻ có kèm lời nhắn riêng.'); }
+    }
+    resolve(r, o.a, by, rnd); if (!r.pend && r.step === 'move') r.step = 'area'; after(r, now); return { r };
   }
   if (c.k === 'roll' && r.step === 'start') {
     const x = die(rnd, 6), y = die(rnd, 4), s = x + y, a = areaOfRoll(s);
