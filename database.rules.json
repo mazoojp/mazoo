@@ -101,6 +101,12 @@
           ".validate": false
         }
       }
+    },
+    "sh": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
     }
   }
 }

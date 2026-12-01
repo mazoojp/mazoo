@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Săn Bóng</title>
+<style>
+  :root{--bg:#F0F2F5;--card:#fff;--text:#1C2024;--mute:#60646C;--line:#DEE2E6;--pri:#1371E2;--pri-soft:#E7F1FC;--red:#EC4920;--green:#009765;--amber:#B26E00;--s:#6d28d9;--h:#0f766e;--n:#a16207;--surf:#f6f7f9}
+  html[data-mode=dark]{color-scheme:dark;--bg:#0f1319;--card:#1a1f27;--text:#e6e8eb;--mute:#a1a8b3;--line:#2c333d;--pri:#4c9bff;--pri-soft:#18304f;--surf:#232a34;--s:#b794f6;--h:#5eead4;--n:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Hiragino Sans",sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  h2{font-size:15px;margin:0 0 8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:38px}
+  button.primary{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.5;cursor:default}
+  input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--text);min-height:38px}
+  .note{color:var(--mute);font-size:12px}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;background:var(--surf);border:1px solid var(--line);color:var(--mute)}
+  .f-S{color:var(--s)} .f-H{color:var(--h)} .f-N{color:var(--n)}
+  .banner{background:var(--pri-soft);border:1px solid var(--pri);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:600}
+  .banner.me{background:var(--pri);color:#fff}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pair{border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:6px;display:flex;flex-direction:column;gap:6px}
+  .area{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:74px}
+  .area.cur{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft)}
+  .area b{font-size:13px;display:block}
+  .area .d{font-size:11px;color:var(--mute);line-height:1.3;margin:2px 0 4px}
+  .tok{display:inline-block;background:var(--pri);color:#fff;border-radius:6px;padding:0 6px;margin:1px;font-size:11px}
+  .tok.me{background:var(--green)} .tok.dead{background:#888}
+  .pl{display:grid;grid-template-columns:1fr;gap:6px}
+  .p{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+  .p.cur{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft)}
+  .p.dead{opacity:.6}
+  .hp{height:8px;border-radius:5px;background:var(--surf);overflow:hidden;margin-top:4px;border:1px solid var(--line)}
+  .hp i{display:block;height:100%;background:var(--green)}
+  .hp i.low{background:var(--red)}
+  .my{border-left:4px solid var(--pri)}
+  .acts{display:flex;flex-direction:column;gap:6px}
+  .acts button{text-align:left}
+  .log{max-height:220px;overflow-y:auto;font-size:13px}
+  .log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+  .win{background:#e8f7ef;border:1px solid var(--green);border-radius:12px;padding:10px;margin-bottom:10px}
+  html[data-mode=dark] .win{background:#12301f}
+  @media(max-width:560px){.board{grid-template-columns:1fr}.pair{flex-direction:row}.area{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Đang tải…</div>
+<script src="config.js"></script>
+<script type="module">
+import * as R from './sh_rules.js?v=1';
+const { CHARS, FACTION, AREAS, EQUIP, CARD_NAME, CARD_DESC, MIN, MAX } = R;
+try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let pid = ls.get('sh_pid'); if (!pid) { pid = 'u' + Math.random().toString(36).slice(2, 10); ls.set('sh_pid', pid); }
+let myName = ls.get('sh_name') || ls.get('masoi_name') || '';
+
+/* ---------- nơi lưu dữ liệu: Firebase nếu có cấu hình, không thì localStorage (chỉ chơi giữa các tab cùng máy) ---------- */
+const getP = (o, p) => p.split('/').filter(Boolean).reduce((c, k) => c == null ? c : c[k], o);
+const setP = (o, p, v) => { const k = p.split('/').filter(Boolean); let c = o; for (let i = 0; i < k.length - 1; i++) { if (c[k[i]] == null || typeof c[k[i]] !== 'object') c[k[i]] = {}; c = c[k[i]]; } if (v == null) delete c[k[k.length - 1]]; else c[k[k.length - 1]] = v; };
+function localBackend() {
+  const KEY = 'sh_local_db', W = []; const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const fire = () => W.forEach(w => w.cb(getP(load(), w.p) ?? null));
+  addEventListener('storage', e => { if (e.key === KEY) fire(); });
+  const save = db => { localStorage.setItem(KEY, JSON.stringify(db)); fire(); };
+  return { mode: 'local',
+    get: async p => getP(load(), p) ?? null,
+    set: async (p, v) => { const db = load(); setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
+    watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
+}
+async function makeBackend() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (cfg && cfg.databaseURL) {
+    const V = '10.14.1';
+    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    const db = m.getDatabase(initializeApp(cfg, 'sh'));
+    return { mode: 'firebase',
+      get: async p => (await m.get(m.ref(db, p))).val(),
+      set: (p, v) => m.set(m.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
+      watch: (p, cb) => m.onValue(m.ref(db, p), s => cb(s.val())) };
+  }
+  return localBackend();
+}
+
+/* ---------- trạng thái ---------- */
+let lastSig = '', B, code = '', V = null, G = null, unwatch = null, busy = false, lastBot = 0, showCard = true, seq = 0, lastBeat = 0;
+const base = () => 'sh/' + code;
+const humans = () => G ? Object.entries(G.players).filter(([, p]) => !p.bot) : [];
+function runnerId() {   // người chạy luật: người thật vào sớm nhất còn gửi nhịp tim
+  const now = Date.now(), bt = (V && V.beat) || {};
+  const live = humans().filter(([id]) => id === pid || now - (bt[id] || 0) < 12000).sort((a, b) => a[1].t - b[1].t);
+  return live.length ? live[0][0] : null;
+}
+const iAmRunner = () => runnerId() === pid;
+async function writeG(g) { await B.set(base() + '/g', g); }
+
+async function join(c) {
+  try { await join0(c); } catch (e) { code = ''; err('Chưa vào được phòng. Nếu là lần đầu dùng tab này, chủ trang cần dán luật cơ sở dữ liệu mới.'); }
+}
+async function join0(c) {
+  code = c.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
+  if (code.length < 2) return err('Mã phòng gồm 2–8 chữ hoặc số.');
+  const cur = await B.get(base() + '/g'); const now = Date.now();
+  if (!cur) await writeG(R.newRoom(pid, myName, now));
+  else { const g = R.norm(cur); if (g.phase === 'lobby' && !g.players[pid]) { if (Object.keys(g.players).length >= MAX) return err('Phòng đã đủ người.'); if (Object.values(g.players).some(p => p.name.toLowerCase() === myName.toLowerCase())) return err('Tên này đã có trong phòng, hãy đổi tên.'); await B.set(base() + '/g/players/' + pid, { name: myName, t: now, bot: false }); } }
+  start();
+}
+let msg = '';
+function err(m) { msg = m; render(); }
+function start() {
+  if (unwatch) unwatch();
+  unwatch = B.watch(base(), v => { V = v; const sig = JSON.stringify(v && v.g); G = v && v.g ? R.norm(v.g) : null; if (sig !== lastSig) { lastSig = sig; render(); } tick(); });
+  beat();
+}
+async function leave() {
+  if (unwatch) unwatch(); unwatch = null;
+  if (G && G.phase === 'lobby' && G.players[pid]) { if (Object.keys(G.players).length <= 1 || Object.values(G.players).every(p => p.bot || p === G.players[pid])) await B.set(base() + '/g', null); else await B.set(base() + '/g/players/' + pid, null); }
+  code = ''; V = null; G = null; lastSig = ''; render();
+}
+function beat() { if (!code) return; const now = Date.now(); if (now - lastBeat > 3500) { lastBeat = now; B.set(base() + '/beat/' + pid, now); } }
+setInterval(() => { beat(); tick(); }, 1000);
+
+async function tick() {
+  if (!code || !G || busy || !iAmRunner()) return;
+  busy = true;
+  try {
+    const now = Date.now();
+    if (G.phase === 'play') {
+      const cmds = (V && V.cmd) || {}, seen = G.seen || {};
+      for (const [id, c] of Object.entries(cmds)) {
+        if (!c || c.n === seen[id]) continue;
+        const res = R.apply(G, { ...c, by: id }, now);
+        const g = res.r || R.norm(JSON.parse(JSON.stringify(G))); g.seen = { ...seen, [id]: c.n };
+        await writeG(g); return;
+      }
+      if (R.isBotTurn(G, now) && now - lastBot > 1000) {
+        lastBot = now;
+        const res = R.apply(G, R.botCmd(G), now);
+        if (res.r) await writeG(res.r);
+      }
+    }
+  } finally { busy = false; }
+}
+function send(c) { seq++; return B.set(base() + '/cmd/' + pid, { ...c, n: Date.now() * 10 + (seq % 10) }); }
+async function startGame() { if (!G || G.phase !== 'lobby' || G.host !== pid) return; await writeG(R.startGame(G, Date.now())); }
+async function addBot() {
+  if (!G || G.phase !== 'lobby' || Object.keys(G.players).length >= MAX) return;
+  const used = Object.values(G.players).map(p => p.name), N = ['An', 'Bình', 'Chi', 'Dũng', 'Hà', 'Khoa', 'Lan', 'Minh'], nm = '🤖 ' + (N.find(x => !used.includes('🤖 ' + x)) || 'Bot');
+  let id = 'bot' + Object.keys(G.players).length; while (G.players[id]) id += 'x';
+  await B.set(base() + '/g/players/' + id, { name: nm, t: Date.now(), bot: true });
+}
+async function rmBot(id) { if (G && G.phase === 'lobby' && G.players[id] && G.players[id].bot) await B.set(base() + '/g/players/' + id, null); }
+async function again() {   // chơi lại: về phòng chờ, giữ người thật, bỏ người máy
+  if (!G || G.host !== pid) return;
+  const pl = {}; for (const [id, p] of Object.entries(G.players)) if (!p.bot) pl[id] = { name: p.name, t: p.t, bot: false };
+  await B.set(base() + '/cmd', null); await writeG({ phase: 'lobby', host: G.host, players: pl, log: [], created: Date.now() });
+}
+
+/* ---------- giao diện ---------- */
+const chipF = c => `<span class="chip f-${CHARS[c].f}">${FACTION[CHARS[c].f]}</span>`;
+const fmtEq = p => (p.eq || []).map(e => `<span class="chip" title="${esc(EQUIP[e].d)}">${esc(EQUIP[e].n)}</span>`).join(' ');
+function hpBar(p) { const mx = R.maxHp(p), h = R.hpOf(p); return `<div class="hp" title="${h}/${mx}"><i class="${h <= mx / 3 ? 'low' : ''}" style="width:${Math.round(100 * h / mx)}%"></i></div>`; }
+function entry() {
+  return `<div class="card"><h2>🗡️ Săn Bóng</h2>
+    <p class="note">Nhập tên và số phòng. Phòng đã có thì vào chơi cùng, chưa có thì tạo mới. Chơi 4–8 người, thiếu người sẽ có người máy chơi bù.</p>
+    <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(myName)}" autocomplete="off"><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
+    ${msg ? `<p style="color:var(--red);margin:8px 0 0">${esc(msg)}</p>` : ''}
+    <details style="margin-top:10px"><summary>Cách chơi</summary>${rulesHtml()}</details></div>`;
+}
+function rulesHtml() {
+  return `<div style="font-size:13px"><p>Mỗi người bí mật nhận một thẻ nhân vật thuộc <b class="f-S">phe Bóng</b>, <b class="f-H">phe Lính gác</b> hoặc <b class="f-N">Trung lập</b>. Không ai biết ai thuộc phe nào.</p>
+  <ol><li><b>Lượt của bạn:</b> tung 2 xúc xắc (một 6 mặt, một 4 mặt), tổng số cho biết khu bạn đi tới (tổng 7: tự chọn khu khác).</li>
+  <li><b>Hiệu ứng khu:</b> dùng hiệu ứng của khu (rút thẻ, hồi máu, gây sát thương, lấy trang bị) hoặc bỏ qua.</li>
+  <li><b>Tấn công:</b> cuối lượt có thể đánh một người ở cùng khu hoặc khu ghép đôi với khu bạn (cặp: Thư viện–Cổng hầm, Nhà nguyện–Nghĩa địa, Rừng sương–Bàn thờ). Tung 2 xúc xắc, sát thương = hiệu hai số.</li>
+  <li><b>Thẻ Mật thư</b> đưa cho ai thì người đó chịu hiệu ứng nếu đúng điều kiện (ví dụ "nếu bạn thuộc phe Bóng"). Hiệu ứng xảy ra hay không đều là manh mối.</li>
+  <li>Gục khi sát thương bằng máu trên thẻ. Thẻ nhân vật lật ngửa.</li></ol>
+  <p><b class="f-S">Bóng</b> thắng khi mọi Lính gác gục (hoặc 3 người Trung lập gục). <b class="f-H">Lính gác</b> thắng khi mọi người phe Bóng gục. Mỗi nhân vật Trung lập có điều kiện thắng riêng. Ai đạt điều kiện của mình khi ván kết thúc đều thắng, kể cả người đã gục.</p></div>`;
+}
+function lobby() {
+  const pl = Object.entries(G.players).sort((a, b) => a[1].t - b[1].t), host = G.host === pid;
+  return `<div class="card"><h2>🗡️ Phòng <b>${esc(code)}</b> <span class="note">· ${pl.length}/${MAX} người</span></h2>
+    <div class="pl">${pl.map(([id, p]) => `<div class="p row" style="justify-content:space-between"><span>${esc(p.name)} ${id === G.host ? '<span class="chip">chủ phòng</span>' : ''} ${id === pid ? '<span class="chip">bạn</span>' : ''}</span>${host && p.bot ? `<button class="ghost" data-a="rmbot" data-id="${esc(id)}">Xoá</button>` : ''}</div>`).join('')}</div>
+    <div class="row" style="margin-top:10px">${host ? `<button data-a="addbot" ${pl.length >= MAX ? 'disabled' : ''}>+ Người máy</button><button class="primary" data-a="startgame">Bắt đầu${pl.length < MIN ? ` (thêm ${MIN - pl.length} người máy)` : ''}</button>` : '<span class="note">Chờ chủ phòng bắt đầu…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>
+    <p class="note">Gửi số phòng này cho bạn bè để cùng vào.</p>
+    <details style="margin-top:6px"><summary>Cách chơi</summary>${rulesHtml()}</details></div>`;
+}
+function myCard() {
+  const p = G.players[pid]; if (!p || !p.ch) return '';
+  const c = CHARS[p.ch];
+  return `<div class="card my"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Thẻ của bạn</h2><button class="ghost" data-a="togglecard">${showCard ? 'Ẩn' : 'Hiện'}</button></div>
+    ${showCard ? `<p style="margin:6px 0 2px"><b>${esc(c.n)}</b> ${chipF(p.ch)} <span class="note">· máu ${R.hpOf(p)}/${R.maxHp(p)}</span></p>
+    <p class="note" style="margin:0">${esc(c.ab)}</p><p class="note" style="margin:2px 0 0">${esc(R.WIN_TXT[c.f] || '')}</p>${p.used && c.act ? '<p class="note" style="margin:2px 0 0">(Đã dùng khả năng.)</p>' : ''}` : '<p class="note">Thẻ đang ẩn.</p>'}
+    ${p.eq && p.eq.length ? `<div style="margin-top:6px">${fmtEq(p)}</div>` : ''}</div>`;
+}
+function board() {
+  const tokens = a => G.order.filter(id => G.players[id].alive && G.players[id].pos === a).map(id => `<span class="tok ${id === pid ? 'me' : ''}">${esc(G.players[id].name)}</span>`).join('');
+  const cur = G.order[G.turn], cp = G.players[cur] ? G.players[cur].pos : -1;
+  const pairs = [0, 1, 2].map(k => `<div class="pair">${[2 * k, 2 * k + 1].map(a => `<div class="area ${cp === a && G.phase === 'play' ? 'cur' : ''}"><b>${esc(AREAS[a].n)}</b><div class="d">${esc(AREAS[a].d)}</div>${tokens(a)}</div>`).join('')}</div>`).join('');
+  const off = G.order.filter(id => G.players[id].alive && G.players[id].pos < 0).map(id => esc(G.players[id].name)).join(', ');
+  return `<div class="card"><h2>Bàn chơi <span class="note">· số xúc xắc: 2–3 Thư viện, 4–5 Cổng hầm, 6 Nhà nguyện, 7 tự chọn, 8 Nghĩa địa, 9 Rừng sương, 10 Bàn thờ</span></h2><div class="board">${pairs}</div>${off ? `<p class="note" style="margin:6px 0 0">Chưa vào bàn: ${off}</p>` : ''}</div>`;
+}
+function players() {
+  const cur = G.order[G.turn];
+  return `<div class="card"><h2>Người chơi</h2><div class="pl">${G.order.map(id => {
+    const p = G.players[id], rev = p.rev || G.phase === 'end';
+    return `<div class="p ${id === cur && G.phase === 'play' ? 'cur' : ''} ${p.alive ? '' : 'dead'}"><div class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> ${id === pid ? '<span class="chip">bạn</span>' : ''} ${p.alive ? '' : '💀'}</span><span class="note">${p.alive && p.pos >= 0 ? esc(AREAS[p.pos].n) + ' · ' : ''}${R.hpOf(p)}/${R.maxHp(p)}</span></div>
+      ${hpBar(p)}<div class="note" style="margin-top:4px">${rev ? `${esc(CHARS[p.ch].n)} ${chipF(p.ch)}` : '??? (chưa lộ phe)'} ${fmtEq(p)}</div></div>`;
+  }).join('')}</div></div>`;
+}
+function actions() {
+  const cur = G.order[G.turn], cp = G.players[cur], mine = cur === pid && G.players[pid] && G.players[pid].alive;
+  if (G.phase !== 'play') return '';
+  if (!mine) return `<div class="banner">⏳ Lượt của <b>${esc(cp.name)}</b>${cp.bot ? ' (người máy)' : ''}…</div>`;
+  const p = cp; let h = '<div class="banner me">🎯 Đến lượt bạn</div><div class="card"><div class="acts">';
+  if (G.pend) { h += `<b>${esc(G.pend.p)}</b>` + G.pend.opts.map((o, i) => `<button data-a="pick" data-i="${i}">${esc(o.l)}</button>`).join(''); }
+  else if (G.step === 'start') { h += '<button class="primary" data-a="cmd" data-k="roll">🎲 Tung xúc xắc</button>'; if (CHARS[p.ch].act && !p.used) h += `<button data-a="cmd" data-k="ability">✨ Khả năng: ${esc(CHARS[p.ch].act)}</button>`; }
+  else if (G.step === 'area') h += `<b>Đang ở ${esc(AREAS[p.pos].n)}</b><button class="primary" data-a="cmd" data-k="use">Dùng hiệu ứng khu</button><button data-a="cmd" data-k="skip">Bỏ qua</button>`;
+  else if (G.step === 'attack') {
+    const t = R.rangeTargets(G, pid);
+    h += '<b>Tấn công (không bắt buộc)</b>' + t.map(i => `<button data-a="cmd" data-k="attack" data-to="${esc(i)}">⚔️ Tấn công ${esc(G.players[i].name)}</button>`).join('') + (t.length ? '' : '<span class="note">Không ai trong tầm.</span>');
+    if (p.ch === 'tho') h += t.filter(i => G.players[i].eq.length).map(i => `<button data-a="cmd" data-k="steal" data-to="${esc(i)}">🧰 Cướp trang bị của ${esc(G.players[i].name)}</button>`).join('');
+    h += '<button class="ghost" data-a="cmd" data-k="end">Kết thúc lượt</button>';
+  }
+  return h + '</div></div>';
+}
+function end() {
+  const w = G.winners.map(id => G.players[id]);
+  return `<div class="win"><b>🏁 Ván kết thúc</b><br>${w.length ? 'Người thắng: ' + w.map(p => `<b>${esc(p.name)}</b> (${esc(CHARS[p.ch].n)})`).join(', ') : 'Không ai thắng.'}</div>
+    <div class="row" style="margin-bottom:10px">${G.host === pid ? '<button class="primary" data-a="again">Chơi lại</button>' : '<span class="note">Chờ chủ phòng chơi lại…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>`;
+}
+let keepLog = { stick: true, top: 0 };
+function render() {
+  const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 8, top: lg.scrollTop };
+  if (!code) { $app.innerHTML = entry(); return; }
+  if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; return; }
+  if (G.phase === 'lobby') { $app.innerHTML = lobby(); return; }
+  const spec = !G.players[pid];
+  $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🗡️ Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="leave">Rời</button></span></div>
+    ${G.phase === 'end' ? end() : actions()}${spec ? '' : myCard()}${board()}${players()}
+    <div class="card"><h2>Diễn biến</h2><div class="log" id="lg">${G.log.map(s => `<div>${esc(s)}</div>`).join('')}</div></div>`;
+  const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? l.scrollHeight : keepLog.top;
+}
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; join(c); }
+  else if (a === 'leave') leave();
+  else if (a === 'addbot') addBot();
+  else if (a === 'rmbot') rmBot(b.dataset.id);
+  else if (a === 'startgame') startGame();
+  else if (a === 'again') again();
+  else if (a === 'togglecard') { showCard = !showCard; render(); }
+  else if (a === 'pick') { send({ k: 'pick', i: +b.dataset.i }); }
+  else if (a === 'cmd') { const c = { k: b.dataset.k }; if (b.dataset.to) c.to = b.dataset.to; send(c); }
+});
+B = await makeBackend();
+const u = new URLSearchParams(location.search); if (u.get('room') && myName) join(u.get('room')); else render();
+window.__sh = { get G() { return G; }, get B() { return B; }, send, get code() { return code; } };
+</script>
+</body>
+</html>

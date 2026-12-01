@@ -357,7 +357,7 @@
 <script src="config.js"></script>
 <script type="module">
 import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261201c';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=4';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=5';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -620,6 +620,7 @@ function updateClock() {
 
 /* ============ Giao diện ============ */
 const nguOn = () => window.SHOW_NGU !== false;   // config.js: SHOW_NGU = false thì ẩn tab Ngủ đêm
+const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
 const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
 const donateOn = () => window.SHOW_DONATE !== false;   // config.js: SHOW_DONATE = false thì ẩn tab Ủng hộ 1 bát ramen
@@ -627,6 +628,8 @@ function render() {
   syncGc(); syncWg();
   if (game === 'donate' && !donateOn()) game = 'masoi';
   if (game === 'ngu' && !nguOn()) game = 'masoi';
+  if (game === 'sh' && !shOn()) game = 'masoi';
+  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=1" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());
@@ -801,6 +804,7 @@ function shell(inner) {
       ${nguOn() ? gt('ngu', 'moon', 'Ca đêm') : ''}
       ${menuOn() ? gt('menu', 'ramen', 'Thực đơn') : ''}
       ${tuviOn() ? gt('tuvi', 'moon', 'Tử vi') : ''}
+      ${shOn() ? gt('sh', 'grid', 'Săn Bóng') : ''}
       ${donateOn() ? gt('donate', 'ramen', 'Ủng hộ 1 bát ramen') : ''}
       <div class="sep"></div>
       ${it('home', 'home', inRoom ? 'Rời phòng' : 'Trang chủ', !inRoom)}
@@ -896,7 +900,7 @@ function homeHTML() {
         <div class="sel"><span style="color:var(--faint);font-size:13px">Tên</span><input data-bind="name" maxlength="16" placeholder="Tên của bạn" value="${esc(homeName)}" autocomplete="off"></div>
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
-      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">📄 Báo cáo</button><button class="pill" data-act="go" data-game="caro">📋 Kế hoạch</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
+      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
       ${tuviOn() ? '<div class="note" style="margin-top:6px">🔮 Mời mọi người xem thử lá số Tử vi của mình: nhập ngày giờ sinh là có ngay. <button class="vm" data-act="go" data-game="tuvi">Xem Tử vi ›</button></div>' : ''}
@@ -1909,10 +1913,10 @@ async function caroSendChat() {
   caroFocusChat(0);
 }
 function caroHomeHTML() {
-  const tabs = `<button class="pill" data-act="go" data-game="masoi">📄 Báo cáo</button><button class="pill on" data-act="go" data-game="caro">📋 Kế hoạch</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
+  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
   const me2 = auth ? (rankList().find(x => x.key === auth.key) || { win: 0, loss: 0, draw: 0, games: 0 }) : null;
   const top = !auth ? `<div class="card searchcard">
-      <div class="sec">Đăng nhập để tiếp tục</div>
+      <div class="sec">Đăng nhập để chơi cờ caro</div>
       <div class="sbar">
         <div class="sel" style="flex:1"><span style="color:var(--faint);font-size:13px">Tên</span><input data-bind="aname" maxlength="16" placeholder="Tên của bạn (không trùng với người khác)" value="${esc(authName)}" autocomplete="username"></div>
         <div class="sel" style="flex:1"><span style="color:var(--faint);font-size:13px">Mật khẩu</span><input data-bind="apass" type="password" placeholder="Mật khẩu" value="${esc(authPass)}" autocomplete="current-password"></div>
@@ -1936,7 +1940,7 @@ function caroHomeHTML() {
     <div class="cols">
       <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="sec" style="margin:0">🏆 Bảng xếp hạng</div><button class="vm" data-act="rank" style="margin:0">Xem tất cả</button></div>${rankTable(10)}</div>
       <div class="stack">
-        <div class="card"><div class="sec">Giới thiệu</div><p style="font-size:14px">Hai người đánh luân phiên <b style="color:#1371E2">X</b> và <b style="color:#EC4920">O</b> trên bàn ${CARO_SIZE}×${CARO_SIZE}. Ai xếp được <b>${CARO_WIN} ô liền nhau</b> (ngang, dọc hoặc chéo) trước thì thắng.</p></div>
+        <div class="card"><div class="sec">Cờ caro là gì?</div><p style="font-size:14px">Hai người đánh luân phiên <b style="color:#1371E2">X</b> và <b style="color:#EC4920">O</b> trên bàn ${CARO_SIZE}×${CARO_SIZE}. Ai xếp được <b>${CARO_WIN} ô liền nhau</b> (ngang, dọc hoặc chéo) trước thì thắng.</p></div>
         <div class="card"><div class="sec">Cách chơi nhanh</div><ol class="steps" style="font-size:14px"><li>Đăng ký hoặc đăng nhập.</li><li>Nhập số phòng, gửi cho bạn bè.</li><li>Bạn bè vào là ván bắt đầu (X đi trước, chọn ngẫu nhiên).</li><li>Thắng 3 điểm, hòa 1 điểm. Thành tích lưu theo tên.</li></ol></div>
       </div>
     </div></div>`;
@@ -2052,7 +2056,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'join') { game === 'caro' ? caroJoin() : joinOrCreate(); } else if (a === 'leave') { game === 'caro' ? caroLeave() : leave(); }
-  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu' || game === 'tuvi') { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
+  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu' || game === 'tuvi' || game === 'sh') { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
   else if (a === 'cycleNight') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'nightTime', NIGHT_OPTIONS[(NIGHT_OPTIONS.indexOf(durOf(S, 'night')) + 1) % NIGHT_OPTIONS.length]); }
   else if (a === 'cycleCap') { if (S && S.host === me.pid && S.phase === 'lobby') { const n = Object.keys(S.players || {}).length, nx = CAP_OPTIONS[(CAP_OPTIONS.indexOf(capOf(S)) + 1) % CAP_OPTIONS.length]; if (nx < n) { const ok = CAP_OPTIONS.filter(c => c >= n && c !== capOf(S)); if (!ok.length) return flash('Đang có ' + n + ' người chơi, không giảm được.'); B.set(base() + 'maxPlayers', ok[0]); } else B.set(base() + 'maxPlayers', nx); } }
   else if (a === 'toggleExtraPanel') { extraOpen = !extraOpen; render(); }
@@ -2097,7 +2101,7 @@ document.addEventListener('click', e => {
 let wgRaw = null, wgUnwatch = null;
 function wgCardHTML() {
   const t = tallyScores(wgRaw), top = t.slice(0, 20);
-  return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích</div>${top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th><th>🐺 Sói</th><th>🧑‍🌾 Dân</th><th>🔮 Tiên tri</th><th>🛡️ Bảo vệ</th><th>🧙 Phù thủy</th><th>🏹 Thợ săn</th><th>👑 Trưởng làng</th><th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${homeName && x.key === scoreKeyOf(homeName) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${homeName && x.key === scoreKeyOf(homeName) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td><td>${x.wolf}</td><td>${x.vill}</td><td>${x.seer}</td><td>${x.guard}</td><td>${x.witch || 0}</td><td>${x.hunter || 0}</td><td>${x.chief || 0}</td><td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
+  return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích Ma sói</div>${top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th><th>🐺 Sói</th><th>🧑‍🌾 Dân</th><th>🔮 Tiên tri</th><th>🛡️ Bảo vệ</th><th>🧙 Phù thủy</th><th>🏹 Thợ săn</th><th>👑 Trưởng làng</th><th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${homeName && x.key === scoreKeyOf(homeName) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${homeName && x.key === scoreKeyOf(homeName) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td><td>${x.wolf}</td><td>${x.vill}</td><td>${x.seer}</td><td>${x.guard}</td><td>${x.witch || 0}</td><td>${x.hunter || 0}</td><td>${x.chief || 0}</td><td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>'}
     <div class="note" style="margin-top:8px">Xếp theo số ván thắng; bằng nhau thì ai chơi nhiều ván hơn xếp trên. Người máy và ván chỉ có 1 người thật không tính. Tên được nhận bằng tên bạn nhập khi vào phòng.</div></div>`;
 }
@@ -2187,7 +2191,7 @@ await resumeAuth();
 cme = JSON.parse(store().getItem('caro_me') || 'null');
 if (cme && !auth) { store().removeItem('caro_me'); cme = null; }   // chưa đăng nhập thì không tự vào phòng
 const qGame = new URLSearchParams(location.search).get('game');
-if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
+if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
 if (game === 'caro') { if (cme) caroEnter(cme); else render(); } else if (me) enter(me); else render();
 </script>
 </body>
