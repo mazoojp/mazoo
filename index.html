@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ma sói online</title>
+<title>Báo cáo công việc</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23607080'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -724,7 +725,7 @@ function jaApply(root) {
   } finally { jaBusy = false; }
 }
 function applyLang() { document.documentElement.lang = lang === 'vi' ? 'vi' : 'ja'; }
-function setLang(l) { lang = l; try { localStorage.setItem('masoi_lang', l); } catch (e) {} applyLang(); if (l === 'vi') document.title = 'Ma sói online'; applyTheme(); render(); jaApply($app); }
+function setLang(l) { lang = l; try { localStorage.setItem('masoi_lang', l); } catch (e) {} applyLang(); applyTheme(); render(); jaApply($app); }
 let jaQueued = false;
 new MutationObserver(() => { if (lang === 'vi' || jaBusy || jaQueued) return; jaQueued = true; queueMicrotask(() => { jaQueued = false; jaApply($app); }); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true, characterData: true });
 
@@ -739,10 +740,11 @@ let theme = '1';
 try { const t = localStorage.getItem('masoi_theme'); if (THEMES.some(x => x[0] === t)) theme = t; } catch (e) {}
 function applyTheme() {
   document.documentElement.dataset.theme = theme;
-  document.title = theme === 'excel' ? 'Sổ1 - Excel' : theme === 'word' ? 'Tài liệu1 - Word' : 'Ma sói online';
+  document.title = theme === 'excel' ? 'Sổ1 - Excel' : theme === 'word' ? 'Tài liệu1 - Word' : 'Báo cáo công việc';
   let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+  const WORK_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#607080"/><path d="M9 10h14M9 16h14M9 22h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>');
   const mk = (bg, ch) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="${bg}"/><text x="16" y="23" font-size="20" font-weight="700" font-family="Arial" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
-  l.href = theme === 'excel' ? mk('#217346', 'X') : theme === 'word' ? mk('#2B579A', 'W') : mk('#1371E2', '狼');
+  l.href = theme === 'excel' ? mk('#217346', 'X') : theme === 'word' ? mk('#2B579A', 'W') : WORK_ICON;
 }
 function setTheme(t) {
   if (!THEMES.some(x => x[0] === t)) return;
