@@ -355,7 +355,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261130d';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261201a';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=3';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -865,7 +865,7 @@ function helpHTML() {
     <li>🌙 <b>Ban đêm (mặc định ${DUR.night} giây, chủ phòng chỉnh được 20–90 giây)</b>: Sói, Tiên tri, Bảo vệ, Phù thủy chọn mục tiêu. Dân làng chờ trời sáng.</li>
     <li>🌅 <b>Mở đầu ván</b>: ván bắt đầu bằng một buổi sáng để mọi người làm quen và trò chuyện (chưa ai chết, chưa bỏ phiếu), hết giờ hoặc mọi người sẵn sàng thì trời tối, Đêm 1 bắt đầu.</li>
     <li>☀️ <b>Ban ngày (mặc định ${DUR.day} giây, chủ phòng chỉnh được 1–10 phút)</b>: biết ai chết, thảo luận trong chat để tìm Sói. Muốn sang bước tiếp thì bấm <b>Sẵn sàng bỏ phiếu</b>.</li>
-    <li>🗳️ <b>Bỏ phiếu (${DUR.vote} giây)</b>: mỗi người chọn một người để treo cổ, hoặc bấm <b>⏭️ Bỏ qua</b> nếu chưa chắc. Ai bỏ phiếu cho ai hiện công khai ngay và đổi phiếu được tới khi hết giờ. Nếu phiếu Bỏ qua không ít hơn phiếu cao nhất thì không ai bị treo. Người nhiều phiếu nhất chết và lộ vai (trừ khi chủ phòng tắt “Lộ vai khi chết” ở phòng chờ). Hòa phiếu thì <b>Trưởng làng chọn một trong những người hòa</b> để treo cổ (${DUR.tie} giây; Trưởng làng đã chết hoặc không quyết kịp thì mọi người hòa phiếu đều sống).</li>
+    <li>🗳️ <b>Bỏ phiếu (${DUR.vote} giây)</b>: mỗi người chọn một người để treo cổ, hoặc bấm <b>⏭️ Bỏ qua</b> nếu chưa chắc. Ai bỏ phiếu cho ai hiện công khai ngay và đổi phiếu được tới khi hết giờ. Nếu phiếu Bỏ qua không ít hơn phiếu cao nhất thì không ai bị treo. Người nhiều phiếu nhất chết, vai được giữ kín đến hết ván. Hòa phiếu thì <b>Trưởng làng chọn một trong những người hòa</b> để treo cổ (${DUR.tie} giây; Trưởng làng đã chết hoặc không quyết kịp thì mọi người hòa phiếu đều sống).</li>
     <li>Lặp lại ban đêm cho đến khi một phe thắng.</li>
   </ol>
   <h3>💬 Chat</h3>
@@ -926,7 +926,7 @@ function playersGrid(withRole, forLobby) {
   return `<div class="pgrid">${Object.entries(p).sort((a, b) => a[1].t - b[1].t).map(([id, v]) => {
     const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '');
     const meta = forLobby ? (v.ready ? '<span class="chip green" style="height:22px;font-size:11px">✅ sẵn sàng</span>' : '<span class="meta">⏳ chưa sẵn sàng</span>')
-      : ((withRole || (!v.alive && !S.hideRoles) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>${!v.alive && withRole && whyOf(id) ? `<span class="meta" style="display:block;color:var(--red)">☠ ${esc(whyOf(id))}</span>` : ''}` : v.alive ? '<span class="meta">còn sống</span>' : '<span class="meta">đã chết</span>');
+      : ((withRole || (!v.alive && !HIDE_ROLES) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>${!v.alive && withRole && whyOf(id) ? `<span class="meta" style="display:block;color:var(--red)">☠ ${esc(whyOf(id))}</span>` : ''}` : v.alive ? '<span class="meta">còn sống</span>' : '<span class="meta">đã chết</span>');
     const x = forLobby && v.bot && host ? `<button class="x ghost" data-act="rmBot" data-pid="${id}" style="min-height:28px;padding:2px 10px;font-size:12px">Xóa</button>`
       : forLobby && !v.bot && host && id !== me.pid && !v.ready ? `<button class="x ghost" data-act="kick" data-pid="${id}" title="Mời người chưa sẵn sàng ra khỏi phòng" style="min-height:28px;padding:2px 10px;font-size:12px">Mời ra</button>` : '';
     return `<div class="ptile ${v.alive ? '' : 'dead'}">${avatar(v.name)}<div style="min-width:0"><span class="nm">${esc(v.name)}${id === me.pid ? ' (bạn)' : ''}</span>${tags} ${meta}</div>${x}</div>`;
@@ -939,7 +939,6 @@ const fmtSec = n => n % 60 ? n + ' giây' : n / 60 + ' phút';
 const dayBtn = () => `<button data-act="cycleDay" title="Bấm để đổi thời gian thảo luận ban ngày (chỉ chủ phòng, ở phòng chờ)">☀️ Thảo luận: ${fmtSec(durOf(S, 'day'))}</button>`;
 const capBtn = () => `<button data-act="cycleCap" title="Bấm để đổi số người chơi tối đa của phòng: 12, 15 hoặc 20 (chỉ chủ phòng, ở phòng chờ)">👥 Tối đa: ${capOf(S)} người</button>`;
 const nightBtn = () => `<button data-act="cycleNight" title="Bấm để đổi thời gian ban đêm cho Sói và các vai (chỉ chủ phòng, ở phòng chờ)">🌙 Đêm: ${fmtSec(durOf(S, 'night'))}</button>`;
-const hideBtn = () => `<button data-act="toggleHide" title="Luật gốc: người chết lộ vai. Tắt đi thì vai người chết được giữ kín đến hết ván (căng hơn)">🎭 Lộ vai khi chết: ${S && S.hideRoles ? 'Tắt' : 'Bật'}</button>`;
 let extraOpen = false;   // chủ phòng đang mở bảng chọn vai đặc biệt
 const nPlayers = () => Object.keys((S && S.players) || {}).length;
 const extraBtn = () => { const k = extraPicks(S).length; return `<button data-act="toggleExtraPanel" title="Bật thêm vai đặc biệt cho ván (mặc định tắt hết, chia vai như thường)">🎭 Vai đặc biệt: ${k ? k + ' vai' : 'mặc định'}</button>`; };
@@ -973,7 +972,7 @@ function lobbyHTML() {
       </div>
       <p class="note" style="text-align:center;margin-top:10px">${hint}</p>
       <p class="note" id="fillhint" style="text-align:center"></p>
-      <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: ${S.hideRoles ? 'KHÔNG lộ vai (chế độ căng)' : 'lộ vai (luật gốc)'}</p>
+      <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: KHÔNG lộ vai</p>
       ${extraLine()}
       ${lastGameInline()}
     </div>
@@ -982,7 +981,7 @@ function lobbyHTML() {
       <div class="row" style="margin-top:12px">
         ${host && n < capOf(S) ? '<button data-act="addBot">🤖 Thêm người máy</button>' : ''}
         <button data-act="toSpec" title="Xuống khán đài để xem, nhường chỗ cho người khác">👀 Xuống khán đài</button>
-        ${host ? specBtn() + hideBtn() + dayBtn() + nightBtn() + capBtn() + extraBtn() : ''}
+        ${host ? specBtn() + dayBtn() + nightBtn() + capBtn() + extraBtn() : ''}
         ${host && can && rdy < n ? `<button class="primary" data-act="start" ${blk ? 'disabled title="Vai đặc biệt chưa đủ điều kiện: bỏ chọn hoặc đợi đủ người"' : ''}>Bắt đầu ngay (chủ phòng)</button>` : ''}
       </div>
     </div>
@@ -992,7 +991,7 @@ function lobbyHTML() {
 function voteLiveHTML() {   // ai đang bỏ phiếu cho ai (công khai, đổi phiếu được thì cập nhật ngay)
   const v = S.votes || {}, pl = S.players || {}, roles = S.roles || {}, alive = Object.keys(pl).filter(id => pl[id].alive), by = {}, sk = [];
   alive.forEach(id => { const t = v[id]; if (!t) return; if (t === 'skip') sk.push(id); else if (pl[t]) (by[t] = by[t] || []).push(id); });
-  const w = id => roles[id] === 'chief' && !S.hideRoles ? 2 : 1, tot = vs => vs.reduce((n, id) => n + w(id), 0), nm = id => esc(pl[id].name);
+  const w = id => roles[id] === 'chief' && !HIDE_ROLES ? 2 : 1, tot = vs => vs.reduce((n, id) => n + w(id), 0), nm = id => esc(pl[id].name);
   const lines = Object.entries(by).sort((a, b) => tot(b[1]) - tot(a[1])).map(([tg, vs]) => `<div class="vl"><b>${nm(tg)}</b> <span class="vc">${tot(vs)}</span> ← ${vs.map(id => id === me.pid ? '<u>' + nm(id) + '</u>' : nm(id)).join(', ')}</div>`);
   if (sk.length) lines.push(`<div class="vl"><b>⏭️ Bỏ qua</b> <span class="vc">${tot(sk)}</span> ← ${sk.map(nm).join(', ')}</div>`);
   const wait = alive.filter(id => !v[id]).map(nm);
@@ -1138,7 +1137,7 @@ function gameHTML() {
   const p = S.players || {}, roles = S.roles || {}, myRole = roles[me.pid], iAlive = p[me.pid] && p[me.pid].alive;
   const alive = Object.keys(p).filter(id => p[id].alive);
   const PH = { tie: ['⚖️ Hòa phiếu', 'red'], hunter: [S.hunter && S.hunter.id === me.pid ? '🏹 Thợ săn bắn' : '⏳ Đang chờ', 'red'], night: ['🌙 Ban đêm', 'mute'], day: ['☀️ Ban ngày', 'amber'], vote: ['🗳️ Bỏ phiếu', 'red'], end: ['🏁 Kết thúc', 'green'] }[S.phase];
-  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span><span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span><span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${S.hideRoles ? '<span class="chip mute">🎭 Ẩn vai khi chết</span>' : ''}${onlineSpecs(S).length ? `<span class="chip mute">👀 ${onlineSpecs(S).length} khán giả</span>` : ''}</div>`;
+  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span><span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span><span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${HIDE_ROLES ? '<span class="chip mute">🎭 Ẩn vai khi chết</span>' : ''}${onlineSpecs(S).length ? `<span class="chip mute">👀 ${onlineSpecs(S).length} khán giả</span>` : ''}</div>`;
   const sumBottom = (S.round || 0) >= 3;   // qua vài lượt thì dòng "Ván này có" xuống cuối trang (nằm trong dòng chảy, không đè lên nút nào)
   out += (sumBottom ? '' : rolesSummary()) + todoHTML() + '\u0001ACT\u0001' + recapHTML();   // \u0001ACT\u0001: chỗ để phần chọn hành động (cắn/soi/bảo vệ/bỏ phiếu/bắn) được đôn lên ngay dưới hướng dẫn cho dễ bấm   // dòng "ván này có" cố định trên cùng; diễn biến (khi đã có) nằm trên thẻ vai và cập nhật ngay trong lúc chơi
   const roleCard = !myRole ? '' : `<div class="card role ${showRole && myRole ? myRole : ''} ${!roleSeen && myRole ? 'pulse' : ''}" data-act="toggleRole">${showRole && myRole
@@ -2072,7 +2071,6 @@ document.addEventListener('click', e => {
   else if (a === 'kick') { if (S && S.host === me.pid && S.phase === 'lobby') sendCmd('kick', { target: el.dataset.pid }); }
   else if (a === 'toSpec') toSpectator();
   else if (a === 'toPlayer') toPlayer();
-  else if (a === 'toggleHide') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'hideRoles', !S.hideRoles); }
   else if (a === 'toggleSpec') { if (S && S.host === me.pid) B.set(base() + 'allowSpec', !specOn()); }
   else if (a === 'side') { sideOpen = !sideOpen; render(); }
   else if (a === 'goChat') { const i = document.querySelector('[data-bind=chat]:not([disabled])') || document.querySelector('[data-bind=chat]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
