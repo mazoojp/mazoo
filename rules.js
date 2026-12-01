@@ -227,6 +227,11 @@ export function planStep(room, now) {
     const wolvesDone = wolves.length > 0 && wolves.every(id => wv[id] && (!two || wv2[id]));
     const loveWait = n.cupidAt && now < n.cupidAt + LOVE_CHAT * 1000;   // Cupid vừa ghép: cho cặp đôi vài giây nói chuyện riêng rồi mới sang sáng
     const all = wolvesDone && (!seer || n.seer) && (!guard || n.guard) && (!witch || n.witch) && (!cupid || n.cupid) && (!ww || n.ww) && !loveWait;
+    if (expired && !n.target && wolves.length && !wolvesDone && witch && !n.witch && (!(room.witchUsed || {}).heal || !(room.witchUsed || {}).poison)) {   // hết giờ đêm mà còn Sói chưa bỏ phiếu: trước đây sang sáng luôn nên Phù thủy không kịp biết ai bị cắn. Giờ chốt mục tiêu theo phiếu hiện có và cho Phù thủy thêm thời gian quyết định
+      const u = { 'night/target': pickTarget(room) || 'none', deadline: now + WITCH_EXTRA * 1000 };
+      if (two) u['night/target2'] = pickTarget2(room, u['night/target']) || 'none';
+      return { u };
+    }
     if (expired) return nightPlan(room, now);
     if (n.cupid && !n.cupidAt) return { u: { 'night/cupidAt': now, deadline: Math.max(room.deadline || 0, now + LOVE_CHAT * 1000) } };
     if (all) return nightPlan(room, now);
