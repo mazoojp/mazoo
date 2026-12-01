@@ -428,11 +428,9 @@ function hunterPlan(room, now) {   // Thợ săn đã chọn người bắn (ho�
   let note;
   const wc = withCouple(room, pick ? [pick] : []), deaths = wc.deaths;
   deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: d === pick ? 'hunter' : 'love', d: h.src === 'night' ? 'n' : 'd' }; });
-  if (pick) { note = `Thợ săn ${hn} bắn ${players[pick].name} chết${HIDE_ROLES ? '' : ` (${ROLE_NAME[roles[pick]]})`}.`; }
-  else note = `Thợ săn ${hn} không bắn ai.`;
-  if (wc.chain.length) note += ' ' + wc.chain.map(id => players[id].name).join(' và ') + ' chết theo vì tình yêu.';
+  note = deaths.length ? `${deaths.map(id => players[id].name).join(' và ')} cũng đã chết.` : null;   // nhật ký công khai: không nói ai là Thợ săn, không nói ai bắn ai; Thợ săn không bắn thì không ghi gì
   if (deaths.some(id => roles[id] === 'pup')) u.dbl = r + 1;   // Sói con chết: đêm sau bầy Sói cắn 2 người
-  u['log/' + lk(r, h.src === 'night' ? 2 : 4)] = note;
+  if (note) u['log/' + lk(r, h.src === 'night' ? 2 : 4)] = note;
   const win = winnerOf(players, roles, deaths, ctxOf(room));
   const nmOf = id => players[id].name, pre = (h.pre || []).filter(id => players[id]), shot = deaths.filter(id => !pre.includes(id));
   let pub;   // thông báo chung: không nói ai là Thợ săn, không nói ai bị Thợ săn bắn
