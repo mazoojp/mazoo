@@ -652,7 +652,17 @@ export const JA_EXACT = {
 "⏭️ Bỏ qua": "⏭️ スキップ",
 "Bạn đã bỏ qua phiếu (không chọn ai). Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.": "あなたは投票をスキップしました(誰も選ばない)。時間内なら下で投票を変更できます。",
 "Phiếu “Bỏ qua” không ít hơn phiếu cao nhất thì hôm nay không ai bị treo. Ai cũng đổi được phiếu cho tới khi hết giờ (xong hết thì còn 6 giây nữa mới chốt).": "「スキップ」票が最多得票以上なら、今日は誰も吊られません。時間切れまで誰でも投票を変更できます(全員投票後、さらに6秒で確定)。",
-". Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.": "。時間内なら下で投票を変更できます。"
+". Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.": "。時間内なら下で投票を変更できます。",
+"Báo cáo": "報告",
+"Kế hoạch": "計画",
+"Trao đổi": "やり取り",
+"Ca đêm": "夜勤",
+"Hướng dẫn": "ガイド",
+"Giới thiệu": "紹介",
+"Bảng thành tích": "実績表",
+"Bảng xếp hạng": "ランキング",
+"Đăng nhập để tiếp tục": "ログインして続ける",
+"Báo cáo công việc": "業務報告"
 };
 export const JA_EXACT_G = {
 "chết theo vì tình yêu.": "愛のために後を追って死亡しました。",
