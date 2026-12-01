@@ -629,7 +629,7 @@ function render() {
   if (game === 'donate' && !donateOn()) game = 'masoi';
   if (game === 'ngu' && !nguOn()) game = 'masoi';
   if (game === 'sh' && !shOn()) game = 'masoi';
-  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=2" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=3" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());

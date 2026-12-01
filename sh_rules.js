@@ -162,10 +162,11 @@ function drawFrom(r, deck, by, rnd) {
   if (!r.decks[deck].length) r.decks[deck] = shuf(deck === 'w' ? DECK_W : deck === 'b' ? DECK_B : DECK_H, rnd);
   const c = r.decks[deck].shift(), nmDeck = deck === 'w' ? 'thẻ Sáng' : deck === 'b' ? 'thẻ Tối' : 'thẻ Mật thư';
   const who = nm(r, by);
-  if (deck === 'h') { say(r, `${who} rút một ${nmDeck}.`); r.pend = { by, p: `Thẻ Mật thư của bạn: “${HER[c].t}” Đưa thẻ cho ai?`, opts: optsOf(r, others(r, by), i => ({ t: 'giveH', to: i, c })) }; return; }
+  if (deck === 'h') { say(r, `${who} rút một ${nmDeck}.`); r.pend = { by, p: `Thẻ Mật thư của bạn: “${HER[c].t}” Đưa thẻ cho ai?`, opts: others(r, by).map(i => ({ l: `Đưa thẻ cho ${nm(r, i)}`, a: { t: 'giveH', to: i, c } })) }; return; }
   say(r, `${who} rút ${nmDeck}: ${CARD_NAME[c]}.`);
   if (EQUIP[c]) { equip(r, by, c); return; }
-  const opts = (ids, f) => { if (ids.length) r.pend = { by, p: CARD_NAME[c] + ': chọn người', opts: optsOf(r, ids, f) }; };
+  const VERB = { potion: 'Hồi 2 máu cho', light: 'Gây 1 sát thương cho', curse: 'Gây 2 sát thương cho', rob: 'Lấy trang bị của', blood: 'Gây 2 sát thương cho' };
+  const opts = (ids, f) => { if (ids.length) r.pend = { by, p: `${CARD_NAME[c]}: ${CARD_DESC[c]} Chọn người nhận.`, opts: ids.map(i => ({ l: `${VERB[c]} ${nm(r, i)}${i === by ? ' (bạn)' : ''}${c === 'rob' ? ' (' + r.players[i].eq.map(e => CARD_NAME[e]).join(', ') + ')' : ''}`, a: f(i) })) }; };
   if (c === 'potion') opts(alive(r), i => ({ t: 'heal', to: i, n: 2 }));
   else if (c === 'light') { heal(r, by, 1); opts(others(r, by), i => ({ t: 'dmg', to: i, n: 1, k: 'card' })); }
   else if (c === 'curse') opts(others(r, by), i => ({ t: 'dmg', to: i, n: 2, k: 'card' }));
@@ -195,7 +196,7 @@ function resolve(r, a, by, rnd) {
 function useArea(r, by, rnd) {
   const pos = r.players[by].pos;
   if (pos === 0) drawFrom(r, 'h', by, rnd);
-  else if (pos === 1) r.pend = { by, p: 'Rút thẻ từ bộ nào?', opts: [{ l: 'Thẻ Sáng', a: { t: 'draw', d: 'w' } }, { l: 'Thẻ Tối', a: { t: 'draw', d: 'b' } }, { l: 'Thẻ Mật thư', a: { t: 'draw', d: 'h' } }] };
+  else if (pos === 1) r.pend = { by, p: 'Cổng hầm tối: chọn bộ thẻ để rút một lá.', opts: [{ l: 'Thẻ Sáng (thường có lợi: hồi máu, giáp, bùa hộ mệnh…)', a: { t: 'draw', d: 'w' } }, { l: 'Thẻ Tối (thường gây hại: nguyền, cướp, bẫy, dao găm…)', a: { t: 'draw', d: 'b' } }, { l: 'Thẻ Mật thư (đưa cho một người để dò xem họ thuộc phe nào)', a: { t: 'draw', d: 'h' } }] };
   else if (pos === 2) drawFrom(r, 'w', by, rnd);
   else if (pos === 3) drawFrom(r, 'b', by, rnd);
   else if (pos === 4) {
@@ -203,7 +204,7 @@ function useArea(r, by, rnd) {
     r.pend = { by, p: 'Rừng sương: chọn hiệu ứng', opts: others(r, by).map(i => ({ l: 'Gây 2 sát thương: ' + nm(r, i), a: { t: 'dmg', to: i, n: 2, k: 'card' } })).concat(all.map(i => ({ l: 'Hồi 1 máu: ' + nm(r, i) + (i === by ? ' (bạn)' : ''), a: { t: 'heal', to: i, n: 1 } }))) };
   } else if (pos === 5) {
     const l = others(r, by).filter(i => r.players[i].eq.length);
-    if (l.length) r.pend = { by, p: 'Bàn thờ hoang: lấy trang bị của ai?', opts: optsOf(r, l, i => ({ t: 'steal', from: i })) }; else say(r, 'Không ai có trang bị để lấy.');
+    if (l.length) r.pend = { by, p: 'Bàn thờ hoang: lấy một trang bị của một người khác (chọn người, trang bị lấy ngẫu nhiên).', opts: l.map(i => ({ l: `Lấy trang bị của ${nm(r, i)} (${r.players[i].eq.map(e => CARD_NAME[e]).join(', ')})`, a: { t: 'steal', from: i } })) }; else say(r, 'Không ai có trang bị để lấy.');
   }
 }
 
@@ -260,7 +261,7 @@ export function apply(room0, c, now, rnd = Math.random) {
   if (c.k === 'roll' && r.step === 'start') {
     const x = die(rnd, 6), y = die(rnd, 4), s = x + y, a = areaOfRoll(s);
     say(r, `🎲 ${p.name} tung ${x} + ${y} = ${s}.`);
-    if (a < 0) { r.step = 'move'; r.pend = { by, p: 'Chọn khu để đi tới', opts: AREAS.map((z, i) => ({ l: z.n, a: { t: 'move', to: i } })).filter((o, i) => i !== p.pos) }; }
+    if (a < 0) { r.step = 'move'; r.pend = { by, p: 'Bạn tung được 7: chọn một khu bất kỳ để đi tới (hiệu ứng khu dùng ở bước sau).', opts: AREAS.map((z, i) => ({ l: `Đi tới ${z.n}`, a: { t: 'move', to: i } })).filter((o, i) => i !== p.pos) }; }
     else if (a === p.pos) { say(r, `${p.name} ở nguyên ${AREAS[a].n}.`); r.step = 'area'; }
     else { p.pos = a; say(r, `${p.name} đi tới ${AREAS[a].n}.`); r.step = 'area'; }
     return { r };
@@ -268,7 +269,7 @@ export function apply(room0, c, now, rnd = Math.random) {
   if (c.k === 'ability' && r.step === 'start') {
     if (!CHARS[p.ch].act || p.used) return { err: 'Không dùng được.' };
     if (p.ch === 'linhgac') { p.used = true; p.rev = true; say(r, `✨ ${p.name} lộ mặt (${CHARS[p.ch].n}) và hồi 4 máu.`); heal(r, by, 4); }
-    else if (p.ch === 'xathu') { p.used = true; p.rev = true; r.pend = { by, p: 'Bắn ai?', opts: optsOf(r, others(r, by), i => ({ t: 'shot', to: i })) }; }
+    else if (p.ch === 'xathu') { p.used = true; p.rev = true; r.pend = { by, p: 'Bắn một người bất kỳ: tung 1 xúc xắc 6 mặt, bằng bao nhiêu thì người đó chịu bấy nhiêu sát thương.', opts: others(r, by).map(i => ({ l: `Bắn ${nm(r, i)}`, a: { t: 'shot', to: i } })) }; }
     after(r, now); return { r };
   }
   if (c.k === 'use' && r.step === 'area') { r.step = 'resolving'; useArea(r, by, rnd); after(r, now); return { r }; }
@@ -321,8 +322,8 @@ export function botCmd(r0, rnd = Math.random) {
   }
   return { k: 'end', by };
 }
-export function isBotTurn(r, now) {
+export function isBotTurn(r, now, away = []) {   // away: người thật đã mất kết nối (không gửi nhịp tim), người máy chơi thay ngay
   if (r.phase !== 'play') return false;
-  const p = r.players[r.order[r.turn]];
-  return !!p && (p.bot || now - (r.turnAt || 0) > TURN_MS);
+  const id = r.order[r.turn], p = r.players[id];
+  return !!p && (p.bot || away.includes(id) || now - (r.turnAt || 0) > TURN_MS);
 }
