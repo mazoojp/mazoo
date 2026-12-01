@@ -636,6 +636,7 @@ function render() {
   if (!S) return $app.innerHTML = shell('<div class="card">Đang vào phòng…</div>');
   // nhớ ô nhập chat và vị trí cuộn để không bị mất khi có tin mới
   const ae = document.activeElement, hadFocus = !!(ae && ae.dataset && ae.dataset.bind === 'chat'), caret = hadFocus ? ae.selectionStart : 0, focusCh = hadFocus ? ae.dataset.ch : '';
+  const keep = {}; document.querySelectorAll('[data-keep]').forEach(l => { keep[l.dataset.keep] = { stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop }; });
   const scr = {}; document.querySelectorAll('.chatlist').forEach(l => { scr[l.id] = { stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop }; });
   if (S.phase === 'lobby') { roleSeen = false; showRole = false; }
   else if (!me.spec && !roleSeen && (S.roles || {})[me.pid]) { showRole = true; roleSeen = true; }   // đầu ván: thẻ vai lật sẵn, ai muốn ẩn thì bấm vào thẻ
@@ -648,7 +649,7 @@ function render() {
   const sy = window.scrollY, sx = window.scrollX;   // vẽ lại cả trang mỗi khi có thay đổi: giữ nguyên vị trí người đang cuộn đọc (không bị kéo về ô nhập)
   $app.innerHTML = shell(me.spec ? specHTML() : S.phase === 'lobby' ? lobbyHTML() : gameHTML());
   window.scrollTo(sx, sy);
-  const rc = document.getElementById('recap'); if (rc) rc.scrollTop = rc.scrollHeight;   // diễn biến ván: luôn cuộn tới dòng mới nhất
+  document.querySelectorAll('[data-keep]').forEach(l => { const o = keep[l.dataset.keep]; l.scrollTop = l.hasAttribute('data-end') ? (!o || o.stick ? l.scrollHeight : o.top) : (o ? o.top : 0); });   // diễn biến ván: đang ở đáy thì theo dòng mới, đang cuộn lên đọc thì giữ nguyên chỗ
   document.querySelectorAll('.chatlist').forEach(l => { const o = scr[l.id]; l.scrollTop = !o || o.stick ? l.scrollHeight : o.top; });
   if (hadFocus) focusChat(caret, focusCh);
   updateClock();
@@ -1105,20 +1106,20 @@ function recapLines(L) {
 }
 function recapHTML() {   // diễn biến ván (cập nhật suốt ván)
   const L = S.log || {};
-  return Object.keys(L).length ? `<div class="card" id="recap" style="max-height:210px;overflow-y:auto"><div class="sec">📜 Diễn biến ván</div>${recapLines(L)}</div>` : '';
+  return Object.keys(L).length ? `<div class="card" id="recap" data-keep="recap" data-end style="max-height:210px;overflow-y:auto"><div class="sec">📜 Diễn biến ván</div>${recapLines(L)}</div>` : '';
 }
 function lastGameInline() {   // kết quả ván vừa rồi, gọn, nằm ngay trong ô Số phòng
   const g = S.last; if (!g) return '';
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:left">
     <div class="sec" style="margin-bottom:6px">🏁 Kết quả ván vừa rồi</div><p style="font-weight:700;margin:0 0 8px">${esc(g.winner)}</p>
     <div style="margin-bottom:8px">${revealHTML(g.p || [])}</div>
-    <div style="max-height:170px;overflow-y:auto">${recapLines(g.log)}</div></div>`;
+    <div data-keep="lastinl" style="max-height:170px;overflow-y:auto">${recapLines(g.log)}</div></div>`;
 }
 function lastGameHTML() {   // phòng chờ vẫn hiện kết quả ván vừa rồi cho tới khi ván mới bắt đầu
   const g = S.last; if (!g) return '';
   return `<div class="card"><div class="sec">🏁 Kết quả ván vừa rồi</div><div class="card ann" style="margin:0 0 10px"><b>${esc(g.winner)}</b></div>
     <div class="pgrid">${(g.p || []).map(x => `<div class="ptile ${x.a ? '' : 'dead'}">${avatar(x.n)}<div style="min-width:0"><span class="nm">${esc(x.n)}</span> ${x.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : ''}<br>${x.r ? `<span class="meta t-${x.r}">${ROLE_NAME[x.r] || ''}${x.a ? '' : ' · đã chết'}</span>` : ''}</div></div>`).join('')}</div>
-    <div style="max-height:220px;overflow-y:auto;margin-top:10px"><div class="sec" style="margin-bottom:4px">📜 Diễn biến</div>${recapLines(g.log)}</div></div>`;
+    <div data-keep="lastrecap" style="max-height:220px;overflow-y:auto;margin-top:10px"><div class="sec" style="margin-bottom:4px">📜 Diễn biến</div>${recapLines(g.log)}</div></div>`;
 }
 let witchOpen = false;   // đang mở bảng chọn người để đầu độc
 let cupidA = null;   // Cupid đã chọn người thứ nhất (chưa gửi, đợi chọn người thứ hai)
