@@ -689,7 +689,14 @@ export const JA_EXACT = {
 "Tìm trong thư": "メールを検索",
 "Thư điện tử": "メール",
 "5 · Thư": "5 · メール",
-"Hộp thư đến - Thư": "受信トレイ - メール"
+"Hộp thư đến - Thư": "受信トレイ - メール",
+"Kho của tôi - Drive": "マイドライブ - Drive",
+"Tìm trong Drive": "ドライブで検索",
+"Kho của tôi ▾": "マイドライブ ▾",
+"Loại ▾": "種類 ▾",
+"Người ▾": "ユーザー ▾",
+"Sửa đổi ▾": "最終更新 ▾",
+"6 · Drive": "6 · ドライブ"
 };
 export const JA_EXACT_G = {
 "chết theo vì tình yêu.": "愛のために後を追って死亡しました。",
