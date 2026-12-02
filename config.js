@@ -23,6 +23,7 @@ window.SHOW_DONATE = true;
 window.SHOW_NGU = false;
 window.SHOW_MENU = false;   // true thì hiện tab Thực đơn
 window.SHOW_SH = false;    // true thì hiện tab Săn Bóng (game suy luận phe ẩn, 4–8 người)
+window.SHOW_DECOY = false;   // true thì hiện 3 tab nguỵ trang (Hộp thư, Bảng tính, Tài liệu); chủ đã tắt 2/12
 window.SHOW_TUVI = true;  // true thì hiện tab Tử vi (lá số Tử vi Đẩu số)
 // Điền thông tin NHẬN ỦNG HỘ CỦA CHÍNH BẠN. Để trống thì tab hiện "Tác giả chưa thêm cách ủng hộ".
 // Lưu ý: file này công khai nếu bạn đăng repo công khai lên GitHub, số tài khoản sẽ ai cũng thấy.
