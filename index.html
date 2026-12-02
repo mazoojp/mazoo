@@ -170,9 +170,9 @@
   #fillhint{min-height:2.8em;font-variant-numeric:tabular-nums} #cd{min-width:78px;justify-content:center;font-variant-numeric:tabular-nums}
   .cols.chat2{grid-template-columns:minmax(0,5fr) minmax(0,7fr)} .cols.chat2>.stack:last-child{align-self:stretch}
   .chatpair{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;position:static}   /* các khung chat xếp dọc: chat làng ở trên, chat người chết/Sói ở dưới */
-  .chatpair .chat.sm,.chatpair .chat.sm.day{height:min(680px,calc(100vh - 300px));min-height:340px;margin-bottom:0} .chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(220px,32vh);margin-bottom:0}
+  .chatpair .chat.sm,.chatpair .chat.sm.day{height:min(900px,calc(100vh - 200px));min-height:420px;margin-bottom:0} .chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(220px,32vh);margin-bottom:0}
   .chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:auto;height:min(220px,32vh)}
-  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(520px,62vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:200px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
+  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(620px,72vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:200px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
   .chatrow{display:flex;gap:8px} .chatrow input{height:42px}
   .chatrow button{min-width:64px}
 
@@ -222,7 +222,7 @@
   .pl2.turn{border-color:var(--pri);background:var(--pri-soft)}
   .mk{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 30px}
   .mk.x{background:#1371E2} .mk.o{background:#EC4920}
-  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(560px,64vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:220px}.chat{position:static;height:380px}}
+  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(680px,72vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:220px}.chat{position:static;height:380px}}
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
 
@@ -2306,7 +2306,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202w';
+const APP_V = '20261202x';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
