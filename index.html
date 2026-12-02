@@ -356,7 +356,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202f';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202h';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=5';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -1132,7 +1132,7 @@ function lastGameInline() {   // kết quả ván vừa rồi, gọn, nằm ngay
 function lastGameHTML() {   // phòng chờ vẫn hiện kết quả ván vừa rồi cho tới khi ván mới bắt đầu
   const g = S.last; if (!g) return '';
   return `<div class="card"><div class="sec">🏁 Kết quả ván vừa rồi</div><div class="card ann" style="margin:0 0 10px"><b>${esc(g.winner)}</b></div>
-    <div class="pgrid">${(g.p || []).filter(x => x.r).map(x => `<div class="ptile ${x.a ? '' : 'dead'}">${avatar(x.n)}<div style="min-width:0"><span class="nm">${esc(x.n)}</span> ${x.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : ''}<br>${x.r ? `<span class="meta t-${x.r}">${ROLE_NAME[x.r] || ''}${x.a ? '' : ' · đã chết'}</span>` : ''}</div></div>`).join('')}</div>
+    <div class="pgrid">${(g.p || []).filter(x => x.r).map(x => `<div class="ptile ${x.a ? '' : 'dead'}">${avatar(x.n)}<div style="min-width:0"><span class="nm">${esc(x.n)}</span> ${x.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : ''}<br>${x.r ? `<span class="meta t-${x.r}">${ROLE_NAME[x.r] || ''}${x.a ? '' : ' · đã chết'}</span>` : ''}${x.w && WHY_TXT[x.w.k] ? `<span class="meta" style="display:block;color:var(--red)">☠ ${x.w.d === 'd' ? 'Ngày' : 'Đêm'} ${x.w.r}: ${WHY_TXT[x.w.k]}</span>` : ''}</div></div>`).join('')}</div>
     <div data-keep="lastrecap" style="max-height:220px;overflow-y:auto;margin-top:10px"><div class="sec" style="margin-bottom:4px">📜 Diễn biến</div>${recapLines(g.log)}</div></div>`;
 }
 let witchOpen = false;   // đang mở bảng chọn người để đầu độc
@@ -2171,7 +2171,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202g';
+const APP_V = '20261202h';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
