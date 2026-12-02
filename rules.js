@@ -360,9 +360,9 @@ function nightPlan(room, now) {
   let announce = 'Đêm qua ' + note.replace(/^Có/, 'có');
   {   // luôn luôn không lộ lý do (đúng luật gốc): không nói Bảo vệ/Phù thủy cứu, đầu độc, Sói trắng, kiếm Hiệp sĩ; chỉ báo ai chết hoặc đêm an toàn (Sói không cắn / Bảo vệ cứu / Phù thủy cứu / đầu độc), chỉ báo ai chết hoặc đêm an toàn
     // Sói không cắn ai và không ai chết: nói rõ "Sói không cắn ai". Có người chết (kể cả bị đầu độc) thì chỉ báo tên, không nói gì thêm để khỏi lộ Phù thủy
-    const quiet = !victims.length ? 'Sói không cắn ai, không ai chết.' : 'An toàn, không ai chết.';
+    const quiet = 'An toàn, không ai chết.';
     note = deaths.length ? `${deaths.map(nm).join(' và ')} đã chết.` : quiet;
-    announce = deaths.length ? `Đêm qua ${note}` : (!victims.length ? 'Đêm qua Sói không cắn ai, không ai chết.' : 'Đêm qua an toàn, không ai chết.');
+    announce = deaths.length ? `Đêm qua ${note}` : 'Đêm qua an toàn, không ai chết.';
   }
   deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: why[d] || '?', d: 'n' }; });
   if (deaths.some(id => roles[id] === 'pup')) u.dbl = r + 1;   // Sói con chết: đêm sau bầy Sói cắn 2 người
