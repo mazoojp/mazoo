@@ -420,7 +420,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202n';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202o';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -1076,6 +1076,7 @@ function lobbyHTML() {
         <button class="primary ready-pulse" data-act="lobbyReady" style="min-width:150px">${mineReady ? 'Bỏ sẵn sàng' : '✅ Sẵn sàng'}</button>
         <button class="ghost" data-act="leave">Rời phòng</button>
       </div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button data-act="wantWolf" title="Chỉ mình bạn thấy. Ai bấm sẽ được ưu tiên vai Sói; nhiều người bấm thì bốc ngẫu nhiên.">${pl[me.pid] && pl[me.pid].wantWolf ? '🐺 Đã đăng ký làm Sói (bấm để bỏ)' : '🐺 Muốn làm Sói'}</button></div>
       <p class="note" style="text-align:center;margin-top:10px">${hint}</p>
       <p class="note" id="fillhint" style="text-align:center"></p>
       <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: KHÔNG lộ vai</p>
@@ -2184,6 +2185,7 @@ document.addEventListener('click', e => {
   else if (a === 'help') { showHelp = !showHelp; render(); }
   else if (a === 'addBot') addBot();
   else if (a === 'rmBot') B.set(base() + 'players/' + el.dataset.pid, null);
+  else if (a === 'wantWolf') { if (S && S.phase === 'lobby' && S.players && S.players[me.pid]) B.set(base() + 'players/' + me.pid + '/wantWolf', S.players[me.pid].wantWolf ? null : true); }
   else if (a === 'lobbyReady') { if (S && S.players && S.players[me.pid]) B.update({ [base() + 'players/' + me.pid + '/ready']: !(S.players[me.pid] && S.players[me.pid].ready), [base() + 'players/' + me.pid + '/readyAt']: Date.now() }); }
   else if (a === 'start') { if (startBlock(S)) return flash(startBlock(S) + ' Hãy bỏ chọn vai đó hoặc đợi đủ người.'); sendCmd('start'); } else if (a === 'again') sendCmd('again'); else if (a === 'ready') ready();
   else if (a === 'toggleRole') { showRole = !showRole; if (showRole) roleSeen = true; render(); }
@@ -2262,7 +2264,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202n';
+const APP_V = '20261202o';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
