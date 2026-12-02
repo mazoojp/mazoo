@@ -318,6 +318,58 @@
     html[data-theme=word] .content{padding-bottom:60px}
   }
 
+
+  /* ===== Giao diện 4 (Outlook) và 5 (Thư): kiểu hộp thư, thanh bên là danh sách thư mục ===== */
+  html[data-theme=outlook] .deco.ol,html[data-theme=mail] .deco.ml{display:block}
+  html[data-theme=outlook]{--pri:#0f6cbd;--pri-d:#115ea3;--pri-soft:#e6f0fa;--pri-text:#0f6cbd;--navy:#115ea3;--bg:#f5f5f5;--line:#e1e1e1}
+  html[data-theme=mail]{--pri:#0b57d0;--pri-d:#0842a0;--pri-soft:#d3e3fd;--pri-text:#0b57d0;--navy:#0842a0;--bg:#f6f8fc;--line:#e3e3e3}
+  html[data-theme=outlook] body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px}
+  html[data-theme=mail] body{font-family:"Google Sans",Roboto,"Segoe UI",system-ui,Arial,sans-serif;font-size:14px}
+  html:is([data-theme=outlook],[data-theme=mail]) .shell{min-height:0}
+  html:is([data-theme=outlook],[data-theme=mail]) .sidebar .it svg,html:is([data-theme=outlook],[data-theme=mail]) .sidebar .hb,html:is([data-theme=outlook],[data-theme=mail]) .sidebar .sep,html:is([data-theme=outlook],[data-theme=mail]) .sidebar .sp,html:is([data-theme=outlook],[data-theme=mail]) .logo{display:none !important}
+  html:is([data-theme=outlook],[data-theme=mail]) .sidebar .it span{opacity:1}
+  .ol-title{background:#0f6cbd;color:#fff;height:34px;display:flex;align-items:center;gap:14px;padding:0 0 0 10px;font-size:12px;white-space:nowrap;overflow:hidden}
+  .ol-title .logo2{width:20px;height:18px;background:#fff;color:#0f6cbd;font-weight:800;font-size:13px;display:grid;place-items:center;border-radius:3px}
+  .ol-title .nm{font-weight:600} .ol-title .srch{background:#ffffff38;color:#fff;border-radius:4px;padding:3px 170px 3px 10px;margin-left:30px} .ol-title .grow{flex:1}
+  .ol-tabs{background:var(--surf);display:flex;gap:2px;padding:0 6px;font-size:12px;height:28px;align-items:flex-end;border-bottom:1px solid #e1e1e1;overflow:hidden;white-space:nowrap;color:var(--text)}
+  .ol-tabs span{padding:5px 14px;line-height:16px} .ol-tabs span.on{color:#0f6cbd;font-weight:600;box-shadow:inset 0 -2px 0 #0f6cbd}
+  html[data-theme=outlook] .rib{background:var(--surf);height:84px}
+  html[data-theme=outlook] .rib .big i{color:#0f6cbd}
+  .ol-status{position:fixed;left:0;right:0;bottom:0;height:22px;background:#0f6cbd;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:16;white-space:nowrap;overflow:hidden}
+  .ml-top{height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--bg);white-space:nowrap;overflow:hidden}
+  .ml-top .ham{font-size:20px;color:#444;width:30px;text-align:center} .ml-top .lg{display:flex;gap:8px;align-items:center;font-size:20px;color:#444;width:150px} .ml-top .lg i{font-style:normal;color:#d93025}
+  .ml-top .srch{flex:1;max-width:680px;background:#e9eef6;border-radius:24px;padding:11px 20px;color:#555;font-size:14px} .ml-top .grow{flex:1}
+  .ml-top .ml-i{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:#555;font-size:16px} .ml-top .ml-av{width:32px;height:32px;border-radius:50%;background:#0b57d0;color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
+  html:is([data-theme=outlook],[data-theme=mail]) .sidebar{position:sticky;top:0;width:230px;flex:0 0 230px;height:calc(100vh - 22px);padding:0;overflow:auto}
+  html:is([data-theme=outlook],[data-theme=mail]) .sidebar.open{width:230px;flex-basis:230px}
+  html[data-theme=outlook] .sidebar{background:var(--bg);border-right:1px solid #e1e1e1;color:var(--text)}
+  html[data-theme=outlook] .sidebar::before{content:"▾ Thư mục";order:-1;display:block;padding:12px 16px 6px;font-size:12px;font-weight:600;color:var(--mute)}
+  html[data-theme=outlook] .sidebar .it{height:30px;padding:0 16px 0 32px;font-size:13px;color:var(--text);border-radius:0;background:transparent;gap:0;position:relative}
+  html[data-theme=outlook] .sidebar .it::before{content:"▸";position:absolute;left:16px;color:#888;font-size:10px}
+  html[data-theme=outlook] .sidebar .it:hover{background:#ececec} html[data-theme=outlook] .sidebar .it.on{background:var(--pri-soft);color:#0f6cbd;font-weight:600;box-shadow:inset 3px 0 0 #0f6cbd}
+  html[data-theme=mail] .sidebar{background:var(--bg);color:var(--text);padding-bottom:12px}
+  html[data-theme=mail] .sidebar::before{content:"✎  Soạn thư";order:-1;display:block;margin:6px 12px 10px;padding:14px 22px;background:#c2e7ff;border-radius:16px;font-weight:500;color:#001d35;width:max-content;box-shadow:0 1px 3px #0003}
+  html[data-theme=mail] .sidebar .it{height:32px;margin-right:12px;padding:0 14px 0 28px;font-size:14px;color:var(--text);border-radius:0 16px 16px 0;background:transparent;gap:0}
+  html[data-theme=mail] .sidebar .it:hover{background:#e2e7ee} html[data-theme=mail] .sidebar .it.on{background:#d3e3fd;color:#001d35;font-weight:700}
+  html:is([data-theme=outlook],[data-theme=mail]) .content{background:var(--bg);padding-bottom:30px}
+  html:is([data-theme=outlook],[data-theme=mail]) .topbar{height:34px;background:var(--bg);border-bottom:1px solid var(--line);position:static;padding:0 12px;font-size:13px}
+  html:is([data-theme=outlook],[data-theme=mail]) .greet{margin-left:0;font-weight:400;font-size:13px;color:var(--mute)}
+  html:is([data-theme=outlook],[data-theme=mail]) .topbar .tb,html:is([data-theme=outlook],[data-theme=mail]) .topbar .sq{height:24px;min-height:24px;font-size:12px;padding:0 8px}
+  html:is([data-theme=outlook],[data-theme=mail]) .user{width:24px;height:24px;padding:1px}
+  html[data-theme=outlook] .page{background:var(--surf);max-width:none;margin:0;padding:16px 24px 28px;border-left:1px solid #e1e1e1;min-height:calc(100vh - 200px);flex:1}
+  html[data-theme=mail] .page{background:var(--surf);max-width:none;margin:0 12px 12px 0;padding:16px 24px 28px;border-radius:16px;min-height:calc(100vh - 140px);flex:1}
+  html[data-theme=outlook] .card{border-radius:4px;box-shadow:none;border:1px solid #e1e1e1}
+  html[data-theme=mail] .card{border-radius:12px;box-shadow:none;border:1px solid #e3e3e3}
+  html:is([data-theme=outlook],[data-theme=mail]) .sec{font-size:15px}
+  @media(max-width:900px){
+    html:is([data-theme=outlook],[data-theme=mail]) .sidebar{position:fixed;left:0;right:0;bottom:22px;top:auto;width:auto;height:32px;flex:none;flex-direction:row;padding:0;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid #bdbdbd;z-index:15}
+    html:is([data-theme=outlook],[data-theme=mail]) .sidebar::before,html:is([data-theme=outlook],[data-theme=mail]) .sidebar::after{display:none}
+    html:is([data-theme=outlook],[data-theme=mail]) .sidebar .it{width:auto;margin:0;padding:0 14px;border-radius:0;border-right:1px solid #ddd} html:is([data-theme=outlook],[data-theme=mail]) .sidebar .it::before{display:none}
+    html:is([data-theme=outlook],[data-theme=mail]) .content{padding-bottom:62px}
+    html[data-theme=mail] .page{margin:0;border-radius:0}
+    .ol-title .srch,.ml-top .srch{display:none}
+  }
+
   .ready-pulse{font-size:16px !important;padding-top:12px !important;padding-bottom:12px !important;box-shadow:0 2px 10px rgba(37,99,235,.35)}
   html[data-theme="1"][data-mode=dark] button:hover:not(:disabled){background:var(--surf3)}
   html[data-theme="1"][data-mode=dark] button.primary{background:var(--pri);color:#fff;border-color:var(--pri)} html[data-theme="1"][data-mode=dark] button.primary:hover:not(:disabled){background:var(--pri-d)}
@@ -326,7 +378,9 @@
   html[data-theme="1"][data-mode=dark] .card{box-shadow:0 1px 2px #0006}
   html[data-theme="1"][data-mode=dark] .topbar{border-bottom:1px solid var(--line)}
   /* chế độ tối cho giao diện Excel / Word */
-  html:is([data-theme=excel],[data-theme=word])[data-mode=dark]{color-scheme:dark;--bg:#1b1b1b;--card:#262626;--text:#e8e8e8;--mute:#b0b0b0;--faint:#8a8a8a;--line:#4a4a4a;--line2:#3a3a3a;--surf:#2b2b2b;--surf2:#333;--surf3:#3d3d3d;--bd:#555;--amber-soft:#3a2d10;--amber-text:#ffc24d;--red-soft:#3d1d17;--red:#ff7a59;--green-soft:#12342a;--green:#34c38f}
+  html:is([data-theme=excel],[data-theme=word],[data-theme=outlook],[data-theme=mail])[data-mode=dark]{color-scheme:dark;--bg:#1b1b1b;--card:#262626;--text:#e8e8e8;--mute:#b0b0b0;--faint:#8a8a8a;--line:#4a4a4a;--line2:#3a3a3a;--surf:#2b2b2b;--surf2:#333;--surf3:#3d3d3d;--bd:#555;--amber-soft:#3a2d10;--amber-text:#ffc24d;--red-soft:#3d1d17;--red:#ff7a59;--green-soft:#12342a;--green:#34c38f}
+  html[data-theme=outlook][data-mode=dark]{--pri:#479ef5;--pri-d:#2886de;--pri-soft:#1c2f44;--pri-text:#6cb8ff;--bg:#1e1e1e}
+  html[data-theme=mail][data-mode=dark]{--pri:#8ab4f8;--pri-d:#669df6;--pri-soft:#26354f;--pri-text:#a8c7fa;--bg:#1b1c1f}
   html[data-theme=excel][data-mode=dark]{--pri:#2e9e66;--pri-d:#217346;--pri-soft:#1c3a2b;--pri-text:#5fd193;--bg:#1e1e1e}
   html[data-theme=word][data-mode=dark]{--pri:#4a7fd0;--pri-d:#2B579A;--pri-soft:#1d2d4a;--pri-text:#8ab4f8}
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .rib{background:#2b2b2b;border-bottom-color:#444;color:#ddd}
@@ -761,16 +815,16 @@ try { const m = localStorage.getItem('masoi_mode'); if (m === 'dark' || m === 'l
 function applyMode() { document.documentElement.dataset.mode = mode; }
 function setMode(m) { mode = m; try { localStorage.setItem('masoi_mode', m); } catch (e) {} applyMode(); render(); }
 applyMode();
-const THEMES = [['1', '1 · Mazii'], ['excel', '2 · Excel'], ['word', '3 · Word']];
+const THEMES = [['1', '1 · Mazii'], ['excel', '2 · Excel'], ['word', '3 · Word'], ['outlook', '4 · Outlook'], ['mail', '5 · Thư']];
 let theme = '1';
 try { const t = localStorage.getItem('masoi_theme'); if (THEMES.some(x => x[0] === t)) theme = t; } catch (e) {}
 function applyTheme() {
   document.documentElement.dataset.theme = theme;
-  document.title = theme === 'excel' ? 'Sổ1 - Excel' : theme === 'word' ? 'Tài liệu1 - Word' : 'Báo cáo công việc';
+  document.title = theme === 'excel' ? 'Sổ1 - Excel' : theme === 'word' ? 'Tài liệu1 - Word' : theme === 'outlook' ? 'Hộp thư đến - Outlook' : theme === 'mail' ? 'Hộp thư đến - Thư' : 'Báo cáo công việc';
   let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
   const WORK_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#607080"/><path d="M9 10h14M9 16h14M9 22h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>');
   const mk = (bg, ch) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="${bg}"/><text x="16" y="23" font-size="20" font-weight="700" font-family="Arial" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
-  l.href = theme === 'excel' ? mk('#217346', 'X') : theme === 'word' ? mk('#2B579A', 'W') : WORK_ICON;
+  l.href = theme === 'excel' ? mk('#217346', 'X') : theme === 'word' ? mk('#2B579A', 'W') : theme === 'outlook' ? mk('#0f6cbd', 'O') : theme === 'mail' ? mk('#d93025', 'M') : WORK_ICON;
 }
 function setTheme(t) {
   if (!THEMES.some(x => x[0] === t)) return;
@@ -792,6 +846,15 @@ function decoTop() {
     <div class="xl-tabs"><span>Tệp</span><span class="on">Trang đầu</span><span>Chèn</span><span>Bố trí trang</span><span>Công thức</span><span>Dữ liệu</span><span>Xem lại</span><span>Dạng xem</span><span>Trợ giúp</span></div>
     <div class="rib">${r.g('Bảng tạm', r.big('📋', 'Dán') + r.col('✂ Cắt', '⧉ Sao chép', '🖌 Sao chép định dạng'))}${r.g('Phông chữ', `<div class="col"><div class="row"><span class="dd w90">Calibri ▾</span><span class="dd w34">11 ▾</span><span>A▴</span><span>A▾</span></div><div class="row"><b>B</b><i>I</i><u>U</u><span>▦ ▾</span><span style="color:#c00;font-weight:700">A ▾</span></div></div>`)}${r.g('Căn chỉnh', `<div class="col"><div class="row"><span>≡</span><span>≡</span><span>≡</span><span class="wide">⮐ Ngắt dòng</span></div><div class="row"><span>⇤</span><span>⇥</span><span class="wide">▭ Gộp &amp; Căn giữa ▾</span></div></div>`)}${r.g('Số', `<div class="col"><div class="row"><span class="dd w90">Chung ▾</span></div><div class="row"><span>$</span><span>%</span><span>,</span><span>.0</span><span>.00</span></div></div>`)}${r.g('Kiểu', r.big('▤', 'Định dạng có điều kiện') + r.big('▦', 'Định dạng dạng bảng') + r.big('▭', 'Kiểu ô'))}${r.g('Ô', r.big('⊞', 'Chèn') + r.big('⊟', 'Xóa') + r.big('▥', 'Định dạng'))}${r.g('Chỉnh sửa', r.col('Σ Tự động tính tổng ▾', '⬇ Điền ▾', '✦ Xóa ▾') + r.big('⇅', 'Sắp xếp &amp; Lọc') + r.big('🔍', 'Tìm &amp; Chọn'))}</div></div>`;
   }
+  if (theme === 'outlook') {
+    const r = rib;
+    return `<div class="deco ol"><div class="ol-title"><span class="logo2">O</span><span class="nm">Hộp thư đến - Outlook</span><span class="srch">🔍 Tìm kiếm</span><span class="grow"></span>${WIN}</div>
+    <div class="ol-tabs"><span class="on">Trang đầu</span><span>Xem</span><span>Trợ giúp</span></div>
+    <div class="rib">${r.g('Mới', r.big('✉', 'Thư mới') + r.col('📅 Cuộc họp mới', '▤ Mục mới ▾'))}${r.g('Xóa', r.big('🗑', 'Xóa') + r.col('🗄 Lưu trữ', '⛔ Thư rác ▾'))}${r.g('Trả lời', r.big('↩', 'Trả lời') + r.col('↩↩ Trả lời tất cả', '➡ Chuyển tiếp'))}${r.g('Di chuyển', r.big('📁', 'Di chuyển') + r.col('▤ Quy tắc ▾', '✓ Đánh dấu đã đọc'))}${r.g('Thẻ', r.big('⚑', 'Gắn cờ') + r.col('◉ Chưa đọc/Đã đọc', '🏷 Phân loại ▾'))}${r.g('Tìm kiếm', r.col('<span class="dd" style="width:150px;display:block">Tìm người</span>', '🔍 Tìm trong thư mục'))}</div></div>`;
+  }
+  if (theme === 'mail') {
+    return `<div class="deco ml"><div class="ml-top"><span class="ham">☰</span><span class="lg"><i>✉</i>Thư</span><span class="srch">🔍&nbsp; Tìm trong thư</span><span class="grow"></span><span class="ml-i">?</span><span class="ml-i">⚙</span><span class="ml-av">T</span></div></div>`;
+  }
   if (theme === 'word') {
     const r = rib;
     return `<div class="deco wd"><div class="wd-title"><span class="logo2">W</span><span>Tự động lưu <i class="sw"></i> Tắt</span><span class="nm">Tài liệu1 - Word</span><span class="srch">🔍 Tìm kiếm</span><span class="grow"></span>${WIN}</div>
@@ -808,6 +871,7 @@ function decoGrid() {
 }
 function decoBottom() {
   if (theme === 'excel') return '<div class="deco xl"><div class="xl-status"><span>Sẵn sàng</span><span>▦ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
+  if (theme === 'outlook') return '<div class="deco ol"><div class="ol-status"><span>Tất cả thư mục đều được cập nhật.</span><span>Đã kết nối với máy chủ &nbsp;&nbsp; ▭ &nbsp;▤</span></div></div>';
   if (theme === 'word') return '<div class="deco wd"><div class="wd-status"><span>Trang 1 / 1 &nbsp;&nbsp; 0 từ &nbsp;&nbsp; Tiếng Việt (Việt Nam)</span><span>▭ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
   return '';
 }
@@ -2186,7 +2250,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202i';
+const APP_V = '20261202j';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
