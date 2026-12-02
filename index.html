@@ -153,6 +153,7 @@
   /* khung chat không cuộn: tin mới nằm dưới cùng, tin cũ vượt quá khung thì bị cắt bỏ, chỉ còn tin mới */
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--surf2);border-radius:12px;padding:10px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
   .msg{margin:5px 0;overflow-wrap:anywhere}
+  .newarrow{position:sticky;bottom:4px;align-self:flex-end;border:0;border-radius:999px;background:var(--pri);color:#fff;padding:7px 14px;font-weight:700;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;z-index:2}
   .vl{margin:3px 0;overflow-wrap:anywhere} .vl .vc{display:inline-block;min-width:20px;text-align:center;background:var(--pri-soft);color:var(--pri);border-radius:999px;font-weight:700;font-size:12px;padding:0 6px;margin:0 2px} button.ptile.skipv{border-style:dashed}
   .icp{display:flex;flex-wrap:wrap;gap:2px;background:var(--surf2);border-radius:10px;padding:4px;margin-bottom:6px} .icp button{border:0;background:none;color:var(--text);cursor:pointer;font:19px/1 'Apple Symbols','Segoe UI Symbol','Noto Sans Symbols 2','Noto Sans Symbols',sans-serif;width:32px;height:32px;border-radius:8px} .icp button:hover{background:var(--surf3)} .icp.qc button.qp{width:auto;height:30px;padding:0 10px;font-size:13px;line-height:1;font-family:inherit;border:1px solid var(--bd);background:var(--surf);border-radius:999px;color:var(--text)} .icp.qc{gap:5px} button.icb{min-width:42px !important;padding:0 8px;font:20px/1 'Apple Symbols','Segoe UI Symbol',sans-serif}
   .qt{border-left:3px solid var(--pri);background:var(--surf2);border-radius:6px;padding:2px 8px;margin:0 0 4px;font-size:12px;color:var(--mute);overflow-wrap:anywhere} .qt b{color:var(--pri);margin-right:4px}
@@ -664,6 +665,20 @@ function render() {
   if (hadFocus) focusChat(caret, focusCh);
   updateClock();
 }
+const chatSeen = {};   // id khung chat -> { n: số tin lần trước, pend: có tin mới chưa xem }
+function chatArrows() {
+  document.querySelectorAll('.chatlist,#gchatlist,#cchatlist').forEach(l => {
+    const id = l.id || 'chat', msgs = [...l.children].filter(c => !c.classList.contains('newarrow')), n = msgs.length;
+    const st = chatSeen[id] || (chatSeen[id] = { n, pend: false }), bottom = l.scrollTop + l.clientHeight >= l.scrollHeight - 8;
+    if (bottom) st.pend = false; else if (n > st.n) st.pend = true;
+    st.n = n;
+    const b = l.querySelector('.newarrow');
+    if (st.pend && !b) l.insertAdjacentHTML('beforeend', '<button class="newarrow" data-act="chatdown" title="Xuống tin mới nhất">↓ Tin mới</button>');
+    else if (!st.pend && b) b.remove();
+  });
+}
+setInterval(chatArrows, 300);
+document.addEventListener('scroll', e => { if (e.target && e.target.classList && (e.target.classList.contains('chatlist') || e.target.id === 'gchatlist' || e.target.id === 'cchatlist')) chatArrows(); }, true);
 function focusChat(pos, ch) { const i = document.querySelector('[data-bind=chat]' + (ch ? `[data-ch="${ch}"]` : '')); if (!i) return; i.focus({ preventScroll: true }); try { i.setSelectionRange(pos, pos); } catch (e) {} }
 
 /* ---------- Khung chung: thanh bên + đầu trang ---------- */
@@ -1449,8 +1464,7 @@ function gcHTML() {
 }
 // Cập nhật tin mới: ở tab Chat tổng thì vẽ lại, ở trang chủ chỉ thay phần danh sách (không vẽ lại cả trang để không mất ô đang gõ)
 function gcRefresh() {
-  if (game === 'gchat') return render();
-  const l = document.getElementById('gchatlist'); if (!l) return;
+  const l = document.getElementById('gchatlist'); if (!l) { if (game === 'gchat') render(); return; }
   const stick = l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top = l.scrollTop;
   l.innerHTML = gcListHTML(); l.scrollTop = stick ? l.scrollHeight : top;
 }
@@ -2059,6 +2073,7 @@ document.addEventListener('click', e => {
   if (a === 'rankBg') { if (e.target === el) { showRank = false; render(); } return; }
   if (a === 'cresign') { caroResign(); return; }
   if (a === 'cclaim') { caroClaim(); return; }
+  if (a === 'chatdown') { const l = el.closest('.chatlist,#gchatlist,#cchatlist'); if (l) { l.scrollTop = l.scrollHeight; if (chatSeen[l.id || 'chat']) chatSeen[l.id || 'chat'].pend = false; } chatArrows(); return; }
   if (a === 'go') {
     const g = el.dataset.game; if (g === game) return; donateOk = false; msgStatus = '';
     (async () => { if (game === 'masoi' && me) await leave(); if (game === 'caro' && cme) await caroLeave(); if (game === 'gchat') gcStop(); if (game === 'ngu') { nguSave(); if (NCm) await ncLeave(); } game = g; homeErr = ''; if (g === 'gchat') gcStart(); if (g === 'ngu') nguStart(); render(); })();
@@ -2171,7 +2186,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202h';
+const APP_V = '20261202i';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
