@@ -420,7 +420,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202r';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202p';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -1039,7 +1039,6 @@ function knowsRole(id) {
 }
 const WHY_TXT = { wolf: 'bị Sói cắn', poison: 'bị Phù thủy đầu độc', love: 'chết theo người yêu', knight: 'trúng kiếm độc của Hiệp sĩ', ww: 'bị Sói trắng cắn', vote: 'bị làng treo cổ', hunter: 'bị Thợ săn bắn' };
 const whyOf = id => { const w = (S.why || {})[id]; return w && WHY_TXT[w.k] ? `${w.d === 'd' ? 'Ngày' : 'Đêm'} ${w.r}: ${WHY_TXT[w.k]}` : ''; };
-const eventCard = () => { const ev = S.event; if (!ev || !EVENTS[ev.k] || !eventNow(S)) return ''; return `<div class="card" style="border-left:4px solid #7c3aed;padding:10px 16px"><b>${EVENTS[ev.k].name}</b> <span class="note">(sự kiện đặc biệt)</span><br>${esc(EVENTS[ev.k].note)}</div>`; };
 function playersGrid(withRole, forLobby) {
   const p = S.players || {}, roles = S.roles || {}, host = S.host === me.pid;
   const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive;   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
@@ -1058,7 +1057,6 @@ const specOn = () => !S || S.allowSpec !== false;
 const fmtSec = n => n % 60 ? n + ' giây' : n / 60 + ' phút';
 const dayBtn = () => `<button data-act="cycleDay" title="Bấm để đổi thời gian thảo luận ban ngày (chỉ chủ phòng, ở phòng chờ)">☀️ Thảo luận: ${fmtSec(durOf(S, 'day'))}</button>`;
 const capBtn = () => `<button data-act="cycleCap" title="Bấm để đổi số người chơi tối đa của phòng: 12, 15 hoặc 20 (chỉ chủ phòng, ở phòng chờ)">👥 Tối đa: ${capOf(S)} người</button>`;
-const eventBtn = () => `<button data-act="toggleEvent" title="Sự kiện đặc biệt (chỉ từ 10 người, từ đêm 2, hiếm). Chỉ chủ phòng đổi được ở phòng chờ">🎲 Sự kiện: ${eventOn(S) ? 'Bật' : 'Tắt'}</button>`;
 const nightBtn = () => `<button data-act="cycleNight" title="Bấm để đổi thời gian ban đêm cho Sói và các vai (chỉ chủ phòng, ở phòng chờ)">🌙 Đêm: ${fmtSec(durOf(S, 'night'))}</button>`;
 let extraOpen = false;   // chủ phòng đang mở bảng chọn vai đặc biệt
 const nPlayers = () => Object.keys((S && S.players) || {}).length;
@@ -1094,7 +1092,7 @@ function lobbyHTML() {
       <div class="row" style="justify-content:center;margin-top:8px"><button data-act="wantWolf" title="Chỉ mình bạn thấy. Ai bấm sẽ được ưu tiên vai Sói; nhiều người bấm thì bốc ngẫu nhiên.">${pl[me.pid] && pl[me.pid].wantWolf ? '🐺 Đã đăng ký làm Sói (bấm để bỏ)' : '🐺 Muốn làm Sói'}</button></div>
       <p class="note" style="text-align:center;margin-top:10px">${hint}</p>
       <p class="note" id="fillhint" style="text-align:center"></p>
-      <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: KHÔNG lộ vai · 🎲 Sự kiện: <b>${eventOn(S) ? 'bật (từ 10 người, hiếm)' : 'tắt'}</b></p>
+      <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: KHÔNG lộ vai</p>
       ${extraLine()}
       ${lastGameInline()}
     </div>
@@ -1103,7 +1101,7 @@ function lobbyHTML() {
       <div class="row" style="margin-top:12px">
         ${host && n < capOf(S) ? '<button data-act="addBot">🤖 Thêm người máy</button>' : ''}
         <button data-act="toSpec" title="Xuống khán đài để xem, nhường chỗ cho người khác">👀 Xuống khán đài</button>
-        ${host ? specBtn() + dayBtn() + nightBtn() + capBtn() + eventBtn() + extraBtn() : ''}
+        ${host ? specBtn() + dayBtn() + nightBtn() + capBtn() + extraBtn() : ''}
         ${host && can && rdy < n ? `<button class="primary" data-act="start" ${blk ? 'disabled title="Vai đặc biệt chưa đủ điều kiện: bỏ chọn hoặc đợi đủ người"' : ''}>Bắt đầu ngay (chủ phòng)</button>` : ''}
       </div>
     </div>
@@ -1136,12 +1134,9 @@ function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
   if (!alive) return ['💀 Bạn đã chết. Cứ xem tiếp, và đừng tiết lộ vai của ai.', true];
   if (S.phase === 'night') {
     const n = S.night || {};
-    if (eventNow(S, 'blood') && inPack(S, me.pid)) return ['🩸 Đêm Trăng Máu: đêm nay Sói không được cắn. Chờ trời sáng.', true];
-    if (eventNow(S, 'fog') && (inPack(S, me.pid) || my === 'seer' || my === 'guard')) return ['🌫️ Đêm Sương Mù: mục tiêu của bạn đã bị bốc ngẫu nhiên, bạn không phải chọn gì. Chờ trời sáng.', true];
     if (inPack(S, me.pid)) {
       const two = needTwo(S), w1 = (n.wolf || {})[me.pid], w2 = (n.wolf2 || {})[me.pid];
-      if (!w1) if (eventNow(S, 'fog')) return ['🌫️ Sương mù dày đặc: lựa chọn của bạn đang được bốc ngẫu nhiên…', true];
-      if (!w1) return [two ? (eventNow(S, 'moon') ? '🌕 Trăng Rằm: đêm nay bầy Sói cắn 2 người. Chọn người thứ nhất.' : '🐺 Sói con vừa chết: đêm nay bầy Sói cắn 2 người. Chọn người thứ nhất.') : '🐺 Chọn một người để cắn.', false];
+      if (!w1) return [two ? '🐺 Sói con vừa chết: đêm nay bầy Sói cắn 2 người. Chọn người thứ nhất.' : '🐺 Chọn một người để cắn.', false];
       if (two && !w2) return ['🐺 Chọn thêm người thứ hai để cắn.', false];
       if (my === 'whitewolf' && wwAllowed(S) && !n.ww) return ['🤍 Bạn được cắn trộm một Sói đêm nay: chọn một Sói, hoặc bỏ qua.', false];
       return ['Đã chọn xong. Chờ mọi người…', true];
@@ -1153,7 +1148,7 @@ function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
     return ['😴 Trời tối rồi, bạn đi ngủ. Chờ trời sáng nhé.', true];
   }
   if (S.phase === 'day') return (S.ready || {})[me.pid] ? ['Đã sẵn sàng. Chờ mọi người…', true] : [S.round === 0 ? '☀️ Mở đầu ván: làm quen, trò chuyện trong khung chat (chưa có ai chết, chưa bỏ phiếu). Xong thì bấm “Sẵn sàng sang đêm 1”.' : '☀️ Nói chuyện trong khung chat để tìm Sói. Xong thì bấm “Sẵn sàng bỏ phiếu”.', false];
-  if (S.phase === 'vote') return (S.votes || {})[me.pid] ? ['Đã bỏ phiếu. Chờ mọi người…', true] : [(S.fest ? '🎉 Đêm Lễ Hội: cả làng không ngủ, bỏ phiếu thêm một người nữa. ' : '') + (my === 'chief' ? '🗳️ Bạn là Trưởng làng: phiếu của bạn tính là 2. Chọn người bạn nghĩ là Sói rồi bấm “Xác nhận”.' : '🗳️ Chọn người bạn nghĩ là Sói rồi bấm “Xác nhận”.'), false];
+  if (S.phase === 'vote') return (S.votes || {})[me.pid] ? ['Đã bỏ phiếu. Chờ mọi người…', true] : [my === 'chief' ? '🗳️ Bạn là Trưởng làng: phiếu của bạn tính là 2. Chọn người bạn nghĩ là Sói rồi bấm “Xác nhận”.' : '🗳️ Chọn người bạn nghĩ là Sói rồi bấm “Xác nhận”.', false];
   return ['', true];
 }
 const todoHTML = () => { const [t, dim] = todo(); return t ? `<div class="todo ${dim ? 'dim' : ''}">${t}</div>` : ''; };
@@ -1180,7 +1175,6 @@ function specHTML() {
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
   if (S.phase !== 'lobby' && S.phase !== 'end') out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
-  out += eventCard();
   if (S.winner) out += `<div class="card ann"><b>${esc(S.winner)}</b></div>`;
   if (S.phase === 'day') {
     const rd = S.ready || {};
@@ -1213,7 +1207,6 @@ function wolfMatesHTML() {
     const km = S.knightMark, kl = S.knightLast;   // báo riêng cho bầy Sói: vì sao một Sói sắp chết / vừa chết
     if (km && p[km.id]) add(km.at - KNIGHT_DELAY, `<div class="card" style="border-left:4px solid #0891b2;padding:10px 16px">⚔️ <b>Hiệp sĩ đã bị Sói cắn chết</b> nên kiếm độc của anh ta trúng một Sói: <b>${esc(p[km.id].name)}${km.id === me.pid ? ' (chính là bạn)' : ''}</b> sẽ chết vào <b>đêm ${km.at}</b>.</div>`);
     if (kl && p[kl.id] && kl.r >= S.round - 1) add(kl.r, `<div class="card" style="border-left:4px solid #0891b2;padding:10px 16px">⚔️ <b>${esc(p[kl.id].name)}</b> vừa chết vì <b>kiếm độc của Hiệp sĩ</b> (Hiệp sĩ bị Sói cắn chết ở hai đêm trước).</div>`);
-    if (S.bloodTurn && S.bloodTurn[me.pid]) add(S.bloodTurn[me.pid], `<div class="card" style="border-left:4px solid #9f1239;padding:10px 16px">🩸 <b>Đêm Trăng Máu:</b> bạn đã bị <b>hóa thành Sói</b>! Từ giờ bạn thuộc phe Sói, cùng cắn người mỗi đêm (vai cũ của bạn không còn).</div>`);
     if (roles[me.pid] === 'halfwolf') add(typeof tr === 'number' ? tr : 0, `<div class="card" style="border-left:4px solid #9333ea;padding:10px 16px">🌗 Bạn đã bị Sói cắn và <b>hóa thành Sói</b>! Từ giờ bạn thuộc phe Sói, cùng cắn người mỗi đêm.</div>`);
   }
   if (roles[me.pid] === 'sister') { const o = Object.keys(roles).find(id => roles[id] === 'sister' && id !== me.pid && p[id]); if (o) add(0, `<div class="card" style="border-left:4px solid #0d9488;padding:10px 16px">👭 <b>Chị em của bạn:</b> ${esc(p[o].name)}${p[o].alive ? '' : ' (đã chết)'}. Hai bạn là Dân và tin được nhau. Ban đêm hai bạn nhắn riêng được ở khung <b>Chat chị em</b>.</div>`); }
@@ -1274,20 +1267,18 @@ function gameHTML() {
   const info = [[0, roleCard], ...wolfMatesHTML()], isFresh = c => (S.round || 0) - c[0] < INFO_STAY;
   out += info.filter(isFresh).map(c => c[1]).join('');
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
-  out += eventCard();
   if (myRole === 'seer' && S.seerLog && S.phase !== 'night') { const ks = Object.keys(S.seerLog).filter(k => +k === S.round); if (ks.length) out += `<div class="card"><div class="sec">🔮 Kết quả soi đêm vừa rồi</div>${ks.map(k => `<div>${esc(S.seerLog[k])}</div>`).join('')}<p class="note" style="margin-top:6px">Kết quả chỉ hiện đến hết ngày hôm nay, hãy nhớ kỹ.</p></div>`; }   // không giữ lịch sử: sang đêm mới là mất
 
   const actMark = out.length;
   if (S.phase === 'night') {
     const n = S.night || {}, wv = n.wolf || {};
     if (!iAlive) out += '<div class="card note">Bạn đã chết. Hãy xem tiếp trong im lặng.</div>';
-    else if (inPack(S, me.pid) && eventNow(S, 'blood')) out += '<div class="card">🩸 <b>Đêm Trăng Máu:</b> đêm nay Sói không được cắn. Chờ trời sáng…</div>';
     else if (inPack(S, me.pid)) {
       const cand = alive.filter(id => !inPack(S, id)), two = needTwo(S), w2 = n.wolf2 || {};
       if (!wv[me.pid]) out += picker(cand, 'wolf', two ? '🐺 Đêm cắn đôi: chọn người thứ nhất để cắn' : 'Chọn người để cắn');
       else if (two && !w2[me.pid]) out += `<div class="card">Người thứ nhất: <b>${esc(p[wv[me.pid]].name)}</b>.</div>` + picker(cand.filter(id => id !== wv[me.pid]), 'wolf2', '🐺 Chọn thêm người thứ hai để cắn');
       else {
-        out += `<div class="card">${eventNow(S, 'fog') ? 'Sương mù đã chọn ngẫu nhiên, bạn sẽ cắn' : 'Bạn đã chọn cắn'} <b>${esc(p[wv[me.pid]].name)}</b>${two && w2[me.pid] ? ' và <b>' + esc(p[w2[me.pid]].name) + '</b>' : ''}. Chờ mọi người xong…</div>`;
+        out += `<div class="card">Bạn đã chọn cắn <b>${esc(p[wv[me.pid]].name)}</b>${two && w2[me.pid] ? ' và <b>' + esc(p[w2[me.pid]].name) + '</b>' : ''}. Chờ mọi người xong…</div>`;
         if (myRole === 'whitewolf' && wwAllowed(S)) out += n.ww ? `<div class="card">🤍 ${n.ww === 'none' ? 'Bạn không cắn trộm ai đêm nay.' : 'Bạn đã cắn trộm <b>' + esc((p[n.ww] || {}).name || '?') + '</b>.'}</div>`
           : picker(alive.filter(id => inPack(S, id) && id !== me.pid), 'ww', '🤍 Cắn trộm một Sói (không cần bàn với bầy)') + '<div class="row" style="margin-bottom:12px"><button class="ghost" data-act="wwSkip">Bỏ qua, không cắn trộm</button></div>';
       }
@@ -1308,7 +1299,6 @@ function gameHTML() {
     out += h.id === me.pid ? (S.hunterShot ? `<div class="card">Bạn đã chọn bắn <b>${esc(p[S.hunterShot].name)}</b>.</div>` : picker(alive.filter(id => id !== me.pid), 'hunter', '🏹 Chọn người để bắn')) : `<div class="card note">⏳ Đang chờ một chút…</div>`;
   } else if (S.phase === 'day') {
     const rd = S.ready || {}, cnt = alive.filter(id => rd[id]).length;
-    if (festPollOn(S)) { const t = festTally(S), mv = (S.festPoll || {})[me.pid]; out += `<div class="card" style="border-left:4px solid #7c3aed"><div class="sec">🎉 Đêm nay có Lễ Hội không?</div><p class="note">Cả làng không ngủ, không chức năng nào hoạt động, chỉ trao đổi và bỏ phiếu: sau lần treo cổ hôm nay, làng bỏ phiếu thêm một người nữa trong đêm. Đa số bỏ Có thì Lễ Hội diễn ra.</p>${iAlive ? `<div class="row"><button class="${mv === true ? 'primary' : ''}" data-act="festVote" data-v="1">✅ Có</button><button class="${mv === false ? 'primary' : ''}" data-act="festVote" data-v="0">❌ Không</button></div>` : ''}<p class="note" style="margin-top:8px">Hiện tại: <b>${t.yes}</b> Có · <b>${t.no}</b> Không (${t.yes + t.no}/${alive.length} đã bỏ phiếu)</p></div>`; }
     if (!iAlive) out += '<div class="card note">Bạn đã chết. Xem mọi người thảo luận.</div>';
     else out += rd[me.pid] ? `<div class="card">Bạn đã sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length}). Chờ mọi người hoặc hết giờ.</div>`
       : `<div class="card"><button class="primary ready-pulse" data-act="ready" style="min-width:240px">Sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length})</button><p class="note" style="margin-top:8px">Đủ người sẵn sàng hoặc hết giờ thì sang ${S.round === 0 ? 'đêm 1' : 'bỏ phiếu'}.</p></div>`;
@@ -1352,7 +1342,7 @@ function chatRule(ch) {   // trả về '' nếu được viết, ngược lại
     if (!inPack(S, me.pid)) return 'Chỉ Sói dùng kênh này.';
     if (ph === 'end') return '';
     if (!alive) return 'Bạn đã chết.';
-    return ph === 'night' ? (eventNow(S, 'fog') ? 'Đêm Sương Mù: Sói không bàn bạc được.' : '') : 'Kênh Sói chỉ mở ban đêm.';
+    return ph === 'night' ? '' : 'Kênh Sói chỉ mở ban đêm.';
   }
   if (ch === 'love') {
     if (!loveOf(me.pid)) return 'Chỉ cặp đôi dùng kênh này.';
@@ -2191,8 +2181,6 @@ document.addEventListener('click', e => {
       else { const r = rolePlan(nPlayers(), [...picks, k]); if (r.bad[k]) return flash(r.bad[k]); B.set(base() + 'extraRoles/' + k, true); }
     }
   }
-  else if (a === 'festVote') { if (S && festPollOn(S) && S.players && S.players[me.pid] && S.players[me.pid].alive) B.set(base() + 'festPoll/' + me.pid, el.dataset.v === '1'); }
-  else if (a === 'toggleEvent') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'noEvent', eventOn(S) ? true : null); }
   else if (a === 'cycleDay') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'dayTime', DAY_OPTIONS[(DAY_OPTIONS.indexOf(durOf(S, 'day')) + 1) % DAY_OPTIONS.length]); }
   else if (a === 'pickRoom') { homeCode = el.dataset.code; render(); const i = document.querySelector((homeName || game === 'caro') ? '[data-bind=code]' : '[data-bind=name]'); if (i) i.focus(); }
   else if (a === 'witchSave') B.set(base() + 'night/witch', { save: el.dataset.two === '1' ? el.dataset.pid : true, poison: null });
@@ -2289,7 +2277,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202r';
+const APP_V = '20261202q';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
