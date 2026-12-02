@@ -420,7 +420,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202o';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202p';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -580,7 +580,7 @@ async function toPlayer() {
 function setErr(m) { homeErr = m; render(); }
 function enter(m) {
   me = m; store().setItem('masoi_me', JSON.stringify(me)); store().setItem('masoi_name', me.name);
-  homeErr = ''; S = null; showRole = false; lastSig = ''; beatSent = false; leavingNow = false;
+  homeErr = ''; S = null; showRole = false; lastSig = ''; lastSigNC = ''; beatSent = false; leavingNow = false;
   if (unwatch) unwatch();
   unwatch = B.watch('rooms/' + me.code, v => {
     S = v;
@@ -597,7 +597,10 @@ function enter(m) {
     }
     const sig = JSON.stringify(v, (k, x) => k === 'seen' ? undefined : x);   // nhịp tim của người khác không cần vẽ lại cả trang
     if (sig === lastSig) return;
-    lastSig = sig;
+    const sigNC = JSON.stringify(v, (k, x) => k === 'seen' || k === 'chat' ? undefined : x);   // chỉ có tin chat mới: cập nhật riêng khung chat, không vẽ lại cả trang (gõ chữ không bị khựng)
+    const chatOnly = sigNC === lastSigNC && !!document.querySelector('.chatlist');
+    lastSig = sig; lastSigNC = sigNC;
+    if (chatOnly) { chatPatch(); return; }
     if (me.spec && S.allowSpec === false) {   // chủ phòng đóng Khán đài: khán giả rời phòng
       B.set('rooms/' + me.code + '/spectators/' + me.pid, null); leaveLocal(); homeErr = 'Chủ phòng đã đóng Khán đài nên bạn đã rời phòng.'; render(); return;
     }
@@ -606,7 +609,17 @@ function enter(m) {
   });
   render();
 }
-let lastSig = '', beatSent = false;
+let lastSig = '', lastSigNC = '', beatSent = false;
+function chatPatch() {   // thay riêng nội dung các khung chat, giữ nguyên ô nhập, vị trí cuộn và nút ↓ Tin mới
+  document.querySelectorAll('.chatlist').forEach(l => {
+    const id = l.id.replace(/^chatlist-/, ''), merged = id === 'merged';
+    const msgs = merged ? Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80) : chatMsgs(id);
+    const stick = l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top = l.scrollTop;
+    l.innerHTML = msgs.length ? msgs.map(([, m]) => msgBub(m, merged)).join('') : '<div class="note">Chưa có tin nhắn.</div>';
+    l.scrollTop = stick ? l.scrollHeight : top;
+  });
+  chatArrows();
+}
 const beat = () => { if (me && S) B.set(base() + 'seen/' + me.pid, tnow()); };   // cả người chơi lẫn khán giả đều báo còn online   // nhịp tim: báo mình còn online
 setInterval(beat, 3000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });   // quay lại tab: báo online ngay
@@ -2264,7 +2277,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202o';
+const APP_V = '20261202p';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
