@@ -168,10 +168,10 @@
   .updnote{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:8px;padding:5px 12px;font-size:13px;text-align:center;margin-bottom:10px}   /* dòng cam nhắc tải lại: nhỏ, nhạt, không nổi bật */
   #fillhint{min-height:2.8em;font-variant-numeric:tabular-nums} #cd{min-width:78px;justify-content:center;font-variant-numeric:tabular-nums}
   .cols.chat2{grid-template-columns:minmax(0,5fr) minmax(0,7fr)} .cols.chat2>.stack:last-child{align-self:stretch}
-  .chatpair{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px;align-items:start;position:sticky;top:68px}
-  .chatpair .chat.sm,.chatpair .chat.sm.day,.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(640px,calc(100vh - 150px));margin-bottom:0}
-  .chatpair.three{position:static} .chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:1 / -1;height:min(380px,60vh)}
-  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day,.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:340px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
+  .chatpair{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;position:static}   /* các khung chat xếp dọc: chat làng ở trên, chat người chết/Sói ở dưới */
+  .chatpair .chat.sm,.chatpair .chat.sm.day{height:min(440px,calc(100vh - 360px));min-height:260px;margin-bottom:0} .chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(260px,40vh);margin-bottom:0}
+  .chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:auto;height:min(260px,40vh)}
+  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:340px}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:220px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
   .chatrow{display:flex;gap:8px} .chatrow input{height:42px}
   .chatrow button{min-width:64px}
 
@@ -221,7 +221,7 @@
   .pl2.turn{border-color:var(--pri);background:var(--pri-soft)}
   .mk{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 30px}
   .mk.x{background:#1371E2} .mk.o{background:#EC4920}
-  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day,.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:380px}.chat{position:static;height:380px}}
+  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:380px}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:240px}.chat{position:static;height:380px}}
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
 
@@ -420,7 +420,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202u';
+import { EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202d';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -977,6 +977,14 @@ function helpHTML() {
   <h3>🎭 Vai đặc biệt (tùy chọn)</h3>
   <p>Chủ phòng có thể bật thêm vai ở phòng chờ (nút <b>🎭 Vai đặc biệt</b>). Mặc định tắt hết, ván chia vai như bình thường. Vai thêm chỉ bật được khi phòng đủ người.</p>
   <ul>${EXTRA_ORDER.map(k => `<li>${EXTRA_ROLES[k].icon} <b>${ROLE_NAME[k]}</b> (từ ${EXTRA_ROLES[k].min} người): ${esc(EXTRA_ROLES[k].desc)}</li>`).join('')}</ul>
+  <h3>🎲 Sự kiện đêm (hiếm)</h3>
+  <p>Chỉ khi phòng có <b>từ 10 người</b>, và chỉ từ <b>đêm 2</b> trở đi. Hiếm, khoảng 2–3 ván mới có 1 đêm sự kiện, mỗi ván tối đa 1 lần. Khi có sự kiện sẽ hiện ghi chú ngắn trên màn hình. Chủ phòng tắt/bật bằng nút <b>🎲 Sự kiện</b> ở phòng chờ.</p>
+  <ul>
+    <li>🌕 <b>Đêm Trăng Rằm</b>: bầy Sói được cắn <b>2 người</b> trong đêm đó.</li>
+    <li>🎉 <b>Đêm Lễ Hội</b>: sáng hôm trước, cả làng bỏ phiếu <b>Có/Không</b> xem đêm nay có Lễ Hội không. Nhiều phiếu <b>Có</b> hơn <b>Không</b> thì Lễ Hội diễn ra. Cả làng không ngủ nên không chức năng nào hoạt động, chỉ trao đổi và <b>bỏ phiếu treo cổ thêm một người</b> vào ban đêm. Sáng hôm sau bỏ phiếu như bình thường.</li>
+    <li>🌫️ <b>Đêm Sương Mù</b>: các chức năng phải chọn mục tiêu đều bị <b>chọn ngẫu nhiên</b>. Mỗi Sói tự chọn một người, không bàn bạc được. Tiên tri, Bảo vệ, Sói trắng cũng chọn ngẫu nhiên.</li>
+    <li>🩸 <b>Đêm Trăng Máu</b> (chỉ khi còn đúng <b>1 Sói</b> và còn từ <b>5 dân</b> sống): đêm đó Sói <b>không được cắn</b>. Rạng sáng, một người dân bất kỳ (bất kể chức năng) bị hóa thành Sói.</li>
+  </ul>
   <h3>🔁 Một vòng chơi</h3>
   <ol>
     <li>Vào phòng, nhập tên, bấm <b>Sẵn sàng</b>. Mọi người sẵn sàng thì ván tự bắt đầu. Thiếu người mà chờ ${LOBBY_WAIT} giây không ai vào thì tự thêm người máy.</li>
@@ -2290,7 +2298,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202u';
+const APP_V = '20261202v';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
