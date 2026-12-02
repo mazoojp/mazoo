@@ -344,6 +344,8 @@
   html:is([data-theme=outlook],[data-theme=mail]) .sidebar.open{width:230px;flex-basis:230px}
   html[data-theme=outlook] .sidebar{background:var(--bg);border-right:1px solid #e1e1e1;color:var(--text)}
   html[data-theme=outlook] .sidebar::before{content:"▾ Thư mục";order:-1;display:block;padding:12px 16px 6px;font-size:12px;font-weight:600;color:var(--mute)}
+  html[lang=ja][data-theme=outlook] .sidebar::before{content:"▾ フォルダー"}
+  html[lang=ja][data-theme=mail] .sidebar::before{content:"✎  新規メール"}
   html[data-theme=outlook] .sidebar .it{height:30px;padding:0 16px 0 32px;font-size:13px;color:var(--text);border-radius:0;background:transparent;gap:0;position:relative}
   html[data-theme=outlook] .sidebar .it::before{content:"▸";position:absolute;left:16px;color:#888;font-size:10px}
   html[data-theme=outlook] .sidebar .it:hover{background:#ececec} html[data-theme=outlook] .sidebar .it.on{background:var(--pri-soft);color:#0f6cbd;font-weight:600;box-shadow:inset 3px 0 0 #0f6cbd}
@@ -412,7 +414,7 @@
 <script src="config.js"></script>
 <script type="module">
 import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202h';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=5';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=6';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -849,11 +851,11 @@ function decoTop() {
   if (theme === 'outlook') {
     const r = rib;
     return `<div class="deco ol"><div class="ol-title"><span class="logo2">O</span><span class="nm">Hộp thư đến - Outlook</span><span class="srch">🔍 Tìm kiếm</span><span class="grow"></span>${WIN}</div>
-    <div class="ol-tabs"><span class="on">Trang đầu</span><span>Xem</span><span>Trợ giúp</span></div>
+    <div class="ol-tabs"><span class="on">Trang đầu</span><span>Dạng xem</span><span>Trợ giúp</span></div>
     <div class="rib">${r.g('Mới', r.big('✉', 'Thư mới') + r.col('📅 Cuộc họp mới', '▤ Mục mới ▾'))}${r.g('Xóa', r.big('🗑', 'Xóa') + r.col('🗄 Lưu trữ', '⛔ Thư rác ▾'))}${r.g('Trả lời', r.big('↩', 'Trả lời') + r.col('↩↩ Trả lời tất cả', '➡ Chuyển tiếp'))}${r.g('Di chuyển', r.big('📁', 'Di chuyển') + r.col('▤ Quy tắc ▾', '✓ Đánh dấu đã đọc'))}${r.g('Thẻ', r.big('⚑', 'Gắn cờ') + r.col('◉ Chưa đọc/Đã đọc', '🏷 Phân loại ▾'))}${r.g('Tìm kiếm', r.col('<span class="dd" style="width:150px;display:block">Tìm người</span>', '🔍 Tìm trong thư mục'))}</div></div>`;
   }
   if (theme === 'mail') {
-    return `<div class="deco ml"><div class="ml-top"><span class="ham">☰</span><span class="lg"><i>✉</i>Thư</span><span class="srch">🔍&nbsp; Tìm trong thư</span><span class="grow"></span><span class="ml-i">?</span><span class="ml-i">⚙</span><span class="ml-av">T</span></div></div>`;
+    return `<div class="deco ml"><div class="ml-top"><span class="ham">☰</span><span class="lg"><i>✉</i><span>Thư điện tử</span></span><span class="srch">🔍&nbsp; <span>Tìm trong thư</span></span><span class="grow"></span><span class="ml-i">?</span><span class="ml-i">⚙</span><span class="ml-av">T</span></div></div>`;
   }
   if (theme === 'word') {
     const r = rib;
@@ -871,7 +873,7 @@ function decoGrid() {
 }
 function decoBottom() {
   if (theme === 'excel') return '<div class="deco xl"><div class="xl-status"><span>Sẵn sàng</span><span>▦ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
-  if (theme === 'outlook') return '<div class="deco ol"><div class="ol-status"><span>Tất cả thư mục đều được cập nhật.</span><span>Đã kết nối với máy chủ &nbsp;&nbsp; ▭ &nbsp;▤</span></div></div>';
+  if (theme === 'outlook') return '<div class="deco ol"><div class="ol-status"><span>Tất cả thư mục đều được cập nhật.</span><span><span>Đã kết nối với máy chủ</span> &nbsp;&nbsp; ▭ &nbsp;▤</span></div></div>';
   if (theme === 'word') return '<div class="deco wd"><div class="wd-status"><span>Trang 1 / 1 &nbsp;&nbsp; 0 từ &nbsp;&nbsp; Tiếng Việt (Việt Nam)</span><span>▭ &nbsp;▤ &nbsp;▥ &nbsp;&nbsp;—— ● —— + &nbsp;100%</span></div></div>';
   return '';
 }
@@ -2250,7 +2252,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202j';
+const APP_V = '20261202k';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
