@@ -170,7 +170,11 @@ export function planStep(room, now) {
   const rs = restorePlan(room); if (rs) return rs;
   const staleSp = Object.keys(room.spectators || {}).filter(id => now - lastSpecAlive(room, id) > SPEC_IDLE_MS);
   if (staleSp.length) { const u = {}; staleSp.forEach(id => { u['spectators/' + id] = null; u['seen/' + id] = null; }); return { u }; }
-  if (!room.players) return null;
+  if (!room.players) {   // phòng không còn người chơi nào (ai cũng đã thoát) nhưng còn khán giả: vẫn cho khán giả bấm “Vào chơi”
+    const c = room.cmd;
+    if (c && c.type === 'play' && (room.phase === 'lobby' || room.phase === 'end')) return { u: switchPlan(room, c, now) };
+    return null;
+  }
 
   // 1) Lệnh do người chơi gửi (bắt đầu / ván mới)
   if (room.cmd) {
@@ -265,6 +269,7 @@ function switchPlan(room, c, now) {
     const s = sp[by];
     if (!s || pl[by] || Object.keys(pl).length >= capOf(room) || Object.values(pl).some(x => String(x.name).trim().toLowerCase() === String(s.name).trim().toLowerCase())) return u;
     u['spectators/' + by] = null; u['players/' + by] = { name: s.name, alive: true, t: now }; u['seen/' + by] = now;
+    if (!pl[room.host]) u.host = by;   // chủ phòng cũ đã thoát: người vừa lên chơi làm chủ phòng
   }
   return u;
 }

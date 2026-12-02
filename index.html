@@ -356,7 +356,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202a';
+import { HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261202f';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=5';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -583,16 +583,17 @@ const botAlive = () => beatLoaded && tnow() - (botBeat - BEAT_AHEAD) < 20000;   
 const hostShouldRun = () => B.mode === 'local' || (beatLoaded && !botAlive());
 // Người chạy luật: chủ phòng. Nếu máy chủ phòng ngừng (đóng tab, khóa máy, tab nền...) thì người thật online có tên vào phòng sớm nhất chạy thay,
 // để ván không đứng. Các bước luật đều idempotent nên hai máy cùng chạy cũng không sai.
+const specRunner = () => { const c = Object.entries(S.spectators || {}).filter(([id]) => isOnline(S, id)).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)); return c.length ? c[0][0] : null; };   // không còn người chơi nào online: khán giả online sớm nhất chạy luật (để nút “Vào chơi” vẫn có tác dụng)
 function runnerId() {
   if (!S) return null;
-  if (!S.players) return S.roster ? S.host : null;   // danh sách người chơi bị mất giữa ván: chủ phòng chạy luật để khôi phục từ roster
+  if (!S.players) return S.roster ? S.host : specRunner();   // danh sách người chơi bị mất giữa ván: chủ phòng chạy luật để khôi phục từ roster
   if (isOnline(S, S.host) || (S.host === (me && me.pid))) return S.host;
   const cand = Object.entries(S.players).filter(([id, p]) => !p.bot && isOnline(S, id)).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
-  return cand.length ? cand[0][0] : S.host;
+  return cand.length ? cand[0][0] : (specRunner() || S.host);
 }
 let hostBusy = false;
 async function tickHost() {
-  if (!me || me.spec || !S || runnerId() !== me.pid || hostBusy || !hostShouldRun()) return;
+  if (!me || !S || runnerId() !== me.pid || hostBusy || !hostShouldRun()) return;
   hostBusy = true;
   try {
     let room = S;
