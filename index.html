@@ -152,6 +152,7 @@
   .tabs button.sel{background:var(--pri-soft);color:var(--pri-text)} .tabs button.sel[data-ch=wolf]{background:#FDECEC;color:#DC2626} .tabs button.sel[data-ch=dead]{background:var(--surf3);color:var(--mute)}
   /* khung chat không cuộn: tin mới nằm dưới cùng, tin cũ vượt quá khung thì bị cắt bỏ, chỉ còn tin mới */
   .chatlist,#gchatlist,#cchatlist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--surf2);border-radius:12px;padding:4px 6px;margin-bottom:6px;font-size:14px;line-height:1.25;scrollbar-width:thin;-webkit-overflow-scrolling:touch} .chatlist>*,#gchatlist>*,#cchatlist>*{flex:none} .chatlist>:first-child,#gchatlist>:first-child,#cchatlist>:first-child{margin-top:auto}   /* tin ít thì dính đáy khung; tin nhiều thì cuộn lên xem lại được */
+  .rulesbox{max-height:min(420px,60vh);overflow-y:auto;padding-right:6px;-webkit-overflow-scrolling:touch} .rulesbox h3{font-size:14px;margin:12px 0 4px} .rulesbox p,.rulesbox li{font-size:13.5px} .rulesbox ul,.rulesbox ol{padding-left:20px;margin:4px 0}
   .msg{margin:1px 0;overflow-wrap:anywhere}
   .newarrow{position:sticky;bottom:4px;align-self:flex-end;border:0;border-radius:999px;background:var(--pri);color:#fff;padding:7px 14px;font-weight:700;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;z-index:2}
   .vl{margin:3px 0;overflow-wrap:anywhere} .vl .vc{display:inline-block;min-width:20px;text-align:center;background:var(--pri-soft);color:var(--pri);border-radius:999px;font-weight:700;font-size:12px;padding:0 6px;margin:0 2px} button.ptile.skipv{border-style:dashed}
@@ -169,9 +170,9 @@
   #fillhint{min-height:2.8em;font-variant-numeric:tabular-nums} #cd{min-width:78px;justify-content:center;font-variant-numeric:tabular-nums}
   .cols.chat2{grid-template-columns:minmax(0,5fr) minmax(0,7fr)} .cols.chat2>.stack:last-child{align-self:stretch}
   .chatpair{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;position:static}   /* các khung chat xếp dọc: chat làng ở trên, chat người chết/Sói ở dưới */
-  .chatpair .chat.sm,.chatpair .chat.sm.day{height:min(440px,calc(100vh - 360px));min-height:260px;margin-bottom:0} .chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(260px,40vh);margin-bottom:0}
-  .chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:auto;height:min(260px,40vh)}
-  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:340px}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:220px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
+  .chatpair .chat.sm,.chatpair .chat.sm.day{height:min(680px,calc(100vh - 300px));min-height:340px;margin-bottom:0} .chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(220px,32vh);margin-bottom:0}
+  .chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:auto;height:min(220px,32vh)}
+  @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(520px,62vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:200px}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
   .chatrow{display:flex;gap:8px} .chatrow input{height:42px}
   .chatrow button{min-width:64px}
 
@@ -221,7 +222,7 @@
   .pl2.turn{border-color:var(--pri);background:var(--pri-soft)}
   .mk{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 30px}
   .mk.x{background:#1371E2} .mk.o{background:#EC4920}
-  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:380px}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:240px}.chat{position:static;height:380px}}
+  @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(560px,64vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:220px}.chat{position:static;height:380px}}
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
 
@@ -959,7 +960,12 @@ function caroHelpHTML() {
 function helpHTML() {
   if (game === 'caro') return caroHelpHTML();
   return `<div class="modal" data-act="helpBg"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">📖 Cách chơi</div><button data-act="help">Đóng</button></div>
-  <h3>📄 Giới thiệu</h3>
+${helpBody()}</div></div>`;
+}
+let rulesOpen = true;
+const rulesCardHTML = () => `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">📖 Luật chơi Ma sói</div><button class="vm" data-act="rulesToggle">${rulesOpen ? 'Thu gọn ▲' : 'Mở ra ▼'}</button></div>${rulesOpen ? `<div class="rulesbox">${helpBody()}</div>` : '<p class="note">Bấm "Mở ra" để xem vai, các bước chơi, sự kiện đêm và mẹo.</p>'}</div>`;
+function helpBody() {
+  return `  <h3>📄 Giới thiệu</h3>
   <p>Trò chơi suy luận nhóm. Trong làng có vài <b>Sói</b> giả làm dân thường. Dân làng không biết ai là Sói, còn Sói biết nhau. Ban đêm Sói lén cắn chết một người. Ban ngày cả làng thảo luận rồi bỏ phiếu treo cổ người bị nghi là Sói. Bạn không cần biết chơi trước, chỉ cần xem vai của mình và làm theo hướng dẫn trên màn hình.</p>
   <h3>🎯 Mục tiêu</h3>
   <p><b>Dân làng</b> thắng khi giết hết Sói. <b>Sói</b> thắng khi số Sói bằng hoặc nhiều hơn số người còn lại.</p>
@@ -1009,7 +1015,7 @@ function helpHTML() {
     <li><b>Bảo vệ</b>: đoán xem Sói định cắn ai.</li>
     <li>Lỡ thoát giữa ván? Mở lại link, nhập <b>đúng tên cũ</b> và số phòng để vào lại (nếu mất mạng đột ngột, chờ khoảng 30 giây). Không dùng được tên của người đang chơi.</li>
     <li>Phòng đã đủ người hoặc ván đã bắt đầu? Bạn vào <b>Khán đài</b> 👀: thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”), không thấy vai hay hành động bí mật. Khán giả có khung <b>Chat khán đài</b> riêng để nói chuyện với nhau (người chơi không thấy). Chủ phòng có thể bật hoặc tắt Khán đài.</li>
-  </ul></div></div>`;
+  </ul>`;
 }
 
 /* ---------- Trang đầu (bố cục như trang chủ Mazii) ---------- */
@@ -1028,6 +1034,7 @@ function homeHTML() {
     </div>
     ${roomsCardHTML()}
     ${wgCardHTML()}
+    ${rulesCardHTML()}
     ${gcCardHTML(true)}
   </div>`;
 }
@@ -2217,6 +2224,7 @@ document.addEventListener('click', e => {
   else if (a === 'goChat') { const i = document.querySelector('[data-bind=chat]:not([disabled])') || document.querySelector('[data-bind=chat]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
   else if (a === 'focusCode') { const i = document.querySelector('[data-bind=code]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
   else if (a === 'help') { showHelp = !showHelp; render(); }
+  else if (a === 'rulesToggle') { rulesOpen = !rulesOpen; render(); }
   else if (a === 'addBot') addBot();
   else if (a === 'rmBot') B.set(base() + 'players/' + el.dataset.pid, null);
   else if (a === 'wantWolf') { if (S && S.phase === 'lobby' && S.players && S.players[me.pid]) B.set(base() + 'players/' + me.pid + '/wantWolf', S.players[me.pid].wantWolf ? null : true); }
@@ -2298,7 +2306,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202v';
+const APP_V = '20261202w';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
