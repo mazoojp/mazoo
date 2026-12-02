@@ -482,6 +482,13 @@ async function makeBackend() {
 
 /* ============ Trạng thái ============ */
 const $app = document.getElementById('app');
+// vẽ lại trang (đồng hồ, tin mới…) không được kéo bảng Cách chơi / Luật chơi về đầu: giữ vị trí cuộn của chúng
+{ const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty($app, 'innerHTML', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    const sel = ['.modal', '.rulesbox'], old = sel.map(q => { const e = this.querySelector(q); return e ? e.scrollTop : null; });
+    d.set.call(this, v);
+    sel.forEach((q, i) => { if (old[i]) { const e = this.querySelector(q); if (e) e.scrollTop = old[i]; } });
+  } }); }
 const ROLE_HINT = {
   wolf: 'Mỗi đêm cùng đồng bọn chọn một người để cắn.',
   pup: 'Bạn là Sói, cùng đồng bọn cắn người mỗi đêm. Nếu bạn chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.',
@@ -2306,7 +2313,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202x';
+const APP_V = '20261202y';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
