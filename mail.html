@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hộp thư</title>
+<style>
+:root{--blue:#0f6cbd;--blue2:#115ea3;--bg:#f5f5f5;--line:#e1e1e1;--ink:#242424;--mut:#616161;--sel:#ebf3fc}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+button{font:inherit;cursor:pointer}
+.app{display:flex;flex-direction:column;height:100vh}
+.top{display:flex;align-items:center;gap:10px;background:var(--blue);color:#fff;padding:0 12px;height:46px;flex:none}
+.top .brand{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.top .brand i{display:inline-block;width:18px;height:14px;border:2px solid #fff;border-radius:2px;position:relative}
+.top .brand i:after{content:"";position:absolute;left:1px;top:1px;width:10px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-3px)}
+.top input{flex:1;max-width:520px;height:30px;border:0;border-radius:4px;padding:0 10px;background:rgba(255,255,255,.22);color:#fff;outline:none}
+.top input::placeholder{color:#e6f0fa}.top input:focus{background:#fff;color:var(--ink)}
+.top .av{margin-left:auto;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font-weight:700;display:grid;place-items:center;font-size:12px}
+.ribbon{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.ribbon button{background:none;border:0;border-radius:4px;padding:5px 10px;color:var(--ink)}
+.ribbon button:hover:not(:disabled){background:#f0f0f0}.ribbon button:disabled{color:#a0a0a0;cursor:default}
+.ribbon .new{background:var(--blue);color:#fff;font-weight:600}.ribbon .new:hover{background:var(--blue2)!important}
+.main{display:flex;flex:1;min-height:0}
+.folders{width:200px;border-right:1px solid var(--line);padding:8px 0;overflow:auto;background:var(--bg);flex:none}
+.folders button{display:flex;width:100%;justify-content:space-between;border:0;background:none;padding:7px 16px;text-align:left;border-left:3px solid transparent}
+.folders button:hover{background:#ececec}.folders button.on{background:var(--sel);border-left-color:var(--blue);font-weight:600}
+.folders .n{color:var(--blue);font-weight:600}
+.list{width:340px;border-right:1px solid var(--line);overflow:auto;flex:none}
+.list h3{margin:0;padding:10px 14px 6px;font-size:15px}
+.mi{padding:9px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;border-left:3px solid transparent}
+.mi:hover{background:#f7f7f7}.mi.on{background:var(--sel);border-left-color:var(--blue)}
+.mi .r1{display:flex;justify-content:space-between;gap:8px}.mi .from{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi.un .from,.mi.un .sub{font-weight:700}.mi.un .from{color:var(--blue2)}
+.mi .tm{color:var(--mut);font-size:12px;white-space:nowrap}.mi .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .pv{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .fl{color:#c50f1f}
+.read{flex:1;overflow:auto;padding:18px 24px;min-width:0}
+.read .hd h2{margin:0 0 10px;font-size:19px;font-weight:600}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:14px}.who .c{width:36px;height:36px;border-radius:50%;background:#8764b8;color:#fff;display:grid;place-items:center;font-weight:600}
+.who small{color:var(--mut)}.body{white-space:pre-wrap;line-height:1.6}
+.att{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:6px 10px;margin:12px 8px 0 0;background:#fafafa}
+.empty{color:var(--mut);text-align:center;margin-top:90px}
+.back{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:9}.modal.on{display:flex}
+.box{background:#fff;border-radius:8px;width:min(640px,94vw);box-shadow:0 8px 32px rgba(0,0,0,.3);display:flex;flex-direction:column;max-height:92vh}
+.box .t{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between}
+.box .f{padding:8px 16px;border-bottom:1px solid #f0f0f0;display:flex;gap:8px;align-items:center}.box .f label{width:48px;color:var(--mut)}
+.box input,.box textarea{flex:1;border:0;outline:none;font:inherit;padding:4px 0}.box textarea{padding:12px 16px;min-height:200px;resize:vertical;border-bottom:1px solid #f0f0f0}
+.box .ft{padding:10px 16px;display:flex;gap:8px}.box .ft .send{background:var(--blue);color:#fff;border:0;border-radius:4px;padding:6px 18px;font-weight:600}.box .ft .x{background:none;border:1px solid var(--line);border-radius:4px;padding:6px 14px}
+@media(max-width:820px){.folders{display:none;position:absolute;top:46px;bottom:0;left:0;z-index:5;box-shadow:2px 0 10px rgba(0,0,0,.2)}.folders.open{display:block}
+.list{width:100%;border-right:0}.main{position:relative}.read{display:none;position:absolute;inset:0;background:#fff;z-index:4}.main.reading .read{display:block}.back{display:inline-block!important}}
+</style></head><body><div class="app">
+<div class="top"><button id="hb" style="background:none;border:0;color:#fff;font-size:18px;display:none">☰</button><span class="brand"><i></i>Hộp thư</span><input id="q" placeholder="Tìm kiếm thư"><span class="av">TÔI</span></div>
+<div class="ribbon"><button class="new" id="new">✉ Thư mới</button><button class="back" id="back">← Quay lại</button><button id="del" disabled>🗑 Xóa</button><button id="arc" disabled>🗄 Lưu trữ</button><button id="rep" disabled>↩ Trả lời</button><button id="flag" disabled>⚑ Gắn cờ</button><button id="unr" disabled>◉ Chưa đọc</button></div>
+<div class="main" id="main"><div class="folders" id="folders"></div><div class="list" id="list"></div><div class="read" id="read"></div></div></div>
+<div class="modal" id="cm"><div class="box"><div class="t">Thư mới<span style="cursor:pointer" id="cx">✕</span></div><div class="f"><label>Đến</label><input id="cto"></div><div class="f"><label>Chủ đề</label><input id="csub"></div><textarea id="cbody" placeholder="Nhập nội dung…"></textarea><div class="ft"><button class="send" id="csend">Gửi</button><button class="x" id="cdis">Hủy</button></div></div></div>
+<script>
+const FOLD=[['inbox','Hộp thư đến'],['sent','Thư đã gửi'],['draft','Thư nháp'],['junk','Thư rác'],['arch','Lưu trữ'],['del','Đã xóa']];
+let M=[
+{id:1,f:'inbox',from:'Nguyễn Thị Lan',addr:'lan.nt@congty.example',subj:'Báo cáo tuần 48: cần xác nhận số liệu',day:'09:12',un:1,flag:1,body:'Chào anh/chị,\n\nEm gửi bản tổng hợp báo cáo tuần 48. Anh/chị xem giúp em phần doanh thu theo khu vực và xác nhận trước 15:00 chiều nay để em chốt gửi ban giám đốc.\n\nCác điểm cần lưu ý:\n- Khu vực miền Bắc tăng 4,2% so với tuần trước\n- Chi phí vận chuyển vượt dự toán khoảng 1,8%\n- Còn 3 đơn hàng chưa đối chiếu\n\nTrân trọng,\nLan',att:['BaoCao_Tuan48.xlsx']},
+{id:2,f:'inbox',from:'Phòng Hành chính',addr:'hanhchinh@congty.example',subj:'Thông báo lịch nghỉ cuối năm',day:'08:40',un:1,body:'Kính gửi toàn thể nhân viên,\n\nPhòng Hành chính thông báo lịch nghỉ cuối năm như sau:\n- Nghỉ từ ngày 29/12 đến hết ngày 02/01\n- Quay lại làm việc ngày 03/01\n\nCác phòng ban vui lòng bàn giao công việc trước ngày 28/12.\n\nXin cảm ơn.'},
+{id:3,f:'inbox',from:'Trần Văn Hùng',addr:'hung.tv@congty.example',subj:'RE: Họp dự án tuần sau',day:'Hôm qua',un:1,body:'Anh ơi,\n\nBên em đề xuất dời buổi họp sang 10:00 sáng thứ Năm, vì thứ Tư nhóm kỹ thuật còn bận nghiệm thu. Anh xác nhận giúp em nhé.\n\nHùng'},
+{id:4,f:'inbox',from:'Lê Minh Châu',addr:'chau.lm@congty.example',subj:'Biên bản cuộc họp ngày 24/11',day:'Hôm qua',body:'Chào mọi người,\n\nEm gửi biên bản cuộc họp hôm 24/11. Mọi người xem lại, nếu cần chỉnh sửa vui lòng phản hồi trong hôm nay.\n\nChâu',att:['BienBan_24-11.docx']},
+{id:5,f:'inbox',from:'Kế toán',addr:'ketoan@congty.example',subj:'Nhắc: nộp chứng từ tháng 11',day:'Thứ Hai',body:'Kính gửi anh/chị,\n\nHạn nộp chứng từ thanh toán tháng 11 là ngày 30/11. Các chứng từ nộp sau thời hạn sẽ được quyết toán vào kỳ tháng 12.\n\nCảm ơn anh/chị.'},
+{id:6,f:'inbox',from:'Phạm Quốc Bảo',addr:'bao.pq@congty.example',subj:'Gửi bản thiết kế trang chủ (bản 3)',day:'Thứ Hai',body:'Anh ơi,\n\nEm gửi bản thiết kế trang chủ phiên bản 3 theo góp ý hôm trước. Anh xem giúp em, nếu ổn em sẽ chuyển sang bên lập trình.\n\nBảo',att:['TrangChu_v3.pdf']},
+{id:7,f:'inbox',from:'Hệ thống',addr:'noreply@congty.example',subj:'Đặt lại mật khẩu sẽ hết hạn sau 3 ngày',day:'Chủ nhật',body:'Mật khẩu của bạn sẽ hết hạn sau 3 ngày. Vui lòng đổi mật khẩu trong mục Tài khoản để tránh gián đoạn truy cập.\n\nĐây là thư tự động, vui lòng không trả lời.'},
+{id:8,f:'inbox',from:'Đỗ Thu Hà',addr:'ha.dt@congty.example',subj:'Danh sách ứng viên vòng phỏng vấn 2',day:'Thứ Sáu',body:'Chào anh/chị,\n\nEm gửi danh sách 5 ứng viên vào vòng phỏng vấn 2 (kèm lịch đề xuất). Anh/chị chọn giúp em khung giờ phù hợp.\n\nHà',att:['UngVien_V2.xlsx']},
+{id:9,f:'inbox',from:'Vũ Hoàng Nam',addr:'nam.vh@congty.example',subj:'Đề xuất ngân sách quý 1',day:'Thứ Năm',body:'Anh/chị thân mến,\n\nEm đã tổng hợp đề xuất ngân sách quý 1 của bộ phận. Mong anh/chị góp ý trước thứ Sáu để em hoàn thiện.\n\nNam'},
+{id:10,f:'inbox',from:'Bùi Thanh Tâm',addr:'tam.bt@congty.example',subj:'Cảm ơn anh/chị đã hỗ trợ',day:'Thứ Tư',body:'Cảm ơn anh/chị đã hỗ trợ em trong đợt triển khai vừa rồi. Mọi việc đã hoàn tất đúng tiến độ.\n\nTâm'},
+{id:11,f:'sent',from:'Tôi',addr:'toi@congty.example',to:'lan.nt@congty.example',subj:'RE: Số liệu doanh thu tháng 10',day:'Thứ Ba',body:'Chào Lan,\n\nAnh đã kiểm tra, số liệu khớp. Em chốt giúp anh nhé.'},
+{id:12,f:'sent',from:'Tôi',addr:'toi@congty.example',to:'hanhchinh@congty.example',subj:'Đăng ký phòng họp 14:00 thứ Năm',day:'Thứ Ba',body:'Kính gửi Phòng Hành chính,\n\nNhờ chị đặt giúp phòng họp lớn lúc 14:00 thứ Năm, khoảng 10 người.\n\nCảm ơn.'},
+{id:13,f:'junk',from:'Khuyến mãi',addr:'promo@shop.example',subj:'Giảm giá 50% hôm nay',day:'Thứ Hai',body:'Nội dung quảng cáo.'},
+{id:14,f:'draft',from:'Tôi',addr:'toi@congty.example',to:'',subj:'Kế hoạch tuần sau',day:'Hôm qua',body:'Kế hoạch tuần sau:\n- Họp dự án\n- Duyệt ngân sách\n'}
+];
+let cur='inbox',sel=null,qs='';const $=id=>document.getElementById(id),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rf(){$('folders').innerHTML=FOLD.map(([k,n])=>{const c=k==='inbox'?M.filter(m=>m.f==='inbox'&&m.un).length:0;return `<button class="${cur===k?'on':''}" data-f="${k}"><span>${n}</span>${c?`<span class="n">${c}</span>`:''}</button>`}).join('')}
+function rl(){const t=qs.toLowerCase(),L=M.filter(m=>m.f===cur&&(!t||(m.subj+m.from+m.body).toLowerCase().includes(t)));
+$('list').innerHTML=`<h3>${FOLD.find(x=>x[0]===cur)[1]}</h3>`+(L.length?L.map(m=>`<div class="mi ${m.un?'un':''} ${sel===m.id?'on':''}" data-id="${m.id}"><div class="r1"><span class="from">${E(cur==='sent'?'Đến: '+(m.to||''):m.from)}</span><span class="tm">${m.flag?'<span class="fl">⚑</span> ':''}${m.day}</span></div><div class="sub">${E(m.subj)}</div><div class="pv">${E(m.body.replace(/\s+/g,' '))}</div></div>`).join(''):'<div class="empty">Không có thư nào</div>')}
+function rr(){const m=M.find(x=>x.id===sel),b=['del','arc','rep','flag','unr'];b.forEach(i=>$(i).disabled=!m);
+$('read').innerHTML=m?`<div class="hd"><h2>${E(m.subj)}</h2></div><div class="who"><div class="c">${E(m.from.trim()[0])}</div><div><b>${E(m.from)}</b> <small>&lt;${E(m.addr)}&gt;</small><br><small>${m.day}</small></div></div><div class="body">${E(m.body)}</div>${(m.att||[]).map(a=>`<span class="att">📎 ${E(a)}</span>`).join('')}`:'<div class="empty">Chọn một thư để đọc</div>';
+$('main').classList.toggle('reading',!!m)}
+function all(){rf();rl();rr()}
+$('folders').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.f;sel=null;$('folders').classList.remove('open');all()};
+$('list').onclick=e=>{const d=e.target.closest('.mi');if(!d)return;sel=+d.dataset.id;const m=M.find(x=>x.id===sel);m.un=0;all()};
+$('q').oninput=e=>{qs=e.target.value;rl()};$('back').onclick=()=>{sel=null;all()};$('hb').onclick=()=>$('folders').classList.toggle('open');
+const mv=f=>{const m=M.find(x=>x.id===sel);if(m){m.f=f;sel=null;all()}};
+$('del').onclick=()=>mv('del');$('arc').onclick=()=>mv('arch');$('flag').onclick=()=>{const m=M.find(x=>x.id===sel);if(m){m.flag=m.flag?0:1;all()}};$('unr').onclick=()=>{const m=M.find(x=>x.id===sel);if(m){m.un=1;sel=null;all()}};
+function comp(to,sub,body){$('cto').value=to;$('csub').value=sub;$('cbody').value=body;$('cm').classList.add('on');$('cto').focus()}
+$('new').onclick=()=>comp('','','');$('rep').onclick=()=>{const m=M.find(x=>x.id===sel);if(m)comp(m.addr,'RE: '+m.subj.replace(/^RE:\s*/,''),'\n\n--- '+m.from+' đã viết ---\n'+m.body)};
+$('cx').onclick=$('cdis').onclick=()=>$('cm').classList.remove('on');
+$('csend').onclick=()=>{M.unshift({id:Date.now(),f:'sent',from:'Tôi',addr:'toi@congty.example',to:$('cto').value,subj:$('csub').value||'(Không có chủ đề)',day:'Vừa xong',body:$('cbody').value});$('cm').classList.remove('on');cur='sent';sel=null;all()};
+if(matchMedia('(max-width:820px)').matches)$('hb').style.display='inline-block';all();
+</script></body></html>

@@ -621,6 +621,9 @@ function updateClock() {
 
 /* ============ Giao diện ============ */
 const nguOn = () => window.SHOW_NGU !== false;   // config.js: SHOW_NGU = false thì ẩn tab Ngủ đêm
+const decoyOn = () => window.SHOW_DECOY !== false;   // config.js: SHOW_DECOY = false thì ẩn 3 tab nguỵ trang (Hộp thư, Bảng tính, Tài liệu)
+const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], sheet: ['sheet.html?v=1', 'Bảng tính', 'grid', '📊 Bảng tính'], drive: ['drive.html?v=1', 'Tài liệu', 'folder', '📁 Tài liệu'] };
+const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
 const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
 const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
@@ -630,6 +633,8 @@ function render() {
   if (game === 'donate' && !donateOn()) game = 'masoi';
   if (game === 'ngu' && !nguOn()) game = 'masoi';
   if (game === 'sh' && !shOn()) game = 'masoi';
+  if (DECOYS[game] && !decoyOn()) game = 'masoi';
+  if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=3" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
@@ -680,6 +685,8 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8v.01"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="m4 7 8 6 8-6"/>',
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
   spark: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'
 };
 const ic = (n, extra = '') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${ICONS[n]}</svg>`;
@@ -806,6 +813,7 @@ function shell(inner) {
       ${menuOn() ? gt('menu', 'ramen', 'Thực đơn') : ''}
       ${tuviOn() ? gt('tuvi', 'moon', 'Tử vi') : ''}
       ${shOn() ? gt('sh', 'grid', 'Săn Bóng') : ''}
+      ${decoyOn() ? Object.entries(DECOYS).map(([k, v]) => gt(k, v[2], v[1])).join('') : ''}
       ${donateOn() ? gt('donate', 'ramen', 'Ủng hộ 1 bát ramen') : ''}
       <div class="sep"></div>
       ${it('home', 'home', inRoom ? 'Rời phòng' : 'Trang chủ', !inRoom)}
@@ -901,7 +909,7 @@ function homeHTML() {
         <div class="sel"><span style="color:var(--faint);font-size:13px">Tên</span><input data-bind="name" maxlength="16" placeholder="Tên của bạn" value="${esc(homeName)}" autocomplete="off"></div>
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
-      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
+      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
       ${tuviOn() ? '<div class="note" style="margin-top:6px">🔮 Mời mọi người xem thử lá số Tử vi của mình: nhập ngày giờ sinh là có ngay. <button class="vm" data-act="go" data-game="tuvi">Xem Tử vi ›</button></div>' : ''}
@@ -1914,7 +1922,7 @@ async function caroSendChat() {
   caroFocusChat(0);
 }
 function caroHomeHTML() {
-  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
+  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
   const me2 = auth ? (rankList().find(x => x.key === auth.key) || { win: 0, loss: 0, draw: 0, games: 0 }) : null;
   const top = !auth ? `<div class="card searchcard">
       <div class="sec">Đăng nhập để chơi cờ caro</div>
@@ -2057,7 +2065,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'join') { game === 'caro' ? caroJoin() : joinOrCreate(); } else if (a === 'leave') { game === 'caro' ? caroLeave() : leave(); }
-  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu' || game === 'tuvi' || game === 'sh') { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
+  else if (a === 'home') { if (game === 'ngu') { nguSave(); (async () => { if (NCm) await ncLeave(); game = 'masoi'; render(); })(); } else if (game === 'gchat') { gcStop(); game = 'masoi'; render(); } else if (game === 'donate' || game === 'menu' || game === 'tuvi' || game === 'sh' || DECOYS[game]) { game = 'masoi'; render(); } else if (game === 'caro') { if (cme) caroLeave(); } else if (me) leave(); }
   else if (a === 'cycleNight') { if (S && S.host === me.pid && S.phase === 'lobby') B.set(base() + 'nightTime', NIGHT_OPTIONS[(NIGHT_OPTIONS.indexOf(durOf(S, 'night')) + 1) % NIGHT_OPTIONS.length]); }
   else if (a === 'cycleCap') { if (S && S.host === me.pid && S.phase === 'lobby') { const n = Object.keys(S.players || {}).length, nx = CAP_OPTIONS[(CAP_OPTIONS.indexOf(capOf(S)) + 1) % CAP_OPTIONS.length]; if (nx < n) { const ok = CAP_OPTIONS.filter(c => c >= n && c !== capOf(S)); if (!ok.length) return flash('Đang có ' + n + ' người chơi, không giảm được.'); B.set(base() + 'maxPlayers', ok[0]); } else B.set(base() + 'maxPlayers', nx); } }
   else if (a === 'toggleExtraPanel') { extraOpen = !extraOpen; render(); }
@@ -2163,7 +2171,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261128f';
+const APP_V = '20261202g';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2192,7 +2200,7 @@ await resumeAuth();
 cme = JSON.parse(store().getItem('caro_me') || 'null');
 if (cme && !auth) { store().removeItem('caro_me'); cme = null; }   // chưa đăng nhập thì không tự vào phòng
 const qGame = new URLSearchParams(location.search).get('game');
-if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
+if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (DECOYS[qGame] && decoyOn()) game = qGame; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
 if (game === 'caro') { if (cme) caroEnter(cme); else render(); } else if (me) enter(me); else render();
 </script>
 </body>
