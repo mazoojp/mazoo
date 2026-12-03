@@ -123,6 +123,7 @@
 
   .todo{display:flex;align-items:center;gap:10px;background:var(--pri-soft);border-left:4px solid var(--pri);border-radius:12px;padding:14px 16px;font-size:16px;font-weight:600;color:#0d4a96}
   .todo.dim{background:var(--surf);border-left-color:var(--line);font-weight:400;color:var(--mute)}
+  .nocopy,.nocopy *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .role{cursor:pointer;user-select:none;text-align:center;padding:22px 16px;border-top:4px solid var(--line)}
   .role .big{font-size:34px;font-weight:700;margin:2px 0}
   .role.wolf{border-top-color:var(--red)} .role.seer{border-top-color:var(--amber)} .role.guard{border-top-color:var(--green)} .role.vill{border-top-color:var(--pri)}
@@ -970,6 +971,14 @@ function helpHTML() {
 ${helpBody()}</div></div>`;
 }
 let rulesOpen = true;
+const seerSay = (t) => {   // đổi câu soi thành lời nói thường, mỗi người/mỗi đêm một kiểu; thẻ lại không cho bôi đen/copy
+  const m = /^Đêm (\d+): (.+) (LÀ SÓI|không phải Sói)\.$/.exec(t || ''); if (!m) return t;
+  const [, r, nm, res] = m, wolf = res === 'LÀ SÓI';
+  const W = [`${nm} là sói đó`, `soi ${nm} ra sói luôn nha`, `${nm} sói nhé, tui chắc`, `đêm qua tui soi ${nm}, ra sói`, `${nm} sói á, mọi người coi chừng`, `ê ${nm} là sói, tui soi rồi`];
+  const D = [`${nm} sạch nha, dân`, `soi ${nm} thì không phải sói`, `${nm} không phải sói đâu`, `đêm qua tui soi ${nm}, dân thường`, `${nm} ổn, không phải sói`, `${nm} dân thôi, tui soi rồi`];
+  const A = wolf ? W : D; let h = 0; for (const c of nm + r + (typeof myPid !== 'undefined' ? myPid : '') + Date.now().toString().slice(0, 6)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return A[h % A.length];
+};
 const rulesCardHTML = () => `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">📖 Luật chơi Ma sói</div><button class="vm" data-act="rulesToggle">${rulesOpen ? 'Thu gọn ▲' : 'Mở ra ▼'}</button></div>${rulesOpen ? `<div class="rulesbox">${helpBody()}</div>` : '<p class="note">Bấm "Mở ra" để xem vai, các bước chơi, sự kiện đêm và mẹo.</p>'}</div>`;
 function helpBody() {
   return `  <h3>📄 Giới thiệu</h3>
@@ -1297,7 +1306,7 @@ function gameHTML() {
   out += info.filter(isFresh).map(c => c[1]).join('');
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
   out += eventCard();
-  if (myRole === 'seer' && S.seerLog && S.phase !== 'night') { const ks = Object.keys(S.seerLog).filter(k => +k === S.round); if (ks.length) out += `<div class="card"><div class="sec">🔮 Kết quả soi đêm vừa rồi</div>${ks.map(k => `<div>${esc(S.seerLog[k])}</div>`).join('')}<p class="note" style="margin-top:6px">Kết quả chỉ hiện đến hết ngày hôm nay, hãy nhớ kỹ.</p></div>`; }   // không giữ lịch sử: sang đêm mới là mất
+  if (myRole === 'seer' && S.seerLog && S.phase !== 'night') { const ks = Object.keys(S.seerLog).filter(k => +k === S.round); if (ks.length) out += `<div class="card nocopy" oncopy="return false" oncontextmenu="return false"><div class="sec">🔮 Kết quả soi đêm vừa rồi</div>${ks.map(k => `<div>${esc(seerSay(S.seerLog[k]))}</div>`).join('')}<p class="note" style="margin-top:6px">Kết quả chỉ hiện đến hết ngày hôm nay, hãy nhớ kỹ.</p></div>`; }   // không giữ lịch sử: sang đêm mới là mất
 
   const actMark = out.length;
   if (S.phase === 'night') {
@@ -2313,7 +2322,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261202y';
+const APP_V = '20261203a';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
