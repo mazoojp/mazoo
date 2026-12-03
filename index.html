@@ -511,6 +511,18 @@ const SV = () => B && B.mode === 'firebase' ? { '.sv': 'timestamp' } : tnow();  
 const keyT = k => parseInt(String(k).split('_')[0], 36) || 0;
 const msgOrder = (a, b) => ((a[1].ts != null ? a[1].ts : keyT(a[0])) - (b[1].ts != null ? b[1].ts : keyT(b[0]))) || (a[0] < b[0] ? -1 : 1);   // xếp theo giờ máy chủ (ts); chưa có ts thì theo giờ trong mã tin   // giờ theo máy chủ Firebase: đồng hồ điện thoại lệch vài chục giây không còn làm bot/chủ phòng xoá nhầm người khỏi phòng chờ
 let B, S = null, unwatch = null, botBeat = 0, beatLoaded = false, lastReadd = 0;
+// Thống kê ngầm (không hiện cho ai): meta/stats/g/<ngày>/<mã phòng>_<hạn chót> = 1 mỗi ván bắt đầu; meta/stats/o/<ngày>/<mã tab> = 1 mỗi lần mở tab. Ngày theo giờ Việt Nam. Khoá cố định nên nhiều máy cùng ghi vẫn chỉ tính 1.
+const statDay = () => new Date(tnow() + 7 * 3600000).toISOString().slice(0, 10);
+function logStart(prev, cur) {
+  try {
+    if (B.mode !== 'firebase' || !cur || cur.phase !== 'day' || cur.round !== 0 || !cur.deadline || !cur.roles) return;   // ván vừa bắt đầu = buổi sáng mở đầu (round 0) đã có vai
+    if (prev && prev.phase === 'day' && prev.round === 0 && prev.deadline === cur.deadline) return;
+    const k = String(me.code).replace(/[.#$\/\[\]]/g, '_') + '_' + cur.deadline;
+    if (statSeen.has(k)) return; statSeen.add(k);
+    B.set('meta/stats/g/' + statDay() + '/' + k, 1).catch(() => {});
+  } catch (e) {}
+}
+const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
@@ -592,6 +604,7 @@ function enter(m) {
   homeErr = ''; S = null; showRole = false; lastSig = ''; lastSigNC = ''; beatSent = false; leavingNow = false;
   if (unwatch) unwatch();
   unwatch = B.watch('rooms/' + me.code, v => {
+    logStart(S, v);
     S = v;
     if (!S) { leaveLocal(); render(); return; }
     if (S.tie && S.phase === 'vote') S.phase = 'tie';   // hòa phiếu: chờ Trưởng làng chọn người treo cổ (trong dữ liệu phase vẫn là 'vote')
@@ -2278,6 +2291,7 @@ let onlineN = 0;
 const updateOnline = () => document.querySelectorAll('.onlinecnt').forEach(e => { e.textContent = onlineN; });
 function presenceStart() {
   const path = 'meta/online/' + rid() + rid();
+  { const t = rid() + rid(); B.set('meta/stats/o/' + statDay() + '/' + t, 1).catch(() => {}); }   // đếm lượt mở tab trong ngày
   B.onDisc(path);
   const ping = () => B.set(path, tnow()).catch(() => {});
   ping(); setInterval(ping, 25000);
@@ -2322,7 +2336,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203a';
+const APP_V = '20261203b';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
