@@ -2289,9 +2289,24 @@ function syncWg() {   // chỉ theo dõi khi đang ở trang chủ Ma sói
 // Online: mỗi trang đang mở ghi meta/online/<mã> (giờ máy chủ) mỗi 25 giây và tự bị xoá khi ngắt kết nối; đếm các nút còn mới (< 80 giây).
 let onlineN = 0;
 const updateOnline = () => document.querySelectorAll('.onlinecnt').forEach(e => { e.textContent = onlineN; });
+// Đếm người thật (không trùng) + nước/thành phố: mỗi máy hỏi ipwho.is 1 lần/ngày, chỉ ghi mã băm 6 ký tự của IP (trộn với ngày, không dò ngược được, không nối giữa các ngày) và nước|thành phố. KHÔNG lưu IP.
+async function geoLog() {
+  try {
+    if (B.mode !== 'firebase') return;
+    const day = statDay(); try { if (localStorage.getItem('geo_day') === day) return; } catch (e) {}
+    const r = await fetch('https://ipwho.is/?fields=success,ip,country_code,city'); const g = await r.json();
+    if (!g || !g.success || !g.ip) return;
+    const net = g.ip.includes(':') ? g.ip.split(':').slice(0, 4).join(':') : g.ip;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(day + '|' + net));
+    const h = [...new Uint8Array(buf)].slice(0, 3).map(b => b.toString(16).padStart(2, '0')).join('');
+    await B.set('meta/stats/u/' + day + '/' + h, String(g.country_code || '?') + '|' + String(g.city || '?').slice(0, 40));
+    try { localStorage.setItem('geo_day', day); } catch (e) {}
+  } catch (e) {}
+}
 function presenceStart() {
   const path = 'meta/online/' + rid() + rid();
   { const t = rid() + rid(); B.set('meta/stats/o/' + statDay() + '/' + t, 1).catch(() => {}); }   // đếm lượt mở tab trong ngày
+  geoLog();
   B.onDisc(path);
   const ping = () => B.set(path, tnow()).catch(() => {});
   ping(); setInterval(ping, 25000);
@@ -2336,7 +2351,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203b';
+const APP_V = '20261203c';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
