@@ -215,18 +215,19 @@
   button.pill.on{background:var(--pri-soft);color:var(--pri-text)}
   button.pill:hover{background:var(--surf2)}
   /* cờ caro */
-  .cboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#c9d3e0;border:2px solid #c9d3e0;border-radius:12px;overflow:hidden;width:100%;max-width:660px;margin:0 auto;user-select:none}
-  button.cc{aspect-ratio:1;background:var(--surf);display:grid;place-items:center;font-weight:800;font-size:clamp(11px,2.3vw,22px);min-height:0;padding:0;border-radius:0;color:var(--text);line-height:1}
+  .cboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#c9d3e0;border:2px solid #c9d3e0;border-radius:12px;overflow:hidden;width:100%;max-width:var(--cw,660px);margin:0 auto;user-select:none}
+  .cwbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--faint)} .cwbar button{min-height:0;width:34px;padding:2px 0;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer}
+  button.cc{aspect-ratio:1;background:var(--surf);display:grid;place-items:center;font-weight:800;font-size:clamp(11px,2.3vw,calc(var(--cw,660px)/30));min-height:0;padding:0;border-radius:0;color:var(--text);line-height:1}
   button.cc:hover:not(:disabled){background:#eef5ff}
   button.cc:disabled{opacity:1;cursor:default}
-  button.cc.x{color:#1371E2} button.cc.o{color:#EC4920}
-  button.cc.last{box-shadow:inset 0 0 0 2px var(--amber)}
-  button.cc.win{background:#d9f5e8}
+  button.cc.x{color:#4b5565} button.cc.o{color:#98a2b3}   /* quân cờ màu xám dịu, không loè loẹt */
+  button.cc.last{box-shadow:inset 0 0 0 2px #b9c1cd}
+  button.cc.win{background:#e8ecf2}
   button.cc.my:hover::after{content:attr(data-m);opacity:.28}
   .pl2{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
   .pl2.turn{border-color:var(--pri);background:var(--pri-soft)}
   .mk{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 30px}
-  .mk.x{background:#1371E2} .mk.o{background:#EC4920}
+  .mk.x{background:#5b6676} .mk.o{background:#9aa4b2}
   @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(680px,72vh)}.chatpair .chat.sm.dead,.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:220px}.chat{position:static;height:380px}}
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
@@ -1480,7 +1481,7 @@ function chatSplit() {
 }
 function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khung gộp; đang chơi: các khung tách riêng; hết ván: chỉ còn một khung chat chung
   if (S.phase === 'end') return (me.spec ? chatBox('spec') : '') + chatBox('day');
-  if (S.phase !== 'lobby') return (me.spec ? chatBox('spec') : '') + chatSplit();
+  if (S.phase !== 'lobby') return (me.spec ? (chatHid.has('spec') ? `<div class="chips"><button class="ghost" data-act="chatShow" data-ch="spec">${CH_TITLE.spec} ＋</button></div>` : chatBox('spec')) : '') + chatSplit();
   const tabs = chatTabs(); if (me.spec) chatTab = 'spec'; else if (!tabs.some(t => t[0] === chatTab)) chatTab = 'day';
   const msgs = Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80);
   const why = chatRule(chatTab);
@@ -1897,6 +1898,7 @@ window.addEventListener('beforeunload', () => {});
 
 /* ============ Cờ caro (2 người, bàn 15×15, đủ 5 ô liền thì thắng) ============ */
 const CARO_SIZE = 15, CARO_WIN = 5;
+let caroW = 660; try { caroW = Math.min(1200, Math.max(380, +localStorage.getItem('caro_w') || 660)); } catch (e) {}   // độ rộng bàn cờ (px) người chơi tự chỉnh, nhớ trên máy này
 const ck = (r, c) => r + '_' + c;
 const cbase = () => 'caro/' + cme.code + '/';
 function caroWinLine(board, r, c, mark) {
@@ -2149,7 +2151,7 @@ function caroRoomHTML() {
     <div class="status"><span class="chip ${C.phase === 'play' ? 'amber' : C.phase === 'end' ? 'green' : 'mute'}">${C.phase === 'play' ? '🎮 Đang chơi' : C.phase === 'end' ? '🏁 Kết thúc' : '⏳ Chờ đối thủ'}</span><span class="chip mute">Nước thứ ${C.moves || 0}</span>${result ? `<span class="chip green">${result}</span>` : ''}</div>
     ${leftNote}
     <div class="todo ${dim ? 'dim' : ''}">${todo}</div>
-    <div class="card"><div class="cboard">${cells.join('')}</div></div>
+    <div class="card"><div class="cwbar">Cỡ bàn cờ <button data-act="caroW" data-d="-1" title="Thu nhỏ">−</button><button data-act="caroW" data-d="1" title="Phóng rộng">＋</button></div><div class="cboard" style="--cw:${caroW}px">${cells.join('')}</div></div>
   </div><div class="stack">
     <div class="card"><div class="sec">Người chơi</div><div class="stack" style="gap:10px">${prow('X')}${prow('O')}</div></div>
     ${caroChatHTML()}
@@ -2206,6 +2208,7 @@ document.addEventListener('click', e => {
   if (a === 'theme') { themeOpen = !themeOpen; render(); return; }
   if (a === 'setTheme') { setTheme(el.dataset.th); return; }
   if (a === 'helpBg') { if (e.target === el) { showHelp = false; render(); } return; }
+  if (a === 'caroW') { caroW = Math.min(1200, Math.max(380, caroW + 100 * +el.dataset.d)); try { localStorage.setItem('caro_w', caroW); } catch (e) {} render(); return; }
   if (a === 'cell') { caroMove(+el.dataset.r, +el.dataset.c); return; }
   if (a === 'crematch') { caroRematch(); return; }
   if (a === 'csend') { caroSendChat(); return; }
@@ -2360,7 +2363,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203g';
+const APP_V = '20261203i';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
