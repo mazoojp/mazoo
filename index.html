@@ -215,10 +215,11 @@
   button.pill.on{background:var(--pri-soft);color:var(--pri-text)}
   button.pill:hover{background:var(--surf2)}
   /* cờ caro */
-  .cboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#c9d3e0;border:2px solid #c9d3e0;border-radius:12px;overflow:hidden;width:100%;max-width:var(--cw,660px);margin:0 auto;user-select:none}
+  .cboard{display:grid;grid-template-columns:repeat(var(--n,15),1fr);gap:1px;background:#c9d3e0;border:2px solid #c9d3e0;border-radius:12px;overflow:hidden;width:100%;max-width:var(--cw,660px);margin:0 auto;user-select:none}
   .cols.cwide{grid-template-columns:minmax(0,1fr)}   /* bàn cờ phóng to: chiếm cả hàng, khung người chơi/chat xuống dưới */
+  .cwbar button.sel{background:var(--pri-soft);border-color:var(--pri);color:var(--pri-text)}
   .cwbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--faint)} .cwbar button{min-height:0;width:34px;padding:2px 0;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer}
-  button.cc{aspect-ratio:1;background:var(--surf);display:grid;place-items:center;font-weight:800;font-size:clamp(11px,2.3vw,calc(var(--cw,660px)/30));min-height:0;padding:0;border-radius:0;color:var(--text);line-height:1}
+  button.cc{aspect-ratio:1;background:var(--surf);display:grid;place-items:center;font-weight:800;font-size:clamp(7px,calc(min(var(--cw,660px),100vw - 40px)/var(--n,15)*.5),22px);min-height:0;padding:0;border-radius:0;color:var(--text);line-height:1}
   button.cc:hover:not(:disabled){background:#eef5ff}
   button.cc:disabled{opacity:1;cursor:default}
   button.cc.x{color:#4b5565} button.cc.o{color:#98a2b3}   /* quân cờ màu xám dịu, không loè loẹt */
@@ -973,7 +974,7 @@ function shell(inner) {
 }
 function caroHelpHTML() {
   return `<div class="modal" data-act="helpBg"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">📖 Hướng dẫn</div><button data-act="help">Đóng</button></div>
-  <h3>📋 Giới thiệu</h3><p>Hai người đánh luân phiên trên bàn ${CARO_SIZE}×${CARO_SIZE}: một người đánh <b style="color:#1371E2">X</b>, người kia đánh <b style="color:#EC4920">O</b>.</p>
+  <h3>📋 Giới thiệu</h3><p>Hai người đánh luân phiên trên bàn ${CARO_SIZE}×${CARO_SIZE} (chủ phòng có thể chọn bàn 19, 25 hoặc 30 ô mỗi cạnh trước khi đánh): một người đánh <b style="color:#1371E2">X</b>, người kia đánh <b style="color:#EC4920">O</b>.</p>
   <h3>🎯 Cách thắng</h3><p>Ai xếp được <b>${CARO_WIN} ô liền nhau</b> (hàng ngang, hàng dọc hoặc đường chéo) trước thì thắng. Bàn đầy mà chưa ai thắng thì hòa.</p>
   <h3>🔁 Cách chơi</h3>
   <ol><li><b>Đăng ký</b> (tên + mật khẩu, tên không được trùng) hoặc đăng nhập. Thắng 3 điểm, hòa 1 điểm, thành tích lưu theo tên và xếp trên 🏆 bảng xếp hạng.</li><li>Nhập số phòng, bấm <b>Vào phòng</b>. Phòng chưa có thì tạo mới, gửi số phòng cho bạn bè.</li>
@@ -1902,12 +1903,15 @@ const CARO_SIZE = 15, CARO_WIN = 5;
 let caroW = 660; try { caroW = Math.min(1200, Math.max(380, +localStorage.getItem('caro_w') || 660)); } catch (e) {}   // độ rộng bàn cờ (px) người chơi tự chỉnh, nhớ trên máy này
 const ck = (r, c) => r + '_' + c;
 const cbase = () => 'caro/' + cme.code + '/';
-function caroWinLine(board, r, c, mark) {
+let caroPref = 15; try { caroPref = [15, 19, 25, 30].includes(+localStorage.getItem('caro_n')) ? +localStorage.getItem('caro_n') : 15; } catch (e) {}   // số ô khi tạo phòng mới
+const caroN = () => (C && +C.size) || CARO_SIZE;   // số ô mỗi cạnh của phòng này (chủ phòng chọn 15 / 19 / 25 / 30)
+function caroWinLine(board, r, c, mark, N) {
+  N = N || CARO_SIZE;
   for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
     const line = [ck(r, c)];
     for (const sgn of [1, -1]) {
       let rr = r + dr * sgn, cc = c + dc * sgn;
-      while (rr >= 0 && rr < CARO_SIZE && cc >= 0 && cc < CARO_SIZE && board[ck(rr, cc)] === mark) { line.push(ck(rr, cc)); rr += dr * sgn; cc += dc * sgn; }
+      while (rr >= 0 && rr < N && cc >= 0 && cc < N && board[ck(rr, cc)] === mark) { line.push(ck(rr, cc)); rr += dr * sgn; cc += dc * sgn; }
     }
     if (line.length >= CARO_WIN) return line;
   }
@@ -1981,7 +1985,7 @@ async function caroJoin() {   // phòng có sẵn thì vào, chưa có thì tạ
   homeCode = code;
   const room = await B.get('caro/' + code), now = Date.now();
   if (!room) {
-    await B.set('caro/' + code, { host: pid, phase: 'wait', createdAt: now, players: { [pid]: { name, t: now } }, seen: { [pid]: now } });
+    await B.set('caro/' + code, { host: pid, phase: 'wait', size: caroPref, createdAt: now, players: { [pid]: { name, t: now } }, seen: { [pid]: now } });
     return caroEnter({ pid, name, code });
   }
   const players = room.players || {}, ids = Object.keys(players);
@@ -2047,10 +2051,10 @@ async function caroMove(r, c) {
   if (!C || cme.spec || C.phase !== 'play' || C.turn !== mark) return;
   const board = C.board || {}, key = ck(r, c); if (board[key]) return;
   const moves = (C.moves || 0) + 1, u = { [cbase() + 'board/' + key]: mark, [cbase() + 'last']: key, [cbase() + 'moves']: moves, [cbase() + 'turn']: mark === 'X' ? 'O' : 'X' };
-  const line = caroWinLine({ ...board, [key]: mark }, r, c, mark), players = C.players;
+  const line = caroWinLine({ ...board, [key]: mark }, r, c, mark, caroN()), players = C.players;
   let result = null;
   if (line) { u[cbase() + 'phase'] = 'end'; u[cbase() + 'winner'] = mark; u[cbase() + 'winLine'] = line; result = mark; }
-  else if (moves >= CARO_SIZE * CARO_SIZE) { u[cbase() + 'phase'] = 'end'; u[cbase() + 'winner'] = 'draw'; result = 'draw'; }
+  else if (moves >= caroN() * caroN()) { u[cbase() + 'phase'] = 'end'; u[cbase() + 'winner'] = 'draw'; result = 'draw'; }
   await B.update(u);
   if (result) await caroRecord(players, result);
 }
@@ -2110,6 +2114,7 @@ function caroHomeHTML() {
         <div class="sel">${avatar(auth.name, 'sm', auth.key)}<b style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(auth.name)}</b></div>
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
+      <div class="cwbar" style="justify-content:flex-start;margin:8px 0 0">Phòng mới: số ô mỗi cạnh ${[15, 19, 25, 30].map(n => `<button class="${caroPref === n ? 'sel' : ''}" data-act="caroPref" data-n="${n}" style="width:auto;padding:2px 10px">${n}</button>`).join('')}<span class="note">chỉ áp dụng khi bạn tạo phòng mới</span></div>
       <div class="tabsrow">${tabs}<span class="pill">${pts(me2)} điểm</span><span class="pill">${me2.win || 0} thắng · ${me2.loss || 0} thua · ${me2.draw || 0} hòa</span>
         <button class="vm" data-act="rank">🏆 Xếp hạng ›</button><button class="vm" data-act="logout" style="margin-left:12px">Đăng xuất</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng, chưa có thì phòng mới được tạo. Người thứ hai vào là ván bắt đầu.</div>'}
@@ -2141,18 +2146,20 @@ function caroRoomHTML() {
   const opp = caroOpp(), oppLeft = opp && opp.off && C.phase !== 'wait';
   const leftNote = oppLeft ? `<div class="note" style="background:#FFF4E5;color:#B45309;border-radius:12px;padding:12px 14px;margin-bottom:10px">⚠️ <b>${esc(opp.name)}</b> đã rời phòng${C.phase === 'play' ? '. Bạn có thể nhận thắng ngay, hoặc cứ ngồi chờ, họ quay lại là chơi tiếp.' : '. Chưa thể chơi lại cho đến khi họ quay lại.'}${C.phase === 'play' ? '<div style="margin-top:8px"><button class="primary" data-act="cclaim">🏆 Nhận thắng ngay</button></div>' : ''}</div>` : '';
   const cells = [];
-  for (let r = 0; r < CARO_SIZE; r++) for (let c = 0; c < CARO_SIZE; c++) {
+  const NN = caroN(), bw = Math.min(1200, Math.max(caroW, NN > 15 ? NN * 32 : 0));   // bàn nhiều ô thì tự rộng thêm cho ô không bị bé
+  for (let r = 0; r < NN; r++) for (let c = 0; c < NN; c++) {
     const k = ck(r, c), v = board[k] || '';
     cells.push(`<button class="cc ${v ? v.toLowerCase() : ''} ${C.last === k ? 'last' : ''} ${win.has(k) ? 'win' : ''} ${!v && canMove ? 'my' : ''}" data-act="cell" data-r="${r}" data-c="${c}" data-m="${mark || ''}" ${v || !canMove ? 'disabled' : ''}>${v}</button>`);
   }
   const prow = m => { const id = byMark(m); return `<div class="pl2 ${C.phase === 'play' && C.turn === m ? 'turn' : ''}"><span class="mk ${m.toLowerCase()}">${m}</span>${id ? avatar(players[id].name, '', id) : ''}<div><b>${nm(id)}${id === cme.pid ? ' (bạn)' : ''}</b><div class="note">${id ? (C.phase === 'play' && C.turn === m ? 'đang đến lượt' : '') : 'chờ đối thủ'}</div></div></div>`; };
   const specs = Object.entries(C.spectators || {}).filter(([id]) => { const t = (C.seen || {})[id]; return !!t && Date.now() - t < 45000; }).map(([, x]) => x);
   const result = C.phase === 'end' ? (C.winner === 'draw' ? 'Hòa' : `${nm(byMark(C.winner))} (${C.winner}) thắng`) : '';
-  return `<div class="cols${caroW > 700 ? ' cwide' : ''}"><div class="stack">
+  return `<div class="cols${(Math.min(1200, Math.max(caroW, caroN() > 15 ? caroN() * 32 : 0))) > 700 ? ' cwide' : ''}"><div class="stack">
     <div class="status"><span class="chip ${C.phase === 'play' ? 'amber' : C.phase === 'end' ? 'green' : 'mute'}">${C.phase === 'play' ? '🎮 Đang chơi' : C.phase === 'end' ? '🏁 Kết thúc' : '⏳ Chờ đối thủ'}</span><span class="chip mute">Nước thứ ${C.moves || 0}</span>${result ? `<span class="chip green">${result}</span>` : ''}</div>
     ${leftNote}
     <div class="todo ${dim ? 'dim' : ''}">${todo}</div>
-    <div class="card"><div class="cwbar">Cỡ bàn cờ <button data-act="caroW" data-d="-1" title="Thu nhỏ">−</button><button data-act="caroW" data-d="1" title="Phóng rộng">＋</button></div><div class="cboard" style="--cw:${caroW}px">${cells.join('')}</div></div>
+    ${C.host === cme.pid && !cme.spec && C.phase !== 'play' ? `<div class="card"><div class="cwbar">Số ô mỗi cạnh ${[15, 19, 25, 30].map(n => `<button class="${caroN() === n ? 'sel' : ''}" data-act="caroSize" data-n="${n}" style="width:auto;padding:2px 10px">${n}</button>`).join('')}</div></div>` : ''}
+    <div class="card"><div class="cwbar">Cỡ bàn cờ <button data-act="caroW" data-d="-1" title="Thu nhỏ">−</button><button data-act="caroW" data-d="1" title="Phóng rộng">＋</button></div><div class="cboard" style="--cw:${bw}px;--n:${NN}">${cells.join('')}</div></div>
   </div><div class="stack">
     <div class="card"><div class="sec">Người chơi</div><div class="stack" style="gap:10px">${prow('X')}${prow('O')}</div></div>
     ${caroChatHTML()}
@@ -2209,6 +2216,8 @@ document.addEventListener('click', e => {
   if (a === 'theme') { themeOpen = !themeOpen; render(); return; }
   if (a === 'setTheme') { setTheme(el.dataset.th); return; }
   if (a === 'helpBg') { if (e.target === el) { showHelp = false; render(); } return; }
+  if (a === 'caroPref') { caroPref = +el.dataset.n; try { localStorage.setItem('caro_n', caroPref); } catch (e) {} render(); return; }
+  if (a === 'caroSize') { if (C && cme && !cme.spec && C.host === cme.pid && C.phase !== 'play') B.update({ [cbase() + 'size']: +el.dataset.n, [cbase() + 'board']: null, [cbase() + 'last']: null, [cbase() + 'winner']: null, [cbase() + 'winLine']: null, [cbase() + 'moves']: 0 }); return; }
   if (a === 'caroW') { caroW = Math.min(1200, Math.max(380, caroW + 100 * +el.dataset.d)); try { localStorage.setItem('caro_w', caroW); } catch (e) {} render(); return; }
   if (a === 'cell') { caroMove(+el.dataset.r, +el.dataset.c); return; }
   if (a === 'crematch') { caroRematch(); return; }
@@ -2364,7 +2373,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203l';
+const APP_V = '20261203n';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
