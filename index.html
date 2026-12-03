@@ -216,6 +216,7 @@
   button.pill:hover{background:var(--surf2)}
   /* cờ caro */
   .cboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#c9d3e0;border:2px solid #c9d3e0;border-radius:12px;overflow:hidden;width:100%;max-width:var(--cw,660px);margin:0 auto;user-select:none}
+  .cols.cwide{grid-template-columns:minmax(0,1fr)}   /* bàn cờ phóng to: chiếm cả hàng, khung người chơi/chat xuống dưới */
   .cwbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--faint)} .cwbar button{min-height:0;width:34px;padding:2px 0;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer}
   button.cc{aspect-ratio:1;background:var(--surf);display:grid;place-items:center;font-weight:800;font-size:clamp(11px,2.3vw,calc(var(--cw,660px)/30));min-height:0;padding:0;border-radius:0;color:var(--text);line-height:1}
   button.cc:hover:not(:disabled){background:#eef5ff}
@@ -1383,11 +1384,11 @@ function chatTabs() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
   const t = [['day', 'Chung']];
   if (inPack(S, me.pid)) t.push(['wolf', 'Sói']);
-  if (!alive) t.push(['dead', 'Người chết']);
+  if (!alive) t.push(['dead', 'Người chết · khán đài']);
   return t;
 }
 function chatRule(ch) {   // trả về '' nếu được viết, ngược lại là lý do
-  if (me.spec) return ch === 'spec' ? '' : 'Khán giả chỉ chat ở khung Khán đài (các khung khác chỉ để đọc).';
+  if (me.spec) return ch === 'spec' || ch === 'dead' ? '' : 'Khán giả chỉ chat ở khung Người chết · Khán đài (các khung khác chỉ để đọc).';
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive, ph = S.phase;
   if (ph === 'lobby') return ch === 'day' ? '' : 'Kênh này chưa mở.';   // phòng chờ: ai cũng chat được để rủ nhau bắt đầu
   if (ch === 'day') {
@@ -1425,10 +1426,10 @@ function chatSees(ch) {   // kênh nào mình được đọc
   if (ch === 'wolf') return inPack(S, me.pid);
   if (ch === 'love') return !!loveOf(me.pid);
   if (ch === 'sis') return (S.roles || {})[me.pid] === 'sister';
-  if (ch === 'dead') { const p = (S.players || {})[me.pid]; return !!p && !p.alive; }
+  if (ch === 'dead') { if (me.spec) return true; const p = (S.players || {})[me.pid]; return !!p && !p.alive; }   // người chết và khán giả dùng chung một khung
   return false;
 }
-const chatMsgs = ch => Object.entries(S.chat || {}).filter(([, m]) => m.c === ch).sort(msgOrder).slice(-60);
+const chatMsgs = ch => Object.entries(S.chat || {}).filter(([, m]) => m.c === ch || (ch === 'dead' && m.c === 'spec' && S.phase !== 'lobby' && S.phase !== 'end')).sort(msgOrder).slice(-60);
 // Trong ván, mỗi kênh là MỘT KHUNG RIÊNG, ô nhập riêng, không bao giờ nhầm đêm/ngày:
 //   Chat làng (ban ngày) · Chat Sói (ban đêm, chỉ Sói thấy) · Chat người chết
 const wolfAlias = pid => {   // khán giả không thấy tên thật của Sói: chỉ "Sói 1", "Sói 2"… (đánh số theo thứ tự vào phòng)
@@ -1456,10 +1457,10 @@ const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Tr
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
 const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = me.spec && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
-const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết' };
+const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết · khán đài' };
 function chatBox(ch) {
   const why = chatRule(ch), draft = chatDrafts[ch] || '';
-  const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết', 'chỉ người chết thấy'] }[ch];
+  const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết · khán đài', 'chỉ người chết và khán giả thấy, người còn sống không thấy'] }[ch];
   const msgs = chatMsgs(ch);
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span>${S.phase !== 'lobby' && S.phase !== 'end' ? `<button class="chx" data-act="chatHide" data-ch="${ch}" title="Đóng khung này">✕</button>` : ''}</div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
@@ -1481,7 +1482,7 @@ function chatSplit() {
 }
 function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khung gộp; đang chơi: các khung tách riêng; hết ván: chỉ còn một khung chat chung
   if (S.phase === 'end') return (me.spec ? chatBox('spec') : '') + chatBox('day');
-  if (S.phase !== 'lobby') return (me.spec ? (chatHid.has('spec') ? `<div class="chips"><button class="ghost" data-act="chatShow" data-ch="spec">${CH_TITLE.spec} ＋</button></div>` : chatBox('spec')) : '') + chatSplit();
+  if (S.phase !== 'lobby') return chatSplit();   // đang chơi: khán giả dùng chung khung với người chết
   const tabs = chatTabs(); if (me.spec) chatTab = 'spec'; else if (!tabs.some(t => t[0] === chatTab)) chatTab = 'day';
   const msgs = Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80);
   const why = chatRule(chatTab);
@@ -2147,7 +2148,7 @@ function caroRoomHTML() {
   const prow = m => { const id = byMark(m); return `<div class="pl2 ${C.phase === 'play' && C.turn === m ? 'turn' : ''}"><span class="mk ${m.toLowerCase()}">${m}</span>${id ? avatar(players[id].name, '', id) : ''}<div><b>${nm(id)}${id === cme.pid ? ' (bạn)' : ''}</b><div class="note">${id ? (C.phase === 'play' && C.turn === m ? 'đang đến lượt' : '') : 'chờ đối thủ'}</div></div></div>`; };
   const specs = Object.entries(C.spectators || {}).filter(([id]) => { const t = (C.seen || {})[id]; return !!t && Date.now() - t < 45000; }).map(([, x]) => x);
   const result = C.phase === 'end' ? (C.winner === 'draw' ? 'Hòa' : `${nm(byMark(C.winner))} (${C.winner}) thắng`) : '';
-  return `<div class="cols"><div class="stack">
+  return `<div class="cols${caroW > 700 ? ' cwide' : ''}"><div class="stack">
     <div class="status"><span class="chip ${C.phase === 'play' ? 'amber' : C.phase === 'end' ? 'green' : 'mute'}">${C.phase === 'play' ? '🎮 Đang chơi' : C.phase === 'end' ? '🏁 Kết thúc' : '⏳ Chờ đối thủ'}</span><span class="chip mute">Nước thứ ${C.moves || 0}</span>${result ? `<span class="chip green">${result}</span>` : ''}</div>
     ${leftNote}
     <div class="todo ${dim ? 'dim' : ''}">${todo}</div>
@@ -2363,7 +2364,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203j';
+const APP_V = '20261203l';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
