@@ -476,6 +476,7 @@ async function makeBackend() {
       set: (p, v) => m.set(m.ref(db, p), v),
       update: u => m.update(m.ref(db), u),
       watch: (p, cb) => m.onValue(m.ref(db, p), s => cb(s.val())),
+      goOff: () => m.goOffline(db), goOn: () => m.goOnline(db),   // ngắt / nối lại kết nối (gói Spark giới hạn 100 kết nối cùng lúc)
       onDisc: p => m.onDisconnect(m.ref(db, p)).remove(),   // máy ngắt kết nối thì máy chủ tự xoá nút này
       watchLast: (p, n, cb) => m.onValue(m.query(m.ref(db, p), m.orderByKey(), m.limitToLast(n)), s => cb(s.val())),
       pruneOld: async (p, cutoff) => {   // xoá tối đa 30 tin cũ nhất đã quá hạn (luật chỉ cho xoá tin quá hạn)
@@ -1093,7 +1094,7 @@ const whyOf = id => { const w = (S.why || {})[id]; return w && WHY_TXT[w.k] ? `$
 const eventCard = () => { const ev = S.event; if (!ev || !EVENTS[ev.k] || !eventNow(S)) return ''; return `<div class="card" style="border-left:4px solid #7c3aed;padding:10px 16px"><b>${EVENTS[ev.k].name}</b> <span class="note">(sự kiện đặc biệt)</span><br>${esc(EVENTS[ev.k].note)}</div>`; };
 function playersGrid(withRole, forLobby) {
   const p = S.players || {}, roles = S.roles || {}, host = S.host === me.pid;
-  const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive;   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
+  const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive && !(S.hunter && S.hunter.id === me.pid && !S.hunterShot);   // Thợ săn đang chờ bắn: chưa được thấy vai người khác (bắn xong mới thấy)   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
   return `<div class="pgrid">${Object.entries(p).sort((a, b) => a[1].t - b[1].t).map(([id, v]) => {
     const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '');
     const meta = forLobby ? (v.ready ? '<span class="chip green" style="height:22px;font-size:11px">✅ sẵn sàng</span>' : '<span class="meta">⏳ chưa sẵn sàng</span>')
@@ -2333,6 +2334,20 @@ function presenceStart() {
   const ping = () => B.set(path, tnow()).catch(() => {});
   ping(); setInterval(ping, 25000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+  // Tiết kiệm kết nối: tab ẩn quá 60 giây, hoặc 10 phút không thao tác, mà không ở trong phòng nào thì ngắt Firebase; thao tác lại thì nối lại
+  if (B.goOff) {
+    let off = false, hiddenAt = 0, lastAct = Date.now();
+    const inPlay = () => !!(me || cme || (typeof NCm !== 'undefined' && NCm) || game === 'gchat');
+    const wake = () => { off = false; B.goOn(); B.onDisc(path); ping(); };
+    const act = () => { lastAct = Date.now(); if (off) wake(); };
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev => window.addEventListener(ev, () => { if (off || Date.now() - lastAct > 5000) act(); }, { passive: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else act(); });
+    setInterval(() => {
+      if (off || inPlay()) return;
+      const idle = document.hidden ? Date.now() - (hiddenAt || lastAct) > 60000 : Date.now() - lastAct > 600000;
+      if (idle) { off = true; B.goOff(); }
+    }, 15000);
+  }
   B.watch('meta/online', v => { const t = tnow(); onlineN = Object.values(v || {}).filter(x => typeof x === 'number' && t - x < 80000).length; updateOnline(); });
 }
 // Danh sách phòng: chỉ theo dõi khi đang ở trang chủ Ma sói / Cờ caro; chỉ vẽ lại khung danh sách (không vẽ lại cả trang để không mất ô đang gõ)
@@ -2373,7 +2388,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261204c';
+const APP_V = '20261204d';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
