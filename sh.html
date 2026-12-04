@@ -46,14 +46,30 @@
   .log div{padding:2px 0;border-bottom:1px dashed var(--line)}
   .win{background:#e8f7ef;border:1px solid var(--green);border-radius:12px;padding:10px;margin-bottom:10px}
   html[data-mode=dark] .win{background:#12301f}
+  [hidden]{display:none!important}
+  .rl h3{font-size:14px;margin:14px 0 4px} .rl p{margin:4px 0} .rl ul,.rl ol{margin:4px 0;padding-left:20px} .rl li{margin:3px 0}
+  .rl .box{border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:8px 10px;margin:6px 0}
+  .rl table{border-collapse:collapse;width:100%;font-size:13px} .rl td,.rl th{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top} .rl th{background:var(--surf)}
+  .step{font-weight:700} .hint{color:var(--mute);font-size:13px;margin:0}
+  #chbtn{position:fixed;right:12px;bottom:12px;z-index:20;border-radius:999px;padding:10px 16px;font-weight:700;background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 14px #0004}
+  #chbtn .bd{display:inline-block;min-width:18px;border-radius:9px;background:#EC4920;color:#fff;font-size:12px;padding:0 5px;margin-left:4px;text-align:center}
+  #chbtn.pulse{animation:chp 1.2s ease-in-out infinite} @keyframes chp{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  #chpanel{position:fixed;right:12px;bottom:12px;z-index:21;width:min(390px,calc(100vw - 24px));height:min(52vh,480px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #0006;display:flex;flex-direction:column;padding:10px;gap:8px}
+  #chpanel .chh{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #chatlist{flex:1;max-height:none;overflow-y:auto;font-size:14px}
+  #chatlist .msg{padding:3px 0;border-bottom:1px dashed var(--line)} #chatlist .msg.mine .mn{color:var(--pri)} #chatlist .mn{font-weight:700} #chatlist .mt{font-size:11px;color:var(--mute);margin-left:4px} #chatlist .mb{word-break:break-word}
+  .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px} .quick button{white-space:nowrap;min-height:30px;padding:3px 10px;font-size:12px;border-radius:999px}
+  .rev{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:14px} .rev .card{max-width:420px;width:100%;margin:0;text-align:center}
+  .rev .big{font-size:22px;font-weight:800;margin:4px 0}
   @media(max-width:560px){.board{grid-template-columns:1fr}.pair{flex-direction:row}.area{flex:1}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">Đang tải…</div>
+<div id="dock"></div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './sh_rules.js?v=3';
+import * as R from './sh_rules.js?v=4';
 const { CHARS, FACTION, AREAS, EQUIP, CARD_NAME, CARD_DESC, MIN, MAX } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -74,6 +90,7 @@ function localBackend() {
   return { mode: 'local',
     get: async p => getP(load(), p) ?? null,
     set: async (p, v) => { const db = load(); setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
+    update: async u => { const db = load(); for (const [p, v] of Object.entries(u)) setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
     watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
 }
 async function makeBackend() {
@@ -82,8 +99,10 @@ async function makeBackend() {
     const V = '10.14.1';
     const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
     const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
-    const db = m.getDatabase(initializeApp(cfg, 'sh'));
+    let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}   // chung kết nối với trang chính nếu nhúng iframe
+    const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'sh'));
     return { mode: 'firebase',
+      update: u => m.update(m.ref(db), u),
       get: async p => (await m.get(m.ref(db, p))).val(),
       set: (p, v) => m.set(m.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
       watch: (p, cb) => m.onValue(m.ref(db, p), s => cb(s.val())) };
@@ -92,7 +111,7 @@ async function makeBackend() {
 }
 
 /* ---------- trạng thái ---------- */
-let lastCsig = '', lastSig = '', B, code = '', V = null, G = null, unwatch = null, busy = false, lastBot = 0, showCard = true, seq = 0, lastBeat = 0;
+let lastWho = '', lastSig = '', B, code = '', V = null, G = null, unwatchers = [], wasMine = false, busy = false, lastBot = 0, showCard = true, seq = 0, lastBeat = 0;
 const base = () => 'sh/' + code;
 const humans = () => G ? Object.entries(G.players).filter(([, p]) => !p.bot) : [];
 function runnerId() {   // người chạy luật: người thật vào sớm nhất còn gửi nhịp tim
@@ -125,15 +144,19 @@ async function join0(c) {
 }
 let msg = '';
 function err(m) { msg = m; render(); }
+function stopW() { unwatchers.forEach(f => { try { f(); } catch (e) {} }); unwatchers = []; }
 function start() {
-  if (unwatch) unwatch();
-  unwatch = B.watch(base(), v => { V = v; const sig = JSON.stringify(v && v.g); G = v && v.g ? R.norm(v.g) : null; const cs = Object.keys((v && v.chat) || {}).length + ':' + Object.keys((v && v.chat) || {}).sort().pop(); if (sig !== lastSig) { lastSig = sig; lastCsig = cs; render(); } else if (cs !== lastCsig) { lastCsig = cs; renderChat(); } tick(); });
+  stopW(); V = { g: null, chat: null, beat: null, cmd: null };
+  const w = (k, fn) => unwatchers.push(B.watch(base() + '/' + k, v => { V[k] = v; fn(v); }));   // 4 nhánh riêng: nhịp tim và chat không làm vẽ lại bàn
+  w('g', v => { const sig = JSON.stringify(v); G = v ? R.norm(v) : null; if (sig !== lastSig) { lastSig = sig; render(); } tick(); });
+  w('chat', () => updateDock()); w('cmd', () => tick());
+  w('beat', () => { if (!G) return; const id = hostId() + '|' + runnerId(); if (id !== lastWho) { lastWho = id; render(); } });   // chỉ vẽ lại khi đổi chủ phòng / người chạy luật
   beat();
 }
 async function leave() {
-  if (unwatch) unwatch(); unwatch = null;
+  stopW();
   if (G && G.phase === 'lobby' && G.players[pid]) { if (Object.keys(G.players).length <= 1 || Object.values(G.players).every(p => p.bot || p === G.players[pid])) await B.set(base() + '/g', null); else { const rest = Object.entries(G.players).filter(([i, p]) => i !== pid && !p.bot).sort((a, b) => a[1].t - b[1].t); if (G.host === pid && rest.length) await B.set(base() + '/g/host', rest[0][0]); await B.set(base() + '/g/players/' + pid, null); } }
-  ls.set('sh_room', ''); code = ''; V = null; G = null; lastSig = ''; render();
+  ls.set('sh_room', ''); code = ''; V = null; G = null; lastSig = ''; render(); updateDock();
 }
 function beat() { if (!code) return; const now = Date.now(); if (now - lastBeat > 3500) { lastBeat = now; B.set(base() + '/beat/' + pid, now); } }
 setInterval(() => {
@@ -154,6 +177,7 @@ async function tick() {
         const g = res.r || R.norm(JSON.parse(JSON.stringify(G))); g.seen = { ...seen, [id]: c.n };
         await writeG(g); return;
       }
+      pruneChat();
       if (R.isBotTurn(G, now, awayIds()) && now - lastBot > 1000) {
         lastBot = now;
         const res = R.apply(G, R.botCmd(G), now);
@@ -161,6 +185,10 @@ async function tick() {
       }
     }
   } finally { busy = false; }
+}
+function pruneChat() {   // chủ phiên chạy luật dọn tin cũ: giữ tối đa 120 tin
+  const ks = Object.keys((V && V.chat) || {}).sort(); if (ks.length <= 120) return;
+  const u = {}; ks.slice(0, ks.length - 100).forEach(k => { u[base() + '/chat/' + k] = null; }); B.update(u);
 }
 function send(c) { seq++; return B.set(base() + '/cmd/' + pid, { ...c, n: Date.now() * 10 + (seq % 10) }); }
 async function startGame() { if (!G || G.phase !== 'lobby' || !iAmHost()) return; await writeG(R.startGame(G, Date.now())); }
@@ -186,17 +214,39 @@ function entry() {
     <p class="note">Nhập tên và số phòng. Phòng đã có thì vào chơi cùng, chưa có thì tạo mới. Chơi 4–8 người, thiếu người sẽ có người máy chơi bù.</p>
     <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(myName)}" autocomplete="off"><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
     ${msg ? `<p style="color:var(--red);margin:8px 0 0">${esc(msg)}</p>` : ''}
-    <details style="margin-top:10px"><summary>Cách chơi</summary>${rulesHtml()}</details></div>`;
+    <details style="margin-top:10px" ${ls.get('sh_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
 }
 function rulesHtml() {
-  return `<div style="font-size:13px"><p>Mỗi người bí mật nhận một thẻ nhân vật thuộc <b class="f-S">phe Bóng</b>, <b class="f-H">phe Lính gác</b> hoặc <b class="f-N">Trung lập</b>. Không ai biết ai thuộc phe nào.</p>
-  <ol><li><b>Lượt của bạn:</b> tung 2 xúc xắc (một 6 mặt, một 4 mặt), tổng số cho biết khu bạn đi tới (tổng 7: tự chọn khu khác).</li>
-  <li><b>Hiệu ứng khu:</b> dùng hiệu ứng của khu (rút thẻ, hồi máu, gây sát thương, lấy trang bị) hoặc bỏ qua.</li>
-  <li><b>Tấn công:</b> cuối lượt có thể đánh một người ở cùng khu hoặc khu ghép đôi với khu bạn (cặp: Thư viện–Cổng hầm, Nhà nguyện–Nghĩa địa, Rừng sương–Bàn thờ). Tung 2 xúc xắc, sát thương = hiệu hai số.</li>
-  <li><b>Thẻ Mật thư</b> đưa cho ai thì người đó chịu hiệu ứng nếu đúng điều kiện (ví dụ "nếu bạn thuộc phe Bóng"). Hiệu ứng xảy ra hay không đều là manh mối.</li>
-  <li>Gục khi sát thương bằng máu trên thẻ. Thẻ nhân vật lật ngửa.</li></ol>
-  <p><b>Các nhân vật:</b></p><ul style="padding-left:18px">${Object.values(CHARS).map(c => `<li><b class="f-${c.f}">${esc(c.n)}</b> <span class="note">(${FACTION[c.f]}, ${c.hp} máu)</span> ${esc(c.ab)}</li>`).join('')}</ul>
-  <p><b class="f-S">Bóng</b> thắng khi mọi Lính gác gục (hoặc 3 người Trung lập gục). <b class="f-H">Lính gác</b> thắng khi mọi người phe Bóng gục. Mỗi nhân vật Trung lập có điều kiện thắng riêng. Ai đạt điều kiện của mình khi ván kết thúc đều thắng, kể cả người đã gục.</p></div>`;
+  const area = AREAS.map((a, i) => `<tr><td><b>${esc(a.n)}</b></td><td>${['2–3', '4–5', '6', '8', '9', '10'][i]}</td><td>${esc(a.d)}</td></tr>`).join('');
+  const chars = ['S', 'H', 'N'].map(f => `<p><b class="f-${f}">${FACTION[f]}</b> <span class="note">${esc(R.WIN_TXT[f] || 'mỗi người có cách thắng riêng')}</span></p><ul>${Object.values(CHARS).filter(c => c.f === f).map(c => `<li><b>${esc(c.n)}</b> <span class="note">(${c.hp} máu)</span>: ${esc(c.ab)}</li>`).join('')}</ul>`).join('');
+  return `<div class="rl" style="font-size:13px">
+  <div class="box"><b>🎯 Trò này là gì?</b><br>Mỗi người bí mật nhận một nhân vật thuộc một phe. Bạn phải đoán ai cùng phe, ai là kẻ địch, rồi đánh để phe mình thắng. <b>Không ai biết ai là ai</b> cho tới khi có người gục hoặc tự lộ mặt.</div>
+  <h3>1. Ba phe</h3>
+  <ul><li><b class="f-S">Phe Bóng</b>: thắng khi <b>tất cả Lính gác đã gục</b> (hoặc 3 người Trung lập đã gục).</li>
+  <li><b class="f-H">Phe Lính gác</b>: thắng khi <b>tất cả người phe Bóng đã gục</b>.</li>
+  <li><b class="f-N">Trung lập</b>: mỗi nhân vật có điều kiện thắng riêng, ghi trên thẻ của bạn. Không cần cùng phe nào.</li></ul>
+  <p class="note">Ai đạt điều kiện của mình khi ván kết thúc là thắng, kể cả người đã gục.</p>
+  <h3>2. Mỗi lượt có 3 bước</h3>
+  <ol><li><b>Đi:</b> bấm “Tung xúc xắc”. Máy tung 2 xúc xắc (một 6 mặt, một 4 mặt) và cộng lại. Con số cho biết bạn đi tới khu nào (bảng bên dưới). Tung 7 thì bạn tự chọn khu.</li>
+  <li><b>Khu:</b> bạn dùng hiệu ứng của khu đang đứng (rút thẻ, hồi máu, đánh, lấy đồ…) hoặc bỏ qua.</li>
+  <li><b>Đánh:</b> có thể đánh một người ở <b>cùng khu</b> hoặc <b>khu đi cặp</b> với khu bạn. Không bắt buộc. Đánh xong là hết lượt.</li></ol>
+  <table><tr><th>Khu</th><th>Tung được</th><th>Hiệu ứng</th></tr>${area}</table>
+  <p class="note">Các khu đi cặp: Thư viện cũ + Cổng hầm tối · Nhà nguyện + Nghĩa địa · Rừng sương + Bàn thờ hoang.</p>
+  <h3>3. Đánh nhau</h3>
+  <ul><li>Mỗi người có số <b>máu</b> ghi trên thẻ. Máu về 0 thì <b>gục</b> và lật thẻ cho mọi người xem.</li>
+  <li>Khi đánh: tung 2 xúc xắc, <b>sát thương = số lớn trừ số nhỏ</b> (có thể ra 0).</li>
+  <li>Kẻ hạ gục người khác được lấy một món trang bị của người đó.</li></ul>
+  <h3>4. Các loại thẻ</h3>
+  <ul><li><b>Thẻ Sáng</b> thường có lợi: hồi máu, giáp, bùa.</li><li><b>Thẻ Tối</b> thường gây hại: nguyền rủa, cướp, bẫy, dao găm.</li>
+  <li><b>Thẻ Mật thư</b> là cách dò phe: bạn rút thẻ, đọc điều kiện (ví dụ “nếu bạn thuộc phe Bóng thì chịu 1 sát thương”), rồi <b>đưa cho một người</b>. Nếu đúng với người đó thì họ chịu hiệu ứng, sai thì “không có gì xảy ra”. Cả hai kết quả đều là manh mối! Bạn còn gửi kèm được lời nhắn riêng.</li>
+  <li><b>Trang bị</b> (Giáp, Bùa, Dao) nằm trước mặt người nhận và có tác dụng mãi.</li></ul>
+  <h3>5. Sương độc ☠️</h3>
+  <p>Để ván không kéo quá dài: từ <b>vòng ${R.POISON_FROM}</b>, đầu mỗi vòng ai còn sống cũng mất 1 máu; từ <b>vòng ${R.POISON_FROM2}</b> mất 2 máu.</p>
+  <h3>6. Mẹo chơi</h3>
+  <ul><li>Đừng vội đánh người lạ: đánh nhầm đồng đội là thiệt. Dùng Mật thư và chat để dò.</li>
+  <li>Người tự lộ mặt (Lính Gác An, Xạ Thủ Chi, Hồn Ma) thì ai cũng biết phe của họ.</li>
+  <li>Tới lượt mà không bấm gì 90 giây, người máy sẽ chơi thay bạn. Mất mạng bạn vẫn xem và chat được.</li></ul>
+  <h3>7. Các nhân vật</h3>${chars}</div>`;
 }
 function lobby() {
   const pl = Object.entries(G.players).sort((a, b) => a[1].t - b[1].t), host = iAmHost();
@@ -204,7 +254,7 @@ function lobby() {
     <div class="pl">${pl.map(([id, p]) => `<div class="p row" style="justify-content:space-between"><span>${esc(p.name)} ${id === hostId() ? '<span class="chip">chủ phòng</span>' : ''} ${id === pid ? '<span class="chip">bạn</span>' : ''}</span>${host && p.bot ? `<button class="ghost" data-a="rmbot" data-id="${esc(id)}">Xoá</button>` : ''}</div>`).join('')}</div>
     <div class="row" style="margin-top:10px">${host ? `<button data-a="addbot" ${pl.length >= MAX ? 'disabled' : ''}>+ Người máy</button><button class="primary" data-a="startgame">Bắt đầu${pl.length < MIN ? ` (thêm ${MIN - pl.length} người máy)` : ''}</button>` : '<span class="note">Chờ chủ phòng bắt đầu…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>
     <p class="note">Gửi số phòng này cho bạn bè để cùng vào.</p>
-    <details style="margin-top:6px"><summary>Cách chơi</summary>${rulesHtml()}</details></div>${chatCard()}`;
+    <details style="margin-top:6px" ${ls.get('sh_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
 }
 function myCard() {
   const p = G.players[pid]; if (!p || !p.ch) return '';
@@ -214,23 +264,49 @@ function myCard() {
     <p class="note" style="margin:0">${esc(c.ab)}</p><p class="note" style="margin:2px 0 0">${esc(R.WIN_TXT[c.f] || '')}</p>${p.used && c.act ? '<p class="note" style="margin:2px 0 0">(Đã dùng khả năng.)</p>' : ''}` : '<p class="note">Thẻ đang ẩn.</p>'}
     ${p.eq && p.eq.length ? `<div style="margin-top:6px">${fmtEq(p)}</div>` : ''}</div>`;
 }
-const chatList = () => Object.entries((V && V.chat) || {}).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-60).map(([, m]) => m);
-function chatCard() {
-  return `<div class="card"><h2>💬 Trò chuyện <span class="note">· cả phòng thấy (người đã gục cũng nói được)</span></h2><div class="log" id="chatlist" style="max-height:160px"></div>
-    <div class="row" style="margin-top:8px"><input id="chatin" maxlength="200" placeholder="Nhắn cho cả phòng…" autocomplete="off" style="flex:1;min-width:0"><button data-a="chat">Gửi</button></div></div>`;
-}
-let chatStick = true;
-function renderChat() {
-  const l = document.getElementById('chatlist'); if (!l) return;
-  const stick = l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top = l.scrollTop;
-  l.innerHTML = chatList().map(m => `<div><b>${esc(m.n || '?')}</b>: ${esc(m.t || '')}</div>`).join('') || '<span class="note">Chưa có tin nhắn.</span>';
+const chatEntries = () => Object.entries((V && V.chat) || {}).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-80);
+const QUICK = ['Mình là người tốt 🙏', 'Ai là Bóng nhỉ?', 'Đừng đánh mình nha', 'Mình bị oan!', 'Đánh bạn đó đi', 'Ai có Mật thư?'];
+let chatOpen = false, lastRead = null, lastSent = 0, lastText = '', shown = [];
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+const hhmm = ts => { try { return new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+function updateDock() {
+  const d = document.getElementById('dock'); if (!d) return;
+  if (!code || !G) { d.innerHTML = ''; lastRead = null; chatOpen = false; shown = []; return; }
+  if (!document.getElementById('chbtn')) {
+    d.innerHTML = `<button id="chbtn" data-a="chtoggle">💬 Chat<span class="bd" id="chbadge" hidden></span></button>
+    <div id="chpanel" hidden><div class="chh"><b>💬 Trò chuyện</b><span class="note">cả phòng thấy · người đã gục vẫn nói được</span><button class="ghost" data-a="chtoggle" style="min-height:30px;padding:2px 10px">✕</button></div>
+    <div class="log" id="chatlist"></div>
+    <div class="quick">${QUICK.map(q => `<button class="ghost" data-a="quick" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="row"><input id="chatin" maxlength="200" placeholder="Nhắn cho cả phòng…" autocomplete="off" style="flex:1;min-width:0"><button class="primary" data-a="chat">Gửi</button></div></div>`;
+  }
+  const es = chatEntries(), latest = es.length ? es[es.length - 1][0] : '';
+  if (lastRead === null) lastRead = ss.get('sh_read_' + code) || latest;
+  if (chatOpen) { lastRead = latest; ss.set('sh_read_' + code, latest); }
+  const unread = chatOpen ? 0 : es.filter(([k, m]) => k > lastRead && m.p !== pid).length;
+  const bd = document.getElementById('chbadge'), btn = document.getElementById('chbtn');
+  bd.hidden = !unread; bd.textContent = unread > 9 ? '9+' : unread; btn.classList.toggle('pulse', unread > 0);
+  btn.hidden = chatOpen; document.getElementById('chpanel').hidden = !chatOpen;
+  if (!chatOpen) return;
+  const l = document.getElementById('chatlist'), stick = l.scrollTop + l.clientHeight >= l.scrollHeight - 30, top = l.scrollTop;
+  const tag = m => !m.p ? '' : !G.players[m.p] ? '👁 ' : (G.phase !== 'lobby' && !G.players[m.p].alive) ? '💀 ' : '';
+  const row = ([, m]) => `<div class="msg ${m.p === pid ? 'mine' : ''}"><span class="mn">${tag(m)}${esc(m.n || '?')}</span><span class="mt">${hhmm(m.ts)}</span><div class="mb">${esc(m.t || '')}</div></div>`;
+  const keys = es.map(e => e[0]), same = shown.length <= keys.length && shown.every((k, n) => k === keys[n]);
+  if (!es.length) { l.innerHTML = '<span class="note">Chưa có tin nhắn. Nói gì đó để dò phe nhé!</span>'; shown = []; }
+  else if (same && shown.length) { if (keys.length > shown.length) l.insertAdjacentHTML('beforeend', es.slice(shown.length).map(row).join('')); shown = keys; }   // chỉ thêm tin mới
+  else { l.innerHTML = es.map(row).join(''); shown = keys; }
   l.scrollTop = stick ? l.scrollHeight : top;
 }
-function sendChat() {
-  const i = document.getElementById('chatin'); if (!i || !code) return; const t = i.value.trim().slice(0, 200); if (!t) return;
-  i.value = ''; const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  B.set(base() + '/chat/' + k, { n: myName, t, p: pid, ts: Date.now() });
+function toggleChat() {
+  chatOpen = !chatOpen; updateDock();
+  if (chatOpen) { const l = document.getElementById('chatlist'); if (l) l.scrollTop = l.scrollHeight; const i = document.getElementById('chatin'); if (i) i.focus(); }
 }
+function sendChatText(t) {
+  t = String(t || '').trim().slice(0, 200); if (!t || !code) return false;
+  const now = Date.now(); if (now - lastSent < 1000 || (t === lastText && now - lastSent < 10000)) return false; lastSent = now; lastText = t;
+  const k = now.toString(36) + Math.random().toString(36).slice(2, 5);
+  B.set(base() + '/chat/' + k, { n: myName, t, p: pid, ts: now }); return true;
+}
+function sendChat() { const i = document.getElementById('chatin'); if (!i) return; if (sendChatText(i.value)) i.value = ''; }
 function inbox() {
   const mine = (G.notes || []).filter(n => n.to === pid || n.from === pid); if (!mine.length) return '';
   return `<div class="card"><h2>✉️ Mật thư của bạn</h2>${mine.slice(-8).reverse().map(n => n.to === pid ? `<div class="p" style="margin-bottom:6px"><b>${esc(G.players[n.from] ? G.players[n.from].name : '?')}</b> gửi bạn: ${esc(n.t)}</div>` : `<div class="p note" style="margin-bottom:6px">Bạn gửi ${esc(G.players[n.to] ? G.players[n.to].name : '?')}: ${esc(n.t)}</div>`).join('')}</div>`;
@@ -256,12 +332,12 @@ function actions() {
   const lastDice = [...G.log].reverse().find(x => x.includes('🎲')) || '';
   if (!mine) return `<div class="banner">⏳ Lượt của <b>${esc(cp.name)}</b>${cp.bot ? ' (người máy)' : ''}… <span class="note tcd"></span></div><div class="card"><div class="acts"><button class="primary" disabled>🎲 Tung xúc xắc</button><span class="note">${G.players[pid] && G.players[pid].alive ? 'Nút sẽ sáng lên khi đến lượt bạn.' : 'Bạn đang xem (đã gục hoặc không chơi).'}</span>${lastDice ? `<span class="note">Lần tung gần nhất: ${esc(lastDice)}</span>` : ''}</div></div>`;
   const p = cp; let h = '<div class="banner me">🎯 Đến lượt bạn <span class="tcd" style="font-weight:400;font-size:12px"></span></div><div class="card"><div class="acts">';
-  if (G.pend) { const her = G.pend.opts[0] && G.pend.opts[0].a.t === 'giveH'; h += `<b>${esc(G.pend.p)}</b>` + (her ? '<textarea id="note" maxlength="100" rows="2" placeholder="Lời nhắn riêng kèm theo (không bắt buộc, tối đa 100 chữ). Chỉ người nhận đọc được."></textarea>' : '') + G.pend.opts.map((o, i) => `<button data-a="pick" data-i="${i}">${esc(o.l)}</button>`).join(''); }
-  else if (G.step === 'start') { h += '<button class="primary" data-a="cmd" data-k="roll">🎲 Tung xúc xắc</button>'; if (CHARS[p.ch].act && !p.used) h += `<button data-a="cmd" data-k="ability">✨ Khả năng: ${esc(CHARS[p.ch].act)}</button>`; }
-  else if (G.step === 'area') h += `<b>Đang ở ${esc(AREAS[p.pos].n)}</b><button class="primary" data-a="cmd" data-k="use">Dùng hiệu ứng khu</button><button data-a="cmd" data-k="skip">Bỏ qua</button>`;
+  if (G.pend) { h += '<span class="step">Chọn một lựa chọn</span>'; const her = G.pend.opts[0] && G.pend.opts[0].a.t === 'giveH'; h += `<b>${esc(G.pend.p)}</b>` + (her ? '<textarea id="note" maxlength="100" rows="2" placeholder="Lời nhắn riêng kèm theo (không bắt buộc, tối đa 100 chữ). Chỉ người nhận đọc được."></textarea>' : '') + G.pend.opts.map((o, i) => `<button data-a="pick" data-i="${i}">${esc(o.l)}</button>`).join(''); }
+  else if (G.step === 'start') { h += '<span class="step">Bước 1/3 · Đi</span><p class="hint">Tung xúc xắc để biết bạn đi tới khu nào.</p><button class="primary" data-a="cmd" data-k="roll">🎲 Tung xúc xắc</button>'; if (CHARS[p.ch].act && !p.used) h += `<button data-a="cmd" data-k="ability">✨ Khả năng: ${esc(CHARS[p.ch].act)}</button>`; }
+  else if (G.step === 'area') h += `<span class="step">Bước 2/3 · Khu: ${esc(AREAS[p.pos].n)}</span><p class="hint">${esc(AREAS[p.pos].d)}</p><button class="primary" data-a="cmd" data-k="use">Dùng hiệu ứng khu</button><button data-a="cmd" data-k="skip">Bỏ qua</button>`;
   else if (G.step === 'attack') {
     const t = R.rangeTargets(G, pid);
-    h += '<b>Tấn công (không bắt buộc)</b>' + t.map(i => `<button data-a="cmd" data-k="attack" data-to="${esc(i)}">⚔️ Tấn công ${esc(G.players[i].name)}</button>`).join('') + (t.length ? '' : '<span class="note">Không ai trong tầm.</span>');
+    h += '<span class="step">Bước 3/3 · Tấn công (không bắt buộc)</span><p class="hint">Đánh người ở cùng khu hoặc khu đi cặp. Đánh xong là hết lượt. Chưa chắc ai là địch thì có thể kết thúc lượt.</p>' + t.map(i => `<button data-a="cmd" data-k="attack" data-to="${esc(i)}">⚔️ Tấn công ${esc(G.players[i].name)}</button>`).join('') + (t.length ? '' : '<span class="note">Không ai trong tầm.</span>');
     if (p.ch === 'tho') h += t.filter(i => G.players[i].eq.length).map(i => `<button data-a="cmd" data-k="steal" data-to="${esc(i)}">🧰 Cướp trang bị của ${esc(G.players[i].name)}</button>`).join('');
     h += '<button class="ghost" data-a="cmd" data-k="end">Kết thúc lượt</button>';
   }
@@ -273,30 +349,44 @@ function end() {
     <div class="row" style="margin-bottom:10px">${iAmHost() ? '<button class="primary" data-a="again">Chơi lại</button>' : '<span class="note">Chờ chủ phòng chơi lại…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>`;
 }
 let keepLog = { stick: true, top: 0 };   // nhật ký: mới nhất ở trên cùng; đang cuộn xuống đọc dòng cũ thì giữ nguyên chỗ
-function render() {
-  const ci = document.getElementById('chatin'), cv = ci ? { v: ci.value, f: document.activeElement === ci, s: ci.selectionStart } : null;
-  const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop <= 8, top: lg.scrollTop };
-  if (!code) { $app.innerHTML = entry(); return; }
-  if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; return; }
-  if (G.phase === 'lobby') { $app.innerHTML = lobby(); renderChat(); const ni = document.getElementById('chatin'); if (ni && cv) { ni.value = cv.v; if (cv.f) { ni.focus(); try { ni.setSelectionRange(cv.s, cv.s); } catch (e) {} } } return; }
-  const spec = !G.players[pid];
-  $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🗡️ Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="leave">Rời</button></span></div>
-    ${G.phase === 'end' ? end() : actions()}
-    <div class="card"><h2>Diễn biến <span class="note">· mới nhất ở trên</span></h2><div class="log" id="lg">${[...G.log].reverse().map(s => `<div>${esc(s)}</div>`).join('')}</div></div>
-    ${chatCard()}${spec ? '' : myCard()}${spec ? '' : inbox()}${board()}${players()}<details class="card"><summary><b>Cách chơi và danh sách nhân vật</b></summary>${rulesHtml()}</details>`;
-  const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? 0 : keepLog.top;
-  renderChat(); const ni = document.getElementById('chatin'); if (ni && cv) { ni.value = cv.v; if (cv.f) { ni.focus(); try { ni.setSelectionRange(cv.s, cv.s); } catch (e) {} } }
+function revealCard() {
+  const p = G.players[pid]; if (!p || !p.ch || G.phase !== 'play') return '';
+  const gid = code + ':' + G.order.join(','); if (ls.get('sh_rev') === gid) return '';
+  const c = CHARS[p.ch];
+  return `<div class="rev"><div class="card"><div class="note">Thẻ bí mật của bạn (đừng cho ai xem)</div><div class="big">${esc(c.n)}</div>${chipF(p.ch)} <span class="note">· ${c.hp} máu</span>
+    <p style="margin:10px 0 4px"><b>Khả năng:</b> ${esc(c.ab)}</p><p style="margin:4px 0 12px"><b>Bạn thắng khi:</b> ${esc(R.WIN_TXT[c.f] || c.ab)}</p>
+    <button class="primary" data-a="revok" style="width:100%">Đã xem, bắt đầu chơi</button></div></div>`;
 }
-$app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatin') { e.preventDefault(); sendChat(); } });
-$app.addEventListener('click', e => {
+function render() {
+  const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop <= 8, top: lg.scrollTop };
+  if (!code) { $app.innerHTML = entry(); updateDock(); return; }
+  if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; updateDock(); return; }
+  if (G.phase === 'lobby') { $app.innerHTML = lobby(); updateDock(); return; }
+  const spec = !G.players[pid], poison = G.phase === 'play' && G.round >= R.POISON_FROM;
+  const mineNow = G.phase === 'play' && !spec && G.order[G.turn] === pid && G.players[pid].alive;
+  if (mineNow && !wasMine) { try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(180); } catch (e) {} }
+  wasMine = mineNow; document.title = mineNow ? '🎯 Đến lượt bạn · Săn Bóng' : 'Săn Bóng';
+  $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🗡️ Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}${poison ? ' · ☠️ Sương độc' : G.phase === 'play' && G.round >= R.POISON_FROM - 3 ? ` · Sương độc từ vòng ${R.POISON_FROM}` : ''}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="leave">Rời</button></span></div>
+    ${G.phase === 'end' ? end() : actions()}
+    ${spec ? '' : myCard()}
+    <div class="card"><h2>Diễn biến <span class="note">· mới nhất ở trên</span></h2><div class="log" id="lg">${[...G.log].reverse().map(s => `<div>${esc(s)}</div>`).join('')}</div></div>
+    ${spec ? '' : inbox()}${board()}${players()}<details class="card"><summary><b>Cách chơi và danh sách nhân vật</b></summary>${rulesHtml()}</details>${spec ? '' : revealCard()}`;
+  const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? 0 : keepLog.top;
+  updateDock();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatin') { e.preventDefault(); sendChat(); } });
+document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; join(c); }
+  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
   else if (a === 'rmbot') rmBot(b.dataset.id);
   else if (a === 'startgame') startGame();
   else if (a === 'again') again();
   else if (a === 'chat') sendChat();
+  else if (a === 'chtoggle') toggleChat();
+  else if (a === 'quick') { sendChatText(b.dataset.t); }
+  else if (a === 'revok') { ls.set('sh_rev', code + ':' + G.order.join(',')); ls.set('sh_rules_seen', '1'); render(); }
   else if (a === 'togglecard') { showCard = !showCard; render(); }
   else if (a === 'pick') { const nt = document.getElementById('note'); send({ k: 'pick', i: +b.dataset.i, ...(nt && nt.value.trim() ? { note: nt.value.trim().slice(0, 100) } : {}) }); }
   else if (a === 'cmd') { const c = { k: b.dataset.k }; if (b.dataset.to) c.to = b.dataset.to; send(c); }

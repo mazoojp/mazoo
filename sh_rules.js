@@ -2,6 +2,7 @@
 // Chạy ở trình duyệt chủ phòng (và ở test node). Mọi hàm nhận/ trả về object JSON thuần để lưu thẳng lên Firebase.
 // Lưu ý Firebase bỏ mảng rỗng/null: mọi chỗ đọc đều dùng `|| []`; hàm norm() dựng lại cấu trúc sau khi đọc.
 export const MIN = 4, MAX = 8;
+export const POISON_FROM = 13, POISON_FROM2 = 20;   // từ vòng 13 đầu mỗi vòng ai cũng mất 1 máu, từ vòng 20 mất 2
 export const TURN_MS = 90000;   // người thật không bấm trong 90 giây thì người máy chơi thay lượt đó
 
 export const FACTION = { S: 'Phe Bóng', H: 'Phe Lính gác', N: 'Trung lập' };
@@ -230,7 +231,14 @@ function endTurn(r, now) {
   if (p.alive && p.ch === 'yso') heal(r, cur, 1);
   if (winCheck(r)) return;
   let k = r.turn; do { k = (k + 1) % r.order.length; if (k === 0) r.round++; } while (!r.players[r.order[k]].alive);
+  const newRound = r.round > (r.lastRound || 1); r.lastRound = r.round;
   r.turn = k; r.step = 'start'; r.turnAt = now; r.pend = null;
+  if (newRound && r.round >= POISON_FROM) {   // Sương độc: chống ván kéo dài vô tận
+    const n = r.round >= POISON_FROM2 ? 2 : 1; say(r, `☠️ Sương độc (vòng ${r.round}): mọi người chịu ${n} sát thương.`);
+    for (const i of alive(r)) dmg(r, i, n, null, 'self');
+    if (winCheck(r)) return;
+    if (!r.players[r.order[r.turn]].alive) { endTurn(r, now); return; }
+  }
   if (r.round > 120) { say(r, 'Ván quá dài, kết thúc hoà.'); winCheck(r, true); return; }
   say(r, 'Lượt của ' + nm(r, r.order[k]) + '.');
 }
