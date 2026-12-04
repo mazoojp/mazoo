@@ -44,4 +44,4 @@ window.DONATE = {
 };
 // Link kênh YouTube hiện ở trang chủ và cuối ván (để trống = ẩn). Phải bắt đầu bằng https://www.youtube.com/ hoặc https://youtu.be/
 window.YT_URL = 'https://www.youtube.com/watch?v=EzlKIOqR62I';
-window.YT_NAME = '▶ Xem clip';
+window.YT_NAME = '▶ Xem clip YouTube';

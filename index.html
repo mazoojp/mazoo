@@ -732,7 +732,7 @@ const decoyOn = () => window.SHOW_DECOY !== false;   // config.js: SHOW_DECOY = 
 const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], sheet: ['sheet.html?v=1', 'Bảng tính', 'grid', '📊 Bảng tính'], drive: ['drive.html?v=1', 'Tài liệu', 'folder', '📁 Tài liệu'] };
 const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
 const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
-const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? `<div class="note" style="margin-top:8px;text-align:center">${pre || '📺 Nhờ bạn bấm xem giúp mình clip này nhé:'} <a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(window.YT_NAME || '▶ Xem clip')} ›</b></a></div>` : ''; };   // config.js: YT_URL (link kênh YouTube); để trống thì ẩn
+const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? `<div class="note" style="margin-top:8px;text-align:center">${pre || '📺 Nhờ bạn bấm xem giúp mình clip YouTube này nhé:'} <a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(window.YT_NAME || '▶ Xem clip YouTube')} ›</b></a></div>` : ''; };   // config.js: YT_URL (link kênh YouTube); để trống thì ẩn
 const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
 const donateOn = () => window.SHOW_DONATE !== false;   // config.js: SHOW_DONATE = false thì ẩn tab Ủng hộ 1 bát ramen
@@ -1372,7 +1372,7 @@ function gameHTML() {
     out += voteLiveHTML() + `<p class="note" style="text-align:center">Đã bỏ phiếu: ${cnt}/${alive.length}</p>`;
   } else if (S.phase === 'end') {
     out += `<div class="card"><div class="sec">🎭 Ai là ai trong ván này</div>${revealHTML(Object.entries(p).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, v]) => ({ n: v.name, r: roles[id], a: v.alive })))}</div>`;
-    out += `<div class="card ann"><b>${esc(S.winner || '')}</b><div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="againbtn" data-act="again" style="min-width:180px">Chơi ván mới</button><button data-act="toSpec">👀 Xuống khán đài</button><button class="ghost" data-act="leave">Thoát khỏi phòng</button></div>${ytNote('📺 Chơi vui không? Nhờ bạn bấm xem giúp mình clip này nhé:')}</div>`;
+    out += `<div class="card ann"><b>${esc(S.winner || '')}</b><div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="againbtn" data-act="again" style="min-width:180px">Chơi ván mới</button><button data-act="toSpec">👀 Xuống khán đài</button><button class="ghost" data-act="leave">Thoát khỏi phòng</button></div>${ytNote('📺 Chơi vui không? Nhờ bạn bấm xem giúp mình clip YouTube này nhé:')}</div>`;
   }
   if (['night', 'vote', 'tie', 'hunter'].includes(S.phase)) { const blk = out.slice(actMark); out = out.slice(0, actMark).replace('\u0001ACT\u0001', blk); } else out = out.replace('\u0001ACT\u0001', '');   // phần chọn hành động nằm trên cùng
   out += `<div class="card"><div class="sec">Người chơi</div>${playersGrid(S.phase === 'end', false)}</div>`;
@@ -2389,7 +2389,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261204f';
+const APP_V = '20261204g';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
