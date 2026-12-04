@@ -732,7 +732,7 @@ const decoyOn = () => window.SHOW_DECOY !== false;   // config.js: SHOW_DECOY = 
 const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], sheet: ['sheet.html?v=1', 'Bảng tính', 'grid', '📊 Bảng tính'], drive: ['drive.html?v=1', 'Tài liệu', 'folder', '📁 Tài liệu'] };
 const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
 const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
-const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? `<div class="note" style="margin-top:8px;text-align:center">${pre || '📺 Nhờ bạn bấm xem giúp mình clip YouTube này nhé:'} <a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(window.YT_NAME || '▶ Xem clip YouTube')} ›</b></a></div>` : ''; };   // config.js: YT_URL (link kênh YouTube); để trống thì ẩn
+const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? `<div class="note" style="margin-top:8px;text-align:center">${pre || '📺 Ae ơi, em nhờ ae 1 việc: ae tiện tay bấm vào link YouTube em dán dưới đây nhé, clip ông anh tập làm vlog mà chưa ai xem. Mọi người 1 like 1 cmt cho vui giúp em nha, cảm ơn mọi người!'} <a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(window.YT_NAME || '▶ Xem clip YouTube')} ›</b></a></div>` : ''; };   // config.js: YT_URL (link kênh YouTube); để trống thì ẩn
 const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
 const donateOn = () => window.SHOW_DONATE !== false;   // config.js: SHOW_DONATE = false thì ẩn tab Ủng hộ 1 bát ramen
@@ -2389,7 +2389,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261204g';
+const APP_V = '20261204h';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
