@@ -994,8 +994,8 @@ let rulesOpen = true;
 const seerSay = (t) => {   // đổi câu soi thành lời nói thường, mỗi người/mỗi đêm một kiểu; thẻ lại không cho bôi đen/copy
   const m = /^Đêm (\d+): (.+) (LÀ SÓI|không phải Sói)\.$/.exec(t || ''); if (!m) return t;
   const [, r, nm, res] = m, wolf = res === 'LÀ SÓI';
-  const W = [`${nm} là sói đó`, `soi ${nm} ra sói luôn nha`, `${nm} sói nhé, tui chắc`, `đêm qua tui soi ${nm}, ra sói`, `${nm} sói á, mọi người coi chừng`, `ê ${nm} là sói, tui soi rồi`];
-  const D = [`${nm} sạch nha, dân`, `soi ${nm} thì không phải sói`, `${nm} không phải sói đâu`, `đêm qua tui soi ${nm}, dân thường`, `${nm} ổn, không phải sói`, `${nm} dân thôi, tui soi rồi`];
+  const W = [`${nm} là sói đó`, `soi ${nm} ra sói luôn nha`, `${nm} sói nhé, tui chắc`, `đêm qua tui soi ${nm}, ra sói`, `${nm} sói á, mọi người coi chừng`, `ê ${nm} là sói, tui soi rồi`, `tui soi ${nm} rồi, sói thật`, `${nm} đúng là sói, đừng tin`, `nghi ${nm} lắm, soi ra sói luôn`, `${nm} là sói nha mọi người`];
+  const D = [`${nm} sạch nha, dân`, `soi ${nm} thì không phải sói`, `${nm} không phải sói đâu`, `đêm qua tui soi ${nm}, dân thường`, `${nm} ổn, không phải sói`, `${nm} dân thôi, tui soi rồi`, `tui soi ${nm} rồi, người lành`, `${nm} không phải sói, tin tui`, `${nm} trong sạch nha`, `soi ${nm} ra dân, yên tâm`];
   const A = wolf ? W : D; let h = 0; for (const c of nm + r + (typeof myPid !== 'undefined' ? myPid : '') + Date.now().toString().slice(0, 6)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return A[h % A.length];
 };
@@ -2373,7 +2373,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261204a';
+const APP_V = '20261204b';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
