@@ -1068,7 +1068,6 @@ function homeHTML() {
       <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
-      ${tuviOn() ? '<div class="note" style="margin-top:6px">🔮 Mời mọi người xem thử lá số Tử vi của mình: nhập ngày giờ sinh là có ngay. <button class="vm" data-act="go" data-game="tuvi">Xem Tử vi ›</button></div>' : ''}
       ${ytNote()}
     </div>
     ${roomsCardHTML()}
@@ -2390,7 +2389,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261204e';
+const APP_V = '20261204f';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
