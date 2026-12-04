@@ -1458,10 +1458,10 @@ const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Tr
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
 const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = me.spec && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
-const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết · khán đài' };
+const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết' };
 function chatBox(ch) {
   const why = chatRule(ch), draft = chatDrafts[ch] || '';
-  const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Chat người chết · khán đài', 'chỉ người chết và khán giả thấy, người còn sống không thấy'] }[ch];
+  const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Người chết', 'người sống không thấy'] }[ch];
   const msgs = chatMsgs(ch);
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span>${S.phase !== 'lobby' && S.phase !== 'end' ? `<button class="chx" data-act="chatHide" data-ch="${ch}" title="Đóng khung này">✕</button>` : ''}</div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
@@ -2373,7 +2373,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261203n';
+const APP_V = '20261204a';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
