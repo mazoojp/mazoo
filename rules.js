@@ -368,7 +368,7 @@ function nightPlan(room, now) {
   const guardPick = guardAlive && live(n.guard) && n.guard !== room.lastGuard ? n.guard : null;   // Bảo vệ không được bảo vệ cùng một người hai đêm liên tiếp (chọn trùng thì coi như không bảo vệ ai)
   const witchId = al.find(id => roles[id] === 'witch'), wd = n.witch || {}, used = room.witchUsed || {};
   const healTo = wd.save === true ? t1 : (typeof wd.save === 'string' && victims.includes(wd.save) ? wd.save : null);   // save: true = cứu người bị cắn đầu tiên; hoặc mã người được cứu (đêm cắn đôi)
-  const healOk = !!(witchId && healTo && !used.heal);   // thuốc cứu: dùng một lần cả ván
+  const healOk = !!(witchId && healTo && healTo !== witchId && !used.heal);   // thuốc cứu: dùng một lần cả ván
   const poisonT = witchId && wd.poison && !used.poison && live(wd.poison) ? wd.poison : null;   // thuốc độc: một lần, Bảo vệ không cản được
   const u = { night: null, votes: null, ready: null, lastGuard: guardPick };   // nhớ người được bảo vệ đêm này để đêm sau không chọn lại
   const seerId = al.find(id => roles[id] === 'seer');
