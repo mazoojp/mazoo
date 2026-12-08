@@ -210,11 +210,31 @@ async function again() {   // chơi lại: về phòng chờ, giữ người th�
 const chipF = c => `<span class="chip f-${CHARS[c].f}">${FACTION[CHARS[c].f]}</span>`;
 const fmtEq = p => (p.eq || []).map(e => `<span class="chip" title="${esc(EQUIP[e].d)}">${esc(EQUIP[e].n)}</span>`).join(' ');
 function hpBar(p) { const mx = R.maxHp(p), h = R.hpOf(p); return `<div class="hp" title="${h}/${mx}"><i class="${h <= mx / 3 ? 'low' : ''}" style="width:${Math.round(100 * h / mx)}%"></i></div>`; }
+/* ---------- danh sách phòng đang có (xem ở màn vào phòng) ---------- */
+let RL = null, rlUn = null;
+function roomsHtml() {
+  const now = Date.now(), list = [];
+  Object.entries(RL || {}).forEach(([c, r]) => {
+    const g = r && r.g; if (!g || !g.players || g.phase === 'end') return;
+    const last = Math.max(Number(g.created) || 0, ...Object.values(r.beat || {}).map(Number));
+    if (now - last > 30 * 60 * 1000) return;   // phòng bỏ hoang
+    const pl = Object.values(g.players), names = pl.map(p => p.name).slice(0, 4).join(', ') + (pl.length > 4 ? '…' : '');
+    list.push({ c, last, lobby: g.phase === 'lobby', n: pl.length, names, round: g.round, mine: !!g.players[pid] });
+  });
+  if (!list.length) return '';
+  list.sort((a, b) => b.last - a.last);
+  return `<div style="margin-top:12px"><b>Phòng đang có</b>${list.map(x => `<div class="p row" style="justify-content:space-between;margin-top:6px"><span><b>${esc(x.c)}</b> · ${x.lobby ? `⏳ đang chờ ${x.n}/${MAX}` : `🎲 đang chơi${x.round ? ' · vòng ' + x.round : ''}`} <span class="note">· ${esc(x.names)}</span></span>${x.lobby || x.mine ? `<button class="primary" data-a="joinroom" data-c="${esc(x.c)}">${x.mine ? 'Vào lại' : 'Vào'}</button>` : '<span class="note">đã bắt đầu</span>'}</div>`).join('')}</div>`;
+}
+function watchRooms(on) {
+  if (on && !rlUn && B) rlUn = B.watch('sh', v => { RL = v; const el = document.getElementById('rl'); if (el && !code) el.innerHTML = roomsHtml(); });
+  else if (!on && rlUn) { try { rlUn(); } catch (e) {} rlUn = null; }
+}
 function entry() {
   return `<div class="card"><h2>🗡️ Săn Bóng</h2>
     <p class="note">Nhập tên và số phòng. Phòng đã có thì vào chơi cùng, chưa có thì tạo mới. Chơi 4–8 người, thiếu người sẽ có người máy chơi bù.</p>
     <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(myName)}" autocomplete="off"><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
     ${msg ? `<p style="color:var(--red);margin:8px 0 0">${esc(msg)}</p>` : ''}
+    <div id="rl">${roomsHtml()}</div>
     <details style="margin-top:10px" ${ls.get('sh_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
 }
 function rulesHtml() {
@@ -360,6 +380,7 @@ function revealCard() {
 }
 function render() {
   const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop <= 8, top: lg.scrollTop };
+  watchRooms(!code);
   if (!code) { $app.innerHTML = entry(); updateDock(); return; }
   if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; updateDock(); return; }
   if (G.phase === 'lobby') { $app.innerHTML = lobby(); updateDock(); return; }
@@ -378,6 +399,7 @@ function render() {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatin') { e.preventDefault(); sendChat(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } myName = n.trim().slice(0, 14); ls.set('sh_name', myName); msg = ''; ls.set('sh_rules_seen', '1'); join(b.dataset.c); return; }
   if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
