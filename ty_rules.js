@@ -303,7 +303,7 @@ export function apply(room0, c, now, rnd = Math.random) {
   if (c.k === 'tradeoffer' && (r.step === 'roll' || r.step === 'end')) {
     const t = { from: by, to: c.to, give: arr(c.give).map(Number), get: arr(c.get).map(Number), gc: Math.floor(+c.gc || 0), rc: Math.floor(+c.rc || 0) };
     const e = tradeErr(r, t); if (e) return { err: e };
-    r.trade = t; r.turnAt = now; say(r, `🤝 ${p.name} đề nghị trao đổi với ${nm(r, t.to)}.`); return { r };
+    r.trade = t; r.turnAt = now; if (c.bt) r.btk = String(c.bt).slice(0, 12); say(r, `🤝 ${p.name} đề nghị trao đổi với ${nm(r, t.to)}.`); return { r };
   }
 
   if (r.step === 'debt') {
@@ -394,6 +394,18 @@ export function botCmd(r0, rnd = Math.random) {
     if (bl.length) return { k: 'build', t: bl[0], by };
     const um = mine.filter(i => !canUnmort(r, by, i) && p.cash - unmortCost(i) >= reserve + 200);
     if (um.length) return { k: 'unmort', t: um[0], by };
+    // đề nghị mua nốt ô còn thiếu để đủ bộ (mỗi lượt một lần)
+    const tk = r.round + ':' + r.turn;
+    if (r.step === 'roll' && r.round >= 2 && r.btk !== tk && p.jail === 0) {
+      for (const g of Object.keys(GT)) {
+        const miss = GT[g].filter(i => !(prop(r, i) && prop(r, i).o === by));
+        if (miss.length !== 1) continue;
+        const m = miss[0], pr = prop(r, m); if (!pr || pr.m || r.players[pr.o].out || groupHouses(r, g) > 0) continue;
+        const gc = Math.min(Math.floor(TILES[m].p * (1.5 + rnd() * 0.4)), p.cash - 60);
+        if (gc < TILES[m].p) continue;
+        return { k: 'tradeoffer', to: pr.o, give: [], get: [m], gc, rc: 0, by, bt: tk };
+      }
+    }
     if (r.step === 'roll') {
       if (p.jail > 0) { if (p.fd.length) return { k: 'jailcard', by }; if (p.cash > 500 && r.round < 12) return { k: 'jailpay', by }; }
       return { k: 'roll', by };
