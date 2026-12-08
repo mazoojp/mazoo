@@ -336,7 +336,7 @@ function nextNight(room, u, r, now, left, pre) {   // chuyển từ ban ngày sa
   if (ev && !evOk(ev.k, left, room)) ev = null;   // điều kiện đã đổi sau lượt treo cổ (vd. không còn đúng 1 Sói): bỏ sự kiện
   else if (ev && ev.k === 'fest') { const t = festTally(room); if (!(t.yes > t.no)) { ev = null; u.eventUsed = true; extra = `\n🎉 Làng bỏ phiếu: ${t.yes} Có, ${t.no} Không. Đêm nay không có Lễ Hội.`; } }
   u.event = ev; u.festPoll = null; if (ev) u.eventUsed = true;
-  if (ev && ev.k === 'fest') { u.phase = 'vote'; u.fest = true; u.votes = null; u.voteLast = null; u.ready = null; u.deadline = now + DUR.vote * 1000; u.announce = pre + `\n${EVENTS.fest.name}: ${EVENTS.fest.note}`; return; }
+  if (ev && ev.k === 'fest') { if (room.dbl === r + 1) u.dbl = r + 2;   /* đêm Lễ Hội không có Sói cắn: giữ cắn đôi sang đêm Sói cắn thật */ u.phase = 'vote'; u.fest = true; u.votes = null; u.voteLast = null; u.ready = null; u.deadline = now + DUR.vote * 1000; u.announce = pre + `\n${EVENTS.fest.name}: ${EVENTS.fest.note}`; return; }
   u.fest = null; u.phase = 'night'; u.round = r + 1; u.deadline = now + durOf(room, 'night') * 1000;
   u.announce = pre + extra + `\nĐêm ${r + 1} bắt đầu…` + (ev ? `\n${EVENTS[ev.k].name}: ${EVENTS[ev.k].note}` : '');
 }
@@ -354,6 +354,20 @@ function pickTarget2(room, first) {   // mục tiêu thứ hai (đêm cắn đô
   const players = room.players, n = room.night || {}, al = aliveIds(room), wv = {};
   Object.entries(n.wolf2 || {}).forEach(([id, t]) => { if (al.includes(id) && inPack(room, id) && t !== first && players[t] && players[t].alive) wv[id] = t; });
   const t = tally(wv); return t.top.length && t.max > 0 ? t.top[Math.floor(Math.random() * t.top.length)] : null;
+}
+/* Phù thủy chỉ được biết ai SẼ CHẾT đêm nay vì Sói (để cứu). Người bị cắn mà không chết (được Bảo vệ cản, hoặc Bán sói hóa Sói) thì không hiện, để không lộ vai. */
+export function witchWait(room) {   // Bảo vệ còn sống mà chưa chọn: Phù thủy chờ, vì lựa chọn của Bảo vệ quyết định ai chết
+  const n = room.night || {}, pl = room.players || {}, roles = room.roles || {};
+  return Object.keys(pl).some(id => pl[id].alive && roles[id] === 'guard') && !n.guard;
+}
+export function witchSees(room) {
+  const n = room.night || {}, pl = room.players || {}, roles = room.roles || {}, turned = room.turned || {}, r = room.round;
+  const live = id => !!(id && id !== 'none' && pl[id] && pl[id].alive);
+  if (room.event && room.event.k === 'blood' && room.event.r === r) return [];   // Trăng Máu: Sói không cắn
+  const t1 = live(n.target) ? n.target : null, t2 = live(n.target2) && n.target2 !== t1 ? n.target2 : null;
+  const guardAlive = Object.keys(pl).some(id => pl[id].alive && roles[id] === 'guard');
+  const gp = guardAlive && live(n.guard) && n.guard !== room.lastGuard ? n.guard : null;   // giống nightPlan: chọn trùng đêm trước thì coi như không bảo vệ
+  return [t1, t2].filter(v => v && v !== gp && !(roles[v] === 'halfwolf' && !turned[v]));
 }
 function nightPlan(room, now) {
   const players = room.players, roles = room.roles || {}, r = room.round, n = room.night || {}, al = aliveIds(room), nm = id => players[id].name;
@@ -559,9 +573,9 @@ export function planBots(room, now) {
       } else if (roles[b] === 'seer' && !n.seer) {
         const checked = (mem[b] || {}).checked || {}, others = al.filter(id => id !== b), fresh = others.filter(id => !checked[id]);
         const t = hpick(fresh.length ? fresh : others, b + 'seer' + r); if (t) { u['night/seer'] = t; u['botMem/' + b + '/checked/' + t] = inPack(room, t) ? 'wolf' : 'ok'; }
-      } else if (roles[b] === 'witch' && !n.witch && n.target) {   // Phù thủy máy: cứu người bị cắn (thường là vậy), không dùng thuốc độc
-        const used = room.witchUsed || {}, tg = n.target === 'none' ? null : n.target;
-        u['night/witch'] = { save: !!(tg && !used.heal && hash(b + 'ws' + r) < 0.85), poison: null };
+      } else if (roles[b] === 'witch' && !n.witch && n.target && !witchWait(room)) {   // Phù thủy máy: cứu người sắp chết (thường là vậy), không dùng thuốc độc
+        const used = room.witchUsed || {}, tg = witchSees(room)[0] || null;
+        u['night/witch'] = { save: tg && !used.heal && hash(b + 'ws' + r) < 0.85 ? tg : false, poison: null };
       } else if (roles[b] === 'guard' && !n.guard) {
         const last = (mem[b] || {}).last, c = al.filter(id => id !== last && id !== room.lastGuard), t = hpick(c.length ? c : al, b + 'guard' + r);
         if (t) { u['night/guard'] = t; u['botMem/' + b + '/last'] = t; }
