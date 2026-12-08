@@ -109,7 +109,7 @@ export function startGame(room0, now, rnd = Math.random) {
   }
   r.order = shuf(ids, rnd);
   const players = {}; r.order.forEach((id, i) => { players[id] = { ...r.players[id], cash: START, pos: 0, jail: 0, free: 0, fd: [], out: false, c: i }; });
-  r.players = players; r.phase = 'play'; r.turn = 0; r.step = 'roll'; r.turnAt = now; r.round = 1; r.props = {}; r.dice = [0, 0]; r.dbl = false; r.dblN = 0; r.debt = null; r.auc = null; r.trade = null; r.winners = [];
+  r.players = players; r.startedAt = now; r.phase = 'play'; r.turn = 0; r.step = 'roll'; r.turnAt = now; r.round = 1; r.props = {}; r.dice = [0, 0]; r.dbl = false; r.dblN = 0; r.debt = null; r.auc = null; r.trade = null; r.winners = [];
   r.cfg = { maxRound: (r.cfg && r.cfg.maxRound) || 20 };
   r.decks = { cc: shuf(CARDS.cc.map((_, i) => i), rnd), ch: shuf(CARDS.ch.map((_, i) => i), rnd) };
   r.log = []; say(r, `Ván bắt đầu: ${r.order.length} người, mỗi người ${START}tr, tối đa ${r.cfg.maxRound} vòng.`); say(r, 'Lượt của ' + nm(r, r.order[0]) + '.');
