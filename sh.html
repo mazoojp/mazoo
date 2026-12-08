@@ -101,11 +101,12 @@ async function makeBackend() {
     const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}   // chung kết nối với trang chính nếu nhúng iframe
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'sh'));
+    const M = shared ? shared.m : m;   // dùng đúng bản thư viện của trang chính khi chung kết nối (trộn hai bản thì Firebase báo lỗi)
     return { mode: 'firebase',
-      update: u => m.update(m.ref(db), u),
-      get: async p => (await m.get(m.ref(db, p))).val(),
-      set: (p, v) => m.set(m.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
-      watch: (p, cb) => m.onValue(m.ref(db, p), s => cb(s.val())) };
+      update: u => M.update(M.ref(db), u),
+      get: async p => (await M.get(M.ref(db, p))).val(),
+      set: (p, v) => M.set(M.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
+      watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())) };
   }
   return localBackend();
 }

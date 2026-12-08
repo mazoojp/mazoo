@@ -93,11 +93,12 @@ async function makeBackend() {
     const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}   // chung kết nối với trang chính nếu nhúng iframe
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'ty'));
+    const M = shared ? shared.m : m;   // dùng đúng bản thư viện của trang chính khi chung kết nối (trộn hai bản thì Firebase báo lỗi)
     return { mode: 'firebase',
-      update: u => m.update(m.ref(db), u),
-      get: async p => (await m.get(m.ref(db, p))).val(),
-      set: (p, v) => m.set(m.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
-      watch: (p, cb) => m.onValue(m.ref(db, p), s => cb(s.val())) };
+      update: u => M.update(M.ref(db), u),
+      get: async p => (await M.get(M.ref(db, p))).val(),
+      set: (p, v) => M.set(M.ref(db, p), v == null ? null : JSON.parse(JSON.stringify(v))),
+      watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())) };
   }
   return localBackend();
 }
@@ -331,11 +332,31 @@ function rulesHtml() {
   <h3>7. Mẹo</h3>
   <ul><li>Gom đủ bộ màu rồi xây nhà là cách thắng nhanh nhất; hãy trao đổi để gom bộ.</li><li>Đừng để tiền mặt quá thấp khi đối thủ đã có khách sạn.</li><li>Không bấm gì 90 giây thì người máy chơi thay bạn.</li></ul></div>`;
 }
+/* ---------- danh sách phòng đang có (xem ở màn vào phòng) ---------- */
+let RL = null, rlUn = null;
+function roomsHtml() {
+  const now = Date.now(), list = [];
+  Object.entries(RL || {}).forEach(([c, r]) => {
+    const g = r && r.g; if (!g || !g.players || g.phase === 'end') return;
+    const last = Math.max(Number(g.created) || 0, ...Object.values(r.beat || {}).map(Number));
+    if (now - last > 30 * 60 * 1000) return;   // phòng bỏ hoang
+    const pl = Object.values(g.players), names = pl.map(p => p.name).slice(0, 4).join(', ') + (pl.length > 4 ? '…' : '');
+    list.push({ c, last, lobby: g.phase === 'lobby', n: pl.length, names, round: g.round, mine: !!g.players[pid], max: (g.cfg || {}).maxRound || 20 });
+  });
+  if (!list.length) return '';
+  list.sort((a, b) => b.last - a.last);
+  return `<div style="margin-top:12px"><b>Phòng đang có</b>${list.map(x => `<div class="p row" style="justify-content:space-between;margin-top:6px"><span><b>${esc(x.c)}</b> · ${x.lobby ? `⏳ đang chờ ${x.n}/${MAX}` : `🎲 đang chơi${x.round ? ' · vòng ' + x.round + '/' + x.max : ''}`} <span class="note">· ${esc(x.names)}</span></span>${x.lobby || x.mine ? `<button class="primary" data-a="joinroom" data-c="${esc(x.c)}">${x.mine ? 'Vào lại' : 'Vào'}</button>` : '<span class="note">đã bắt đầu</span>'}</div>`).join('')}</div>`;
+}
+function watchRooms(on) {
+  if (on && !rlUn && B) rlUn = B.watch('ty', v => { RL = v; const el = document.getElementById('rl'); if (el && !code) el.innerHTML = roomsHtml(); });
+  else if (!on && rlUn) { try { rlUn(); } catch (e) {} rlUn = null; }
+}
 function entry() {
   return `<div class="card"><h2>🎩 Cờ tỷ phú</h2>
     <p class="note">Nhập tên và số phòng. Phòng đã có thì vào chơi cùng, chưa có thì tạo mới. Chơi 2–6 người, thiếu người sẽ có người máy chơi bù.</p>
     <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(myName)}" autocomplete="off"><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
     ${msg ? `<p style="color:var(--red);margin:8px 0 0">${esc(msg)}</p>` : ''}
+    <div id="rl">${roomsHtml()}</div>
     <details style="margin-top:10px" ${ls.get('ty_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
 }
 function lobby() {
@@ -350,6 +371,7 @@ function lobby() {
 let keepLog = { stick: true, top: 0 };
 function render() {
   const lg = document.getElementById('lg'); if (lg) keepLog = { stick: lg.scrollTop <= 8, top: lg.scrollTop };
+  watchRooms(!code);
   if (!code) { $app.innerHTML = entry(); updateDock(); return; }
   if (!G) { $app.innerHTML = '<div class="card">Đang vào phòng… <button class="ghost" data-a="leave">Huỷ</button></div>'; updateDock(); return; }
   if (G.phase === 'lobby') { $app.innerHTML = lobby(); updateDock(); return; }
@@ -410,6 +432,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
 document.addEventListener('input', e => { if (!tr) return; if (e.target.id === 'trgc') tr.gc = Math.max(0, Math.floor(+e.target.value || 0)); if (e.target.id === 'trrc') tr.rc = Math.max(0, Math.floor(+e.target.value || 0)); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } myName = n.trim().slice(0, 14); ls.set('ty_name', myName); msg = ''; ls.set('ty_rules_seen', '1'); join(b.dataset.c); return; }
   if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('ty_name', n); msg = ''; ls.set('ty_rules_seen', '1'); join(c); }
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
