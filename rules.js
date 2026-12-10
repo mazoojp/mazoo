@@ -134,7 +134,7 @@ export function gameRecord(room0, win, now) {
   for (const [id, pl] of Object.entries(room.players || {})) {
     const r = (room.roles || {})[id]; if (pl.bot || !r) continue;
     humans++; const st = room.stat || {}, sb = (st.b || {})[id], sbt = (st.bt || {})[id], shg = (st.hg || {})[id], sgs = (st.gs || {})[id], sws = (st.ws || {})[id], ssf = (st.sf || {})[id], shs = (st.hs || {})[id], sig = (room.idiot || {})[id];   // thống kê cho tượng vinh danh: b = số người cắn chết, bt = bị Sói cắn chết, hg = bị treo cổ oan
-    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}), ...(sgs ? { gs: sgs } : {}), ...(sws ? { ws: sws } : {}), ...(ssf ? { sf: ssf } : {}), ...(shs ? { hs: shs } : {}), ...(sig ? { ig: 1 } : {}) };
+    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}), ...(sgs ? { gs: sgs } : {}), ...(sws ? { ws: sws } : {}), ...(ssf ? { sf: ssf } : {}), ...(shs ? { hs: shs } : {}), ...(sig ? { ig: 1 } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1 } : {}) };
   }
   return humans >= 2 ? { t: now, w: winKey(win), p } : null;
 }
@@ -143,8 +143,8 @@ export function tallyScores(wg) {   // -> mảng xếp hạng: nhiều ván th�
   for (const rec of Object.values(wg || {})) {
     if (!rec || !rec.p) continue;
     for (const [k, x] of Object.entries(rec.p)) {
-      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, win: 0, loss: 0, b: 0, bt: 0, hg: 0, gs: 0, ws: 0, sf: 0, hs: 0, ig: 0, wolfWin: 0, rw: {}, ...Object.fromEntries(Object.keys(ROLE_NAME).map(role => [role, 0])) });   // đếm đủ mọi vai, kể cả vai thêm
-      a.name = x.n; a.games++; if (a[x.r] != null) a[x.r]++; a.b += x.b || 0; a.bt += x.bt || 0; a.hg += x.hg || 0; a.gs += x.gs || 0; a.ws += x.ws || 0; a.sf += x.sf || 0; a.hs += x.hs || 0; a.ig += x.ig || 0;
+      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, win: 0, loss: 0, b: 0, bt: 0, hg: 0, gs: 0, ws: 0, sf: 0, hs: 0, ig: 0, cp: 0, wolfWin: 0, rw: {}, ...Object.fromEntries(Object.keys(ROLE_NAME).map(role => [role, 0])) });   // đếm đủ mọi vai, kể cả vai thêm
+      a.name = x.n; a.games++; if (a[x.r] != null) a[x.r]++; a.b += x.b || 0; a.bt += x.bt || 0; a.hg += x.hg || 0; a.gs += x.gs || 0; a.ws += x.ws || 0; a.sf += x.sf || 0; a.hs += x.hs || 0; a.ig += x.ig || 0; a.cp += x.cp || 0;
       if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === 'wolf' && rec.w === 'wolf') a.wolfWin++;   // thắng với tư cách Sói (cho tượng vinh danh)
       if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === rec.w) { a.win++; if (x.r) a.rw[x.r] = (a.rw[x.r] || 0) + 1; } else a.loss++;   // rw: số ván thắng theo từng vai (cho tượng của từng chức năng)   // bản ghi cũ chưa có phe (s): Sói là phe Sói, còn lại là phe Dân
     }

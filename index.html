@@ -432,7 +432,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210f';
+import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210g';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -2455,8 +2455,9 @@ const HOF = [
   // trang 4: vai đặc biệt
   { f: rwOf('tanner'), img: 'ke_chan_doi', t: 'Kẻ Chán Đời', d: 'Bị treo cổ đúng ý nhiều nhất', u: 'ván', tip: 'Người làm Kẻ chán đời và được cả làng treo cổ (thắng) nhiều nhất.' },
   { k: 'ig', img: 'thang_ngoc', t: 'Thằng Ngốc Bất Tử', d: 'Bị treo mà được tha nhiều nhất', u: 'ván', tip: 'Người làm Thằng ngốc bị cả làng treo cổ nhưng được tha (lộ mặt) ở nhiều ván nhất.' },
+  { k: 'cp', img: 'gia_dinh', t: 'Người Của Gia Đình', d: 'Được xếp cặp nhiều nhất', u: 'ván', tip: 'Người được Cupid xếp cặp đôi ở nhiều ván nhất (mỗi ván có mặt trong cặp đôi tính 1, dù thắng hay thua).' },
   { f: rwOf('whitewolf'), img: 'soi_co_doc', t: 'Sói Cô Độc', d: 'Thắng nhiều nhất khi làm Sói trắng', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Sói trắng (thắng một mình).' }];
-const HOF_PER = 4, HOF_PAGES = ['Bầy Sói', 'Các chức năng', 'Vai thường và vai thêm', 'Vai đặc biệt'];
+const HOF_PER = 4, HOF_PAGES = ['Bầy Sói', 'Các chức năng', 'Vai thường và vai thêm', 'Vai đặc biệt và tình duyên'];
 let hofPage = 0;
 let hofTip = null, hofT = 0;   // bong bóng chú thích khi rê chuột (hoặc chạm trên điện thoại) vào tượng
 function hofShow(el) {
@@ -2590,7 +2591,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210p';
+const APP_V = '20261210q';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
