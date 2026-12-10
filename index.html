@@ -557,6 +557,7 @@ const isOnline = (room, pid, ms = ONLINE_MS) => { const t = (room.seen || {})[pi
 async function joinOrCreate() {   // phòng có sẵn thì vào, chưa có thì tạo phòng mới với đúng số phòng đó
   const name = homeName.trim(), code = homeCode.replace(/\s+/g, '').toUpperCase();
   if (!name) return setErr('Nhập tên của bạn.');
+  if (reservedName(name)) return setErr(RESERVED_MSG);
   if (!CODE_RE.test(code)) return setErr('Số phòng gồm 2 đến 8 chữ hoặc số (không dấu, không ký tự đặc biệt).');
   homeCode = code;
   const room = await B.get('rooms/' + code);
@@ -1410,6 +1411,9 @@ function chatTabs() {
 const ADM_NAME = 'Cánh Hồng Phai';
 let admOn = false;
 const isAdmAcct = () => !!auth && auth.key === nameKey(ADM_NAME);
+const stripVN = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+const reservedName = n => stripVN(n) === stripVN(ADM_NAME) && !isAdmAcct();   // tên giữ riêng cho admin: kể cả viết không dấu, hoa/thường, thêm khoảng trắng; chỉ tài khoản admin đang đăng nhập mới dùng được
+const RESERVED_MSG = 'Tên này được giữ riêng cho chủ trang. Hãy chọn tên khác.';
 const admActive = () => admOn && isAdmAcct();
 function admAsk() {   // hộp nhập mật khẩu (ẩn chữ) để bật Admin
   return new Promise(res => {
@@ -1565,6 +1569,7 @@ function dupShow() {   // hiện dòng báo ngay trên ô nhập của mọi khu
   }, 250);
 }
 function dupChat(key, raw) {
+  if (admActive()) return false;   // Admin đang bật: không bị chặn trùng tin
   const n = dupNorm(raw), l = lastChat[key], now = Date.now();
   if (now < chatLockUntil) { dupShow(); return true; }
   if (l && l.n === n && now - l.t < DUP_MS) { chatLockUntil = now + DUP_LOCK_MS; dupShow(); if (!document.querySelector('.chatrow')) dupToast('Bạn bị cấm chat 5 giây vì gửi tin giống nhau liên tục.'); return true; }
@@ -1664,6 +1669,7 @@ function gcStop() { if (gcUnwatch) gcUnwatch(); gcUnwatch = null; gcMsgs = {}; }
 function gcSetName() {
   const n = gcName.trim().slice(0, 20);
   if (!n) { gcErr = 'Hãy nhập tên của bạn.'; return render(); }
+  if (reservedName(n)) { gcErr = RESERVED_MSG; return render(); }
   store().setItem('gchat_name', n); gcName = ''; gcErr = ''; render();
   setTimeout(() => { const i = document.querySelector('[data-bind=gchat]'); if (i) i.focus(); }, 0);
 }
@@ -1853,6 +1859,7 @@ const ncMult = R => 1 + 0.5 * (nOn(R).length - 1);
 async function ncJoin() {
   const name = (ncName || gcSaved()).trim().slice(0, 20), code = ncCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (!name) { ncErr = 'Hãy nhập tên của bạn.'; return nguRender(); }
+  if (reservedName(name)) { ncErr = RESERVED_MSG; return nguRender(); }
   if (code.length < 3) { ncErr = 'Mã phòng cần 3–6 chữ hoặc số.'; return nguRender(); }
   ncErr = '';
   try {
@@ -2009,6 +2016,7 @@ function authFail(m) { authErr = m; authBusy = false; render(); }
 async function caroRegister() {
   if (authBusy) return; const name = authName.trim().replace(/\s+/g, ' ');
   if (!NAME_RE.test(name)) return authFail('Tên gồm 2 đến 16 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
+  if (reservedName(name)) return authFail(RESERVED_MSG);
   if (authPass.length < 4) return authFail('Mật khẩu cần ít nhất 4 ký tự.');
   authBusy = true; const key = nameKey(name);
   if (await B.get('users/' + key)) return authFail('Tên "' + name + '" đã có người dùng. Hãy chọn tên khác (tên không phân biệt hoa thường).');
@@ -2464,7 +2472,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210d';
+const APP_V = '20261210e';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
