@@ -3,15 +3,16 @@
 //
 // "Backend" B là đối tượng có: get(path), set(path, value), update({path: value}), watch(path, cb).
 
-export const ROLE_NAME = { wolf: 'Sói', seer: 'Tiên tri', guard: 'Bảo vệ', witch: 'Phù thủy', hunter: 'Thợ săn', chief: 'Trưởng làng', vill: 'Dân làng', sister: 'Chị em', cupid: 'Cupid', knight: 'Hiệp sĩ', pup: 'Sói con', whitewolf: 'Sói trắng', halfwolf: 'Nửa người nửa sói', idiot: 'Thằng ngốc' };
+export const ROLE_NAME = { wolf: 'Sói', seer: 'Tiên tri', guard: 'Bảo vệ', witch: 'Phù thủy', hunter: 'Thợ săn', chief: 'Trưởng làng', vill: 'Dân làng', sister: 'Chị em', cupid: 'Cupid', knight: 'Hiệp sĩ', pup: 'Sói con', whitewolf: 'Sói trắng', halfwolf: 'Nửa người nửa sói', idiot: 'Thằng ngốc', tanner: 'Kẻ chán đời' };
 // Vai thêm (chủ phòng bật ở phòng chờ, mặc định tắt hết). min = số người tối thiểu; take = số chỗ Dân bị thay; wolves = số Sói tối thiểu của ván (vai này thay một Sói).
-export const EXTRA_ORDER = ['sister', 'halfwolf', 'cupid', 'knight', 'idiot', 'pup', 'whitewolf'];
+export const EXTRA_ORDER = ['sister', 'halfwolf', 'cupid', 'knight', 'idiot', 'tanner', 'pup', 'whitewolf'];
 export const EXTRA_ROLES = {
   sister: { min: 9, take: 2, icon: '👭', desc: 'Hai Dân biết rõ nhau là chị em, ban đêm nhắn riêng được với nhau, không có khả năng gì khác.' },
   halfwolf: { min: 8, take: 1, icon: '🌗', desc: 'Ban đầu là Dân. Bị Sói cắn thì không chết mà hóa thành Sói.' },
   cupid: { min: 9, take: 1, icon: '💘', desc: 'Đêm 1 ghép hai người thành cặp đôi, một người chết thì người kia chết theo. Ghép Dân với Sói thì hai người thành phe thứ ba.' },
   knight: { min: 10, take: 1, icon: '⚔️', desc: 'Bị Sói cắn chết thì một con Sói trong bầy (đã bỏ phiếu cắn mình) sẽ chết sau 2 đêm. Cả bầy Sói được báo rõ vì sao Sói đó chết.' },
   idiot: { min: 8, take: 1, icon: '🤪', desc: 'Là Dân. Bị cả làng treo cổ thì không chết mà lộ mặt là Thằng ngốc, nhưng từ đó mất quyền bỏ phiếu (vẫn được nói chuyện). Chỉ được tha một lần; bị Sói cắn hoặc bị treo lần nữa vẫn chết.' },
+  tanner: { min: 7, take: 1, icon: '😵', desc: 'Chán đời, chỉ muốn chết. Chỉ thắng nếu bị cả làng treo cổ (kể cả hòa phiếu được Trưởng làng chọn hay Đêm Lễ Hội): khi đó ván kết thúc ngay và chỉ mình bạn thắng. Chết vì bất kỳ cách nào khác, hoặc còn sống đến hết ván thì thua. Với Tiên tri thì bạn không phải Sói.' },
   pup: { min: 7, wolves: 2, icon: '🐶', desc: 'Sói con chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.' },
   whitewolf: { min: 10, wolves: 3, icon: '🤍', desc: 'Chơi cùng bầy Sói nhưng thắng một mình. Từ đêm 3, cách một đêm được cắn trộm một Sói. Thắng khi sống sót cuối cùng.' },
 };
@@ -101,8 +102,9 @@ export function tally(votes, weight = () => 1) {   // weight(người bỏ phi�
 }
 /* ---------- Thành tích: mỗi ván kết thúc ghi một bản ghi meta/wg/<mã phòng>_<giờ> (ghi lặp lại vẫn cùng nội dung), bảng xếp hạng cộng dồn từ các bản ghi ---------- */
 export const scoreKey = n => String(n || '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_').replace(/[.$#\[\]\/]/g, '_').slice(0, 40);
-const winKey = win => { const w = String(win); return w.startsWith('Dân') ? 'vill' : w.startsWith('Cặp đôi') ? 'love' : w.startsWith('Sói trắng') ? 'white' : 'wolf'; };
-function sideOf(room, id) {   // phe của người này khi ván kết thúc: vill | wolf | love (cặp đôi khác phe) | white
+const winKey = win => { const w = String(win); return w.startsWith('Kẻ chán đời') ? 'tanner' : w.startsWith('Dân') ? 'vill' : w.startsWith('Cặp đôi') ? 'love' : w.startsWith('Sói trắng') ? 'white' : 'wolf'; };
+function sideOf(room, id) {   // phe của người này khi ván kết thúc: vill | wolf | love (cặp đôi khác phe) | white | tanner (Kẻ chán đời, thắng một mình khi bị treo cổ)
+  if ((room.roles || {})[id] === 'tanner') return 'tanner';
   const c = coupleOf(room);
   if (c && c.includes(id) && inPack(room, c[0]) !== inPack(room, c[1])) return 'love';
   if ((room.roles || {})[id] === 'whitewolf') return room.winSide === 'wolf' && room.players && room.players[id] && room.players[id].alive ? 'wolf' : 'white';   // Sói trắng còn sống lúc bầy Sói thắng: tính thắng cùng phe Sói
@@ -539,6 +541,11 @@ function votePlan(room, now) {
   const detail = '🗳️ Phiếu bầu:\n' + (parts.length ? parts.join('\n') : sk.length ? 'Không ai bị chọn' : 'Không ai bỏ phiếu') + (sk.length ? `\n⏭️ Bỏ qua: ${sk.map(nm).join(', ')} (${HIDE_ROLES ? sk.length + ' người' : skipW + ' phiếu'})` : '') + (abst.length && (parts.length || sk.length) ? `\nKhông bỏ phiếu: ${abst.join(', ')}` : '');
   announce += '\n' + detail; note += '\n' + detail;
   u['log/' + (wasFest ? lk(r + 1, 1) : lk(r, 3))] = wasFest ? '🎉 Đêm Lễ Hội, làng bỏ phiếu thêm: ' + note : note;
+  if (dead && roles[dead] === 'tanner') {   // Kẻ chán đời bị cả làng treo cổ: thắng một mình, ván kết thúc ngay (không xét Thợ săn, Sói thắng hay Dân thắng)
+    const tw = `Kẻ chán đời thắng một mình! ${players[dead].name} đã bị cả làng treo cổ đúng như mong muốn.`;
+    u.phase = 'end'; u.winner = tw; u.announce = announce + '\n😵 ' + tw; u.deadline = null; u.endedAt = now; u['log/999'] = '🏁 ' + tw; u.fest = null; u.tie = null; u.tieShot = null;
+    return { u, g: gameRecord(room, tw, now) };
+  }
   const hid = deaths.find(id => roles[id] === 'hunter');
   if (hid) {   // Thợ săn bị treo cổ (hoặc chết theo người yêu): được bắn một người trước khi gục
     u.phase = 'vote'; u.hunter = { id: hid, src: wasFest ? 'fest' : 'vote' };   // xem chú thích ở trên

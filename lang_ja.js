@@ -62,6 +62,7 @@ export const JA_EXACT = {
 "Gửi": "送信",
 "Hiệp sĩ": "騎士",
 "Thằng ngốc": "村の愚か者",
+"Kẻ chán đời": "てるてる坊主",
 "Bạn đã bị lộ là Thằng ngốc nên không còn quyền bỏ phiếu. Bạn vẫn được nói chuyện và giúp làng bằng lời.": "あなたは愚か者だと判明したため、投票権を失いました。発言は引き続きできます。",
 "🔍 Lịch sử chi tiết ván này": "🔍 この試合の詳しい経過",
 "Giờ hết ván nên mọi bí mật được công khai: ai làm gì mỗi đêm.": "試合終了なので秘密を公開します。毎晩だれが何をしたかの記録です。",
