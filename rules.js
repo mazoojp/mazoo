@@ -108,6 +108,23 @@ function sideOf(room, id) {   // phe của người này khi ván kết thúc: v
   if ((room.roles || {})[id] === 'whitewolf') return room.winSide === 'wolf' && room.players && room.players[id] && room.players[id].alive ? 'wolf' : 'white';   // Sói trắng còn sống lúc bầy Sói thắng: tính thắng cùng phe Sói
   return inPack(room, id) ? 'wolf' : 'vill';
 }
+/* ---------- Tổng kết ván: danh sách người chơi (vai, sống/chết, lý do chết, cặp đôi, hóa Sói, Thằng ngốc), dùng cho phòng chờ ván sau và cho "5 ván gần nhất" ở trang chủ ---------- */
+export const summaryPlayers = room => Object.entries(room.players || {}).filter(([id]) => (room.roles || {})[id]).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, p]) => ({ n: p.name, r: (room.roles || {})[id] || null, a: !!p.alive, ...((room.why || {})[id] ? { w: room.why[id] } : {}), ...(p.bot ? { bot: true } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1 } : {}), ...((room.turned || {})[id] ? { tn: 1 } : {}), ...((room.bloodTurn || {})[id] ? { bl: room.bloodTurn[id] } : {}), ...((room.idiot || {})[id] ? { ig: 1 } : {}) }));   // cp: cặp đôi, tn: hóa Sói (Nửa người nửa sói), bl: hóa Sói đêm Trăng Máu, ig: Thằng ngốc đã lộ mặt
+export function applyUpdate(room, u) {   // áp một bản cập nhật kiểu { 'a/b/c': giá_trị, 'x': null } lên bản sao của phòng
+  const o = JSON.parse(JSON.stringify(room || {}));
+  for (const [path, v] of Object.entries(u || {})) {
+    const ks = path.split('/'); let c = o;
+    for (let i = 0; i < ks.length - 1; i++) { if (c[ks[i]] == null || typeof c[ks[i]] !== 'object') c[ks[i]] = {}; c = c[ks[i]]; }
+    if (v === null || v === undefined) delete c[ks[ks.length - 1]]; else c[ks[ks.length - 1]] = v;
+  }
+  return o;
+}
+export const gameKey = (now, code) => now.toString(36).padStart(9, '0') + '_' + code;   // khóa sắp theo thời gian để lấy "5 ván gần nhất"
+export function fullGameRecord(room, u, code, now) {   // bản ghi đầy đủ một ván vừa kết thúc (lưu ở meta/games/<khóa>, hiện ở trang chủ)
+  const f = applyUpdate(room, u); if (!f.winner) return null;
+  const p = summaryPlayers(f); if (!p.length) return null;
+  return { t: now, c: String(code || ''), w: String(f.winner), round: f.round || 0, p, log: f.log || {}, ...(f.hist ? { hist: f.hist } : {}) };
+}
 export function gameRecord(room0, win, now) {
   const room = { ...room0, winSide: winKey(win) };   // chỉ tính người thật, và ván phải có từ 2 người thật trở lên (chơi với người máy một mình không tính)
   const p = {}; let humans = 0;
@@ -297,7 +314,7 @@ function againPlan(room) {
   const u = { prevWolf: Object.keys(room.roles || {}).filter(id => room.roles[id] === 'wolf'), why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null, event: null, eventUsed: null, fest: null, bloodTurn: null, idiot: null, hist: null };
   Object.entries(room.players || {}).forEach(([id, p]) => { u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = p.bot ? true : null; });   // bot luôn sẵn sàng
   // giữ lại kết quả ván vừa rồi (người thắng, diễn biến, vai từng người) để phòng chờ vẫn hiện cho đến khi ván mới bắt đầu
-  if (room.winner) u.last = { winner: room.winner, round: room.round || 0, t: room.endedAt || 0, log: room.log || {}, ...(room.hist ? { hist: room.hist } : {}), p: Object.entries(room.players || {}).filter(([id]) => (room.roles || {})[id]).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, p]) => ({ n: p.name, r: (room.roles || {})[id] || null, a: !!p.alive, ...((room.why || {})[id] ? { w: room.why[id] } : {}), ...(p.bot ? { bot: true } : {}) })) };
+  if (room.winner) u.last = { winner: room.winner, round: room.round || 0, t: room.endedAt || 0, log: room.log || {}, ...(room.hist ? { hist: room.hist } : {}), p: summaryPlayers(room) };
   return { u };
 }
 const lk = (r, slot) => String(r).padStart(2, '0') + slot;   // khóa nhật ký diễn biến: <vòng 2 số><phần>: 1 = đêm, 2 = Thợ săn sau đêm, 3 = ngày (bỏ phiếu), 4 = Thợ săn sau bỏ phiếu
@@ -638,7 +655,11 @@ export async function stepRoom(B, code, room, now) {
   const plan = planAll(room, now); if (!plan) return false;
   const u = {}; for (const [k, v] of Object.entries(plan.u)) u['rooms/' + code + '/' + k] = v;
   if (plan.g) u['meta/wg/' + code + '_' + plan.g.t] = plan.g;   // ván kết thúc: ghi thành tích
-  await B.update(u); return true;
+  await B.update(u);
+  if (plan.u.phase === 'end' && room.phase !== 'end') {   // ván vừa kết thúc: lưu bản ghi đầy đủ riêng (lỗi cũng không được làm kẹt ván)
+    try { const rec = fullGameRecord(room, plan.u, code, now); if (rec) await Promise.resolve(B.set('meta/games/' + gameKey(now, code), rec)).catch(() => {}); } catch (e) {}
+  }
+  return true;
 }
 
 /* ---------- Bot quản trò: theo dõi mọi phòng, chạy luật, dọn phòng cũ ---------- */
