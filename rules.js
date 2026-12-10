@@ -77,7 +77,8 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 
 export const PREV_WOLF_W = 0.25;   // người ván trước làm Sói: sức nặng khi bốc vai Sói chỉ còn 1/4 (giảm chứ không cắt); và dù có bấm "Muốn làm Sói" cũng KHÔNG được ưu tiên (xem assignRoles)
 export const TANNER_TURN_NIGHT = 4;   // Kẻ chán đời còn sống sau chừng này đêm thì hết chán đời, hóa Thằng ngốc
-export const REPEAT_W = 0.9;   // người vừa giữ vai nào ván trước thì xác suất lại nhận đúng vai đó giảm 10% (vai thường: ngược lại, dễ được chia chức năng hơn ~11%); riêng Sói có luật riêng (PREV_WOLF_W)
+export const REPEAT_W = 0.9;
+export const repeatWVill = n => n <= 12 ? 0.8 : n <= 16 ? 0.65 : n <= 18 ? 0.6 : 0.5;   // Dân đông thì phải lọc mạnh hơn mới giảm lặp được ~10% (đã đo bằng mô phỏng)   // người vừa giữ vai nào ván trước thì xác suất lại nhận đúng vai đó giảm 10% (vai thường: ngược lại, dễ được chia chức năng hơn ~11%); riêng Sói có luật riêng (PREV_WOLF_W)
 export function assignRoles(ids, extras = [], want = [], prev = [], prevRoles = {}) {
   const n = ids.length, wolves = wolvesFor(n);
   const roles = Array(wolves).fill('wolf'); roles.push('seer'); if (n >= 6) roles.push('guard'); if (n >= 7) roles.push('chief'); if (n >= 8) roles.push('witch'); if (n >= 10) roles.push('hunter');   // đông người thì thêm Phù thủy (từ 8), Thợ săn (từ 10)
@@ -94,15 +95,13 @@ export function assignRoles(ids, extras = [], want = [], prev = [], prevRoles = 
   const wanters = ids.filter(id => want.includes(id) && !prev.includes(id)), wolfIds = draw(wanters, W);   // người vừa làm Sói ván trước bấm ưu tiên cũng không được ưu tiên nữa: chỉ bốc ngẫu nhiên như người thường (trọng số thấp)
   wolfIds.push(...draw(ids.filter(id => !wolfIds.includes(id)), W - wolfIds.length));
   const out = {}; wolfIds.forEach(id => out[id] = 'wolf');
-  // các vai còn lại: chia từng vai chức năng một, người vừa giữ đúng vai đó ván trước có trọng số REPEAT_W (khó lặp lại để vai được luân phiên); phần dư là Dân
-  const pr = prevRoles || {}, specials = shuffle(others.filter(r => r !== 'vill'));
-  for (const role of specials) {
-    const pool = ids.filter(id => !out[id]), w = id => pr[id] === role ? REPEAT_W : pr[id] === 'vill' ? 1 / REPEAT_W : 1;
-    let t = pool.reduce((s, id) => s + w(id), 0) * Math.random(), i = 0;
-    for (; i < pool.length - 1; i++) { t -= w(pool[i]); if (t < 0) break; }
-    out[pool[i]] = role;
-  }
-  ids.filter(id => !out[id]).forEach(id => out[id] = 'vill');
+  // các vai còn lại (chức năng + Dân): bốc ngẫu nhiên đều, rồi "lọc lặp vai": mỗi người nhận lại đúng vai ván trước thì lượt bốc bị giữ lại với xác suất REPEAT_W (chức năng) hoặc REPEAT_W_VILL (Dân); không đạt thì bốc lại (tối đa 40 lần). Cách này giảm lặp vai cỡ 10% ở MỌI cỡ phòng, kể cả Dân là số đông
+  const pr = prevRoles || {};
+  const dealRest = () => { const o = { ...out }, bag = shuffle([...others]); ids.filter(id => !o[id]).forEach(id => { o[id] = bag.pop(); }); return o; };
+  const keep = o => ids.reduce((p, id) => o[id] !== 'wolf' && pr[id] && o[id] === pr[id] ? p * (o[id] === 'vill' ? repeatWVill(ids.length) : REPEAT_W) : p, 1);
+  let best = dealRest();
+  for (let k = 0; k < 40; k++) { if (Math.random() < keep(best)) break; best = dealRest(); }
+  Object.assign(out, best);
   return out;
 }
 export function tally(votes, weight = () => 1) {   // weight(người bỏ phiếu) = số phiếu của người đó (Trưởng làng được 2)
