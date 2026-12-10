@@ -132,6 +132,7 @@
   .role.witch{border-top-color:#7c3aed} .role.hunter{border-top-color:#ea580c} .role.chief{border-top-color:#ca8a04} .t-chief{color:#a16207} .t-witch{color:#7c3aed} .t-hunter{color:#c2410c}
   .t-wolf{color:var(--red)} .t-seer{color:var(--amber-text)} .t-guard{color:var(--green)} .t-vill{color:var(--pri)}
   .role.pup,.role.whitewolf{border-top-color:var(--red)} .role.cupid{border-top-color:#db2777} .role.knight{border-top-color:#0891b2} .role.idiot{border-top-color:#ca8a04} .role.tanner{border-top-color:#9333ea} .role.sister{border-top-color:#0d9488} .role.halfwolf{border-top-color:#9333ea}
+  .hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px} @media(max-width:640px){.hof{grid-template-columns:repeat(2,1fr)}} .hofi{text-align:center;padding:4px 2px;cursor:help} .hofi img{height:96px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.9} .hofi.empty img{opacity:.32} .hofi .ht{font-weight:600;font-size:13px;margin-top:4px} .hofi .hn{font-size:13px;word-break:break-word} .hofi .hd{font-size:11px;color:var(--faint)}
   .t-pup{color:var(--red)} .t-whitewolf{color:#475569} .t-cupid{color:#db2777} .t-knight{color:#0e7490} .t-idiot{color:#a16207} .t-tanner{color:#7e22ce} .t-sister{color:#0f766e} .t-halfwolf{color:#7e22ce}
   .tiecard{border-left:5px solid #ca8a04;background:#fffbeb;font-size:15px;line-height:1.5} .tiecard .tt{font-size:18px;font-weight:700;color:#a16207;margin-bottom:4px} .tiecard .tcd{white-space:nowrap;background:#fde68a;border-radius:8px;padding:1px 8px;font-size:15px;font-variant-numeric:tabular-nums;margin-left:4px}
   .chn.love{background:#FCE7F3;color:#DB2777} .chn.sis{background:#CCFBF1;color:#0D9488} .chat.sis.love{border-top-color:#0D9488;background:#f7fdfc} .tabs button.sel[data-ch=sis]{background:#CCFBF1;color:#0D9488} .chat.love{border-top:4px solid #DB2777;background:#fff9fc} .tabs button.sel[data-ch=love]{background:#FCE7F3;color:#DB2777}
@@ -430,7 +431,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210d';
+import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210e';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -1080,6 +1081,7 @@ function homeHTML() {
       ${ytNote()}
     </div>
     ${roomsCardHTML()}
+    ${hofCardHTML()}
     ${wgCardHTML()}
     ${gamesCardHTML()}
     ${rulesCardHTML()}
@@ -1529,11 +1531,18 @@ function icoPut(k, c) {   // gửi ngay, giữ nguyên chữ đang gõ dở tron
 const RQ = '⁣';
 let replyTo = null;   // { k: 'chat:day' | 'cchat' | 'gchat', n, x }
 function parseMsg(t) { t = String(t == null ? '' : t); if (t[0] !== RQ) return { b: t }; const a = t.split(RQ); return a.length >= 4 ? { n: a[1], x: a[2], b: a.slice(3).join(RQ) } : { b: t }; }
-const msgInner = t => { const m = parseMsg(t); return (m.n ? `<div class="qt"><b>${esc(m.n)}</b>${esc(m.x)}</div>` : '') + esc(m.b); };
+// Tên người được trích dẫn (trả lời) nằm sẵn trong nội dung tin: ở khung Sói / Cặp đôi, người xem bị che tên (khán giả, người chết) phải thấy bí danh, không thấy tên thật
+const quoteName = (n, ch) => {
+  const mask = ch === 'wolf' ? wolfMask() : ch === 'love' ? loveMask() : false;
+  if (!mask) return n;
+  const p = S.players || {}, id = Object.keys(p).find(k => p[k].name && p[k].name.slice(0, 20) === n);
+  return id ? (ch === 'wolf' ? wolfAlias(id) : loveAlias(id)) : (ch === 'wolf' ? 'Sói' : 'Người yêu');   // không khớp được thì dùng tên chung, tuyệt đối không để lộ tên thật
+};
+const msgInner = (t, ch) => { const m = parseMsg(t); return (m.n ? `<div class="qt"><b>${esc(quoteName(m.n, ch))}</b>${esc(m.x)}</div>` : '') + esc(m.b); };
 const rpBtn = (k, n, text) => `<button class="rp" data-act="reply" data-k="${esc(k)}" data-n="${esc(n)}" data-x="${esc(parseMsg(text).b.slice(0, 40))}" title="Trả lời tin này">↩</button>`;
 const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Trả lời <b>${esc(replyTo.n)}</b> ${esc(replyTo.x)}</span><a data-act="rpx" title="Bỏ trả lời">✕</a></div>` : '';
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
-const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : (m.adm ? '🛡️ ' : '') + esc(shownName(m))}${(() => { const dn = m.pid !== me.pid ? shownName(m) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
+const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : (m.adm ? '🛡️ ' : '') + esc(shownName(m))}${(() => { const dn = m.pid !== me.pid ? shownName(m) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text, m.c)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
 const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết + người xem' };
 function chatBox(ch) {
@@ -2418,6 +2427,33 @@ function wgTableHTML() {
   return top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th>${ROLE_LBL.map(([, l]) => `<th>${l}</th>`).join('')}<th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${mk(x) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${mk(x) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td>${ROLE_LBL.map(([k]) => `<td>${x[k] || 0}</td>`).join('')}<td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>';
 }
+/* ---------- Tượng vinh danh (dưới danh sách phòng): mỗi tượng dành cho người đứng đầu một bảng điểm, tính từ meta/wg ---------- */
+const HOF = [
+  { k: 'b', img: 'soi_dau_dan', t: 'Sói Săn Mồi', d: 'Cắn chết nhiều người nhất', u: 'người', tip: 'Con Sói cắn chết được nhiều người nhất. Mỗi lần cả bầy cắn chết một người, những Sói đã bỏ phiếu cắn người đó được cộng 1 điểm; cộng dồn qua mọi ván.' },
+  { k: 'wolfWin', img: 'vua_bay_soi', t: 'Sói Đầu Đàn', d: 'Thắng nhiều nhất khi làm Sói', u: 'ván', tip: 'Con Sói thắng nhiều nhất. Đếm số ván người đó làm Sói và phe Sói thắng.' },
+  { k: 'bt', img: 'guc_duoi_nanh', t: 'Kẻ Gục Dưới Nanh Sói', d: 'Bị Sói cắn chết nhiều nhất', u: 'lần', tip: 'Người bị Sói cắn chết nhiều lần nhất (được Bảo vệ hay Phù thủy cứu thì không tính).' },
+  { k: 'hg', img: 'oan_khuat', t: 'Oan Khuất', d: 'Bị treo cổ oan nhiều nhất', u: 'lần', tip: 'Người bị giết nhầm nhiều nhất: không phải Sói mà vẫn bị cả làng treo cổ.' }];
+let hofTip = null, hofT = 0;   // bong bóng chú thích khi rê chuột (hoặc chạm trên điện thoại) vào tượng
+function hofShow(el) {
+  const t = el.dataset.tip; if (!t) return;
+  if (!hofTip) { hofTip = document.createElement('div'); hofTip.id = 'hoftip'; hofTip.style.cssText = 'position:fixed;z-index:99998;max-width:250px;background:#111827;color:#fff;font-size:13px;line-height:1.4;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;display:none'; document.body.appendChild(hofTip); }
+  hofTip.innerHTML = t; hofTip.style.display = 'block';
+  const r = el.getBoundingClientRect(), w = hofTip.offsetWidth, h = hofTip.offsetHeight;
+  let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+  let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+  hofTip.style.left = x + 'px'; hofTip.style.top = y + 'px';
+}
+const hofHide = () => { if (hofTip) hofTip.style.display = 'none'; };
+document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el) hofShow(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el && !el.contains(e.relatedTarget)) hofHide(); });
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el) { hofShow(el); clearTimeout(hofT); hofT = setTimeout(hofHide, 3500); } else hofHide(); });
+function hofCardHTML() {
+  const t = tallyScores(wgRaw);
+  return `<div class="card" id="hofcard"><div class="sec">🏛️ Vinh danh</div><div class="hof">${HOF.map(h => {
+    const max = Math.max(0, ...t.map(x => x[h.k] || 0)), who = max > 0 ? t.filter(x => (x[h.k] || 0) === max).slice(0, 3) : [];
+    return `<div class="hofi ${who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip)}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn">${who.length ? who.map(x => esc(x.name)).join(', ') : 'Chưa có ai'}</div><div class="hd">${who.length ? max + ' ' + h.u : esc(h.d)}</div></div>`;
+  }).join('')}</div></div>`;
+}
 function wgCardHTML() {
   return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích Ma sói</div>
     <input data-bind="wgq" maxlength="30" placeholder="🔎 Gõ hoặc dán tên của bạn để xem tổng kết" value="${esc(wgQuery)}" autocomplete="off" style="width:100%;box-sizing:border-box;margin:4px 0 6px"><div id="wgres">${wgResultHTML()}</div><div id="wgtable">${wgTableHTML()}</div>
@@ -2426,7 +2462,7 @@ function wgCardHTML() {
 const scoreKeyOf = n => String(n || '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_').replace(/[.$#\[\]\/]/g, '_').slice(0, 40);
 function syncWg() {   // chỉ theo dõi khi đang ở trang chủ Ma sói
   const want = game === 'masoi' && !me;
-  if (want && !wgUnwatch) wgUnwatch = B.watch('meta/wg', v => { wgRaw = v; const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); });   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
+  if (want && !wgUnwatch) wgUnwatch = B.watch('meta/wg', v => { wgRaw = v; const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); const hc = document.getElementById('hofcard'); if (hc) hc.outerHTML = hofCardHTML(); });   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
   else if (!want && wgUnwatch) { wgUnwatch(); wgUnwatch = null; }
   if (want && !gamesUnwatch) { B.pruneOld('meta/games', Date.now() - 7 * 86400000).catch(() => {}); gamesUnwatch = B.watchLast('meta/games', GAMES_N, v => { gamesRaw = v; const el = document.getElementById('gamescard'); if (el && !el.querySelector('details[open]')) el.outerHTML = gamesCardHTML(); }); }   // đang mở xem một ván thì không vẽ lại để khỏi bị đóng
   else if (!want && gamesUnwatch) { gamesUnwatch(); gamesUnwatch = null; }
@@ -2512,7 +2548,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210l';
+const APP_V = '20261210m';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
