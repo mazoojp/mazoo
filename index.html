@@ -1439,10 +1439,12 @@ function chatRule(ch) {   // trả về '' nếu được viết, ngược lại
   return 'Kênh không hợp lệ.';
 }
 const CH_NAME = { spec: 'Khán đài', day: 'Chung', wolf: 'Sói', dead: 'Người chết', love: 'Cặp đôi', sis: 'Chị em' };
+const deadViewer = () => { if (me.spec || !S || S.phase === 'lobby') return false; const p = (S.players || {})[me.pid]; return !!p && !p.alive && !(S.hunter && S.hunter.id === me.pid && !S.hunterShot); };   // người đã chết (Thợ săn chờ bắn thì chưa tính): đọc được khung Sói như khán giả, chỉ đọc
+const wolfMask = () => me.spec || (deadViewer() && !inPack(S, me.pid));   // khán giả và người chết không phải Sói thấy tên trong khung Sói là Sói 1, Sói 2…
 function chatSees(ch) {   // kênh nào mình được đọc
   if (ch === 'spec') return !!me.spec;   // khung Khán đài: chỉ khán giả đọc, người chơi không thấy
   if (ch === 'day' || me.spec || S.phase === 'end') return true;
-  if (ch === 'wolf') return inPack(S, me.pid);
+  if (ch === 'wolf') return inPack(S, me.pid) || deadViewer();
   if (ch === 'love') return !!loveOf(me.pid);
   if (ch === 'sis') return (S.roles || {})[me.pid] === 'sister';
   if (ch === 'dead') { if (me.spec) return true; const p = (S.players || {})[me.pid]; return !!p && !p.alive; }   // người chết và khán giả dùng chung một khung
@@ -1474,7 +1476,7 @@ const msgInner = t => { const m = parseMsg(t); return (m.n ? `<div class="qt"><b
 const rpBtn = (k, n, text) => `<button class="rp" data-act="reply" data-k="${esc(k)}" data-n="${esc(n)}" data-x="${esc(parseMsg(text).b.slice(0, 40))}" title="Trả lời tin này">↩</button>`;
 const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Trả lời <b>${esc(replyTo.n)}</b> ${esc(replyTo.x)}</span><a data-act="rpx" title="Bỏ trả lời">✕</a></div>` : '';
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
-const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : me.spec && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = me.spec && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
+const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : wolfMask() && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = wolfMask() && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
 const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết + người xem' };
 function chatBox(ch) {
@@ -1490,7 +1492,7 @@ function chatBox(ch) {
 function chatSplit() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
   const chs = me.spec ? ['day', 'wolf', 'dead'] : ['day'];   // khán giả đọc được cả ba khung (chỉ đọc); ở khung Sói tên được thay bằng Sói 1, Sói 2…
-  if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive) chs.push('dead'); }
+  if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive) chs.push('dead'); if (deadViewer() && !chs.includes('wolf')) chs.push('wolf'); }
   if (chs.length === 3 && chs.includes('dead')) chs.splice(0, 3, 'day', 'dead', chs.find(k => k !== 'day' && k !== 'dead'));   // đủ ba khung (người chết là Sói / cặp đôi / chị em, hoặc khán giả): Chung và Người chết lên trên cạnh nhau, khung Sói/cặp đôi/chị em nằm dưới (người chết không gõ được vào đó)
   // vị trí khung cố định cả ngày lẫn đêm: Chat làng bên trái, Chat Sói bên phải (không đổi chỗ khi sang đêm để Sói khỏi chat nhầm)
   const shown = chs.filter(k => !chatHid.has(k)), hidden = chs.filter(k => chatHid.has(k));
@@ -2405,7 +2407,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210a';
+const APP_V = '20261210b';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
