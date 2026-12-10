@@ -35,7 +35,7 @@ window.DONATE = {
   subMessage: '',              // dòng nhắn thêm dưới lời nhắn (để trống: "Không nhất thiết phải cả 1 bát đâu, 1 đũa ramen cũng được!")
   consentText: '',             // câu tick trước khi hiện mã QR (để trống dùng câu mặc định)
   qrLabel: 'Quét mã PayPay',                 // tiêu đề thẻ QR, ví dụ 'Quét mã PayPay' (để trống: 'Quét mã QR')
-  qrImage: 'donate-qr.jpg',                 // ví dụ 'donate-qr.png' (đặt file ảnh cạnh index.html) hoặc link https
+  qrImage: 'donate-qr2.jpg',                 // ví dụ 'donate-qr.png' (đặt file ảnh cạnh index.html) hoặc link https
   accounts: [
     // { label: 'Vietcombank', value: '0123456789', note: 'Chủ tài khoản: NGUYEN VAN A' },
   ],

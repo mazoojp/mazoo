@@ -1312,21 +1312,21 @@ function recapHTML() {   // diễn biến ván (cập nhật suốt ván)
   const L = S.log || {};
   return Object.keys(L).length ? `<div class="card" id="recap" data-keep="recap" data-end style="max-height:210px;overflow-y:auto"><div class="sec">📜 Diễn biến ván</div>${recapLines(L)}</div>` : '';
 }
-function lastGameInline() {   // trong ô Số phòng: chỉ một dòng kết quả, bản đầy đủ nằm ngay dưới danh sách người chơi
+function lastGameInline() {   // trong ô Số phòng: kết quả + AI LÀ AI gom theo vai (Sói, Tiên tri, Bảo vệ… là những ai) như bản cũ cho dễ xem; chi tiết từng người và từng đêm nằm ngay dưới danh sách người chơi
   const g = S.last; if (!g) return '';
-  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:left"><div class="sec" style="margin-bottom:6px">🏁 Kết quả ván vừa rồi</div><p style="font-weight:700;margin:0 0 4px">${esc(g.winner)}</p><span class="note">Xem đầy đủ vai từng người và diễn biến từng đêm ở phần dưới trang.</span></div>`;
+  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:left"><div class="sec" style="margin-bottom:6px">🏁 Kết quả ván vừa rồi</div><p style="font-weight:700;margin:0 0 8px">${esc(g.winner)}</p><div style="margin-bottom:6px">${revealHTML((g.p || []).filter(x => x.r))}</div><span class="note">Chi tiết từng người và từng đêm ở phần dưới trang.</span></div>`;
 }
-function gameBodyHTML(g, big) {   // phần chi tiết một ván: ai vai gì, sống/chết, lý do chết, và diễn biến từng đêm/ngày (dùng cho phòng chờ và "5 ván gần nhất")
+function gameBodyHTML(g, big, noReveal) {   // phần chi tiết một ván: ai vai gì, sống/chết, lý do chết, và diễn biến từng đêm/ngày (dùng cho phòng chờ và "5 ván gần nhất")
   const tag = x => [x.cp ? '💘 cặp đôi' : '', x.tn ? '🌗 đã hóa Sói' : '', x.bl ? '🩸 hóa Sói đêm Trăng Máu ' + x.bl : '', x.ig ? '🤪 đã lộ mặt Thằng ngốc' : ''].filter(Boolean).join(' · ');
   const pl = (g.p || []).filter(x => x.r), alive = pl.filter(x => x.a).length;
   const M = Object.assign({}, g.hist ? Object.fromEntries(Object.entries(g.log || {}).filter(([k]) => k === '999' || k[2] === '3' || k[2] === '4')) : g.log, g.hist || {}); delete M['999'];
-  return `<p class="note" style="margin:0 0 8px">${g.round ? `Ván kéo dài ${g.round} đêm. ` : ''}${pl.length ? `${pl.length} người chơi · ${alive} còn sống · ${pl.length - alive} đã chết` : ''}</p>
+  return `${noReveal ? '' : `<div style="margin:0 0 10px"><div class="sec" style="margin-bottom:4px">🎭 Ai là ai</div>${revealHTML(pl)}</div>`}<p class="note" style="margin:0 0 8px">${g.round ? `Ván kéo dài ${g.round} đêm. ` : ''}${pl.length ? `${pl.length} người chơi · ${alive} còn sống · ${pl.length - alive} đã chết` : ''}</p>
     <div class="pgrid">${pl.map(x => `<div class="ptile ${x.a ? '' : 'dead'}">${avatar(x.n)}<div style="min-width:0"><span class="nm">${esc(x.n)}</span> ${x.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : ''}<br><span class="meta t-${x.r}">${ROLE_ICON[x.r] || ''} ${ROLE_NAME[x.r] || ''}${x.a ? ' · còn sống' : ' · đã chết'}</span>${x.w && WHY_TXT[x.w.k] ? `<span class="meta" style="display:block;color:var(--red)">☠ ${x.w.d === 'd' ? 'Ngày' : 'Đêm'} ${x.w.r}: ${WHY_TXT[x.w.k]}</span>` : ''}${tag(x) ? `<span class="meta" style="display:block">${tag(x)}</span>` : ''}</div></div>`).join('')}</div>
     <div ${big ? '' : 'data-keep="lastrecap"'} style="max-height:420px;overflow-y:auto;margin-top:10px"><div class="sec" style="margin-bottom:4px">📜 Diễn biến chi tiết từng đêm và từng ngày</div>${recapLines(M)}</div>`;
 }
 function lastGameHTML() {   // phòng chờ vẫn hiện kết quả ván vừa rồi cho tới khi ván mới bắt đầu (người chơi và khán giả thấy như nhau, đầy đủ)
   const g = S.last; if (!g) return '';
-  return `<div class="card"><div class="sec">🏁 Kết quả ván vừa rồi</div><div class="card ann" style="margin:0 0 10px"><b>${esc(g.winner)}</b></div>${gameBodyHTML(g)}</div>`;
+  return `<div class="card"><div class="sec">🏁 Kết quả ván vừa rồi</div><div class="card ann" style="margin:0 0 10px"><b>${esc(g.winner)}</b></div>${gameBodyHTML(g, false, true)}</div>`;
 }
 /* ---------- Trang chủ: 5 ván gần nhất, xem lại chi tiết (lưu ở meta/games khi ván kết thúc) ---------- */
 let gamesRaw = null, gamesUnwatch = null;
@@ -2601,7 +2601,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210w';
+const APP_V = '20261210x';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
