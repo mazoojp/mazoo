@@ -133,8 +133,8 @@ export function gameRecord(room0, win, now) {
   const p = {}; let humans = 0;
   for (const [id, pl] of Object.entries(room.players || {})) {
     const r = (room.roles || {})[id]; if (pl.bot || !r) continue;
-    humans++; const st = room.stat || {}, sb = (st.b || {})[id], sbt = (st.bt || {})[id], shg = (st.hg || {})[id];   // thống kê cho tượng vinh danh: b = số người cắn chết, bt = bị Sói cắn chết, hg = bị treo cổ oan
-    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}) };
+    humans++; const st = room.stat || {}, sb = (st.b || {})[id], sbt = (st.bt || {})[id], shg = (st.hg || {})[id], sgs = (st.gs || {})[id], sws = (st.ws || {})[id], ssf = (st.sf || {})[id], shs = (st.hs || {})[id], sig = (room.idiot || {})[id];   // thống kê cho tượng vinh danh: b = số người cắn chết, bt = bị Sói cắn chết, hg = bị treo cổ oan
+    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}), ...(sgs ? { gs: sgs } : {}), ...(sws ? { ws: sws } : {}), ...(ssf ? { sf: ssf } : {}), ...(shs ? { hs: shs } : {}), ...(sig ? { ig: 1 } : {}) };
   }
   return humans >= 2 ? { t: now, w: winKey(win), p } : null;
 }
@@ -143,10 +143,10 @@ export function tallyScores(wg) {   // -> mảng xếp hạng: nhiều ván th�
   for (const rec of Object.values(wg || {})) {
     if (!rec || !rec.p) continue;
     for (const [k, x] of Object.entries(rec.p)) {
-      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, win: 0, loss: 0, b: 0, bt: 0, hg: 0, wolfWin: 0, ...Object.fromEntries(Object.keys(ROLE_NAME).map(role => [role, 0])) });   // đếm đủ mọi vai, kể cả vai thêm
-      a.name = x.n; a.games++; if (a[x.r] != null) a[x.r]++; a.b += x.b || 0; a.bt += x.bt || 0; a.hg += x.hg || 0;
+      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, win: 0, loss: 0, b: 0, bt: 0, hg: 0, gs: 0, ws: 0, sf: 0, hs: 0, ig: 0, wolfWin: 0, rw: {}, ...Object.fromEntries(Object.keys(ROLE_NAME).map(role => [role, 0])) });   // đếm đủ mọi vai, kể cả vai thêm
+      a.name = x.n; a.games++; if (a[x.r] != null) a[x.r]++; a.b += x.b || 0; a.bt += x.bt || 0; a.hg += x.hg || 0; a.gs += x.gs || 0; a.ws += x.ws || 0; a.sf += x.sf || 0; a.hs += x.hs || 0; a.ig += x.ig || 0;
       if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === 'wolf' && rec.w === 'wolf') a.wolfWin++;   // thắng với tư cách Sói (cho tượng vinh danh)
-      if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === rec.w) a.win++; else a.loss++;   // bản ghi cũ chưa có phe (s): Sói là phe Sói, còn lại là phe Dân
+      if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === rec.w) { a.win++; if (x.r) a.rw[x.r] = (a.rw[x.r] || 0) + 1; } else a.loss++;   // rw: số ván thắng theo từng vai (cho tượng của từng chức năng)   // bản ghi cũ chưa có phe (s): Sói là phe Sói, còn lại là phe Dân
     }
   }
   return Object.values(T).sort((a, b) => b.win - a.win || b.games - a.games || String(a.name).localeCompare(String(b.name)));
@@ -395,6 +395,7 @@ export function witchSees(room) {
   return [t1, t2].filter(v => v && v !== gp && !(roles[v] === 'halfwolf' && !turned[v]));
 }
 function nightPlan(room, now) {
+  const statInc = (u, key, id, k = 1) => { const p = 'stat/' + key + '/' + id; u[p] = (u[p] !== undefined ? u[p] : (((room.stat || {})[key] || {})[id] || 0)) + k; };   // cộng dồn thống kê tượng vinh danh ngay trong bản cập nhật
   const players = room.players, roles = room.roles || {}, r = room.round, n = room.night || {}, al = aliveIds(room), nm = id => players[id].name;
   const live = id => !!(id && id !== 'none' && players[id] && players[id].alive);
   const turned = { ...(room.turned || {}) }, inP = id => isWolfRole(roles[id]) || !!turned[id];
@@ -412,6 +413,7 @@ function nightPlan(room, now) {
   const u = { night: null, votes: null, ready: null, lastGuard: guardPick };   // nhớ người được bảo vệ đêm này để đêm sau không chọn lại
   const seerId = al.find(id => roles[id] === 'seer');
   // Tiên tri chỉ giữ kết quả đêm vừa soi (ghi đè kết quả cũ), không lưu lịch sử để khỏi bị copy dán vào chat
+  if (seerId && n.seer && players[n.seer] && inPack(room, n.seer)) statInc(u, 'sf', seerId);   // Tiên tri soi trúng một Sói
   u.seerLog = seerId && n.seer && players[n.seer] ? { [r]: `Đêm ${r}: ${players[n.seer].name} ${inPack(room, n.seer) ? 'LÀ SÓI' : 'không phải Sói'}.` } : null;
   if (healOk) u['witchUsed/heal'] = true;
   if (poisonT) u['witchUsed/poison'] = true;
@@ -422,6 +424,8 @@ function nightPlan(room, now) {
   const bitDead = [], texts = [], savedBy = {};
   victims.forEach((v, i) => {
     const g = guardPick === v, h = healOk && healTo === v;
+    if (g) { const gid = al.find(id => roles[id] === 'guard'); if (gid) statInc(u, 'gs', gid); }   // Bảo vệ cứu được một người khỏi nanh Sói
+    if (h && witchId) statInc(u, 'ws', witchId);   // Phù thủy cứu bằng thuốc
     let t;
     if (g || h) { savedBy[v] = g && h ? 'Bảo vệ và Phù thủy' : h ? 'Phù thủy' : 'Bảo vệ'; t = `Có người bị Sói cắn nhưng được ${savedBy[v]} cứu`; }
     else if (roles[v] === 'halfwolf' && !turned[v]) { turned[v] = true; u['turned/' + v] = room.round;   /* lưu số đêm bị hóa Sói (luôn > 0, các chỗ khác chỉ xét có/không); giao diện dùng để biết thẻ báo còn mới */ t = 'Có người bị Sói cắn nhưng không chết'; }   // Nửa người nửa sói bị cắn: hóa Sói, không chết
@@ -577,6 +581,7 @@ function hunterPlan(room, now) {   // Thợ săn đã chọn người bắn (ho�
   const players = room.players, roles = room.roles || {}, h = room.hunter || {}, r = room.round;
   const pick = room.hunterShot && players[room.hunterShot] && players[room.hunterShot].alive && room.hunterShot !== h.id ? room.hunterShot : null;
   const hn = players[h.id] ? players[h.id].name : 'Thợ săn', u = { hunter: null, hunterShot: null, votes: null, ready: null };
+  if (pick && inPack(room, pick)) u['stat/hs/' + h.id] = (((room.stat || {}).hs || {})[h.id] || 0) + 1;   // Thợ săn bắn trúng một Sói
   let note;
   const wc = withCouple(room, pick ? [pick] : []), deaths = wc.deaths;
   deaths.forEach(d => { u['players/' + d + '/alive'] = false; u['dead/' + d] = true; u['why/' + d] = { r, k: d === pick ? 'hunter' : 'love', d: h.src === 'night' ? 'n' : 'd' }; });

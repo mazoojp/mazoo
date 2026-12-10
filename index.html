@@ -132,6 +132,7 @@
   .role.witch{border-top-color:#7c3aed} .role.hunter{border-top-color:#ea580c} .role.chief{border-top-color:#ca8a04} .t-chief{color:#a16207} .t-witch{color:#7c3aed} .t-hunter{color:#c2410c}
   .t-wolf{color:var(--red)} .t-seer{color:var(--amber-text)} .t-guard{color:var(--green)} .t-vill{color:var(--pri)}
   .role.pup,.role.whitewolf{border-top-color:var(--red)} .role.cupid{border-top-color:#db2777} .role.knight{border-top-color:#0891b2} .role.idiot{border-top-color:#ca8a04} .role.tanner{border-top-color:#9333ea} .role.sister{border-top-color:#0d9488} .role.halfwolf{border-top-color:#9333ea}
+  .hofrow{display:flex;align-items:center;gap:4px} .hofrow .hof{flex:1;min-width:0} .hofnav{flex:none;width:30px;height:60px;border:0;background:transparent;color:var(--faint);font-size:30px;line-height:1;cursor:pointer;border-radius:8px} .hofnav:hover{background:rgba(120,120,120,.12);color:inherit} .hofpg{font-weight:400}
   .hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px} @media(max-width:640px){.hof{grid-template-columns:repeat(2,1fr)}} .hofi{text-align:center;padding:4px 2px;cursor:help} .hofi img{height:96px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.9} .hofi.empty img{opacity:.32} .hofi .ht{font-weight:600;font-size:13px;margin-top:4px} .hofi .hn{font-size:13px;word-break:break-word} .hofi .hd{font-size:11px;color:var(--faint)}
   .t-pup{color:var(--red)} .t-whitewolf{color:#475569} .t-cupid{color:#db2777} .t-knight{color:#0e7490} .t-idiot{color:#a16207} .t-tanner{color:#7e22ce} .t-sister{color:#0f766e} .t-halfwolf{color:#7e22ce}
   .tiecard{border-left:5px solid #ca8a04;background:#fffbeb;font-size:15px;line-height:1.5} .tiecard .tt{font-size:18px;font-weight:700;color:#a16207;margin-bottom:4px} .tiecard .tcd{white-space:nowrap;background:#fde68a;border-radius:8px;padding:1px 8px;font-size:15px;font-variant-numeric:tabular-nums;margin-left:4px}
@@ -431,7 +432,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210e';
+import { summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210f';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -2408,6 +2409,7 @@ document.addEventListener('click', e => {
   else if (a === 'send') sendChat(el.dataset.ch);
   else if (a === 'chatTab') { chatTab = el.dataset.ch; render(); }
   else if (a === 'admToggle') admToggle();
+  else if (a === 'hofNav') { const pages = Math.ceil(HOF.length / HOF_PER); hofPage = (hofPage + (+el.dataset.d) + pages) % pages; hofHide(); const hc = document.getElementById('hofcard'); if (hc) hc.outerHTML = hofCardHTML(); }
 });
 
 /* ============ Bảng thành tích Ma sói (cộng dồn từ meta/wg, mỗi ván kết thúc có 1 bản ghi) ============ */
@@ -2428,11 +2430,29 @@ function wgTableHTML() {
     : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>';
 }
 /* ---------- Tượng vinh danh (dưới danh sách phòng): mỗi tượng dành cho người đứng đầu một bảng điểm, tính từ meta/wg ---------- */
+const rwOf = role => x => (x.rw || {})[role] || 0;   // số ván thắng với vai này
 const HOF = [
+  // trang 1: bầy Sói và nạn nhân
   { k: 'b', img: 'soi_dau_dan', t: 'Sói Săn Mồi', d: 'Cắn chết nhiều người nhất', u: 'người', tip: 'Con Sói cắn chết được nhiều người nhất. Mỗi lần cả bầy cắn chết một người, những Sói đã bỏ phiếu cắn người đó được cộng 1 điểm; cộng dồn qua mọi ván.' },
   { k: 'wolfWin', img: 'vua_bay_soi', t: 'Sói Đầu Đàn', d: 'Thắng nhiều nhất khi làm Sói', u: 'ván', tip: 'Con Sói thắng nhiều nhất. Đếm số ván người đó làm Sói và phe Sói thắng.' },
   { k: 'bt', img: 'guc_duoi_nanh', t: 'Kẻ Gục Dưới Nanh Sói', d: 'Bị Sói cắn chết nhiều nhất', u: 'lần', tip: 'Người bị Sói cắn chết nhiều lần nhất (được Bảo vệ hay Phù thủy cứu thì không tính).' },
-  { k: 'hg', img: 'oan_khuat', t: 'Oan Khuất', d: 'Bị treo cổ oan nhiều nhất', u: 'lần', tip: 'Người bị giết nhầm nhiều nhất: không phải Sói mà vẫn bị cả làng treo cổ.' }];
+  { k: 'hg', img: 'oan_khuat', t: 'Oan Khuất', d: 'Bị treo cổ oan nhiều nhất', u: 'lần', tip: 'Người bị giết nhầm nhiều nhất: không phải Sói mà vẫn bị cả làng treo cổ.' },
+  // trang 2: các chức năng chính
+  { k: 'gs', img: 'ho_phap', t: 'Hộ Pháp', d: 'Bảo vệ cứu sống nhiều nhất', u: 'lần', tip: 'Người làm Bảo vệ cứu được nhiều người khỏi nanh Sói nhất. Mỗi lần che đúng người bị Sói cắn tính 1.' },
+  { k: 'ws', img: 'than_y', t: 'Thần Y', d: 'Phù thủy cứu sống nhiều nhất', u: 'người', tip: 'Người làm Phù thủy dùng thuốc cứu được nhiều người nhất.' },
+  { k: 'sf', img: 'mat_than', t: 'Mắt Thần', d: 'Tiên tri soi ra Sói nhiều nhất', u: 'lần', tip: 'Người làm Tiên tri soi trúng Sói nhiều lần nhất.' },
+  { k: 'hs', img: 'xa_thu', t: 'Xạ Thủ', d: 'Thợ săn bắn trúng Sói nhiều nhất', u: 'phát', tip: 'Người làm Thợ săn bắn trúng Sói nhiều nhất.' },
+  // trang 3: vai thêm và Dân
+  { f: rwOf('chief'), img: 'thu_linh', t: 'Thủ Lĩnh', d: 'Thắng nhiều nhất khi làm Trưởng làng', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Trưởng làng.' },
+  { f: rwOf('cupid'), img: 'than_tinh_yeu', t: 'Thần Tình Yêu', d: 'Thắng nhiều nhất khi làm Cupid', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Cupid.' },
+  { f: rwOf('knight'), img: 'hiep_si', t: 'Hiệp Sĩ Danh Dự', d: 'Thắng nhiều nhất khi làm Hiệp sĩ', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Hiệp sĩ.' },
+  { f: rwOf('vill'), img: 'dan_lang', t: 'Dân Làng Gương Mẫu', d: 'Thắng nhiều nhất khi làm Dân thường', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Dân thường, không chức năng gì trong tay.' },
+  // trang 4: vai đặc biệt
+  { f: rwOf('tanner'), img: 'ke_chan_doi', t: 'Kẻ Chán Đời', d: 'Bị treo cổ đúng ý nhiều nhất', u: 'ván', tip: 'Người làm Kẻ chán đời và được cả làng treo cổ (thắng) nhiều nhất.' },
+  { k: 'ig', img: 'thang_ngoc', t: 'Thằng Ngốc Bất Tử', d: 'Bị treo mà được tha nhiều nhất', u: 'ván', tip: 'Người làm Thằng ngốc bị cả làng treo cổ nhưng được tha (lộ mặt) ở nhiều ván nhất.' },
+  { f: rwOf('whitewolf'), img: 'soi_co_doc', t: 'Sói Cô Độc', d: 'Thắng nhiều nhất khi làm Sói trắng', u: 'ván', tip: 'Người thắng nhiều ván nhất khi làm Sói trắng (thắng một mình).' }];
+const HOF_PER = 4, HOF_PAGES = ['Bầy Sói', 'Các chức năng', 'Vai thường và vai thêm', 'Vai đặc biệt'];
+let hofPage = 0;
 let hofTip = null, hofT = 0;   // bong bóng chú thích khi rê chuột (hoặc chạm trên điện thoại) vào tượng
 function hofShow(el) {
   const t = el.dataset.tip; if (!t) return;
@@ -2447,12 +2467,21 @@ const hofHide = () => { if (hofTip) hofTip.style.display = 'none'; };
 document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el) hofShow(el); });
 document.addEventListener('mouseout', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el && !el.contains(e.relatedTarget)) hofHide(); });
 document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.hofi'); if (el) { hofShow(el); clearTimeout(hofT); hofT = setTimeout(hofHide, 3500); } else hofHide(); });
+/* Tượng cập nhật theo tuần: tuần tính từ 00:00 thứ Hai giờ Việt Nam; mỗi tượng hiện người dẫn đầu TUẦN NÀY và chủ nhân TUẦN TRƯỚC (từ bản ghi meta/wg theo thời gian kết thúc ván) */
+const HOF_VN = 7 * 3600000, HOF_WEEK = 7 * 86400000;
+const hofWeekOf = t => Math.floor(((t || 0) + HOF_VN - 4 * 86400000) / HOF_WEEK);   // 1/1/1970 là thứ Năm, thứ Hai đầu tiên là 5/1/1970
+const hofWeekData = idx => tallyScores(Object.fromEntries(Object.entries(wgRaw || {}).filter(([, r]) => r && hofWeekOf(r.t) === idx)));
+const hofFmt = ms => { const d = new Date(ms + HOF_VN); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+const hofDay = idx => hofFmt(idx * HOF_WEEK + 4 * 86400000 - HOF_VN);   // thứ Hai đầu tuần
+const hofDayEnd = idx => hofFmt(idx * HOF_WEEK + 4 * 86400000 - HOF_VN + 6 * 86400000);   // Chủ nhật cuối tuần
 function hofCardHTML() {
-  const t = tallyScores(wgRaw);
-  return `<div class="card" id="hofcard"><div class="sec">🏛️ Vinh danh</div><div class="hof">${HOF.map(h => {
-    const max = Math.max(0, ...t.map(x => x[h.k] || 0)), who = max > 0 ? t.filter(x => (x[h.k] || 0) === max).slice(0, 3) : [];
-    return `<div class="hofi ${who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip)}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn">${who.length ? who.map(x => esc(x.name)).join(', ') : 'Chưa có ai'}</div><div class="hd">${who.length ? max + ' ' + h.u : esc(h.d)}</div></div>`;
-  }).join('')}</div></div>`;
+  const cur = hofWeekOf(tnow()), tw = hofWeekData(cur), tp = hofWeekData(cur - 1), pages = Math.ceil(HOF.length / HOF_PER); hofPage = Math.max(0, Math.min(pages - 1, hofPage));
+  const nav = d => `<button class="hofnav" data-act="hofNav" data-d="${d}" aria-label="${d < 0 ? 'Các tượng trước' : 'Các tượng sau'}">${d < 0 ? '‹' : '›'}</button>`;
+  const lead = (t, h) => { const val = x => h.f ? h.f(x) : (x[h.k] || 0), max = Math.max(0, ...t.map(val)); return { max, who: max > 0 ? t.filter(x => val(x) === max).slice(0, 3) : [] }; };
+  return `<div class="card" id="hofcard"><div class="sec">🏛️ Vinh danh tuần ${hofDay(cur)} – ${hofDayEnd(cur)}<span class="r hofpg">${HOF_PAGES[hofPage] || ''} · ${hofPage + 1}/${pages}</span></div><div class="hofrow">${nav(-1)}<div class="hof">${HOF.slice(hofPage * HOF_PER, hofPage * HOF_PER + HOF_PER).map(h => {
+    const L = lead(tw, h), P = lead(tp, h);
+    return `<div class="hofi ${L.who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip + '<br><i>Cập nhật mỗi tuần (thứ Hai 00:00 giờ Việt Nam).</i>')}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn">${L.who.length ? L.who.map(x => esc(x.name)).join(', ') : 'Tuần này chưa có ai'}</div><div class="hd">${L.who.length ? L.max + ' ' + h.u : esc(h.d)}</div>${P.who.length ? `<div class="hd">Tuần trước: ${P.who.map(x => esc(x.name)).join(', ')} (${P.max})</div>` : ''}</div>`;
+  }).join('')}</div>${nav(1)}</div></div>`;
 }
 function wgCardHTML() {
   return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích Ma sói</div>
@@ -2548,7 +2577,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210m';
+const APP_V = '20261210n';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
