@@ -76,6 +76,7 @@ const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = ls.get('sh_pid'); if (!pid) { pid = 'u' + Math.random().toString(36).slice(2, 10); ls.set('sh_pid', pid); }
+const hasIcon = n => /[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/u.test(String(n));   // tên có icon/emoji (không tính chữ, số, dấu)
 let myName = ls.get('sh_name') || ls.get('masoi_name') || '';
 { const as = new URLSearchParams(location.search).get('as'); if (as) { pid = 'as_' + as.replace(/\W/g, '').slice(0, 10); myName = as.slice(0, 14); } }   // chỉ để thử nhiều người trên một máy: ?as=Ten
 
@@ -399,8 +400,8 @@ function render() {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatin') { e.preventDefault(); sendChat(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } myName = n.trim().slice(0, 14); ls.set('sh_name', myName); msg = ''; ls.set('sh_rules_seen', '1'); join(b.dataset.c); return; }
-  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
+  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } if (hasIcon(n)) { msg = 'Tên không được có icon hay emoji. Hãy dùng chữ và số.'; render(); return; } myName = n.trim().slice(0, 14); ls.set('sh_name', myName); msg = ''; ls.set('sh_rules_seen', '1'); join(b.dataset.c); return; }
+  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); if (hasIcon(n)) return err('Tên không được có icon hay emoji. Hãy dùng chữ và số.'); myName = n; ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
   else if (a === 'rmbot') rmBot(b.dataset.id);

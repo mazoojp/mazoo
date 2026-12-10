@@ -561,6 +561,7 @@ async function joinOrCreate() {   // phòng có sẵn thì vào, chưa có thì 
   if (!CODE_RE.test(code)) return setErr('Số phòng gồm 2 đến 8 chữ hoặc số (không dấu, không ký tự đặc biệt).');
   homeCode = code;
   const room = await B.get('rooms/' + code);
+  if (hasIcon(name) && !(room && [...Object.values(room.players || {}), ...Object.values(room.spectators || {})].some(p => !p.bot && p.name === name))) return setErr(ICON_MSG);   // người đã ở trong phòng với tên có icon (đặt từ trước) vẫn vào lại được
   if (!room) {
     const pid = rid();
     await B.set('rooms/' + code, { host: pid, phase: 'lobby', round: 0, createdAt: tnow(), allowSpec: true, players: { [pid]: { name, alive: true, t: tnow() } }, seen: { [pid]: tnow() } });
@@ -1413,6 +1414,8 @@ let admOn = false;
 const isAdmAcct = () => !!auth && auth.key === nameKey(ADM_NAME);
 const stripVN = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const reservedName = n => stripVN(n) === stripVN(ADM_NAME) && !isAdmAcct();   // tên giữ riêng cho admin: kể cả viết không dấu, hoa/thường, thêm khoảng trắng; chỉ tài khoản admin đang đăng nhập mới dùng được
+const ICON_MSG = 'Tên không được có icon hay emoji. Hãy dùng chữ và số.';
+const hasIcon = n => /[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/u.test(String(n));   // tên có icon/emoji (không tính chữ, số, dấu)
 const RESERVED_MSG = 'Tên này được giữ riêng cho chủ trang. Hãy chọn tên khác.';
 const admActive = () => admOn && isAdmAcct();
 function admAsk() {   // hộp nhập mật khẩu (ẩn chữ) để bật Admin
@@ -1675,11 +1678,13 @@ function gcSetName() {
   const n = gcName.trim().slice(0, 20);
   if (!n) { gcErr = 'Hãy nhập tên của bạn.'; return render(); }
   if (reservedName(n)) { gcErr = RESERVED_MSG; return render(); }
+  if (hasIcon(n)) { gcErr = ICON_MSG; return render(); }
   store().setItem('gchat_name', n); gcName = ''; gcErr = ''; render();
   setTimeout(() => { const i = document.querySelector('[data-bind=gchat]'); if (i) i.focus(); }, 0);
 }
 async function gcSend() {
   const name = gcSaved(), raw = gcDraft.trim().slice(0, 300); if (!name || !raw) return;
+  if (hasIcon(name)) { store().removeItem('gchat_name'); gcErr = 'Tên cũ của bạn có icon nên không dùng được nữa. Hãy đặt tên mới (không icon).'; return render(); }   // tên đã lưu từ trước có icon: bắt đặt lại
   if (dupChat('gchat', raw)) return;
   const text = withReply('gchat', raw, 300);
   gcSentAt = Date.now(); gcDraft = ''; gcErr = '';
@@ -1865,6 +1870,7 @@ async function ncJoin() {
   const name = (ncName || gcSaved()).trim().slice(0, 20), code = ncCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (!name) { ncErr = 'Hãy nhập tên của bạn.'; return nguRender(); }
   if (reservedName(name)) { ncErr = RESERVED_MSG; return nguRender(); }
+  if (hasIcon(name)) { ncErr = ICON_MSG; return nguRender(); }
   if (code.length < 3) { ncErr = 'Mã phòng cần 3–6 chữ hoặc số.'; return nguRender(); }
   ncErr = '';
   try {
@@ -2477,7 +2483,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210f';
+const APP_V = '20261210g';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
