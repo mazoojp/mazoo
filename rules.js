@@ -74,7 +74,7 @@ export function lobbyFillAt(room) {
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-export const PREV_WOLF_W = 0.5;   // người ván trước làm Sói: sức nặng khi bốc vai Sói giảm còn một nửa (giảm chứ không cắt)
+export const PREV_WOLF_W = 0.25;   // người ván trước làm Sói: sức nặng khi bốc vai Sói chỉ còn 1/4 (giảm chứ không cắt); và dù có bấm "Muốn làm Sói" cũng KHÔNG được ưu tiên (xem assignRoles)
 export function assignRoles(ids, extras = [], want = [], prev = []) {
   const n = ids.length, wolves = wolvesFor(n);
   const roles = Array(wolves).fill('wolf'); roles.push('seer'); if (n >= 6) roles.push('guard'); if (n >= 7) roles.push('chief'); if (n >= 8) roles.push('witch'); if (n >= 10) roles.push('hunter');   // đông người thì thêm Phù thủy (từ 8), Thợ săn (từ 10)
@@ -88,7 +88,7 @@ export function assignRoles(ids, extras = [], want = [], prev = []) {
   const W = roles.filter(r => r === 'wolf').length, others = roles.filter(r => r !== 'wolf');
   const wt = id => prev.includes(id) ? PREV_WOLF_W : 1;
   const draw = (pool, k) => { const p = [...pool], got = []; while (got.length < k && p.length) { let t = p.reduce((s, id) => s + wt(id), 0) * Math.random(), i = 0; for (; i < p.length - 1; i++) { t -= wt(p[i]); if (t < 0) break; } got.push(p.splice(i, 1)[0]); } return got; };
-  const wanters = ids.filter(id => want.includes(id)), wolfIds = draw(wanters, W);
+  const wanters = ids.filter(id => want.includes(id) && !prev.includes(id)), wolfIds = draw(wanters, W);   // người vừa làm Sói ván trước bấm ưu tiên cũng không được ưu tiên nữa: chỉ bốc ngẫu nhiên như người thường (trọng số thấp)
   wolfIds.push(...draw(ids.filter(id => !wolfIds.includes(id)), W - wolfIds.length));
   const out = {}; wolfIds.forEach(id => out[id] = 'wolf');
   shuffle(others); ids.filter(id => !out[id]).forEach(id => out[id] = others.pop());
