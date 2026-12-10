@@ -76,7 +76,8 @@ export function lobbyFillAt(room) {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 export const PREV_WOLF_W = 0.25;   // người ván trước làm Sói: sức nặng khi bốc vai Sói chỉ còn 1/4 (giảm chứ không cắt); và dù có bấm "Muốn làm Sói" cũng KHÔNG được ưu tiên (xem assignRoles)
-export function assignRoles(ids, extras = [], want = [], prev = []) {
+export const REPEAT_W = 0.9;   // người vừa giữ vai nào ván trước thì xác suất lại nhận đúng vai đó giảm 10% (vai thường: ngược lại, dễ được chia chức năng hơn ~11%); riêng Sói có luật riêng (PREV_WOLF_W)
+export function assignRoles(ids, extras = [], want = [], prev = [], prevRoles = {}) {
   const n = ids.length, wolves = wolvesFor(n);
   const roles = Array(wolves).fill('wolf'); roles.push('seer'); if (n >= 6) roles.push('guard'); if (n >= 7) roles.push('chief'); if (n >= 8) roles.push('witch'); if (n >= 10) roles.push('hunter');   // đông người thì thêm Phù thủy (từ 8), Thợ săn (từ 10)
   while (roles.length < n) roles.push('vill');
@@ -92,7 +93,15 @@ export function assignRoles(ids, extras = [], want = [], prev = []) {
   const wanters = ids.filter(id => want.includes(id) && !prev.includes(id)), wolfIds = draw(wanters, W);   // người vừa làm Sói ván trước bấm ưu tiên cũng không được ưu tiên nữa: chỉ bốc ngẫu nhiên như người thường (trọng số thấp)
   wolfIds.push(...draw(ids.filter(id => !wolfIds.includes(id)), W - wolfIds.length));
   const out = {}; wolfIds.forEach(id => out[id] = 'wolf');
-  shuffle(others); ids.filter(id => !out[id]).forEach(id => out[id] = others.pop());
+  // các vai còn lại: chia từng vai chức năng một, người vừa giữ đúng vai đó ván trước có trọng số REPEAT_W (khó lặp lại để vai được luân phiên); phần dư là Dân
+  const pr = prevRoles || {}, specials = shuffle(others.filter(r => r !== 'vill'));
+  for (const role of specials) {
+    const pool = ids.filter(id => !out[id]), w = id => pr[id] === role ? REPEAT_W : pr[id] === 'vill' ? 1 / REPEAT_W : 1;
+    let t = pool.reduce((s, id) => s + w(id), 0) * Math.random(), i = 0;
+    for (; i < pool.length - 1; i++) { t -= w(pool[i]); if (t < 0) break; }
+    out[pool[i]] = role;
+  }
+  ids.filter(id => !out[id]).forEach(id => out[id] = 'vill');
   return out;
 }
 export function tally(votes, weight = () => 1) {   // weight(người bỏ phiếu) = số phiếu của người đó (Trưởng làng được 2)
@@ -310,13 +319,13 @@ function switchPlan(room, c, now) {
   return u;
 }
 function startPlan(room, ids, now) {
-  const picks = extraPicks(room), rp = rolePlan(ids.length, picks), roles = assignRoles(ids, picks, ids.filter(id => room.players[id] && room.players[id].wantWolf && !room.players[id].bot), room.prevWolf || []), dropped = Object.values(rp.bad), u = { cmd: null, phase: 'day', round: 0, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, chat: null, deadline: now + durOf(room, 'day') * 1000, announce: 'Ván bắt đầu! Buổi sáng mở đầu: mọi người làm quen và trò chuyện với nhau. Hết giờ thì trời tối, Đêm 1 bắt đầu.' + (dropped.length ? '\n⚠️ Bỏ vai không đủ điều kiện: ' + dropped.join(' ') : '') };   // mở đầu bằng một buổi sáng nói chuyện (không bỏ phiếu) rồi mới sang đêm 1
+  const picks = extraPicks(room), rp = rolePlan(ids.length, picks), roles = assignRoles(ids, picks, ids.filter(id => room.players[id] && room.players[id].wantWolf && !room.players[id].bot), room.prevWolf || [], room.prevRoles || {}), dropped = Object.values(rp.bad), u = { cmd: null, phase: 'day', round: 0, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, chat: null, deadline: now + durOf(room, 'day') * 1000, announce: 'Ván bắt đầu! Buổi sáng mở đầu: mọi người làm quen và trò chuyện với nhau. Hết giờ thì trời tối, Đêm 1 bắt đầu.' + (dropped.length ? '\n⚠️ Bỏ vai không đủ điều kiện: ' + dropped.join(' ') : '') };   // mở đầu bằng một buổi sáng nói chuyện (không bỏ phiếu) rồi mới sang đêm 1
   u.why = null; u.dead = null; u.witchUsed = null; u.hunter = null; u.hunterShot = null; u.last = null; u.couple = null; u.turned = null; u.knightMark = null; u.knightLast = null; u.dbl = null; u.tie = null; u.tieShot = null; u.event = null; u.eventUsed = null; u.festPoll = null; u.fest = null; u.bloodTurn = null; u.idiot = null; u.hist = null; u.stat = null;
   ids.forEach(id => { u['roles/' + id] = roles[id]; u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = null; u['players/' + id + '/wantWolf'] = null; const pl = room.players[id]; if (pl) u['roster/' + id] = { name: pl.name, t: pl.t || 0, ...(pl.bot ? { bot: true } : {}) }; });
   return { u };
 }
 function againPlan(room) {
-  const u = { prevWolf: Object.keys(room.roles || {}).filter(id => room.roles[id] === 'wolf'), why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null, event: null, eventUsed: null, fest: null, bloodTurn: null, idiot: null, hist: null, stat: null };
+  const u = { prevRoles: room.roles ? { ...room.roles } : null, prevWolf: Object.keys(room.roles || {}).filter(id => room.roles[id] === 'wolf'), why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null, event: null, eventUsed: null, fest: null, bloodTurn: null, idiot: null, hist: null, stat: null };
   Object.entries(room.players || {}).forEach(([id, p]) => { u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = p.bot ? true : null; });   // bot luôn sẵn sàng
   // giữ lại kết quả ván vừa rồi (người thắng, diễn biến, vai từng người) để phòng chờ vẫn hiện cho đến khi ván mới bắt đầu
   if (room.winner) u.last = { winner: room.winner, round: room.round || 0, t: room.endedAt || 0, log: room.log || {}, ...(room.hist ? { hist: room.hist } : {}), p: summaryPlayers(room) };
