@@ -2279,6 +2279,7 @@ async function submit(kind) {
 }
 document.addEventListener('input', e => {
   const k = e.target.dataset.bind; if (!k) return;
+  if (k === 'wgq') { wgQuery = e.target.value; const rs = document.getElementById('wgres'); if (rs) rs.innerHTML = wgResultHTML(); return; }
   if (k === 'name') homeName = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else homeCode = e.target.value.toUpperCase();
 });
 document.addEventListener('keydown', e => {
@@ -2384,16 +2385,30 @@ document.addEventListener('click', e => {
 
 /* ============ Bảng thành tích Ma sói (cộng dồn từ meta/wg, mỗi ván kết thúc có 1 bản ghi) ============ */
 let wgRaw = null, wgUnwatch = null;
-function wgCardHTML() {
+const foldName = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();   // so tên không phân biệt hoa thường và dấu
+let wgQuery = '';
+const ROLE_LBL = [['wolf', '🐺 Sói'], ['vill', '🧑‍🌾 Dân'], ['seer', '🔮 Tiên tri'], ['guard', '🛡️ Bảo vệ'], ['witch', '🧙 Phù thủy'], ['hunter', '🏹 Thợ săn'], ['chief', '👑 Trưởng làng']];
+function wgResultHTML() {   // ô tìm tên: dán/gõ tên mình để xem tổng kết (kể cả khi chơi ít, không nằm trong top 20)
+  const q = foldName(wgQuery); if (!q) return '';
+  const t = tallyScores(wgRaw), hits = t.map((x, i) => ({ x, i })).filter(h => foldName(h.x.name).includes(q));
+  if (!hits.length) return '<div class="note" style="margin:8px 0">Chưa thấy tên này. Chỉ ván có từ 2 người thật trở lên mới được ghi, và tên phải giống tên bạn nhập khi vào phòng.</div>';
+  hits.sort((a, b) => (foldName(a.x.name) === q ? 0 : 1) - (foldName(b.x.name) === q ? 0 : 1) || a.i - b.i);
+  return hits.slice(0, 5).map(({ x, i }) => `<div class="card" style="margin:8px 0;padding:10px 14px;border-left:4px solid var(--green)"><b class="nm">${esc(x.name)}</b> · hạng <b>${i + 1}</b>/${t.length}<br><span class="note">${x.games} ván · thắng <b>${x.win}</b> · thua ${x.loss} · tỉ lệ thắng <b>${Math.round(100 * x.win / x.games)}%</b></span><br><span class="note">${ROLE_LBL.filter(([k]) => x[k]).map(([k, l]) => l + ' ' + x[k]).join(' · ') || ''}</span></div>`).join('') + (hits.length > 5 ? `<div class="note">…còn ${hits.length - 5} tên khác, gõ thêm cho cụ thể.</div>` : '');
+}
+function wgTableHTML() {
   const t = tallyScores(wgRaw), top = t.slice(0, 20);
-  return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích Ma sói</div>${top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th><th>🐺 Sói</th><th>🧑‍🌾 Dân</th><th>🔮 Tiên tri</th><th>🛡️ Bảo vệ</th><th>🧙 Phù thủy</th><th>🏹 Thợ săn</th><th>👑 Trưởng làng</th><th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${homeName && x.key === scoreKeyOf(homeName) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${homeName && x.key === scoreKeyOf(homeName) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td><td>${x.wolf}</td><td>${x.vill}</td><td>${x.seer}</td><td>${x.guard}</td><td>${x.witch || 0}</td><td>${x.hunter || 0}</td><td>${x.chief || 0}</td><td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
-    : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>'}
+  return top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th><th>🐺 Sói</th><th>🧑‍🌾 Dân</th><th>🔮 Tiên tri</th><th>🛡️ Bảo vệ</th><th>🧙 Phù thủy</th><th>🏹 Thợ săn</th><th>👑 Trưởng làng</th><th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${homeName && x.key === scoreKeyOf(homeName) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${homeName && x.key === scoreKeyOf(homeName) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td><td>${x.wolf}</td><td>${x.vill}</td><td>${x.seer}</td><td>${x.guard}</td><td>${x.witch || 0}</td><td>${x.hunter || 0}</td><td>${x.chief || 0}</td><td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>';
+}
+function wgCardHTML() {
+  return `<div class="card" id="wgcard"><div class="sec">🏆 Bảng thành tích Ma sói</div>
+    <input data-bind="wgq" maxlength="30" placeholder="🔎 Gõ hoặc dán tên của bạn để xem tổng kết" value="${esc(wgQuery)}" autocomplete="off" style="width:100%;box-sizing:border-box;margin:4px 0 6px"><div id="wgres">${wgResultHTML()}</div><div id="wgtable">${wgTableHTML()}</div>
     <div class="note" style="margin-top:8px">Xếp theo số ván thắng; bằng nhau thì ai chơi nhiều ván hơn xếp trên. Người máy và ván chỉ có 1 người thật không tính. Tên được nhận bằng tên bạn nhập khi vào phòng.</div></div>`;
 }
 const scoreKeyOf = n => String(n || '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_').replace(/[.$#\[\]\/]/g, '_').slice(0, 40);
 function syncWg() {   // chỉ theo dõi khi đang ở trang chủ Ma sói
   const want = game === 'masoi' && !me;
-  if (want && !wgUnwatch) wgUnwatch = B.watch('meta/wg', v => { wgRaw = v; const el = document.getElementById('wgcard'); if (el) el.outerHTML = wgCardHTML(); });
+  if (want && !wgUnwatch) wgUnwatch = B.watch('meta/wg', v => { wgRaw = v; const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); });   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
   else if (!want && wgUnwatch) { wgUnwatch(); wgUnwatch = null; }
 }
 
@@ -2477,7 +2492,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210h';
+const APP_V = '20261210i';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
