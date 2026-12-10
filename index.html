@@ -1486,7 +1486,7 @@ function chatBox(ch) {
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span>${S.phase !== 'lobby' && S.phase !== 'end' ? `<button class="chx" data-act="chatHide" data-ch="${ch}" title="Đóng khung này">✕</button>` : ''}</div>
   <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why && !me.spec ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  ${rpBar('chat:' + ch)}${icoBar('chat:' + ch)}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('chat:' + ch)}${icoBar('chat:' + ch)}${dupNoteHTML()}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
   ${icoBtn('chat:' + ch)}<button class="primary" data-act="send" data-ch="${ch}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 function chatSplit() {
@@ -1511,11 +1511,34 @@ function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khu
   <div class="chatlist" id="chatlist-merged">${msgs.length ? msgs.map(([, m]) => msgBub(m, true)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${tabs.length > 1 ? `<div class="tabs"><span class="note" style="align-self:center">Gửi tới:</span>${tabs.map(t => `<button class="${chatTab === t[0] ? 'sel' : ''}" data-act="chatTab" data-ch="${t[0]}">${t[1]}</button>`).join('')}</div>` : ''}
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
-  ${rpBar('chat:' + chatTab)}${icoBar('chat:' + chatTab)}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('chat:' + chatTab)}${icoBar('chat:' + chatTab)}${dupNoteHTML()}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
   ${icoBtn('chat:' + chatTab)}<button class="primary" data-act="send" data-ch="${chatTab}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
+/* Gửi tin giống hệt tin mình vừa gửi trong cùng khung (trong 5 giây): không gửi và bị cấm chat 5 giây. Áp cho chat Ma sói, Cờ caro, Trao đổi. Trả true nếu bị chặn (đã báo người dùng). */
+const DUP_MS = 5000, lastChat = {};
+const dupNorm = t => { const a = String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ''); return a || String(t).trim(); };
+function dupToast(msg) { let e = document.getElementById('duptoast'); if (!e) { e = document.createElement('div'); e.id = 'duptoast'; e.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center'; document.body.appendChild(e); } e.textContent = msg; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = 'none'; }, 2600); }
+let chatLockUntil = 0;   // gửi trùng tin liên tục thì bị cấm chat DUP_LOCK_MS (mọi khung chat)
+const DUP_LOCK_MS = 5000;
+const dupSecs = () => Math.max(1, Math.ceil((chatLockUntil - Date.now()) / 1000));
+const dupNoteHTML = () => Date.now() < chatLockUntil ? `<div class="note dupnote" style="color:#b91c1c;background:#fee2e2;border-radius:8px;padding:6px 10px;margin:0 0 6px;font-weight:600">⛔ Bạn bị cấm chat <span class="dupsec">${dupSecs()}</span> giây vì gửi tin giống nhau liên tục.</div>` : '';
+let dupTimer = null;
+function dupShow() {   // hiện dòng báo ngay trên ô nhập của mọi khung chat đang mở, đếm ngược, tự mất khi hết cấm
+  document.querySelectorAll('.chatrow').forEach(r => { if (!r.previousElementSibling || !r.previousElementSibling.classList.contains('dupnote')) r.insertAdjacentHTML('beforebegin', dupNoteHTML()); });
+  if (dupTimer) return;
+  dupTimer = setInterval(() => {
+    if (Date.now() >= chatLockUntil) { clearInterval(dupTimer); dupTimer = null; document.querySelectorAll('.dupnote').forEach(e => e.remove()); return; }
+    document.querySelectorAll('.dupsec').forEach(e => { e.textContent = dupSecs(); });
+  }, 250);
+}
+function dupChat(key, raw) {
+  const n = dupNorm(raw), l = lastChat[key], now = Date.now();
+  if (now < chatLockUntil) { dupShow(); return true; }
+  if (l && l.n === n && now - l.t < DUP_MS) { chatLockUntil = now + DUP_LOCK_MS; dupShow(); if (!document.querySelector('.chatrow')) dupToast('Bạn bị cấm chat 5 giây vì gửi tin giống nhau liên tục.'); return true; }
+  lastChat[key] = { n, t: now }; return false;
+}
 async function sendChat(ch) {
-  ch = ch || chatTab; const raw = (chatDrafts[ch] || '').trim().slice(0, 200); if (!raw || !S || chatRule(ch)) return; const text = withReply('chat:' + ch, raw, 300);
+  ch = ch || chatTab; const raw = (chatDrafts[ch] || '').trim().slice(0, 200); if (!raw || !S || chatRule(ch)) return; if (dupChat('chat:' + ch, raw)) return; const text = withReply('chat:' + ch, raw, 300);
   const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
   chatDrafts[ch] = ''; document.querySelectorAll('[data-bind=chat]').forEach(i => { if ((i.dataset.ch || 'day') === ch) i.value = ''; });   // xoá ô nhập ngay (khi chỉ chat đổi thì trang không vẽ lại)
   await B.set(base() + 'chat/' + id, { c: ch, pid: me.pid, name: me.name, text, t: tnow(), ts: SV() });
@@ -1614,6 +1637,7 @@ function gcSetName() {
 async function gcSend() {
   const name = gcSaved(), raw = gcDraft.trim().slice(0, 300); if (!name || !raw) return;
   if (Date.now() - gcSentAt < 1500) { gcErr = 'Bạn gửi hơi nhanh, đợi 1–2 giây nhé.'; return render(); }
+  if (dupChat('gchat', raw)) return;
   const text = withReply('gchat', raw, 300);
   gcSentAt = Date.now(); gcDraft = ''; gcErr = '';
   const inp0 = document.querySelector('[data-bind=gchat]'); if (inp0) inp0.value = '';   // xoá ô nhập ngay (ở trang chủ không vẽ lại cả trang)
@@ -1631,7 +1655,7 @@ function gcCardHTML(embedded) {   // khung chat tổng: dùng ở tab Chat tổn
   return `<div class="card chat" style="height:${embedded ? 'min(1000px,140vh)' : 'min(1000px,140vh)'};position:static"><div class="sec">💬 Trao đổi <span class="note" style="font-weight:400">· mọi người chơi đều thấy · tin giữ ${GC_KEEP_DAYS} ngày</span></div>
     <div id="gchatlist">${gcListHTML()}</div>
     ${name ? `<div class="note" style="margin-bottom:6px">Bạn là <b>${esc(name)}</b> · <a href="#" data-act="gchange" style="color:var(--pri)">đổi tên</a></div>
-    ${rpBar('gchat')}${icoBar('gchat')}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off">${icoBtn('gchat')}<button class="primary" data-act="gsend">Gửi</button></div>`
+    ${rpBar('gchat')}${icoBar('gchat')}${dupNoteHTML()}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off">${icoBtn('gchat')}<button class="primary" data-act="gsend">Gửi</button></div>`
     : `<div class="chatrow"><input data-bind="gname" maxlength="20" placeholder="Nhập tên của bạn để chat" value="${esc(gcName)}" autocomplete="off"><button class="primary" data-act="gname">Vào chat</button></div>`}
     ${gcErr ? `<div class="err">${esc(gcErr)}</div>` : ''}</div>`;
 }
@@ -2106,11 +2130,11 @@ function caroChatHTML() {
   return `<div class="card chat" style="height:360px;position:static"><div class="sec">💬 Chat</div>
   <div id="cchatlist">${msgs.length ? msgs.map(([, m]) => `<div class="msg"><b ${m.pid === cme.pid ? 'style="color:var(--green)"' : ''}>${esc(m.name)}</b>${m.spec ? ' <span class="chip mute" style="height:18px;font-size:10px;padding:0 6px">khán giả</span>' : ''}:${rpBtn('cchat', m.name, m.text)} ${msgInner(m.text)}</div>`).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why ? `<div class="note" style="margin-bottom:8px">${why}</div>` : ''}
-  ${rpBar('cchat')}${icoBar('cchat')}<div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
+  ${rpBar('cchat')}${icoBar('cchat')}${dupNoteHTML()}<div class="chatrow"><input data-bind="cchat" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(cDraft)}" ${why ? 'disabled' : ''} autocomplete="off">
   ${icoBtn('cchat')}<button class="primary" data-act="csend" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
 }
 async function caroSendChat() {
-  const raw = cDraft.trim().slice(0, 200); if (!raw || !C) return; const text = withReply('cchat', raw, 300);
+  const raw = cDraft.trim().slice(0, 200); if (!raw || !C) return; if (dupChat('cchat', raw)) return; const text = withReply('cchat', raw, 300);
   const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
   cDraft = ''; { const i = document.querySelector('[data-bind=cchat]'); if (i) i.value = ''; }
   await B.set(cbase() + 'chat/' + id, { pid: cme.pid, name: cme.name, text, t: tnow(), ts: SV(), ...(cme.spec ? { spec: true } : {}) });
@@ -2407,7 +2431,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210b';
+const APP_V = '20261210c';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
