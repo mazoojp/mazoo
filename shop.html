@@ -127,8 +127,116 @@ const CATALOG = [
   ['🧸', 'Mẹ và bé', [['🍼','Bình sữa','哺乳瓶'],['👶','Tã, bỉm','おむつ'],['🧸','Đồ chơi','おもちゃ 知育'],['🎒','Ba lô trẻ em','キッズ リュック'],['👗','Quần áo trẻ em','ベビー服'],['🍽️','Đồ ăn dặm','離乳食'],['🛒','Xe đẩy','ベビーカー'],['📚','Sách thiếu nhi','絵本']]],
   ['📚', 'Văn phòng, học tập', [['✏️','Bút, văn phòng phẩm','ボールペン 文房具'],['📓','Vở, sổ tay','ノート'],['🖨️','Mực in, giấy in','インク コピー用紙'],['💼','Túi laptop','ビジネスバッグ'],['🧮','Máy tính cầm tay','電卓'],['📎','Kẹp, bấm kim','ステープラー クリップ'],['📖','Sách học tiếng Nhật','日本語 学習 テキスト'],['🖥️','Giá đỡ màn hình','モニター スタンド']]],
   ['🎒', 'Thể thao, du lịch', [['🧳','Vali','スーツケース'],['🎒','Ba lô','リュック'],['⛺','Đồ cắm trại','キャンプ 用品'],['🏃','Giày chạy bộ','ランニングシューズ'],['🧘','Thảm yoga','ヨガマット'],['🚴','Đèn xe đạp','自転車 ライト'],['🌂','Ô gấp','折りたたみ傘'],['🧥','Áo ấm','ダウンジャケット']]],
+  ['❄️', 'Mùa đông ở Nhật', [['🔥','Máy sưởi dầu, sưởi gốm','オイルヒーター セラミックヒーター'],['🛏️','Chăn điện, đệm điện','電気毛布 電気敷毛布'],['🧣','Khăn quàng','マフラー'],['🧤','Găng tay','手袋 防寒'],['🧦','Tất giữ ấm','あったか 靴下'],['🩲','Đồ giữ nhiệt (Heattech)','ヒートテック 発熱 インナー'],['🧥','Áo phao','ダウンジャケット メンズ'],['👢','Giày chống trượt','防寒ブーツ 滑りにくい'],['🌡️','Miếng dán giữ ấm','貼るカイロ'],['🥾','Giày đi tuyết','スノーブーツ'],['🛌','Chăn lông','あったか 毛布 フランネル'],['☔','Máy khử ẩm','除湿機'],['🪟','Màng cách nhiệt cửa sổ','窓 断熱シート'],['🧴','Kem dưỡng da tay','ハンドクリーム'],['👂','Bịt tai','イヤーマフ'],['🧖','Máy xông hơi mặt','スチーマー 美顔']]],
+  ['🇻🇳', 'Hợp người Việt ở Nhật', [['🍚','Nồi cơm điện nhỏ','炊飯器 3合'],['🔌','Đổi điện 100V→220V','変圧器 海外 100V 220V'],['🧳','Vali gửi hàng về Việt Nam','スーツケース 大型 受託'],['⚖️','Cân hành lý','スーツケース 計量器'],['📦','Hộp đựng gửi hàng','ダンボール 梱包 資材'],['🌶️','Gia vị nấu món Việt','ベトナム 調味料'],['🍜','Mì phở, bún khô','フォー ビーフン'],['🥢','Đũa, đồ ăn Á','箸 セット'],['📶','Wi-Fi bỏ túi','ポケット WiFi'],['🔌','Ổ cắm đa năng quốc tế','海外 変換プラグ'],['🔑','Khoá hành lý TSA','TSAロック'],['🎁','Quà tặng người thân','お土産 日本 お菓子'],['💊','Thuốc hay dùng (cảm, dạ dày)','常備薬 セット'],['🧴','Mỹ phẩm Nhật','日本 コスメ 人気'],['🍵','Trà Nhật làm quà','お茶 ギフト'],['🍡','Bánh Nhật làm quà','和菓子 ギフト']]],
+  ['🔧', 'Dụng cụ, sửa chữa (DIY)', [['🔩','Bộ tua vít','ドライバーセット'],['🔨','Búa, kìm','ハンマー ペンチ'],['🔦','Đèn pin','LED 懐中電灯'],['📏','Thước cuộn','メジャー'],['🪛','Máy khoan, vặn vít','電動ドライバー'],['🧰','Hộp dụng cụ','工具箱'],['🔌','Ổ cắm kéo dài','延長コード'],['🧷','Băng keo, keo dán','強力 接着剤 テープ'],['🧱','Móc dán tường','壁 フック 貼ってはがせる'],['🪜','Thang gấp','脚立 折りたたみ'],['🧯','Bình chữa cháy mini','消火器 家庭用'],['🛠️','Bộ dụng cụ đa năng','マルチツール'],['🪚','Cưa tay','のこぎり'],['💡','Đèn cảm ứng','人感センサー ライト'],['🔒','Khoá cửa, khoá xe đạp','防犯 鍵 自転車'],['🧹','Chổi, ki hốt rác','ほうき ちりとり']]],
+  ['🚗', 'Ô tô, xe máy, xe đạp', [['📱','Giá đỡ điện thoại trên xe','車載 スマホホルダー'],['🔌','Sạc xe hơi','カーチャージャー'],['📹','Camera hành trình','ドライブレコーダー'],['🧽','Nước rửa xe','洗車 シャンプー'],['🧼','Khăn lau xe','マイクロファイバー 洗車'],['🪖','Mũ bảo hiểm','ヘルメット'],['🧤','Găng tay lái xe máy','バイク グローブ'],['🚲','Bơm xe đạp','自転車 空気入れ'],['💡','Đèn xe đạp','自転車 ライト LED'],['🔒','Khoá xe đạp','自転車 ロック'],['🌧️','Áo mưa đi xe','レインコート バイク'],['🧳','Túi treo xe đạp','自転車 バッグ'],['🛞','Vá lốp, sửa xe đạp','パンク 修理 キット'],['🧴','Dầu xích, bảo dưỡng','チェーンオイル'],['🪟','Phủ kính chống mưa','撥水 ガラスコート'],['🅿️','Ghế trẻ em trên xe','チャイルドシート']]],
+  ['🌱', 'Vườn, cây cảnh', [['🪴','Chậu cây','植木鉢'],['🌱','Đất trồng','培養土'],['🌻','Hạt giống','種 家庭菜園'],['💧','Bình tưới','じょうろ'],['✂️','Kéo cắt cành','剪定ばさみ'],['🧤','Găng tay làm vườn','ガーデニング 手袋'],['🧪','Phân bón','肥料 観葉植物'],['🏡','Giá để chậu','プランタースタンド'],['🌿','Cây trong nhà','観葉植物'],['🪲','Thuốc trừ sâu an toàn','園芸 殺虫剤'],['💡','Đèn trồng cây','植物 育成ライト'],['🥕','Bộ trồng rau trong nhà','水耕栽培 キット'],['🌷','Củ hoa','球根'],['🧺','Rổ, thùng làm vườn','ガーデン バケツ'],['🪣','Thùng ủ phân','コンポスト'],['🐝','Lưới che chắn cây','防虫ネット']]],
+  ['🎮', 'Game, giải trí', [['🎮','Tay cầm chơi game','ゲームコントローラー'],['🕹️','Máy chơi game','Nintendo Switch'],['🃏','Bài, trò chơi bàn','ボードゲーム'],['🧩','Xếp hình','ジグソーパズル'],['🧱','Lego','レゴ'],['🎲','Game gia đình','パーティー ゲーム'],['🎧','Tai nghe chơi game','ゲーミング ヘッドセット'],['🖱️','Chuột chơi game','ゲーミングマウス'],['💿','Đĩa game','Switch ソフト'],['🎯','Phi tiêu','ダーツ'],['♟️','Cờ vua, cờ tướng','チェス 将棋'],['🪀','Đồ chơi giải toả','フィジェット トイ'],['📺','Thiết bị xem TV','Fire TV Stick'],['📖','Truyện tranh','漫画 セット'],['🎬','Đĩa phim','Blu-ray'],['🎤','Micro karaoke','カラオケ マイク']]],
+  ['🎸', 'Nhạc cụ', [['🎸','Đàn guitar','アコースティックギター'],['🎹','Đàn piano điện','電子ピアノ'],['🎻','Đàn violin','バイオリン'],['🥁','Trống','電子ドラム'],['🎷','Kèn','リコーダー'],['🪕','Đàn ukulele','ウクレレ'],['🎼','Sách nhạc','楽譜'],['🎚️','Bộ thu âm tại nhà','オーディオインターフェース'],['🎙️','Micro thu âm','USB マイク'],['🔊','Loa nghe nhạc','スピーカー 高音質'],['🎧','Tai nghe nghe nhạc','ヘッドホン'],['📻','Radio','ラジオ'],['🪘','Tambourine, nhạc cụ nhỏ','タンバリン'],['🎵','Dây đàn, phụ kiện','ギター 弦'],['🪗','Harmonica','ハーモニカ'],['🧏','Giá để nhạc','譜面台']]],
+  ['📖', 'Sách, truyện, học tiếng', [['📖','Sách học tiếng Nhật N5','日本語 N5 テキスト'],['📖','Sách học tiếng Nhật N3','日本語 N3 問題集'],['📚','Từ điển Nhật Việt','日越 辞書'],['🗾','Truyện tranh (manga)','漫画'],['📘','Sách nấu ăn','料理 レシピ本'],['📙','Sách thiếu nhi','絵本 児童書'],['📓','Sổ tay','手帳 2027'],['✏️','Bút gel','ジェルボールペン'],['🔖','Dán note, tab','付箋'],['🗒️','Vở ghi','ノート B5'],['📰','Tạp chí','雑誌'],['📅','Lịch treo tường','カレンダー 2027'],['🖊️','Bút lông','マーカー'],['📐','Dụng cụ học tập','定規 コンパス'],['🖍️','Bút màu cho bé','クレヨン'],['🎒','Cặp đi học','ランドセル']]],
+  ['👕', 'Thời trang', [['👕','Áo thun','Tシャツ メンズ'],['👖','Quần jeans','ジーンズ メンズ'],['👗','Váy','ワンピース レディース'],['🧥','Áo khoác','アウター メンズ'],['👟','Giày thể thao','スニーカー'],['👞','Giày da','革靴 ビジネス'],['🩴','Dép','サンダル'],['👜','Túi xách','ハンドバッグ'],['🎒','Ba lô đi làm','ビジネスリュック'],['⌚','Đồng hồ','腕時計'],['🕶️','Kính mát','サングラス'],['🧢','Mũ','キャップ'],['🧦','Tất','靴下 3足'],['🩱','Đồ lót','下着 メンズ'],['👔','Áo sơ mi','ワイシャツ'],['🧵','Đồ khâu vá','裁縫 セット']]],
   ['🐶', 'Thú cưng', [['🍖','Thức ăn chó','ドッグフード'],['🐟','Thức ăn mèo','キャットフード'],['🧸','Đồ chơi thú cưng','ペット おもちゃ'],['🛏️','Ổ, đệm','ペットベッド'],['🧼','Cát vệ sinh mèo','猫砂'],['🦮','Dây dắt chó','犬 リード'],['🧴','Sữa tắm thú cưng','ペット シャンプー'],['🥣','Bát ăn','ペット 食器']]],
 ];
+// Thêm món cho các nhóm có sẵn (gộp vào CATALOG bên dưới)
+const EXTRA = {
+  'Điện tử': [['📱','Ốp điện thoại','スマホケース'],['🛡️','Kính cường lực','ガラスフィルム'],['🖥️','Màn hình máy tính','モニター 27インチ'],['💻','Laptop','ノートパソコン'],['🖨️','Máy in','プリンター'],['📶','Bộ phát Wi-Fi','Wi-Fi ルーター'],['🔌','Ổ cắm thông minh','スマートプラグ'],['🎙️','Micro USB','USB マイク'],['📷','Camera mini','アクションカメラ'],['🔋','Pin sạc, sạc pin','充電池 充電器'],['🎧','Tai nghe chống ồn','ノイズキャンセリング ヘッドホン'],['📺','Tivi','4K テレビ']],
+  'Điện gia dụng': [['🍞','Máy nướng bánh mì','トースター'],['☕','Máy pha cà phê','コーヒーメーカー'],['🍳','Nồi chiên không dầu','ノンフライヤー'],['🥘','Nồi áp suất điện','電気圧力鍋'],['🍲','Nồi lẩu điện','電気鍋'],['🧊','Tủ lạnh mini','小型 冷蔵庫'],['🌀','Quạt điện','サーキュレーター'],['❄️','Máy lạnh di động','スポットクーラー'],['🧺','Máy giặt mini','小型 洗濯機'],['👚','Máy sấy quần áo','衣類乾燥機'],['🔥','Bếp từ đơn','卓上 IH'],['🫗','Máy xay thịt','フードプロセッサー']],
+  'Nhà bếp': [['🍚','Hộp bảo quản cơm','ごはん 保存容器'],['🥄','Dao muỗng đũa','カトラリー セット'],['🧊','Khay đá','製氷皿'],['🍶','Chai, lọ đựng','ボトル 調味料'],['🧂','Cối xay tiêu','ミル 調味料'],['🍵','Ấm trà','急須'],['🥗','Rổ rửa rau','水切りかご'],['🥘','Nồi cơm nhỏ nấu cho 1 người','一人用 炊飯器'],['🔪','Kéo nhà bếp','キッチンバサミ'],['⏲️','Đồng hồ hẹn giờ','キッチンタイマー'],['⚖️','Cân điện tử nhà bếp','キッチンスケール'],['🧻','Giấy bạc, màng bọc','ラップ アルミホイル']],
+  'Phòng tắm, giặt giũ': [['🧺','Giỏ đựng đồ giặt','洗濯かご'],['👕','Móc áo','ハンガー'],['🧴','Nước xả vải','柔軟剤'],['🧼','Bột giặt','洗濯洗剤 粉末'],['🧽','Chổi cọ toilet','トイレブラシ'],['🚿','Vòi sen','シャワーヘッド'],['🪞','Gương nhà tắm','浴室 ミラー'],['🧴','Sữa rửa mặt','洗顔料'],['🧻','Khăn giấy ướt','ウェットティッシュ'],['🚽','Chất tẩy bồn cầu','トイレ洗剤'],['🪥','Bàn chải điện','電動歯ブラシ'],['🛁','Thảm chống trượt nhà tắm','お風呂 マット 滑り止め']],
+  'Thiết yếu hằng ngày': [['🧻','Khăn giấy','ティッシュ ボックス'],['🧴','Cồn rửa tay','アルコール消毒'],['🪥','Bàn chải đánh răng','歯ブラシ'],['🔦','Pin sạc dự phòng nhỏ','充電池 単3'],['📦','Băng keo','ガムテープ'],['🧷','Ghim, kẹp','安全ピン'],['🧵','Kim chỉ','裁縫セット'],['🔌','Ổ cắm đa năng','電源タップ'],['🪟','Khăn lau kính','ガラス 掃除'],['🧴','Xịt khử mùi','消臭剤'],['🗑️','Thùng rác','ゴミ箱'],['🧺','Túi vải mua sắm','エコバッグ']],
+  'Thực phẩm, đồ uống': [['🍙','Rong biển, cơm nắm','焼きのり おにぎり'],['🍥','Cá viên, chả cá','かまぼこ'],['🥢','Mì udon, soba','うどん そば 乾麺'],['🍯','Mật ong','はちみつ'],['🥛','Sữa','牛乳 常温保存'],['🍫','Socola','チョコレート'],['🥤','Nước giải khát','ジュース まとめ買い'],['🍬','Kẹo','キャンディ'],['🥣','Súp ăn liền','インスタント スープ'],['🍱','Cơm hộp ăn liền','レトルト ごはん'],['🥚','Gia vị nấu ăn','だしの素'],['🍵','Matcha','抹茶 パウダー']],
+  'Nhà cửa, nội thất': [['🛋️','Ghế sofa nhỏ','一人用 ソファ'],['🛏️','Nệm','マットレス'],['🪑','Ghế văn phòng','オフィスチェア'],['🗄️','Tủ quần áo vải','衣装ケース'],['🧸','Gối ôm','抱き枕'],['🕯️','Nến thơm','アロマキャンドル'],['⏰','Đồng hồ treo tường','壁掛け時計'],['🖼️','Khung ảnh','フォトフレーム'],['🪴','Giá để đồ trong nhà','ラック スリム'],['🛏️','Ga giường','シーツ'],['🚪','Rèm cửa chắn sáng','遮光カーテン'],['🧺','Thảm lau chân','玄関マット']],
+  'Làm đẹp, sức khoẻ': [['💄','Son môi','口紅'],['🧴','Sữa rửa mặt','洗顔フォーム'],['💆','Mặt nạ','フェイスマスク'],['🪮','Lược','ヘアブラシ'],['🧴','Dầu xả','コンディショナー'],['👁️','Mỹ phẩm mắt','アイシャドウ'],['🧴','Lăn khử mùi','デオドラント'],['🏋️','Dụng cụ tập tại nhà','ダンベル'],['⚖️','Cân sức khoẻ','体重計'],['🩺','Máy massage','マッサージ器'],['😴','Bịt mắt ngủ','アイマスク'],['🦶','Miếng dán chân','足 シート']],
+  'Mẹ và bé': [['🍼','Máy hâm sữa','ミルク ウォーマー'],['🛁','Chậu tắm trẻ em','ベビーバス'],['🧷','Khăn, yếm','スタイ'],['😴','Nôi, địu','抱っこ紐'],['🧸','Đồ chơi gặm nướu','歯固め'],['📚','Sách tranh tương tác','しかけ絵本'],['🥣','Bát ăn dặm','ベビー食器'],['🧴','Kem chống hăm','ベビー 保湿'],['🌡️','Nhiệt kế trẻ em','体温計 赤ちゃん'],['👟','Giày trẻ em','キッズ スニーカー'],['🧩','Đồ chơi xếp hình','知育 パズル'],['🎨','Bút màu','クレヨン']],
+  'Văn phòng, học tập': [['🗂️','Bìa hồ sơ','ファイル'],['📎','Dập ghim','ホッチキス'],['🧾','Máy tính tiền','電卓 大型'],['🖋️','Bút máy','万年筆'],['📔','Sổ kế hoạch','スケジュール帳'],['🪑','Ghế công thái học','エルゴノミクス チェア'],['💡','Đèn đọc sách','読書灯'],['🖱️','Chuột không dây','ワイヤレスマウス'],['⌨️','Bàn phím','キーボード'],['📏','Bảng trắng nhỏ','ホワイトボード'],['🖨️','Máy scan','スキャナー'],['🗃️','Hộp đựng bút','ペン立て']],
+  'Thể thao, du lịch': [['🏊','Đồ bơi','水着'],['🥾','Giày leo núi','トレッキングシューズ'],['⛺','Lều','テント'],['🔦','Đèn cắm trại','キャンプ ランタン'],['🧴','Chai nước thể thao','スポーツ ボトル'],['🏸','Vợt cầu lông','バドミントン ラケット'],['⚽','Bóng đá','サッカーボール'],['🏀','Bóng rổ','バスケットボール'],['🎣','Cần câu','釣り 竿'],['🚴','Mũ xe đạp','自転車 ヘルメット'],['🧳','Túi du lịch','トラベル ポーチ'],['🪑','Ghế gấp dã ngoại','キャンプ チェア']],
+  'Thú cưng': [['🐠','Bể cá','水槽'],['🐹','Đồ cho chuột hamster','ハムスター'],['🐦','Đồ cho chim','小鳥 エサ'],['🧴','Tẩy lông thú','ペット 粘着クリーナー'],['🧸','Gặm xương','犬 おやつ'],['🚗','Túi vận chuyển','キャリーバッグ'],['🦴','Bánh thưởng','ペット おやつ'],['🛁','Bàn chải lông','ペット ブラシ'],['🐱','Cây cào móng','爪とぎ'],['🧊','Quần áo thú cưng','犬 服'],['🪣','Khay vệ sinh','ペット トイレ'],['💧','Máy cho uống nước','ペット 給水器']],
+};
+CATALOG.forEach(c => { if (EXTRA[c[1]]) c[2].push(...EXTRA[c[1]]); });
+// Mô tả ngắn do chủ trang tự viết (lời khuyên chọn mua, không chép từ Amazon). Món chưa có thì hiện dòng mặc định.
+const DESCS = {
+  'Điện gia dụng': {
+    'Nồi cơm điện': 'Ở 1 đến 2 người chọn loại 3 hợp là đủ. Loại IH nấu ngon hơn nhưng đắt hơn.',
+    'Ấm đun siêu tốc': 'Chọn dung tích 0.8 đến 1.2 lít cho 1 đến 2 người. Nên có tự ngắt khi sôi.',
+    'Máy hút bụi': 'Loại cầm tay không dây gọn cho nhà nhỏ. Xem thời gian pin và độ ồn.',
+    'Máy tạo ẩm': 'Mùa đông trong phòng có sưởi rất khô, máy tạo ẩm giúp dễ chịu. Nhớ vệ sinh bình nước thường xuyên.',
+    'Máy sưởi': 'Sưởi gốm làm ấm nhanh phòng nhỏ. Không để gần rèm hoặc chăn, nên có tự ngắt khi đổ.',
+    'Máy lọc không khí': 'Chọn theo diện tích phòng (số tatami hoặc m2) ghi trên hộp. Nhớ tính tiền thay bộ lọc.',
+    'Bàn ủi': 'Loại có hơi nước ủi nhanh. Nhớ đổ nước sạch và xả hết nước sau khi dùng.',
+    'Đổi điện 100V→220V': 'Chỉ dùng khi mang đồ điện Nhật về Việt Nam. Công suất máy đổi điện phải lớn hơn công suất đồ cần dùng.',
+    'Máy nướng bánh mì': 'Chọn loại có khay hứng vụn dễ rửa. Loại nướng được 2 lát đủ cho người ở một mình.',
+    'Máy pha cà phê': 'Loại phễu giấy đơn giản, ít vệ sinh. Xem dung tích bình theo số người uống.',
+    'Nồi chiên không dầu': 'Chọn dung tích 3 đến 5 lít cho 1 đến 3 người. Giỏ có lớp chống dính dễ rửa hơn.',
+    'Nồi áp suất điện': 'Nấu món hầm nhanh, tiết kiệm gas. Kiểm tra van xả hơi và nắp có dễ vệ sinh không.',
+    'Nồi lẩu điện': 'Tiện ăn lẩu tại nhà. Chọn loại có nắp và nấc chỉnh nhiệt, tránh để dây điện quá gần nồi.',
+    'Tủ lạnh mini': 'Hợp phòng nhỏ hoặc để đồ uống riêng. Xem công suất và độ ồn khi để gần giường.',
+    'Quạt điện': 'Quạt tuần hoàn đẩy không khí khắp phòng, mùa đông dùng với máy sưởi giúp ấm đều hơn.',
+    'Máy lạnh di động': 'Cần đưa ống thoát khí ra cửa sổ. Hợp nhà thuê không lắp được máy lạnh gắn tường.',
+    'Máy giặt mini': 'Dung tích nhỏ, hợp 1 đến 2 người hoặc giặt riêng đồ trẻ em. Xem có đường xả nước không.',
+    'Máy sấy quần áo': 'Hữu ích mùa mưa và mùa đông. Đọc nhãn quần áo để biết đồ nào sấy được.',
+    'Bếp từ đơn': 'Bếp từ cần nồi có đáy nhiễm từ. Hợp phòng nhỏ không có bếp hoặc không có gas.',
+    'Máy xay thịt': 'Dùng làm nhân chả, băm hành tỏi. Chọn loại lưỡi tháo rời để rửa dễ.',
+  },
+  'Nhà bếp': {
+    'Nồi, chảo': 'Kiểm tra nồi có dùng được với bếp từ (IH) hay không nếu nhà anh dùng bếp từ.',
+    'Dao, thớt': 'Một dao đa năng cỡ vừa là đủ cho người mới. Thớt nhựa dễ vệ sinh hơn thớt gỗ.',
+    'Hộp cơm giữ nhiệt': 'Chọn theo lượng ăn. Loại có nắp kín và dùng được trong lò vi sóng rất tiện đi làm.',
+    'Bình giữ nhiệt': 'Chọn dung tích 350 đến 500 ml tiện mang đi. Kiểm tra nắp có kín không khi để trong túi.',
+    'Máy xay sinh tố': 'Xay được đá và rau củ cứng thì ưu tiên công suất lớn. Cốc rời dễ vệ sinh.',
+    'Nồi chiên không dầu': 'Chọn dung tích 3 đến 5 lít cho 1 đến 3 người. Giỏ chống dính dễ rửa hơn.',
+    'Hộp đựng gia vị': 'Hũ có nắp kín giúp gia vị không ẩm. Dán nhãn cho dễ lấy.',
+    'Chén đĩa': 'Mua theo bộ cho đồng đều. Kiểm tra có dùng được trong lò vi sóng và máy rửa chén.',
+    'Hộp bảo quản cơm': 'Cơm chia sẵn từng phần rồi để ngăn đá, hâm lò vi sóng khi cần. Chọn hộp dùng được trong lò vi sóng.',
+    'Dao muỗng đũa': 'Mua cả bộ cho gọn. Đũa Nhật thường ngắn và nhọn đầu hơn đũa Việt.',
+    'Khay đá': 'Dùng làm đá viên hoặc cấp đông nước dùng. Loại có nắp tránh bị ám mùi tủ lạnh.',
+    'Chai, lọ đựng': 'Chai có vòi rót đựng nước tương, dầu ăn gọn hơn chai gốc. Chọn nhựa hoặc thuỷ tinh tuỳ nhu cầu.',
+    'Cối xay tiêu': 'Tiêu xay tươi thơm hơn tiêu bột. Chọn loại chỉnh được độ mịn.',
+    'Ấm trà': 'Ấm có lưới lọc lá trà tiện pha trà xanh. Ấm gốm giữ nhiệt tốt hơn nhưng dễ vỡ.',
+    'Rổ rửa rau': 'Loại có chân đế thoát nước nhanh. Chọn kích cỡ vừa bồn rửa.',
+    'Nồi cơm nhỏ nấu cho 1 người': 'Hợp người ở một mình, nấu 1 đến 2 bữa. Gọn, đỡ tốn điện.',
+    'Kéo nhà bếp': 'Dùng cắt thịt, rau, mở bao bì. Chọn loại tháo rời được để rửa sạch.',
+    'Đồng hồ hẹn giờ': 'Tiện khi nấu cơm, luộc mì. Loại có nam châm dán lên tủ lạnh dễ thấy.',
+    'Cân điện tử nhà bếp': 'Cân nguyên liệu khi làm bánh hoặc nấu theo công thức. Chọn loại cân được đến 2 kg, độ chia 1 g.',
+    'Giấy bạc, màng bọc': 'Màng bọc dùng được trong lò vi sóng sẽ ghi rõ trên bao bì. Giấy bạc không cho vào lò vi sóng.',
+  },
+  'Hợp người Việt ở Nhật': {
+    'Nồi cơm điện nhỏ': 'Loại 3 hợp hợp 1 đến 2 người. Nếu mang về Việt Nam phải dùng với máy đổi điện.',
+    'Đổi điện 100V→220V': 'Máy đổi điện công suất phải lớn hơn công suất đồ dùng. Đồ có động cơ hoặc nhiệt (sấy tóc, ấm đun) cần máy công suất lớn.',
+    'Vali gửi hàng về Việt Nam': 'Chọn vali cỡ lớn có bánh xe chắc và khoá TSA. Kiểm tra hạn mức hành lý của hãng bay trước khi mua.',
+    'Cân hành lý': 'Cân cầm tay giúp biết trước hành lý nặng bao nhiêu, tránh bị tính phí quá cân ở sân bay.',
+    'Hộp đựng gửi hàng': 'Thùng carton và băng keo chắc cho hàng gửi tàu hoặc gửi đường hàng không. Gói đồ dễ vỡ bằng xốp nổ.',
+    'Gia vị nấu món Việt': 'Nước mắm, hạt nêm, bột canh, gia vị món Việt bán nhiều ở Amazon Nhật. Xem hạn dùng và quy định mang qua hải quan.',
+    'Mì phở, bún khô': 'Phở khô, bún khô nấu nhanh, để được lâu. Xem kỹ thành phần nếu ăn chay hoặc dị ứng.',
+    'Đũa, đồ ăn Á': 'Bộ đũa, muỗng, bát kiểu Á hợp bữa cơm Việt.',
+    'Wi-Fi bỏ túi': 'Tiện khi về Việt Nam hoặc đi du lịch, nhưng nhớ xem vùng phủ sóng và gói dữ liệu.',
+    'Ổ cắm đa năng quốc tế': 'Phích đổi kiểu chân cắm, không đổi điện áp. Vẫn cần xem điện áp thiết bị khi dùng ở Việt Nam.',
+    'Khoá hành lý TSA': 'Khoá TSA cho nhân viên an ninh mở bằng chìa riêng, tránh bị phá khoá khi kiểm tra.',
+    'Quà tặng người thân': 'Quà Nhật nhẹ, dễ mang: bánh kẹo, trà, mỹ phẩm. Hạn dùng còn dài.',
+    'Thuốc hay dùng (cảm, dạ dày)': 'Một số thuốc ở Nhật hạn chế mang theo số lượng lớn qua cửa khẩu. Hỏi dược sĩ trước khi mua nhiều.',
+    'Mỹ phẩm Nhật': 'Đọc thành phần nếu da nhạy cảm. Một số sản phẩm chỉ bán nội địa Nhật.',
+    'Trà Nhật làm quà': 'Trà xanh, trà gạo rang đóng gói đẹp, dễ làm quà. Xem hạn dùng.',
+    'Bánh Nhật làm quà': 'Chọn bánh khô, đóng gói riêng từng cái để mang đi xa. Kiểm tra hạn dùng.',
+  },
+  'Mùa đông ở Nhật': {
+    'Máy sưởi dầu, sưởi gốm': 'Sưởi dầu ấm đều nhưng lâu, sưởi gốm ấm nhanh. Không phơi đồ lên máy sưởi.',
+    'Chăn điện, đệm điện': 'Làm ấm giường rất tiết kiệm điện. Tắt khi ngủ nếu loại không có hẹn giờ.',
+    'Khăn quàng': 'Len mềm giữ ấm cổ rất hiệu quả mùa đông.',
+    'Găng tay': 'Găng cảm ứng dùng được điện thoại tiện khi đi làm.',
+    'Tất giữ ấm': 'Tất dày hoặc tất lót lông giữ ấm chân, rất hợp phòng lạnh sàn gỗ.',
+    'Đồ giữ nhiệt (Heattech)': 'Lớp áo mỏng mặc sát người giữ nhiệt tốt, mặc dưới áo thường.',
+    'Áo phao': 'Chọn áo nhẹ có thể gấp gọn. Xem độ dày theo nhiệt độ nơi anh ở.',
+    'Giày chống trượt': 'Đế chống trượt rất hữu ích ở vùng có tuyết hoặc đường đóng băng.',
+    'Miếng dán giữ ấm': 'Dán lên áo, không dán trực tiếp lên da. Kiểm tra hạn dùng.',
+    'Giày đi tuyết': 'Chọn giày chống nước, lót lông. Đi thử cỡ có đeo tất dày.',
+    'Chăn lông': 'Chăn flannel mềm, ấm, nhẹ. Giặt theo nhãn để không xù lông.',
+    'Máy khử ẩm': 'Mùa đông phòng đóng kín dễ đọng hơi nước, máy khử ẩm giúp tránh nấm mốc.',
+    'Màng cách nhiệt cửa sổ': 'Dán lên kính giúp giữ ấm, giảm đọng nước. Rẻ và dễ dán.',
+    'Kem dưỡng da tay': 'Da tay khô nứt mùa đông, thoa sau khi rửa tay.',
+    'Bịt tai': 'Giữ ấm tai khi đạp xe hoặc đi bộ ngoài trời.',
+    'Máy xông hơi mặt': 'Giúp da bớt khô mùa lạnh. Dùng nước sạch và vệ sinh sau mỗi lần dùng.',
+  },
+};
 // Sản phẩm chủ trang chọn tay: { e: 'emoji', n: 'Tên', d: 'Mô tả ngắn', url: 'link Amazon Nhật hoặc mã ASIN', until: 'YYYY-MM-DD', tag: 'nhãn nhỏ' }. Quá hạn "until" thì tự ẩn.
 const PICKS = [];
 
@@ -172,7 +280,7 @@ $('deals').innerHTML = DEAL_PAGES.map(d => `<div class="card"><a class="tile" hr
 function showCat(i) {
   const c = CATALOG[i];
   $('chips').innerHTML = CATALOG.map((x, k) => `<button class="chip ${k === i ? 'on' : ''}" data-i="${k}">${x[0]} ${esc(x[1])}</button>`).join('');
-  $('items').innerHTML = c[2].map(m => `<div class="card prod"><div class="pic">${m[0]}</div><div class="t">${esc(m[1])}</div><div class="d">Xem mẫu, giá, đánh giá</div><a class="buy" href="${search(m[2])}" ${REL}>Xem &amp; mua trên Amazon</a></div>`).join('');
+  $('items').innerHTML = c[2].map(m => `<div class="card prod"><div class="pic">${m[0]}</div><div class="t">${esc(m[1])}</div><div class="d">${esc((DESCS[c[1]] || {})[m[1]] || 'Xem mẫu, giá, đánh giá')}</div><a class="buy" href="${search(m[2])}" ${REL}>Xem &amp; mua trên Amazon</a></div>`).join('');
 }
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) showCat(+b.dataset.i); });
 showCat(0);
