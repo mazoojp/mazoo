@@ -432,7 +432,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210k';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210m';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -508,7 +508,7 @@ const ROLE_HINT = {
   whitewolf: 'Bạn chơi cùng bầy Sói nhưng thắng một mình: phải sống sót cuối cùng. Từ đêm 3, cách một đêm bạn được cắn trộm một Sói.',
   cupid: 'Đêm 1 bạn ghép hai người thành cặp đôi (kể cả chính bạn). Một người chết thì người kia chết theo. Ghép Dân với Sói thì hai người thành phe thứ ba.',
   knight: 'Bạn là Dân. Nếu bị Sói cắn chết, một con Sói trong bầy sẽ chết sau 1 đêm (ván từ 12 người: sau 2 đêm).',
-  tanner: 'Bạn chán đời! Bạn CHỈ THẮNG nếu bị cả làng treo cổ (khi đó ván kết thúc ngay và chỉ mình bạn thắng). Hãy làm cho làng nghi ngờ bạn, nhưng đừng để Sói cắn trước. Chết cách khác là thua. Sống qua 4 đêm mà chưa chết thì bạn hết chán đời và hóa thành Thằng ngốc (bị treo lần đầu được tha, mất quyền bỏ phiếu). Tiên tri soi bạn ra "không phải Sói".',
+  tanner: 'Bạn chán đời! Bạn CHỈ THẮNG nếu bị cả làng treo cổ (khi đó ván kết thúc ngay và chỉ mình bạn thắng). Hãy làm cho làng nghi ngờ bạn, nhưng đừng để Sói cắn trước. Chết cách khác là thua. Sống qua 6 đêm mà chưa chết thì bạn chán nản quá và tự treo cổ chết (không thắng), nên phải tìm cách bị làng treo trước đó. Tiên tri soi bạn ra "không phải Sói".',
   idiot: 'Bạn là Dân. Nếu cả làng treo cổ bạn lần đầu thì bạn KHÔNG chết, chỉ bị lộ mặt là Thằng ngốc và mất quyền bỏ phiếu (vẫn được nói chuyện). Bị treo lần nữa hoặc bị Sói cắn thì vẫn chết.',
   sister: 'Bạn là Dân và biết rõ chị em của mình là ai. Ban đêm hai chị em nhắn riêng được với nhau. Không có khả năng gì khác.',
   halfwolf: 'Ban đầu bạn là Dân. Nếu bị Sói cắn, bạn không chết mà hóa thành Sói. Nếu không bị cắn, bạn chơi phe Dân đến hết.',
@@ -1086,8 +1086,8 @@ function homeHTML() {
       ${ytNote()}
     </div>
     ${roomsCardHTML()}
-    ${hofCardHTML()}
     ${wgCardHTML()}
+    ${hofCardHTML()}
     ${gamesCardHTML()}
     ${rulesCardHTML()}
     ${gcCardHTML(true)}
@@ -1107,7 +1107,7 @@ function knowsRole(id) {
   if (roles[my] === 'sister' && roles[id] === 'sister') return true;
   return loveOf(my) === id;
 }
-const WHY_TXT = { wolf: 'bị Sói cắn', poison: 'bị Phù thủy đầu độc', love: 'chết theo người yêu', knight: 'trúng kiếm độc của Hiệp sĩ', ww: 'bị Sói trắng cắn', vote: 'bị làng treo cổ', hunter: 'bị Thợ săn bắn' };
+const WHY_TXT = { self: 'tự treo cổ vì chán đời', wolf: 'bị Sói cắn', poison: 'bị Phù thủy đầu độc', love: 'chết theo người yêu', knight: 'trúng kiếm độc của Hiệp sĩ', ww: 'bị Sói trắng cắn', vote: 'bị làng treo cổ', hunter: 'bị Thợ săn bắn' };
 const whyOf = id => { const w = (S.why || {})[id]; return w && WHY_TXT[w.k] ? `${w.d === 'd' ? 'Ngày' : 'Đêm'} ${w.r}: ${WHY_TXT[w.k]}` : ''; };
 const eventCard = () => { const ev = S.event; if (!ev || !EVENTS[ev.k] || !eventNow(S)) return ''; return `<div class="card" style="border-left:4px solid #7c3aed;padding:10px 16px"><b>${EVENTS[ev.k].name}</b> <span class="note">(sự kiện đặc biệt)</span><br>${esc(EVENTS[ev.k].note)}</div>`; };
 function playersGrid(withRole, forLobby) {
@@ -1289,7 +1289,6 @@ function wolfMatesHTML() {
     if (roles[me.pid] === 'halfwolf') add(typeof tr === 'number' ? tr : 0, `<div class="card" style="border-left:4px solid #9333ea;padding:10px 16px">🌗 Bạn đã bị Sói cắn và <b>hóa thành Sói</b>! Từ giờ bạn thuộc phe Sói, cùng cắn người mỗi đêm.</div>`);
   }
   if (roles[me.pid] === 'sister') { const o = Object.keys(roles).find(id => roles[id] === 'sister' && id !== me.pid && p[id]); if (o) add(0, `<div class="card" style="border-left:4px solid #0d9488;padding:10px 16px">👭 <b>Chị em của bạn:</b> ${esc(p[o].name)}${p[o].alive ? '' : ' (đã chết)'}. Hai bạn là Dân và tin được nhau. Ban đêm hai bạn nhắn riêng được ở khung <b>Chat chị em</b>.</div>`); }
-  if (S.tannerTurn && S.tannerTurn[me.pid]) add(S.tannerTurn[me.pid], `<div class="card" style="border-left:4px solid #ca8a04;padding:10px 16px">😵→🤪 Bạn đã sống sót qua <b>${S.tannerTurn[me.pid]} đêm</b> nên <b>hết chán đời</b>: từ giờ bạn là <b>Thằng ngốc</b>. Nếu cả làng treo cổ bạn lần đầu thì bạn được tha (lộ mặt, mất quyền bỏ phiếu). Bạn không còn thắng bằng cách bị treo nữa.</div>`);
   const lv = loveOf(me.pid);
   if (lv && p[lv]) { const mixed = inPack(S, me.pid) !== inPack(S, lv); add(1, `<div class="card" style="border-left:4px solid #DB2777;padding:10px 16px">💘 <b>Cặp đôi:</b> bạn và <b>${esc(p[lv].name)}</b> (${ROLE_NAME[roles[lv]]}). Một người chết thì người kia chết theo.${mixed ? ' Hai bạn khác phe nên là <b>phe thứ ba</b>: thắng khi chỉ còn hai bạn sống sót.' : ''}${p[lv].alive ? '' : ' (người yêu đã chết)'}</div>`); }
   return L;
@@ -1318,7 +1317,7 @@ function lastGameInline() {   // trong ô Số phòng: chỉ một dòng kết q
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:left"><div class="sec" style="margin-bottom:6px">🏁 Kết quả ván vừa rồi</div><p style="font-weight:700;margin:0 0 4px">${esc(g.winner)}</p><span class="note">Xem đầy đủ vai từng người và diễn biến từng đêm ở phần dưới trang.</span></div>`;
 }
 function gameBodyHTML(g, big) {   // phần chi tiết một ván: ai vai gì, sống/chết, lý do chết, và diễn biến từng đêm/ngày (dùng cho phòng chờ và "5 ván gần nhất")
-  const tag = x => [x.cp ? '💘 cặp đôi' : '', x.tn ? '🌗 đã hóa Sói' : '', x.bl ? '🩸 hóa Sói đêm Trăng Máu ' + x.bl : '', x.ig ? '🤪 đã lộ mặt Thằng ngốc' : '', x.tt ? '😵→🤪 hết chán đời, hóa Thằng ngốc đêm ' + x.tt : ''].filter(Boolean).join(' · ');
+  const tag = x => [x.cp ? '💘 cặp đôi' : '', x.tn ? '🌗 đã hóa Sói' : '', x.bl ? '🩸 hóa Sói đêm Trăng Máu ' + x.bl : '', x.ig ? '🤪 đã lộ mặt Thằng ngốc' : ''].filter(Boolean).join(' · ');
   const pl = (g.p || []).filter(x => x.r), alive = pl.filter(x => x.a).length;
   const M = Object.assign({}, g.hist ? Object.fromEntries(Object.entries(g.log || {}).filter(([k]) => k === '999' || k[2] === '3' || k[2] === '4')) : g.log, g.hist || {}); delete M['999'];
   return `<p class="note" style="margin:0 0 8px">${g.round ? `Ván kéo dài ${g.round} đêm. ` : ''}${pl.length ? `${pl.length} người chơi · ${alive} còn sống · ${pl.length - alive} đã chết` : ''}</p>
@@ -2599,7 +2598,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210u';
+const APP_V = '20261210v';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
