@@ -122,7 +122,7 @@ export function tallyScores(wg) {   // -> mảng xếp hạng: nhiều ván th�
   for (const rec of Object.values(wg || {})) {
     if (!rec || !rec.p) continue;
     for (const [k, x] of Object.entries(rec.p)) {
-      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, wolf: 0, vill: 0, seer: 0, guard: 0, witch: 0, hunter: 0, chief: 0, win: 0, loss: 0 });
+      const a = T[k] || (T[k] = { key: k, name: x.n, games: 0, win: 0, loss: 0, ...Object.fromEntries(Object.keys(ROLE_NAME).map(role => [role, 0])) });   // đếm đủ mọi vai, kể cả vai thêm
       a.name = x.n; a.games++; if (a[x.r] != null) a[x.r]++;
       if ((x.s || (x.r === 'wolf' ? 'wolf' : 'vill')) === rec.w) a.win++; else a.loss++;   // bản ghi cũ chưa có phe (s): Sói là phe Sói, còn lại là phe Dân
     }

@@ -430,7 +430,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261208a';
+import { canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261210a';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -2387,7 +2387,7 @@ document.addEventListener('click', e => {
 let wgRaw = null, wgUnwatch = null;
 const foldName = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();   // so tên không phân biệt hoa thường và dấu
 let wgQuery = '';
-const ROLE_LBL = [['wolf', '🐺 Sói'], ['vill', '🧑‍🌾 Dân'], ['seer', '🔮 Tiên tri'], ['guard', '🛡️ Bảo vệ'], ['witch', '🧙 Phù thủy'], ['hunter', '🏹 Thợ săn'], ['chief', '👑 Trưởng làng']];
+const ROLE_LBL = [['wolf', '🐺 Sói'], ['vill', '🧑‍🌾 Dân'], ['seer', '🔮 Tiên tri'], ['guard', '🛡️ Bảo vệ'], ['witch', '🧙 Phù thủy'], ['hunter', '🏹 Thợ săn'], ['chief', '👑 Trưởng làng'], ['cupid', '💘 Cupid'], ['knight', '⚔️ Hiệp sĩ'], ['sister', '👭 Chị em'], ['halfwolf', '🌗 Nửa sói'], ['pup', '🐶 Sói con'], ['whitewolf', '🤍 Sói trắng'], ['idiot', '🤪 Thằng ngốc']];   // đủ mọi vai (cả vai thêm)
 function wgResultHTML() {   // ô tìm tên: dán/gõ tên mình để xem tổng kết (kể cả khi chơi ít, không nằm trong top 20)
   const q = foldName(wgQuery); if (!q) return '';
   const t = tallyScores(wgRaw), hits = t.map((x, i) => ({ x, i })).filter(h => foldName(h.x.name).includes(q));
@@ -2396,8 +2396,8 @@ function wgResultHTML() {   // ô tìm tên: dán/gõ tên mình để xem tổn
   return hits.slice(0, 5).map(({ x, i }) => `<div class="card" style="margin:8px 0;padding:10px 14px;border-left:4px solid var(--green)"><b class="nm">${esc(x.name)}</b> · hạng <b>${i + 1}</b>/${t.length}<br><span class="note">${x.games} ván · thắng <b>${x.win}</b> · thua ${x.loss} · tỉ lệ thắng <b>${Math.round(100 * x.win / x.games)}%</b></span><br><span class="note">${ROLE_LBL.filter(([k]) => x[k]).map(([k, l]) => l + ' ' + x[k]).join(' · ') || ''}</span></div>`).join('') + (hits.length > 5 ? `<div class="note">…còn ${hits.length - 5} tên khác, gõ thêm cho cụ thể.</div>` : '');
 }
 function wgTableHTML() {
-  const t = tallyScores(wgRaw), top = t.slice(0, 20);
-  return top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th><th>🐺 Sói</th><th>🧑‍🌾 Dân</th><th>🔮 Tiên tri</th><th>🛡️ Bảo vệ</th><th>🧙 Phù thủy</th><th>🏹 Thợ săn</th><th>👑 Trưởng làng</th><th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${homeName && x.key === scoreKeyOf(homeName) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${homeName && x.key === scoreKeyOf(homeName) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td><td>${x.wolf}</td><td>${x.vill}</td><td>${x.seer}</td><td>${x.guard}</td><td>${x.witch || 0}</td><td>${x.hunter || 0}</td><td>${x.chief || 0}</td><td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
+  const t = tallyScores(wgRaw), top = t.slice(0, 20), mk = x => homeName && x.key === scoreKeyOf(homeName);
+  return top.length ? `<div style="overflow-x:auto"><table class="rank"><thead><tr><th>#</th><th>Tên</th><th>Ván</th>${ROLE_LBL.map(([, l]) => `<th>${l}</th>`).join('')}<th>Thắng</th><th>Thua</th><th>Tỉ lệ</th></tr></thead><tbody>${top.map((x, i) => `<tr class="${rankCls(i)} ${mk(x) ? 'me' : ''}"><td>${medalCell(i)}</td><td><b class="nm">${esc(x.name)}</b>${mk(x) ? '<span class="youtag">bạn</span>' : ''}</td><td>${x.games}</td>${ROLE_LBL.map(([k]) => `<td>${x[k] || 0}</td>`).join('')}<td><b>${x.win}</b></td><td>${x.loss}</td><td>${Math.round(100 * x.win / x.games)}%</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="note">Chưa có ván nào được ghi. Chơi xong một ván (có từ 2 người thật trở lên) là có tên ở đây.</div>';
 }
 function wgCardHTML() {
@@ -2492,7 +2492,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210i';
+const APP_V = '20261210j';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
