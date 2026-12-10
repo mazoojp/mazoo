@@ -1406,7 +1406,37 @@ function chatTabs() {
   if (!alive) t.push(['dead', 'Người chết · khán đài']);
   return t;
 }
+/* Chế độ Admin: chỉ cho tài khoản Cờ caro tên "Cánh Hồng Phai" (đăng nhập ở tab Cờ caro). Bật phải nhập lại mật khẩu. Khi bật: đọc và gửi được ở mọi khung chat, mọi lúc; tin của admin có dấu 🛡️ và tên thật (không bị đánh số Sói). Chỉ chặn/mở ở trình duyệt (cả game chạy ở máy người chơi). */
+const ADM_NAME = 'Cánh Hồng Phai';
+let admOn = false;
+const isAdmAcct = () => !!auth && auth.key === nameKey(ADM_NAME);
+const admActive = () => admOn && isAdmAcct();
+function admAsk() {   // hộp nhập mật khẩu (ẩn chữ) để bật Admin
+  return new Promise(res => {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div style="background:#fff;color:#111;border-radius:14px;padding:18px;max-width:340px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.4)"><b>🛡️ Bật Admin</b><p style="margin:8px 0;font-size:14px">Nhập lại mật khẩu tài khoản để bật.</p><input type="password" autocomplete="off" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button data-x="0" style="padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff">Hủy</button><button data-x="1" style="padding:8px 14px;border-radius:8px;border:0;background:#2563eb;color:#fff">Bật</button></div></div>';
+    document.body.appendChild(o); const i = o.querySelector('input'); i.focus();
+    const done = v => { o.remove(); res(v); };
+    o.addEventListener('click', e => { const x = e.target.dataset && e.target.dataset.x; if (x === '1') done(i.value); else if (x === '0' || e.target === o) done(null); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') done(i.value); else if (e.key === 'Escape') done(null); });
+  });
+}
+async function admToggle() {
+  if (admOn) { admOn = false; render(); return; }
+  if (!isAdmAcct()) return;
+  const pw = await admAsk(); if (!pw) return;
+  const u = await B.get('users/' + auth.key);
+  if (!u) return dupToast('Không tìm thấy tài khoản.');
+  const { hash } = await hashPw(pw, u.salt);
+  if (hash !== u.hash) return dupToast('Sai mật khẩu, chưa bật Admin.');
+  admOn = true; render();
+}
+function admBarHTML() {
+  if (!isAdmAcct()) return '';
+  return `<div class="card" style="padding:8px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="${admOn ? 'primary' : 'ghost'}" data-act="admToggle">🛡️ Admin: ${admOn ? 'ĐANG BẬT' : 'tắt'}</button><span class="note">${admOn ? 'Bạn đọc và chat được mọi khung, mọi lúc. Tin của bạn có dấu 🛡️.' : 'Bật để chat mọi khung, mọi lúc (cần nhập lại mật khẩu).'}</span></div></div>`;
+}
 function chatRule(ch) {   // trả về '' nếu được viết, ngược lại là lý do
+  if (admActive()) return '';
   if (me.spec) return ch === 'spec' || ch === 'dead' ? '' : 'Khán giả chỉ chat ở khung Người chết · Khán đài (các khung khác chỉ để đọc).';
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive, ph = S.phase;
   if (ph === 'lobby') return ch === 'day' ? '' : 'Kênh này chưa mở.';   // phòng chờ: ai cũng chat được để rủ nhau bắt đầu
@@ -1440,8 +1470,9 @@ function chatRule(ch) {   // trả về '' nếu được viết, ngược lại
 }
 const CH_NAME = { spec: 'Khán đài', day: 'Chung', wolf: 'Sói', dead: 'Người chết', love: 'Cặp đôi', sis: 'Chị em' };
 const deadViewer = () => { if (me.spec || !S || S.phase === 'lobby') return false; const p = (S.players || {})[me.pid]; return !!p && !p.alive && !(S.hunter && S.hunter.id === me.pid && !S.hunterShot); };   // người đã chết (Thợ săn chờ bắn thì chưa tính): đọc được khung Sói như khán giả, chỉ đọc
-const wolfMask = () => me.spec || (deadViewer() && !inPack(S, me.pid));   // khán giả và người chết không phải Sói thấy tên trong khung Sói là Sói 1, Sói 2…
+const wolfMask = () => !admActive() && (me.spec || deadViewer() && !inPack(S, me.pid));   // khán giả và người chết không phải Sói thấy tên trong khung Sói là Sói 1, Sói 2…
 function chatSees(ch) {   // kênh nào mình được đọc
+  if (admActive()) return true;
   if (ch === 'spec') return !!me.spec;   // khung Khán đài: chỉ khán giả đọc, người chơi không thấy
   if (ch === 'day' || me.spec || S.phase === 'end') return true;
   if (ch === 'wolf') return inPack(S, me.pid) || deadViewer();
@@ -1476,7 +1507,7 @@ const msgInner = t => { const m = parseMsg(t); return (m.n ? `<div class="qt"><b
 const rpBtn = (k, n, text) => `<button class="rp" data-act="reply" data-k="${esc(k)}" data-n="${esc(n)}" data-x="${esc(parseMsg(text).b.slice(0, 40))}" title="Trả lời tin này">↩</button>`;
 const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Trả lời <b>${esc(replyTo.n)}</b> ${esc(replyTo.x)}</span><a data-act="rpx" title="Bỏ trả lời">✕</a></div>` : '';
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
-const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : wolfMask() && m.c === 'wolf' ? wolfAlias(m.pid) : esc(m.name)}${(() => { const dn = wolfMask() && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
+const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : (m.adm ? '🛡️ ' : '') + (wolfMask() && m.c === 'wolf' && !m.adm ? wolfAlias(m.pid) : esc(m.name))}${(() => { const dn = wolfMask() && m.c === 'wolf' && m.pid !== me.pid ? wolfAlias(m.pid) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
 const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết + người xem' };
 function chatBox(ch) {
@@ -1493,6 +1524,7 @@ function chatSplit() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
   const chs = me.spec ? ['day', 'wolf', 'dead'] : ['day'];   // khán giả đọc được cả ba khung (chỉ đọc); ở khung Sói tên được thay bằng Sói 1, Sói 2…
   if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive) chs.push('dead'); if (deadViewer() && !chs.includes('wolf')) chs.push('wolf'); }
+  if (admActive()) { chs.length = 0; chs.push('day', 'wolf', 'dead'); if (coupleOf(S)) chs.push('love'); if (Object.values(S.roles || {}).includes('sister')) chs.push('sis'); }   // Admin: thấy mọi khung
   if (chs.length === 3 && chs.includes('dead')) chs.splice(0, 3, 'day', 'dead', chs.find(k => k !== 'day' && k !== 'dead'));   // đủ ba khung (người chết là Sói / cặp đôi / chị em, hoặc khán giả): Chung và Người chết lên trên cạnh nhau, khung Sói/cặp đôi/chị em nằm dưới (người chết không gõ được vào đó)
   // vị trí khung cố định cả ngày lẫn đêm: Chat làng bên trái, Chat Sói bên phải (không đổi chỗ khi sang đêm để Sói khỏi chat nhầm)
   const shown = chs.filter(k => !chatHid.has(k)), hidden = chs.filter(k => chatHid.has(k));
@@ -1501,7 +1533,8 @@ function chatSplit() {
   if (shown.length < 2) return boxes;
   return shown.length > 1 ? `<div class="chatpair ${shown.length === 3 ? 'three' : ''}" style="--n:${Math.min(shown.length, 2)}">${shown.map(chatBox).join('')}</div>${chips}` : boxes;   // từ 2 khung trở lên: xếp ngang nhau, đứng yên khi cuộn trang
 }
-function chatHTML() {   // phòng chờ và khán đài (đang chơi): một khung gộp; đang chơi: các khung tách riêng; hết ván: chỉ còn một khung chat chung
+function chatHTML() { return admBarHTML() + chatHTML0(); }
+function chatHTML0() {   // phòng chờ và khán đài (đang chơi): một khung gộp; đang chơi: các khung tách riêng; hết ván: chỉ còn một khung chat chung
   if (S.phase === 'end') return (me.spec ? chatBox('spec') : '') + chatBox('day');
   if (S.phase !== 'lobby') return chatSplit();   // đang chơi: khán giả dùng chung khung với người chết
   const tabs = chatTabs(); if (me.spec) chatTab = 'spec'; else if (!tabs.some(t => t[0] === chatTab)) chatTab = 'day';
@@ -1541,7 +1574,7 @@ async function sendChat(ch) {
   ch = ch || chatTab; const raw = (chatDrafts[ch] || '').trim().slice(0, 200); if (!raw || !S || chatRule(ch)) return; if (dupChat('chat:' + ch, raw)) return; const text = withReply('chat:' + ch, raw, 300);
   const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
   chatDrafts[ch] = ''; document.querySelectorAll('[data-bind=chat]').forEach(i => { if ((i.dataset.ch || 'day') === ch) i.value = ''; });   // xoá ô nhập ngay (khi chỉ chat đổi thì trang không vẽ lại)
-  await B.set(base() + 'chat/' + id, { c: ch, pid: me.pid, name: me.name, text, t: tnow(), ts: SV() });
+  await B.set(base() + 'chat/' + id, { c: ch, pid: me.pid, name: me.name, text, t: tnow(), ts: SV(), ...(admActive() ? { adm: true } : {}) });
   focusChat(0, ch);
 }
 
@@ -1636,7 +1669,6 @@ function gcSetName() {
 }
 async function gcSend() {
   const name = gcSaved(), raw = gcDraft.trim().slice(0, 300); if (!name || !raw) return;
-  if (Date.now() - gcSentAt < 1500) { gcErr = 'Bạn gửi hơi nhanh, đợi 1–2 giây nhé.'; return render(); }
   if (dupChat('gchat', raw)) return;
   const text = withReply('gchat', raw, 300);
   gcSentAt = Date.now(); gcDraft = ''; gcErr = '';
@@ -2334,6 +2366,7 @@ document.addEventListener('click', e => {
   else if (a === 'confirm') submit(el.dataset.kind);
   else if (a === 'send') sendChat(el.dataset.ch);
   else if (a === 'chatTab') { chatTab = el.dataset.ch; render(); }
+  else if (a === 'admToggle') admToggle();
 });
 
 /* ============ Bảng thành tích Ma sói (cộng dồn từ meta/wg, mỗi ván kết thúc có 1 bản ghi) ============ */
@@ -2431,7 +2464,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210c';
+const APP_V = '20261210d';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
