@@ -133,7 +133,7 @@
   .t-wolf{color:var(--red)} .t-seer{color:var(--amber-text)} .t-guard{color:var(--green)} .t-vill{color:var(--pri)}
   .role.pup,.role.whitewolf{border-top-color:var(--red)} .role.cupid{border-top-color:#db2777} .role.knight{border-top-color:#0891b2} .role.idiot{border-top-color:#ca8a04} .role.tanner{border-top-color:#9333ea} .role.sister{border-top-color:#0d9488} .role.halfwolf{border-top-color:#9333ea}
   .hofrow{display:flex;align-items:center;gap:4px} .hofrow .hof{flex:1;min-width:0} .hofnav{flex:none;width:30px;height:60px;border:0;background:transparent;color:var(--faint);font-size:30px;line-height:1;cursor:pointer;border-radius:8px} .hofnav:hover{background:rgba(120,120,120,.12);color:inherit} .hofpg{font-weight:400}
-  .hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px} @media(max-width:640px){.hof{grid-template-columns:repeat(2,1fr)}} .hofi{text-align:center;padding:4px 2px;cursor:help} .hofi img{height:96px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.9} .hofi.empty img{opacity:.32} .hofi .ht{font-weight:600;font-size:13px;margin-top:4px} .hofi .hn{font-size:13px;word-break:break-word} .hofi .hd{font-size:11px;color:var(--faint)}
+  .hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px} @media(max-width:640px){.hof{grid-template-columns:repeat(2,1fr)}} .hofi{text-align:center;padding:4px 2px;cursor:help} .hofi img{height:96px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.9} .hofi.empty img{opacity:.32} .hofi .ht{font-weight:600;font-size:13px;margin-top:4px} .hofi .hn{font-size:13px;line-height:1.25;word-break:break-word;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .hofi .hd{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .hofi .hd{font-size:11px;color:var(--faint)}
   .t-pup{color:var(--red)} .t-whitewolf{color:#475569} .t-cupid{color:#db2777} .t-knight{color:#0e7490} .t-idiot{color:#a16207} .t-tanner{color:#7e22ce} .t-sister{color:#0f766e} .t-halfwolf{color:#7e22ce}
   .tiecard{border-left:5px solid #ca8a04;background:#fffbeb;font-size:15px;line-height:1.5} .tiecard .tt{font-size:18px;font-weight:700;color:#a16207;margin-bottom:4px} .tiecard .tcd{white-space:nowrap;background:#fde68a;border-radius:8px;padding:1px 8px;font-size:15px;font-variant-numeric:tabular-nums;margin-left:4px}
   .chn.love{background:#FCE7F3;color:#DB2777} .chn.sis{background:#CCFBF1;color:#0D9488} .chat.sis.love{border-top-color:#0D9488;background:#f7fdfc} .tabs button.sel[data-ch=sis]{background:#CCFBF1;color:#0D9488} .chat.love{border-top:4px solid #DB2777;background:#fff9fc} .tabs button.sel[data-ch=love]{background:#FCE7F3;color:#DB2777}
@@ -647,13 +647,17 @@ function enter(m) {
   render();
 }
 let lastSig = '', lastSigNC = '', beatSent = false;
+// Neo vị trí đọc theo TIN (không theo số pixel): khi tin cũ bị cắt bớt hoặc có tin mới, đang kéo lên đọc thì khung vẫn đứng yên đúng chỗ, không bị giật xuống
+const chatAnchor = l => { const lt = l.getBoundingClientRect().top; for (const c of l.children) { if (c.dataset && c.dataset.k && c.getBoundingClientRect().bottom > lt + 1) return { k: c.dataset.k, off: c.getBoundingClientRect().top - lt }; } return null; };
+const chatRestore = (l, st) => { if (!st || st.stick) { l.scrollTop = l.scrollHeight; return; } if (st.a) { const el = [...l.children].find(c => c.dataset && c.dataset.k === st.a.k); if (el) { l.scrollTop += (el.getBoundingClientRect().top - l.getBoundingClientRect().top) - st.a.off; return; } } l.scrollTop = st.top; };
+const chatState = l => ({ stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop, a: chatAnchor(l) });
 function chatPatch() {   // thay riêng nội dung các khung chat, giữ nguyên ô nhập, vị trí cuộn và nút ↓ Tin mới
   document.querySelectorAll('.chatlist').forEach(l => {
     const id = l.id.replace(/^chatlist-/, ''), merged = id === 'merged';
-    const msgs = merged ? Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80) : chatMsgs(id);
-    const stick = l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top = l.scrollTop;
-    l.innerHTML = msgs.length ? msgs.map(([, m]) => msgBub(m, merged)).join('') : '<div class="note">Chưa có tin nhắn.</div>';
-    l.scrollTop = stick ? l.scrollHeight : top;
+    const msgs = merged ? Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-300) : chatMsgs(id);
+    const st0 = chatState(l);
+    l.innerHTML = msgs.length ? msgs.map(([k, m]) => msgBub(m, merged, k)).join('') : '<div class="note">Chưa có tin nhắn.</div>';
+    chatRestore(l, st0);
   });
   chatArrows();
 }
@@ -765,7 +769,7 @@ function render() {
   // nhớ ô nhập chat và vị trí cuộn để không bị mất khi có tin mới
   const ae = document.activeElement, hadFocus = !!(ae && ae.dataset && ae.dataset.bind === 'chat'), caret = hadFocus ? ae.selectionStart : 0, focusCh = hadFocus ? ae.dataset.ch : '';
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(l => { keep[l.dataset.keep] = { stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop }; });
-  const scr = {}; document.querySelectorAll('.chatlist').forEach(l => { scr[l.id] = { stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop }; });
+  const scr = {}; document.querySelectorAll('.chatlist').forEach(l => { scr[l.id] = chatState(l); });
   if (S.phase === 'lobby') { roleSeen = false; showRole = false; }
   else if (!me.spec && !roleSeen && (S.roles || {})[me.pid]) { showRole = true; roleSeen = true; }   // đầu ván: thẻ vai lật sẵn, ai muốn ẩn thì bấm vào thẻ
   const key = S.phase + ':' + S.round;
@@ -778,7 +782,7 @@ function render() {
   $app.innerHTML = shell(me.spec ? specHTML() : S.phase === 'lobby' ? lobbyHTML() : gameHTML());
   window.scrollTo(sx, sy);
   document.querySelectorAll('[data-keep]').forEach(l => { const o = keep[l.dataset.keep]; l.scrollTop = l.hasAttribute('data-end') ? (!o || o.stick ? l.scrollHeight : o.top) : (o ? o.top : 0); });   // diễn biến ván: đang ở đáy thì theo dòng mới, đang cuộn lên đọc thì giữ nguyên chỗ
-  document.querySelectorAll('.chatlist').forEach(l => { const o = scr[l.id]; l.scrollTop = !o || o.stick ? l.scrollHeight : o.top; });
+  document.querySelectorAll('.chatlist').forEach(l => chatRestore(l, scr[l.id]));
   if (hadFocus) focusChat(caret, focusCh);
   updateClock();
 }
@@ -786,9 +790,9 @@ const chatSeen = {};   // id khung chat -> { n: số tin lần trước, pend: c
 function chatArrows() {
   document.querySelectorAll('.chatlist,#gchatlist,#cchatlist').forEach(l => {
     const id = l.id || 'chat', msgs = [...l.children].filter(c => !c.classList.contains('newarrow')), n = msgs.length;
-    const st = chatSeen[id] || (chatSeen[id] = { n, pend: false }), bottom = l.scrollTop + l.clientHeight >= l.scrollHeight - 8;
-    if (bottom) st.pend = false; else if (n > st.n) st.pend = true;
-    st.n = n;
+    const st = chatSeen[id] || (chatSeen[id] = { n, pend: false }), bottom = l.scrollTop + l.clientHeight >= l.scrollHeight - 8, lastK = msgs.length ? (msgs[msgs.length - 1].dataset || {}).k : '';
+    if (bottom) st.pend = false; else if (n > st.n || (lastK && st.last && lastK !== st.last)) st.pend = true;   // tin cuối đổi khóa = có tin mới (kể cả khi khung đã đầy và tin cũ bị đẩy ra)
+    st.n = n; st.last = lastK;
     const b = l.querySelector('.newarrow');
     if (st.pend && !b) l.insertAdjacentHTML('beforeend', '<button class="newarrow" data-act="chatdown" title="Xuống tin mới nhất">↓ Tin mới</button>');
     else if (!st.pend && b) b.remove();
@@ -1510,7 +1514,7 @@ function chatSees(ch) {   // kênh nào mình được đọc
   if (ch === 'dead') { if (me.spec) return true; const p = (S.players || {})[me.pid]; return !!p && !p.alive; }   // người chết và khán giả dùng chung một khung
   return false;
 }
-const chatMsgs = ch => Object.entries(S.chat || {}).filter(([, m]) => m.c === ch || (ch === 'dead' && m.c === 'spec' && S.phase !== 'lobby' && S.phase !== 'end')).sort(msgOrder).slice(-60);
+const chatMsgs = ch => Object.entries(S.chat || {}).filter(([, m]) => m.c === ch || (ch === 'dead' && m.c === 'spec' && S.phase !== 'lobby' && S.phase !== 'end')).sort(msgOrder).slice(-300);
 // Trong ván, mỗi kênh là MỘT KHUNG RIÊNG, ô nhập riêng, không bao giờ nhầm đêm/ngày:
 //   Chat làng (ban ngày) · Chat Sói (ban đêm, chỉ Sói thấy) · Chat người chết
 const wolfAlias = pid => {   // khán giả không thấy tên thật của Sói: chỉ "Sói 1", "Sói 2"… (đánh số theo thứ tự vào phòng)
@@ -1543,7 +1547,7 @@ const msgInner = (t, ch) => { const m = parseMsg(t); return (m.n ? `<div class="
 const rpBtn = (k, n, text) => `<button class="rp" data-act="reply" data-k="${esc(k)}" data-n="${esc(n)}" data-x="${esc(parseMsg(text).b.slice(0, 40))}" title="Trả lời tin này">↩</button>`;
 const rpBar = k => replyTo && replyTo.k === k ? `<div class="rpbar">↩ <span>Trả lời <b>${esc(replyTo.n)}</b> ${esc(replyTo.x)}</span><a data-act="rpx" title="Bỏ trả lời">✕</a></div>` : '';
 function withReply(k, body, max) { if (!replyTo || replyTo.k !== k) return body.slice(0, max); const q = RQ + replyTo.n.slice(0, 20) + RQ + replyTo.x.slice(0, 40) + RQ; replyTo = null; document.querySelectorAll('.rpbar').forEach(e => e.remove()); return q + body.slice(0, Math.max(1, max - q.length)); }
-const msgBub = (m, chip) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : (m.adm ? '🛡️ ' : '') + esc(shownName(m))}${(() => { const dn = m.pid !== me.pid ? shownName(m) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text, m.c)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
+const msgBub = (m, chip, k) => `<div class="msg bub ${m.pid === me.pid ? 'mine' : ''}" data-k="${esc(k || '')}"><div class="who">${chip ? `<span class="chn ${m.c}">${CH_NAME[m.c] || 'Chung'}</span> ` : ''}${m.pid === me.pid ? '' : (m.adm ? '🛡️ ' : '') + esc(shownName(m))}${(() => { const dn = m.pid !== me.pid ? shownName(m) : m.name; return chatRule(m.c) ? '' : rpBtn('chat:' + m.c, dn, m.text); })()}</div><div class="tx">${msgInner(m.text, m.c)}</div></div>`;   // tin của mình ở bên phải, của người khác bên trái
 const chatHid = new Set();   // các khung chat người chơi tự đóng (chỉ trên máy này, hết ván/rời phòng thì mở lại)
 const CH_TITLE = { spec: '👀 Khán đài', day: '💬 Chat làng', wolf: '🐺 Chat Sói', love: '💘 Cặp đôi', sis: '👭 Chị em', dead: '💀 Người chết + người xem' };
 function chatBox(ch) {
@@ -1551,7 +1555,7 @@ function chatBox(ch) {
   const T = { spec: ['👀 Chat khán đài', 'chỉ khán giả thấy, người chơi không thấy'], day: S.phase === 'end' ? ['💬 Chat chung', 'hết ván, ai cũng nói được'] : ['💬 Chat làng', 'ban ngày'], wolf: ['🐺 Chat Sói', 'ban đêm · chỉ Sói thấy'], love: ['💘 Chat cặp đôi', loveMask() ? 'chỉ đọc · tên được ẩn' : 'ban đêm · chỉ hai người thấy'], sis: ['👭 Chat chị em', 'ban đêm · chỉ hai chị em thấy'], dead: ['💀 Người chết + người xem', ''] }[ch];
   const msgs = chatMsgs(ch);
   return `<div class="card chat sm ${ch}${ch === 'sis' ? ' love' : ''}"><div class="sec">${T[0]}<span class="note" style="margin-left:6px;font-weight:400">${T[1]}</span><span class="open ${why ? 'closed' : ''}">${why ? 'đang đóng' : 'đang mở'}</span>${S.phase !== 'lobby' && S.phase !== 'end' ? `<button class="chx" data-act="chatHide" data-ch="${ch}" title="Đóng khung này">✕</button>` : ''}</div>
-  <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([, m]) => msgBub(m, false)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
+  <div class="chatlist" id="chatlist-${ch}">${msgs.length ? msgs.map(([k, m]) => msgBub(m, false, k)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${why && !me.spec ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
   ${rpBar('chat:' + ch)}${icoBar('chat:' + ch)}${dupNoteHTML()}<div class="chatrow"><input data-bind="chat" data-ch="${ch}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(draft)}" ${why ? 'disabled' : ''} autocomplete="off">
   ${icoBtn('chat:' + ch)}<button class="primary" data-act="send" data-ch="${ch}" ${why ? 'disabled' : ''}>Gửi</button></div></div>`;
@@ -1578,7 +1582,7 @@ function chatHTML0() {   // phòng chờ và khán đài (đang chơi): một kh
   const msgs = Object.entries(S.chat || {}).filter(([, m]) => chatSees(m.c)).sort(msgOrder).slice(-80);
   const why = chatRule(chatTab);
   return `<div class="card chat"><div class="sec">💬 Chat</div>
-  <div class="chatlist" id="chatlist-merged">${msgs.length ? msgs.map(([, m]) => msgBub(m, true)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
+  <div class="chatlist" id="chatlist-merged">${msgs.length ? msgs.map(([k, m]) => msgBub(m, true, k)).join('') : '<div class="note">Chưa có tin nhắn.</div>'}</div>
   ${tabs.length > 1 ? `<div class="tabs"><span class="note" style="align-self:center">Gửi tới:</span>${tabs.map(t => `<button class="${chatTab === t[0] ? 'sel' : ''}" data-act="chatTab" data-ch="${t[0]}">${t[1]}</button>`).join('')}</div>` : ''}
   ${why ? `<div class="note" style="margin-bottom:8px">${esc(why)}</div>` : ''}
   ${rpBar('chat:' + chatTab)}${icoBar('chat:' + chatTab)}${dupNoteHTML()}<div class="chatrow"><input data-bind="chat" data-ch="${chatTab}" maxlength="200" placeholder="${why ? 'Không thể gửi lúc này' : 'Nhập tin nhắn…'}" value="${esc(chatDrafts[chatTab] || '')}" ${why ? 'disabled' : ''} autocomplete="off">
@@ -2470,17 +2474,25 @@ document.addEventListener('click', e => { const el = e.target.closest && e.targe
 /* Tượng cập nhật theo tuần: tuần tính từ 00:00 thứ Hai giờ Việt Nam; mỗi tượng hiện người dẫn đầu TUẦN NÀY và chủ nhân TUẦN TRƯỚC (từ bản ghi meta/wg theo thời gian kết thúc ván) */
 const HOF_VN = 7 * 3600000, HOF_WEEK = 7 * 86400000;
 const hofWeekOf = t => Math.floor(((t || 0) + HOF_VN - 4 * 86400000) / HOF_WEEK);   // 1/1/1970 là thứ Năm, thứ Hai đầu tiên là 5/1/1970
-const hofWeekData = idx => tallyScores(Object.fromEntries(Object.entries(wgRaw || {}).filter(([, r]) => r && hofWeekOf(r.t) === idx)));
+const hofWeek = idx => { const recs = Object.values(wgRaw || {}).filter(r => r && r.p && hofWeekOf(r.t) === idx).sort((a, b) => (a.t || 0) - (b.t || 0)); return { recs, t: tallyScores(Object.fromEntries(recs.map((r, i) => ['r' + i, r]))) }; };
+// Mỗi tượng chỉ vinh danh ĐÚNG MỘT người: hòa điểm thì ai đạt mức điểm đó SỚM HƠN (theo giờ kết thúc ván) được tượng; vẫn hòa thì theo thứ tự tên
+function hofPick(wk, h) {
+  const val = x => h.f ? h.f(x) : (x[h.k] || 0), max = Math.max(0, ...wk.t.map(val)); if (max <= 0) return { max: 0, who: [] };
+  const tied = wk.t.filter(x => val(x) === max); if (tied.length === 1) return { max, who: tied };
+  const keys = new Set(tied.map(x => x.key)), run = {}, reach = {};
+  for (const r of wk.recs) for (const x of tallyScores({ r })) { const inc = val(x); if (!inc || !keys.has(x.key)) continue; run[x.key] = (run[x.key] || 0) + inc; if (reach[x.key] === undefined && run[x.key] >= max) reach[x.key] = r.t || 0; }
+  tied.sort((a, b) => (reach[a.key] ?? Infinity) - (reach[b.key] ?? Infinity) || String(a.name).localeCompare(String(b.name)));
+  return { max, who: [tied[0]] };
+}
 const hofFmt = ms => { const d = new Date(ms + HOF_VN); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
 const hofDay = idx => hofFmt(idx * HOF_WEEK + 4 * 86400000 - HOF_VN);   // thứ Hai đầu tuần
 const hofDayEnd = idx => hofFmt(idx * HOF_WEEK + 4 * 86400000 - HOF_VN + 6 * 86400000);   // Chủ nhật cuối tuần
 function hofCardHTML() {
-  const cur = hofWeekOf(tnow()), tw = hofWeekData(cur), tp = hofWeekData(cur - 1), pages = Math.ceil(HOF.length / HOF_PER); hofPage = Math.max(0, Math.min(pages - 1, hofPage));
+  const cur = hofWeekOf(tnow()), tw = hofWeek(cur), tp = hofWeek(cur - 1), pages = Math.ceil(HOF.length / HOF_PER); hofPage = Math.max(0, Math.min(pages - 1, hofPage));
   const nav = d => `<button class="hofnav" data-act="hofNav" data-d="${d}" aria-label="${d < 0 ? 'Các tượng trước' : 'Các tượng sau'}">${d < 0 ? '‹' : '›'}</button>`;
-  const lead = (t, h) => { const val = x => h.f ? h.f(x) : (x[h.k] || 0), max = Math.max(0, ...t.map(val)); return { max, who: max > 0 ? t.filter(x => val(x) === max).slice(0, 3) : [] }; };
   return `<div class="card" id="hofcard"><div class="sec">🏛️ Vinh danh tuần ${hofDay(cur)} – ${hofDayEnd(cur)}<span class="r hofpg">${HOF_PAGES[hofPage] || ''} · ${hofPage + 1}/${pages}</span></div><div class="hofrow">${nav(-1)}<div class="hof">${HOF.slice(hofPage * HOF_PER, hofPage * HOF_PER + HOF_PER).map(h => {
-    const L = lead(tw, h), P = lead(tp, h);
-    return `<div class="hofi ${L.who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip + '<br><i>Cập nhật mỗi tuần (thứ Hai 00:00 giờ Việt Nam).</i>')}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn">${L.who.length ? L.who.map(x => esc(x.name)).join(', ') : 'Tuần này chưa có ai'}</div><div class="hd">${L.who.length ? L.max + ' ' + h.u : esc(h.d)}</div>${P.who.length ? `<div class="hd">Tuần trước: ${P.who.map(x => esc(x.name)).join(', ')} (${P.max})</div>` : ''}</div>`;
+    const L = hofPick(tw, h), P = hofPick(tp, h);
+    return `<div class="hofi ${L.who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip + '<br><i>Mỗi tượng chỉ vinh danh một người; hòa điểm thì ai đạt điểm đó sớm hơn được tượng. Cập nhật mỗi tuần (thứ Hai 00:00 giờ Việt Nam).</i>')}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn" title="${esc(L.who.map(x => x.name).join(', '))}">${L.who.length ? L.who.map(x => esc(x.name)).join(', ') : 'Tuần này chưa có ai'}</div><div class="hd">${L.who.length ? L.max + ' ' + h.u : esc(h.d)}</div>${P.who.length ? `<div class="hd" title="${esc(P.who.map(x => x.name).join(', '))}">Tuần trước: ${P.who.map(x => esc(x.name)).join(', ')} (${P.max})</div>` : ''}</div>`;
   }).join('')}</div>${nav(1)}</div></div>`;
 }
 function wgCardHTML() {
@@ -2577,7 +2589,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210n';
+const APP_V = '20261210o';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
