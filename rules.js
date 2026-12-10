@@ -12,7 +12,7 @@ export const EXTRA_ROLES = {
   cupid: { min: 9, take: 1, icon: '💘', desc: 'Đêm 1 ghép hai người thành cặp đôi, một người chết thì người kia chết theo. Ghép Dân với Sói thì hai người thành phe thứ ba.' },
   knight: { min: 10, take: 1, icon: '⚔️', desc: 'Bị Sói cắn chết thì một con Sói trong bầy (đã bỏ phiếu cắn mình) sẽ chết sau 2 đêm. Cả bầy Sói được báo rõ vì sao Sói đó chết.' },
   idiot: { min: 8, take: 1, icon: '🤪', desc: 'Là Dân. Bị cả làng treo cổ thì không chết mà lộ mặt là Thằng ngốc, nhưng từ đó mất quyền bỏ phiếu (vẫn được nói chuyện). Chỉ được tha một lần; bị Sói cắn hoặc bị treo lần nữa vẫn chết.' },
-  tanner: { min: 7, take: 1, icon: '😵', desc: 'Chán đời, chỉ muốn chết. Chỉ thắng nếu bị cả làng treo cổ (kể cả hòa phiếu được Trưởng làng chọn hay Đêm Lễ Hội): khi đó ván kết thúc ngay và chỉ mình bạn thắng. Chết vì bất kỳ cách nào khác, hoặc còn sống đến hết ván thì thua. Với Tiên tri thì bạn không phải Sói.' },
+  tanner: { min: 7, take: 1, icon: '😵', desc: 'Chán đời, chỉ muốn chết. Chỉ thắng nếu bị cả làng treo cổ (kể cả hòa phiếu được Trưởng làng chọn hay Đêm Lễ Hội): khi đó ván kết thúc ngay và chỉ mình bạn thắng. Chết vì bất kỳ cách nào khác thì thua. Sống qua 4 đêm mà chưa chết thì hết chán đời: bạn hóa thành Thằng ngốc (bị treo lần đầu được tha, mất quyền bỏ phiếu). Với Tiên tri thì bạn không phải Sói.' },
   pup: { min: 7, wolves: 2, icon: '🐶', desc: 'Sói con chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.' },
   whitewolf: { min: 10, wolves: 3, icon: '🤍', desc: 'Chơi cùng bầy Sói nhưng thắng một mình. Từ đêm 3, cách một đêm được cắn trộm một Sói. Thắng khi sống sót cuối cùng.' },
 };
@@ -76,6 +76,7 @@ export function lobbyFillAt(room) {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 export const PREV_WOLF_W = 0.25;   // người ván trước làm Sói: sức nặng khi bốc vai Sói chỉ còn 1/4 (giảm chứ không cắt); và dù có bấm "Muốn làm Sói" cũng KHÔNG được ưu tiên (xem assignRoles)
+export const TANNER_TURN_NIGHT = 4;   // Kẻ chán đời còn sống sau chừng này đêm thì hết chán đời, hóa Thằng ngốc
 export const REPEAT_W = 0.9;   // người vừa giữ vai nào ván trước thì xác suất lại nhận đúng vai đó giảm 10% (vai thường: ngược lại, dễ được chia chức năng hơn ~11%); riêng Sói có luật riêng (PREV_WOLF_W)
 export function assignRoles(ids, extras = [], want = [], prev = [], prevRoles = {}) {
   const n = ids.length, wolves = wolvesFor(n);
@@ -120,7 +121,7 @@ function sideOf(room, id) {   // phe của người này khi ván kết thúc: v
   return inPack(room, id) ? 'wolf' : 'vill';
 }
 /* ---------- Tổng kết ván: danh sách người chơi (vai, sống/chết, lý do chết, cặp đôi, hóa Sói, Thằng ngốc), dùng cho phòng chờ ván sau và cho "5 ván gần nhất" ở trang chủ ---------- */
-export const summaryPlayers = room => Object.entries(room.players || {}).filter(([id]) => (room.roles || {})[id]).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, p]) => ({ n: p.name, r: (room.roles || {})[id] || null, a: !!p.alive, ...((room.why || {})[id] ? { w: room.why[id] } : {}), ...(p.bot ? { bot: true } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1 } : {}), ...((room.turned || {})[id] ? { tn: 1 } : {}), ...((room.bloodTurn || {})[id] ? { bl: room.bloodTurn[id] } : {}), ...((room.idiot || {})[id] ? { ig: 1 } : {}) }));   // cp: cặp đôi, tn: hóa Sói (Nửa người nửa sói), bl: hóa Sói đêm Trăng Máu, ig: Thằng ngốc đã lộ mặt
+export const summaryPlayers = room => Object.entries(room.players || {}).filter(([id]) => (room.roles || {})[id]).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, p]) => ({ n: p.name, r: (room.roles || {})[id] || null, a: !!p.alive, ...((room.why || {})[id] ? { w: room.why[id] } : {}), ...(p.bot ? { bot: true } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1 } : {}), ...((room.turned || {})[id] ? { tn: 1 } : {}), ...((room.bloodTurn || {})[id] ? { bl: room.bloodTurn[id] } : {}), ...((room.idiot || {})[id] ? { ig: 1 } : {}), ...((room.tannerTurn || {})[id] ? { tt: room.tannerTurn[id] } : {}) }));   // tt: từng là Kẻ chán đời, hóa Thằng ngốc đêm đó; cp: cặp đôi, tn: hóa Sói (Nửa người nửa sói), bl: hóa Sói đêm Trăng Máu, ig: Thằng ngốc đã lộ mặt
 export function applyUpdate(room, u) {   // áp một bản cập nhật kiểu { 'a/b/c': giá_trị, 'x': null } lên bản sao của phòng
   const o = JSON.parse(JSON.stringify(room || {}));
   for (const [path, v] of Object.entries(u || {})) {
@@ -143,9 +144,23 @@ export function gameRecord(room0, win, now) {
   for (const [id, pl] of Object.entries(room.players || {})) {
     const r = (room.roles || {})[id]; if (pl.bot || !r) continue;
     humans++; const st = room.stat || {}, sb = (st.b || {})[id], sbt = (st.bt || {})[id], shg = (st.hg || {})[id], sgs = (st.gs || {})[id], sws = (st.ws || {})[id], ssf = (st.sf || {})[id], shs = (st.hs || {})[id], sig = (room.idiot || {})[id];   // thống kê cho tượng vinh danh: b = số người cắn chết, bt = bị Sói cắn chết, hg = bị treo cổ oan
-    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}), ...(sgs ? { gs: sgs } : {}), ...(sws ? { ws: sws } : {}), ...(ssf ? { sf: ssf } : {}), ...(shs ? { hs: shs } : {}), ...(sig ? { ig: 1 } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1 } : {}) };
+    p[scoreKey(pl.name) || id] = { n: pl.name, r, s: sideOf(room, id), ...(sb ? { b: sb } : {}), ...(sbt ? { bt: sbt } : {}), ...(shg ? { hg: shg } : {}), ...(sgs ? { gs: sgs } : {}), ...(sws ? { ws: sws } : {}), ...(ssf ? { sf: ssf } : {}), ...(shs ? { hs: shs } : {}), ...(sig ? { ig: 1 } : {}), ...(((coupleOf(room) || []).includes(id)) ? { cp: 1, ...(() => { const c = coupleOf(room), o = c[0] === id ? c[1] : c[0], po = (room.players || {})[o]; return po && !po.bot ? { cq: scoreKey(po.name) || o } : {}; })() } : {}) };
   }
   return humans >= 2 ? { t: now, w: winKey(win), p } : null;
+}
+export function pairTally(recs) {   // cặp đôi (hai người thật cùng nằm trong một cặp đôi) thắng nhiều ván nhất; recs: mảng bản ghi meta/wg sắp theo thời gian; at = giờ ván thắng gần nhất (để phân hòa: ai đạt sớm hơn)
+  const T = {}, side = (x, rec) => x.s || (x.r === 'wolf' ? 'wolf' : 'vill');
+  for (const rec of recs || []) {
+    if (!rec || !rec.p) continue;
+    for (const [k, x] of Object.entries(rec.p)) {
+      if (!x.cq || k > x.cq) continue;   // mỗi cặp đếm một lần
+      const y = rec.p[x.cq]; if (!y || y.cq !== k) continue;
+      const a = T[k + '|' + x.cq] || (T[k + '|' + x.cq] = { key: k + '|' + x.cq, name: '', w: 0, games: 0, at: 0 });
+      a.name = x.n + ' & ' + y.n; a.games++;
+      if (side(x, rec) === rec.w && side(y, rec) === rec.w) { a.w++; a.at = rec.t || 0; }   // cả hai cùng thắng
+    }
+  }
+  return Object.values(T);
 }
 export function tallyScores(wg) {   // -> mảng xếp hạng: nhiều ván thắng nhất đứng đầu, bằng nhau thì ai chơi nhiều hơn xếp trên
   const T = {};
@@ -320,12 +335,12 @@ function switchPlan(room, c, now) {
 }
 function startPlan(room, ids, now) {
   const picks = extraPicks(room), rp = rolePlan(ids.length, picks), roles = assignRoles(ids, picks, ids.filter(id => room.players[id] && room.players[id].wantWolf && !room.players[id].bot), room.prevWolf || [], room.prevRoles || {}), dropped = Object.values(rp.bad), u = { cmd: null, phase: 'day', round: 0, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, chat: null, deadline: now + durOf(room, 'day') * 1000, announce: 'Ván bắt đầu! Buổi sáng mở đầu: mọi người làm quen và trò chuyện với nhau. Hết giờ thì trời tối, Đêm 1 bắt đầu.' + (dropped.length ? '\n⚠️ Bỏ vai không đủ điều kiện: ' + dropped.join(' ') : '') };   // mở đầu bằng một buổi sáng nói chuyện (không bỏ phiếu) rồi mới sang đêm 1
-  u.why = null; u.dead = null; u.witchUsed = null; u.hunter = null; u.hunterShot = null; u.last = null; u.couple = null; u.turned = null; u.knightMark = null; u.knightLast = null; u.dbl = null; u.tie = null; u.tieShot = null; u.event = null; u.eventUsed = null; u.festPoll = null; u.fest = null; u.bloodTurn = null; u.idiot = null; u.hist = null; u.stat = null;
+  u.why = null; u.dead = null; u.witchUsed = null; u.hunter = null; u.hunterShot = null; u.last = null; u.couple = null; u.turned = null; u.knightMark = null; u.knightLast = null; u.dbl = null; u.tie = null; u.tieShot = null; u.event = null; u.eventUsed = null; u.festPoll = null; u.fest = null; u.bloodTurn = null; u.idiot = null; u.hist = null; u.stat = null; u.tannerTurn = null;
   ids.forEach(id => { u['roles/' + id] = roles[id]; u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = null; u['players/' + id + '/wantWolf'] = null; const pl = room.players[id]; if (pl) u['roster/' + id] = { name: pl.name, t: pl.t || 0, ...(pl.bot ? { bot: true } : {}) }; });
   return { u };
 }
 function againPlan(room) {
-  const u = { prevRoles: room.roles ? { ...room.roles } : null, prevWolf: Object.keys(room.roles || {}).filter(id => room.roles[id] === 'wolf'), why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null, event: null, eventUsed: null, fest: null, bloodTurn: null, idiot: null, hist: null, stat: null };
+  const u = { prevRoles: room.roles ? { ...room.roles } : null, prevWolf: Object.keys(room.roles || {}).filter(id => room.roles[id] === 'wolf'), why: null, cmd: null, phase: 'lobby', round: 0, roles: null, night: null, votes: null, ready: null, botMem: null, lastGuard: null, seerLog: null, winner: null, log: null, endedAt: null, roster: null, dead: null, witchUsed: null, couple: null, turned: null, knightMark: null, knightLast: null, dbl: null, tie: null, tieShot: null, hunter: null, hunterShot: null, chat: null, announce: null, deadline: null, event: null, eventUsed: null, fest: null, bloodTurn: null, idiot: null, hist: null, stat: null, tannerTurn: null };
   Object.entries(room.players || {}).forEach(([id, p]) => { u['players/' + id + '/alive'] = true; u['players/' + id + '/ready'] = p.bot ? true : null; });   // bot luôn sẵn sàng
   // giữ lại kết quả ván vừa rồi (người thắng, diễn biến, vai từng người) để phòng chờ vẫn hiện cho đến khi ván mới bắt đầu
   if (room.winner) u.last = { winner: room.winner, round: room.round || 0, t: room.endedAt || 0, log: room.log || {}, ...(room.hist ? { hist: room.hist } : {}), p: summaryPlayers(room) };
@@ -478,6 +493,9 @@ function nightPlan(room, now) {
     const cb = al.filter(id => !inP(id) && !deaths.includes(id));
     if (al.some(id => inP(id) && !deaths.includes(id)) && cb.length) { bloodId = cb[Math.floor(Math.random() * cb.length)]; rolesAfter = { ...roles, [bloodId]: 'wolf' }; u['roles/' + bloodId] = 'wolf'; u['bloodTurn/' + bloodId] = r; }
   }
+  const tanTurn = [];   // Kẻ chán đời sống sót qua đêm TANNER_TURN_NIGHT: hết chán đời, hóa Thằng ngốc
+  if (r >= TANNER_TURN_NIGHT) al.forEach(id => { if (rolesAfter[id] === 'tanner' && !deaths.includes(id)) { tanTurn.push(id); u['roles/' + id] = 'idiot'; u['tannerTurn/' + id] = r; } });
+  if (tanTurn.length) { rolesAfter = { ...rolesAfter }; tanTurn.forEach(id => { rolesAfter[id] = 'idiot'; }); }
   const wolfDied = bitDead.length > 0;
   let note = wolfTxt + (poisonT ? (wolfDied ? ` và ${nm(poisonT)} bị đầu độc chết` : `, còn ${nm(poisonT)} bị đầu độc chết`) : (!wolfDied && !extra.length ? ' nên không ai chết' : ''));
   note = [note, ...extra].join('. ') + '.';
@@ -514,6 +532,7 @@ function nightPlan(room, now) {
     H.push('➡️ Kết quả thật: ' + trueNote);
     u['hist/' + lk(r, 1)] = H.join('\n');
   }
+  if (tanTurn.length) u['hist/' + lk(r, 1)] = (u['hist/' + lk(r, 1)] || '') + '\n😵→🤪 ' + tanTurn.map(nm).join(', ') + ' sống qua đêm ' + r + ' nên hết chán đời, hóa Thằng ngốc';
   const hunterId = deaths.find(id => roles[id] === 'hunter' && id !== poisonT);   // Thợ săn bị đầu độc thì không bắn được
   if (hunterId) {   // chờ Thợ săn chọn người bắn rồi mới xét thắng thua và sang ngày
     u.phase = 'vote'; u.hunter = { id: hunterId, src: 'night' };   // phase lưu là 'vote' để trang cũ (chưa biết bước Thợ săn) không bị lỗi; trang mới nhận ra bước này nhờ room.hunter
@@ -571,6 +590,11 @@ function votePlan(room, now) {
     const tw = `Kẻ chán đời thắng một mình! ${players[dead].name} đã bị cả làng treo cổ đúng như mong muốn.`;
     u.phase = 'end'; u.winner = tw; u.announce = announce + '\n😵 ' + tw; u.deadline = null; u.endedAt = now; u['log/999'] = '🏁 ' + tw; u.fest = null; u.tie = null; u.tieShot = null;
     return { u, g: gameRecord(withStat(room, u), tw, now) };
+  }
+  if (wasFest && r + 1 >= TANNER_TURN_NIGHT) {   // Đêm Lễ Hội cũng tính là một đêm đã qua: Kẻ chán đời còn sống thì hóa Thằng ngốc
+    const tt = al.filter(id => roles[id] === 'tanner' && !deaths.includes(id));
+    tt.forEach(id => { u['roles/' + id] = 'idiot'; u['tannerTurn/' + id] = r + 1; });
+    if (tt.length) u['hist/' + lk(r + 1, 1)] = '😵→🤪 ' + tt.map(id => players[id].name).join(', ') + ' sống qua đêm Lễ Hội ' + (r + 1) + ' nên hết chán đời, hóa Thằng ngốc';
   }
   const hid = deaths.find(id => roles[id] === 'hunter');
   if (hid) {   // Thợ săn bị treo cổ (hoặc chết theo người yêu): được bắn một người trước khi gục
