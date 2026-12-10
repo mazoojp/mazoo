@@ -2502,7 +2502,7 @@ function hofCardHTML() {
   const nav = d => `<button class="hofnav" data-act="hofNav" data-d="${d}" aria-label="${d < 0 ? 'Các tượng trước' : 'Các tượng sau'}">${d < 0 ? '‹' : '›'}</button>`;
   return `<div class="card" id="hofcard"><div class="sec">🏛️ Vinh danh tuần ${hofDay(cur)} – ${hofDayEnd(cur)}<span class="r hofpg">${HOF_PAGES[hofPage] || ''} · ${hofPage + 1}/${pages}</span></div><div class="hofrow">${nav(-1)}<div class="hof">${HOF.slice(off, off + HOF_SIZES[hofPage]).map(h => {
     const L = hofPick(tw, h), P = hofPick(tp, h);
-    return `<div class="hofi ${L.who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip + '<br><i>Mỗi tượng chỉ vinh danh một người; hòa điểm thì ai đạt điểm đó sớm hơn được tượng. Cập nhật mỗi tuần (thứ Hai 00:00 giờ Việt Nam).</i>')}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn" title="${esc(L.who.map(x => x.name).join(', '))}">${L.who.length ? L.who.map(x => esc(x.name)).join(', ') : 'Tuần này chưa có ai'}</div><div class="hd">${L.who.length ? L.max + ' ' + h.u : esc(h.d)}</div>${P.who.length ? `<div class="hd" title="${esc(P.who.map(x => x.name).join(', '))}">Tuần trước: ${P.who.map(x => esc(x.name)).join(', ')} (${P.max})</div>` : ''}</div>`;
+    return `<div class="hofi ${L.who.length ? '' : 'empty'}" data-tip="${esc('<b>' + h.t + '</b><br>' + h.tip + '<br><i>Cập nhật mỗi thứ Hai.</i>')}"><img src="img/tuong/${h.img}.webp" alt="" loading="lazy" onerror="this.style.display='none'"><div class="ht">${esc(h.t)}</div><div class="hn" title="${esc(L.who.map(x => x.name).join(', '))}">${L.who.length ? L.who.map(x => esc(x.name)).join(', ') : 'Tuần này chưa có ai'}</div><div class="hd">${L.who.length ? L.max + ' ' + h.u : esc(h.d)}</div>${P.who.length ? `<div class="hd" title="${esc(P.who.map(x => x.name).join(', '))}">Tuần trước: ${P.who.map(x => esc(x.name)).join(', ')} (${P.max})</div>` : ''}</div>`;
   }).join('')}</div>${nav(1)}</div></div>`;
 }
 function wgCardHTML() {
@@ -2599,7 +2599,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261210s';
+const APP_V = '20261210t';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
