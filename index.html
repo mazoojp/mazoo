@@ -131,10 +131,10 @@
   .role.wolf{border-top-color:var(--red)} .role.seer{border-top-color:var(--amber)} .role.guard{border-top-color:var(--green)} .role.vill{border-top-color:var(--pri)}
   .role.witch{border-top-color:#7c3aed} .role.hunter{border-top-color:#ea580c} .role.chief{border-top-color:#ca8a04} .t-chief{color:#a16207} .t-witch{color:#7c3aed} .t-hunter{color:#c2410c}
   .t-wolf{color:var(--red)} .t-seer{color:var(--amber-text)} .t-guard{color:var(--green)} .t-vill{color:var(--pri)}
-  .role.pup,.role.whitewolf,.role.alpha{border-top-color:var(--red)} .role.cursed{border-top-color:#4c1d95} .role.cupid{border-top-color:#db2777} .role.knight{border-top-color:#0891b2} .role.idiot{border-top-color:#ca8a04} .role.tanner{border-top-color:#9333ea} .role.sister{border-top-color:#0d9488} .role.halfwolf{border-top-color:#9333ea}
+  .role.pup,.role.whitewolf,.role.alpha{border-top-color:var(--red)} .role.cursed{border-top-color:#4c1d95} .role.spirit{border-top-color:#64748b} .role.cupid{border-top-color:#db2777} .role.knight{border-top-color:#0891b2} .role.idiot{border-top-color:#ca8a04} .role.tanner{border-top-color:#9333ea} .role.sister{border-top-color:#0d9488} .role.halfwolf{border-top-color:#9333ea}
   .hofrow{display:flex;align-items:center;gap:4px} .hofrow .hof{flex:1;min-width:0} .hofnav{flex:none;width:30px;height:60px;border:0;background:transparent;color:var(--faint);font-size:30px;line-height:1;cursor:pointer;border-radius:8px} .hofnav:hover{background:rgba(120,120,120,.12);color:inherit} .hofpg{font-weight:400}
   .hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px} @media(max-width:640px){.hof{grid-template-columns:repeat(2,1fr)}} .hofi{text-align:center;padding:4px 2px;cursor:help} .hofi img{height:96px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.9} .hofi.empty img{opacity:.32} .hofi .ht{font-weight:600;font-size:13px;margin-top:4px} .hofi .hn{font-size:13px;line-height:1.25;word-break:break-word;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .hofi .hd{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .hofi .hd{font-size:11px;color:var(--faint)}
-  .t-pup{color:var(--red)} .t-alpha{color:#b91c1c} .t-cursed{color:#5b21b6} .t-whitewolf{color:#475569} .t-cupid{color:#db2777} .t-knight{color:#0e7490} .t-idiot{color:#a16207} .t-tanner{color:#7e22ce} .t-sister{color:#0f766e} .t-halfwolf{color:#7e22ce}
+  .t-pup{color:var(--red)} .t-alpha{color:#b91c1c} .t-cursed{color:#5b21b6} .t-spirit{color:#475569} .t-whitewolf{color:#475569} .t-cupid{color:#db2777} .t-knight{color:#0e7490} .t-idiot{color:#a16207} .t-tanner{color:#7e22ce} .t-sister{color:#0f766e} .t-halfwolf{color:#7e22ce}
   .tiecard{border-left:5px solid #ca8a04;background:#fffbeb;font-size:15px;line-height:1.5} .tiecard .tt{font-size:18px;font-weight:700;color:#a16207;margin-bottom:4px} .tiecard .tcd{white-space:nowrap;background:#fde68a;border-radius:8px;padding:1px 8px;font-size:15px;font-variant-numeric:tabular-nums;margin-left:4px}
   .chn.love{background:#FCE7F3;color:#DB2777} .chn.sis{background:#CCFBF1;color:#0D9488} .chat.sis.love{border-top-color:#0D9488;background:#f7fdfc} .tabs button.sel[data-ch=sis]{background:#CCFBF1;color:#0D9488} .chat.love{border-top:4px solid #DB2777;background:#fff9fc} .tabs button.sel[data-ch=love]{background:#FCE7F3;color:#DB2777}
   .xrole{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid #e5e7eb;border-radius:12px;margin-top:8px;background:var(--surf);cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
@@ -433,7 +433,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261211a';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261211d';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -507,7 +507,8 @@ const ROLE_HINT = {
   wolf: 'Mỗi đêm cùng đồng bọn chọn một người để cắn.',
   pup: 'Bạn là Sói, cùng đồng bọn cắn người mỗi đêm. Nếu bạn chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.',
   alpha: 'Bạn là Sói trùm: cắn người cùng bầy mỗi đêm. Tiên tri soi bạn lần đầu sẽ thấy “không phải Sói”, phải soi bạn lần thứ hai mới lộ. Hãy giữ bình tĩnh, đừng để dân nghi sớm.',
-  cursed: 'Bạn là Sói nguyền: cùng bầy cắn người mỗi đêm. Thêm vào đó, MỘT LẦN duy nhất cả ván bạn được nguyền một người: người đó không chết mà hóa thành Sói (bỏ vai cũ). Bảo vệ đúng người đó thì lời nguyền hỏng. Chọn người cho thật khéo.',
+  spirit: 'Bạn là Tinh linh, thuộc phe Dân. Nếu bị Sói cắn chết, đêm kế tiếp linh hồn bạn được báo MỘT LẦN vào chat làng xem ai đã cắn mình, nhưng chỉ thấy đúng một con Sói trong số những con đã cắn bạn (ngẫu nhiên). Nếu chết vì cách khác thì bạn không báo được.',
+  cursed: 'Bạn là Sói nguyền: cùng bầy cắn người mỗi đêm. Sau khi bầy Sói chọn xong người cắn, MỘT LẦN duy nhất cả ván bạn được quyết định có nguyền người vừa bị cắn hay không: nguyền thì người đó không chết mà hóa thành Sói (bỏ vai cũ). Bị Bảo vệ hoặc Phù thủy cứu thì lời nguyền hỏng. Chọn thời điểm cho thật khéo.',
   whitewolf: 'Bạn chơi cùng bầy Sói nhưng thắng một mình: phải sống sót cuối cùng. Từ đêm 3, cách một đêm bạn được cắn trộm một Sói.',
   cupid: 'Đêm 1 bạn ghép hai người thành cặp đôi (kể cả chính bạn). Một người chết thì người kia chết theo. Ghép Dân với Sói thì hai người thành phe thứ ba.',
   knight: 'Bạn là Dân. Nếu bị Sói cắn chết, một con Sói trong bầy sẽ chết sau 1 đêm (ván từ 12 người: sau 2 đêm).',
@@ -1216,6 +1217,7 @@ function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
   if (S.phase === 'end') return ['🏁 Hết ván! Bấm “Chơi ván mới” để chơi tiếp.', false];
   if (S.phase === 'tie') return S.tie && S.tie.chief === me.pid ? [`👑 Hòa phiếu! Bạn là Trưởng làng: chọn một người trong số người hòa để treo cổ. Bạn có ${DUR.tie} giây, không quyết kịp thì mọi người hòa phiếu đều sống.`, false] : ['🤔 Hòa phiếu! Trưởng làng đang suy nghĩ để quyết định treo ai… Bạn có thể nhắn ở chat làng để thuyết phục.', true];
   if (S.phase === 'hunter') return S.hunter && S.hunter.id === me.pid ? ['🏹 Bạn là Thợ săn! Chọn một người để bắn trước khi gục (hết giờ thì không bắn).', false] : ['⏳ Đang chờ một chút…', true];
+  if (!alive && my === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) return ['👻 Bạn là Tinh linh đã chết vì Sói: bấm nút để báo MỘT LẦN vào chat làng xem Sói nào đã cắn bạn.', false];
   if (!alive) return ['💀 Bạn đã chết. Cứ xem tiếp, và đừng tiết lộ vai của ai.', true];
   if (S.phase === 'night') {
     const n = S.night || {};
@@ -1226,13 +1228,13 @@ function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
       if (!w1) if (eventNow(S, 'fog')) return ['🌫️ Sương mù dày đặc: lựa chọn của bạn đang được bốc ngẫu nhiên…', true];
       if (!w1) return [two ? (eventNow(S, 'moon') ? '🌕 Trăng Rằm: đêm nay bầy Sói cắn 2 người. Chọn người thứ nhất.' : '🐺 Sói con vừa chết: đêm nay bầy Sói cắn 2 người. Chọn người thứ nhất.') : '🐺 Chọn một người để cắn.', false];
       if (two && !w2) return ['🐺 Chọn thêm người thứ hai để cắn.', false];
-      if (my === 'cursed' && curseLeft(S) && !n.cu) return ['🌑 Bạn còn lời nguyền (dùng một lần cả ván): nguyền một người thành Sói, hoặc bỏ qua.', false];
+      if (my === 'cursed' && curseLeft(S) && !n.cu && !eventNow(S, 'blood')) return cursePending(S) === me.pid ? [`🌑 Bầy Sói vừa cắn ${(p[n.target] || {}).name || '?'}. Bạn còn lời nguyền (một lần cả ván): nguyền để người đó hóa Sói thay vì chết, hoặc để người đó chết.`, false] : n.target === 'none' ? ['Đã chọn xong. Chờ mọi người…', true] : ['🌑 Chờ cả bầy Sói chọn xong mục tiêu rồi bạn quyết định có nguyền người bị cắn không…', true];
       if (my === 'whitewolf' && wwAllowed(S) && !n.ww) return ['🤍 Bạn được cắn trộm một Sói đêm nay: chọn một Sói, hoặc bỏ qua.', false];
       return ['Đã chọn xong. Chờ mọi người…', true];
     }
     if (my === 'cupid' && S.round === 1) return n.cupid ? ['💘 Đã ghép đôi xong. Chờ trời sáng…', true] : ['💘 Chọn hai người để ghép thành cặp đôi (có thể chọn cả bạn).', false];
     if (my === 'seer') return n.seer ? ['Đã soi xong. Kết quả có vào sáng mai.', true] : ['🔮 Chọn một người để soi xem có phải Sói không.', false];
-    if (my === 'witch') return n.witch ? ['Đã quyết định xong. Chờ trời sáng…', true] : !n.target ? ['🧙 Chờ Sói chọn xong để biết đêm nay ai bị cắn…', true] : witchWait(S) ? ['🧙 Chờ Bảo vệ chọn xong để biết đêm nay ai sẽ chết…', true] : witchSees(S).length ? ['🧙 Có người sắp chết vì Sói: chọn cứu, đầu độc ai đó, hoặc bỏ qua.', false] : ['🧙 Đêm nay không ai sắp chết vì Sói: đầu độc ai đó, hoặc bỏ qua.', false];
+    if (my === 'witch') return n.witch ? ['Đã quyết định xong. Chờ trời sáng…', true] : !n.target ? ['🧙 Chờ Sói chọn xong để biết đêm nay ai bị cắn…', true] : witchWait(S) ? ['🧙 Chờ một chút để biết đêm nay ai sẽ chết…', true] : witchSees(S).length ? ['🧙 Có người sắp chết vì Sói: chọn cứu, đầu độc ai đó, hoặc bỏ qua.', false] : ['🧙 Đêm nay không ai sắp chết vì Sói: đầu độc ai đó, hoặc bỏ qua.', false];
     if (my === 'guard') return n.guard ? ['Đã chọn xong. Chờ trời sáng…', true] : ['🛡️ Chọn một người để bảo vệ đêm nay.', false];
     return ['😴 Trời tối rồi, bạn đi ngủ. Chờ trời sáng nhé.', true];
   }
@@ -1308,7 +1310,7 @@ function wolfMatesHTML() {
   return L;
 }
 const INFO_STAY = 3;   // số đêm một thẻ thông tin còn ở trên cùng trước khi lùi xuống cuối
-const ROLE_ORDER = ['wolf', 'alpha', 'cursed', 'pup', 'whitewolf', 'seer', 'guard', 'chief', 'witch', 'hunter', 'cupid', 'knight', 'idiot', 'tanner', 'sister', 'halfwolf', 'vill'], ROLE_ICON = { wolf: '🐺', alpha: EXTRA_ROLES.alpha.icon, cursed: EXTRA_ROLES.cursed.icon, pup: EXTRA_ROLES.pup.icon, whitewolf: EXTRA_ROLES.whitewolf.icon, seer: '🔮', guard: '🛡️', chief: '👑', witch: '🧙', hunter: '🏹', cupid: EXTRA_ROLES.cupid.icon, knight: EXTRA_ROLES.knight.icon, idiot: EXTRA_ROLES.idiot.icon, tanner: EXTRA_ROLES.tanner.icon, sister: EXTRA_ROLES.sister.icon, halfwolf: EXTRA_ROLES.halfwolf.icon, vill: '🧑‍🌾' };
+const ROLE_ORDER = ['wolf', 'alpha', 'cursed', 'pup', 'whitewolf', 'seer', 'guard', 'chief', 'witch', 'hunter', 'cupid', 'knight', 'spirit', 'idiot', 'tanner', 'sister', 'halfwolf', 'vill'], ROLE_ICON = { wolf: '🐺', spirit: EXTRA_ROLES.spirit.icon, alpha: EXTRA_ROLES.alpha.icon, cursed: EXTRA_ROLES.cursed.icon, pup: EXTRA_ROLES.pup.icon, whitewolf: EXTRA_ROLES.whitewolf.icon, seer: '🔮', guard: '🛡️', chief: '👑', witch: '🧙', hunter: '🏹', cupid: EXTRA_ROLES.cupid.icon, knight: EXTRA_ROLES.knight.icon, idiot: EXTRA_ROLES.idiot.icon, tanner: EXTRA_ROLES.tanner.icon, sister: EXTRA_ROLES.sister.icon, halfwolf: EXTRA_ROLES.halfwolf.icon, vill: '🧑‍🌾' };
 function revealHTML(list) {   // "ai là ai": gom theo vai, Sói đứng đầu; list = [{n, r, a}]
   const rows = ROLE_ORDER.map(r => ({ r, xs: list.filter(x => x.r === r) })).filter(g => g.xs.length);
   return rows.map(g => `<div style="margin:5px 0">${ROLE_ICON[g.r]} <b class="t-${g.r}">${ROLE_NAME[g.r]}</b>: ${g.xs.map(x => `<b>${esc(x.n)}</b>${x.a ? '' : ' 💀'}`).join(', ')}</div>`).join('');
@@ -1360,7 +1362,7 @@ function witchHTML() {
   const pot = `<p class="note" style="margin-top:8px">Thuốc cứu: <b>${used.heal ? 'đã dùng' : 'còn'}</b> · Thuốc độc: <b>${used.poison ? 'đã dùng' : 'còn'}</b></p>`;
   if (n.witch) return `<div class="card">🧙 Bạn đã quyết định${n.witch.save ? ': <b>cứu người bị cắn</b>' : n.witch.poison && p[n.witch.poison] ? ': <b>đầu độc ' + esc(p[n.witch.poison].name) + '</b>' : ': <b>không dùng thuốc</b>'}. Chờ trời sáng.${pot}</div>`;
   if (!n.target) return `<div class="card note">🧙 Chờ Sói chọn xong để biết đêm nay ai bị cắn…${pot}</div>`;
-  if (witchWait(S)) return `<div class="card note">🧙 Chờ Bảo vệ chọn xong để biết đêm nay ai sẽ chết…${pot}</div>`;
+  if (witchWait(S)) return `<div class="card note">🧙 Chờ một chút để biết đêm nay ai sẽ chết…${pot}</div>`;
   const vics = witchSees(S).filter(id => p[id]);   // chỉ người sẽ chết thật (không hiện người được Bảo vệ cản hay Bán sói bị cắn)
   let h = `<div class="card"><div class="sec">🧙 Phù thủy</div><p>${vics.length ? 'Đêm nay sắp chết: ' + vics.map(id => '<b>' + esc(p[id].name) + '</b>').join(' và ') + '.' : 'Đêm nay không có ai sắp chết vì Sói.'}</p>
     <div class="row" style="margin-top:10px">${!used.heal ? vics.map(id => `<button class="primary" data-act="witchSave" data-pid="${id}">💊 Cứu ${esc(p[id].name)}</button>`).join('') : ''}${!used.poison ? `<button data-act="witchPoisonOpen">☠️ ${witchOpen ? 'Đóng bảng đầu độc' : 'Đầu độc một người…'}</button>` : ''}<button class="ghost" data-act="witchSkip">Không dùng thuốc</button></div>${pot}</div>`;
@@ -1387,7 +1389,8 @@ function gameHTML() {
   const actMark = out.length;
   if (S.phase === 'night') {
     const n = S.night || {}, wv = n.wolf || {};
-    if (!iAlive) out += '<div class="card note">Bạn đã chết. Hãy xem tiếp trong im lặng.</div>';
+    if (!iAlive && myRole === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) out += `<div class="card" style="border-left:4px solid #64748b"><div class="sec">👻 Tinh linh</div><div class="note" style="margin-bottom:10px">Bạn đã chết vì Sói cắn. Bạn được báo <b>một lần duy nhất</b> vào chat làng xem Sói nào đã cắn bạn (chỉ thấy một con trong số những con đã cắn bạn). Bấm là gửi ngay, không sửa được.</div><div class="row"><button class="primary" data-act="spiritTell">👻 Báo vào chat làng</button></div></div>`;
+    else if (!iAlive) out += '<div class="card note">Bạn đã chết. Hãy xem tiếp trong im lặng.</div>';
     else if (inPack(S, me.pid) && eventNow(S, 'blood')) out += '<div class="card">🩸 <b>Đêm Trăng Máu:</b> đêm nay Sói không được cắn. Chờ trời sáng…</div>';
     else if (inPack(S, me.pid)) {
       const cand = alive.filter(id => !inPack(S, id)), two = needTwo(S), w2 = n.wolf2 || {};
@@ -1395,8 +1398,9 @@ function gameHTML() {
       else if (two && !w2[me.pid]) out += `<div class="card">Người thứ nhất: <b>${esc(p[wv[me.pid]].name)}</b>.</div>` + picker(cand.filter(id => id !== wv[me.pid]), 'wolf2', '🐺 Chọn thêm người thứ hai để cắn');
       else {
         out += `<div class="card">${eventNow(S, 'fog') ? 'Sương mù đã chọn ngẫu nhiên, bạn sẽ cắn' : 'Bạn đã chọn cắn'} <b>${esc(p[wv[me.pid]].name)}</b>${two && w2[me.pid] ? ' và <b>' + esc(p[w2[me.pid]].name) + '</b>' : ''}. Chờ mọi người xong…</div>`;
-        if (myRole === 'cursed' && curseLeft(S)) out += n.cu ? `<div class="card">🌑 ${n.cu === 'none' ? 'Bạn chưa dùng lời nguyền đêm nay (vẫn còn, dùng được những đêm sau).' : 'Bạn đã nguyền <b>' + esc((p[n.cu] || {}).name || '?') + '</b>. Sáng mai người đó hóa Sói nếu không được Bảo vệ cản.'}</div>`
-          : picker(alive.filter(id => !inPack(S, id)), 'cu', '🌑 Nguyền một người thành Sói (chỉ một lần cả ván, không cần bàn với bầy)') + '<div class="row" style="margin-bottom:12px"><button class="ghost" data-act="cuSkip">Chưa nguyền đêm nay</button></div>';
+        if (myRole === 'cursed' && curseLeft(S) && !eventNow(S, 'blood')) out += n.cu ? `<div class="card">🌑 ${n.cu === 'no' ? 'Bạn không nguyền ai đêm nay (lời nguyền vẫn còn, dùng được những đêm sau).' : 'Bạn đã nguyền <b>' + esc((p[n.target] || {}).name || 'nạn nhân') + '</b>. Sáng mai người đó hóa Sói nếu không được Bảo vệ hoặc Phù thủy cứu.'}</div>`
+          : cursePending(S) === me.pid ? `<div class="card"><div class="sec">🌑 Bầy Sói vừa cắn <b>${esc((p[n.target] || {}).name || '?')}</b></div><div class="note" style="margin-bottom:10px">Bạn còn lời nguyền (chỉ một lần cả ván): nguyền thì người đó không chết mà hóa thành Sói. Bị Bảo vệ hoặc Phù thủy cứu thì lời nguyền hỏng.</div><div class="row"><button class="primary" data-act="cuYes">🌑 Nguyền, biến thành Sói</button><button class="ghost" data-act="cuNo">Không nguyền, để người đó chết</button></div></div>`
+          : n.target === 'none' ? '' : '<div class="card note">🌑 Chờ cả bầy Sói chọn xong mục tiêu rồi bạn quyết định có nguyền người bị cắn không…</div>';
         if (myRole === 'whitewolf' && wwAllowed(S)) out += n.ww ? `<div class="card">🤍 ${n.ww === 'none' ? 'Bạn không cắn trộm ai đêm nay.' : 'Bạn đã cắn trộm <b>' + esc((p[n.ww] || {}).name || '?') + '</b>.'}</div>`
           : picker(alive.filter(id => inPack(S, id) && id !== me.pid), 'ww', '🤍 Cắn trộm một Sói (không cần bàn với bầy)') + '<div class="row" style="margin-bottom:12px"><button class="ghost" data-act="wwSkip">Bỏ qua, không cắn trộm</button></div>';
       }
@@ -2322,7 +2326,6 @@ async function submit(kind) {
   else if (kind === 'guard') { if (t === S.lastGuard) return; await B.set(b + 'night/guard', t); }
   else if (kind === 'wolf2') await B.set(b + 'night/wolf2/' + me.pid, t);
   else if (kind === 'ww') await B.set(b + 'night/ww', t);
-  else if (kind === 'cu') await B.set(b + 'night/cu', t);
   else if (kind === 'cupidA') { cupidA = t; pick = null; render(); }
   else if (kind === 'cupidB') { if (cupidA) await B.set(b + 'night/cupid', { a: cupidA, b: t }); }
   else if (kind === 'vote') await B.update({ [b + 'votes/' + me.pid]: t, [b + 'voteLast']: tnow() });
@@ -2407,7 +2410,13 @@ document.addEventListener('click', e => {
   else if (a === 'pickRoom') { homeCode = el.dataset.code; render(); const i = document.querySelector((homeName || game === 'caro') ? '[data-bind=code]' : '[data-bind=name]'); if (i) i.focus(); }
   else if (a === 'witchSave') B.set(base() + 'night/witch', { save: el.dataset.pid, poison: null });
   else if (a === 'wwSkip') B.set(base() + 'night/ww', 'none');
-  else if (a === 'cuSkip') B.set(base() + 'night/cu', 'none');
+  else if (a === 'spiritTell') {
+    if (!spiritReady(S) || S.spirit.id !== me.pid || !(S.players || {})[S.spirit.w]) return;
+    const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
+    B.update({ [base() + 'chat/' + id]: { c: 'day', pid: me.pid, name: me.name, text: `👻 Tinh linh ${me.name}: con Sói đã cắn tôi là ${S.players[S.spirit.w].name}.`, t: tnow(), ts: SV(), spirit: true }, [base() + 'spiritUsed']: true });
+  }
+  else if (a === 'cuYes') B.set(base() + 'night/cu', 'yes');
+  else if (a === 'cuNo') B.set(base() + 'night/cu', 'no');
   else if (a === 'cupidReset') { cupidA = null; pick = null; render(); }
   else if (a === 'witchSkip') B.set(base() + 'night/witch', { save: false, poison: null });
   else if (a === 'witchPoisonOpen') { witchOpen = !witchOpen; render(); }
@@ -2442,7 +2451,7 @@ document.addEventListener('click', e => {
 let wgRaw = null, wgUnwatch = null;
 const foldName = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();   // so tên không phân biệt hoa thường và dấu
 let wgQuery = '';
-const ROLE_LBL = [['wolf', '🐺 Sói'], ['vill', '🧑‍🌾 Dân'], ['seer', '🔮 Tiên tri'], ['guard', '🛡️ Bảo vệ'], ['witch', '🧙 Phù thủy'], ['hunter', '🏹 Thợ săn'], ['chief', '👑 Trưởng làng'], ['cupid', '💘 Cupid'], ['knight', '⚔️ Hiệp sĩ'], ['sister', '👭 Chị em'], ['halfwolf', '🌗 Nửa sói'], ['pup', '🐶 Sói con'], ['whitewolf', '🤍 Sói trắng'], ['alpha', '👑 Sói trùm'], ['cursed', '🌑 Sói nguyền'], ['idiot', '🤪 Thằng ngốc'], ['tanner', '😵 Kẻ chán đời']];   // đủ mọi vai (cả vai thêm)
+const ROLE_LBL = [['wolf', '🐺 Sói'], ['vill', '🧑‍🌾 Dân'], ['seer', '🔮 Tiên tri'], ['guard', '🛡️ Bảo vệ'], ['witch', '🧙 Phù thủy'], ['hunter', '🏹 Thợ săn'], ['chief', '👑 Trưởng làng'], ['cupid', '💘 Cupid'], ['knight', '⚔️ Hiệp sĩ'], ['sister', '👭 Chị em'], ['halfwolf', '🌗 Nửa sói'], ['pup', '🐶 Sói con'], ['whitewolf', '🤍 Sói trắng'], ['alpha', '👑 Sói trùm'], ['cursed', '🌑 Sói nguyền'], ['spirit', '👻 Tinh linh'], ['idiot', '🤪 Thằng ngốc'], ['tanner', '😵 Kẻ chán đời']];   // đủ mọi vai (cả vai thêm)
 function wgResultHTML() {   // ô tìm tên: dán/gõ tên mình để xem tổng kết (kể cả khi chơi ít, không nằm trong top 20)
   const q = foldName(wgQuery); if (!q) return '';
   const t = tallyScores(wgRaw), hits = t.map((x, i) => ({ x, i })).filter(h => foldName(h.x.name).includes(q));
@@ -2619,7 +2628,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261211b';
+const APP_V = '20261211c';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
