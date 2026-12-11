@@ -4,7 +4,11 @@
 // Firebase bỏ mảng rỗng/null: mọi chỗ đọc dùng norm(); khoá ô đất dạng 't5' (không dùng số thuần để khỏi bị đổi thành mảng).
 export const MIN = 2, MAX = 6;
 export const TURN_MS = 90000;      // người thật không bấm trong 90 giây thì người máy chơi thay
-export const START = 1500, GO_CASH = 200, FINE = 50;
+export const START = 1000, GO_CASH = 150, FINE = 50;   // mặc định (chủ phòng chọn ở phòng chờ: STARTS)
+export const STARTS = [800, 1000, 1500];   // tiền khởi đầu: ít tiền thì phải cân nhắc mua gì (ván 1500 dễ dư tiền, chỉ việc tung xúc xắc)
+export const GOS = { 800: 100, 1000: 150, 1500: 200 };   // tiền lương qua Xuất phát theo mức tiền khởi đầu
+export const startOf = r => STARTS.includes(r && r.cfg && r.cfg.start) ? r.cfg.start : START;
+export const goOf = r => GOS[startOf(r)] || GO_CASH;
 export const ROUNDS = [12, 20, 30];  // lựa chọn số vòng tối đa (hết vòng: ai nhiều tài sản nhất thắng)
 
 export const GROUPS = {
@@ -35,8 +39,8 @@ export const unmortCost = i => Math.ceil(mortVal(i) * 1.1);
 // Thẻ (tự viết). t: gain/pay/goto/back3/jail/free/rail/util/each/collect/repair
 export const CARDS = {
   cc: [
-    { x: 'Đi thẳng tới Xuất phát, nhận 200.', t: 'goto', to: 0 }, { x: 'Đi tới Hà Nội. Qua Xuất phát thì nhận 200.', t: 'goto', to: 37 }, { x: 'Đi tới Nha Trang. Qua Xuất phát thì nhận 200.', t: 'goto', to: 13 },
-    { x: 'Đi tới Hạ Long. Qua Xuất phát thì nhận 200.', t: 'goto', to: 21 }, { x: 'Đi tới Ga Sài Gòn. Qua Xuất phát thì nhận 200.', t: 'goto', to: 5 },
+    { x: 'Đi thẳng tới Xuất phát, nhận lương Xuất phát.', t: 'goto', to: 0 }, { x: 'Đi tới Hà Nội. Qua Xuất phát thì nhận lương.', t: 'goto', to: 37 }, { x: 'Đi tới Nha Trang. Qua Xuất phát thì nhận lương.', t: 'goto', to: 13 },
+    { x: 'Đi tới Hạ Long. Qua Xuất phát thì nhận lương.', t: 'goto', to: 21 }, { x: 'Đi tới Ga Sài Gòn. Qua Xuất phát thì nhận lương.', t: 'goto', to: 5 },
     { x: 'Đi tới ga gần nhất. Nếu có chủ, trả gấp đôi tiền thuê.', t: 'rail' }, { x: 'Đi tới ga gần nhất. Nếu có chủ, trả gấp đôi tiền thuê.', t: 'rail' },
     { x: 'Đi tới điện hoặc nước gần nhất. Nếu có chủ, tung xúc xắc và trả 10 lần số chấm.', t: 'util' },
     { x: 'Ngân hàng trả lãi: nhận 50.', t: 'gain', n: 50 }, { x: 'Trúng xổ số: nhận 150.', t: 'gain', n: 150 }, { x: 'Lùi 3 ô.', t: 'back3' },
@@ -49,7 +53,7 @@ export const CARDS = {
     { x: 'Thẻ ra tù miễn phí. Giữ lại dùng sau.', t: 'free' }, { x: 'Vào tù ngay. Không qua Xuất phát.', t: 'jail' }, { x: 'Sinh nhật bạn: mỗi người chơi khác tặng bạn 10.', t: 'collect', n: 10 },
     { x: 'Hoàn thuế: nhận 20.', t: 'gain', n: 20 }, { x: 'Bảo hiểm đáo hạn: nhận 100.', t: 'gain', n: 100 }, { x: 'Viện phí: trả 100.', t: 'pay', n: 100 }, { x: 'Học phí: trả 50.', t: 'pay', n: 50 },
     { x: 'Tiền tư vấn: nhận 25.', t: 'gain', n: 25 }, { x: 'Sửa đường: trả 40 cho mỗi nhà, 115 cho mỗi khách sạn.', t: 'repair', h: 40, H: 115 }, { x: 'Giải nhì thi sắc đẹp: nhận 10.', t: 'gain', n: 10 },
-    { x: 'Thừa kế: nhận 100.', t: 'gain', n: 100 }, { x: 'Đi tới Xuất phát, nhận 200.', t: 'goto', to: 0 }, { x: 'Quyên góp từ thiện: trả 40.', t: 'pay', n: 40 }
+    { x: 'Thừa kế: nhận 100.', t: 'gain', n: 100 }, { x: 'Đi tới Xuất phát, nhận lương Xuất phát.', t: 'goto', to: 0 }, { x: 'Quyên góp từ thiện: trả 40.', t: 'pay', n: 40 }
   ]
 };
 
@@ -69,7 +73,7 @@ export function norm(r) {
   return r;
 }
 export function newRoom(host, name, now) {
-  return { phase: 'lobby', host, players: { [host]: { name, t: now, bot: false } }, log: [], created: now, cfg: { maxRound: 20 } };
+  return { phase: 'lobby', host, players: { [host]: { name, t: now, bot: false } }, log: [], created: now, cfg: { maxRound: 20, start: START } };
 }
 const say = (r, s) => { r.log.push(s); if (r.log.length > 100) r.log.splice(0, r.log.length - 100); };
 const nm = (r, id) => r.players[id].name;
@@ -108,11 +112,11 @@ export function startGame(room0, now, rnd = Math.random) {
     r.players[id] = { name, t: now + i + 1, bot: true }; ids.push(id);
   }
   r.order = shuf(ids, rnd);
-  const players = {}; r.order.forEach((id, i) => { players[id] = { ...r.players[id], cash: START, pos: 0, jail: 0, free: 0, fd: [], out: false, c: i }; });
+  const players = {}; r.order.forEach((id, i) => { players[id] = { ...r.players[id], cash: startOf(r), pos: 0, jail: 0, free: 0, fd: [], out: false, c: i }; });
   r.players = players; r.startedAt = now; r.phase = 'play'; r.turn = 0; r.step = 'roll'; r.turnAt = now; r.round = 1; r.props = {}; r.dice = [0, 0]; r.dbl = false; r.dblN = 0; r.debt = null; r.auc = null; r.trade = null; r.winners = [];
-  r.cfg = { maxRound: (r.cfg && r.cfg.maxRound) || 20 };
+  r.cfg = { maxRound: (r.cfg && r.cfg.maxRound) || 20, start: startOf(r) };
   r.decks = { cc: shuf(CARDS.cc.map((_, i) => i), rnd), ch: shuf(CARDS.ch.map((_, i) => i), rnd) };
-  r.log = []; say(r, `Ván bắt đầu: ${r.order.length} người, mỗi người ${START}tr, tối đa ${r.cfg.maxRound} vòng.`); say(r, 'Lượt của ' + nm(r, r.order[0]) + '.');
+  r.log = []; say(r, `Ván bắt đầu: ${r.order.length} người, mỗi người ${startOf(r)}tr, lương Xuất phát ${goOf(r)}tr, tối đa ${r.cfg.maxRound} vòng.`); say(r, 'Lượt của ' + nm(r, r.order[0]) + '.');
   return r;
 }
 
@@ -150,13 +154,13 @@ function bankrupt(r, id) {
 // ---------------- di chuyển, rơi vào ô ----------------
 function moveTo(r, id, to, fwd, rnd, opt) {
   const p = r.players[id];
-  if (fwd && to <= p.pos && to !== p.pos || (fwd && to === 0)) { p.cash += GO_CASH; say(r, `${p.name} qua Xuất phát, nhận ${GO_CASH}tr.`); }
+  if (fwd && to <= p.pos && to !== p.pos || (fwd && to === 0)) { p.cash += goOf(r); say(r, `${p.name} qua Xuất phát, nhận ${goOf(r)}tr.`); }
   p.pos = to; say(r, `${p.name} đi tới ${TILES[to].n}.`);
   land(r, id, rnd, opt);
 }
 function moveBy(r, id, n, rnd) {
   const p = r.players[id], np = (p.pos + n) % 40;
-  if (p.pos + n >= 40) { p.cash += GO_CASH; say(r, `${p.name} qua Xuất phát, nhận ${GO_CASH}tr.`); }
+  if (p.pos + n >= 40) { p.cash += goOf(r); say(r, `${p.name} qua Xuất phát, nhận ${goOf(r)}tr.`); }
   p.pos = np; say(r, `${p.name} đi tới ${TILES[np].n}.`);
   land(r, id, rnd);
 }

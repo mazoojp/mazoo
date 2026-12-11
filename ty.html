@@ -40,7 +40,8 @@
   .rk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)} .rk.me{background:var(--pri-soft);border-radius:8px;padding:5px 6px} .rk.dead{opacity:.5} .rkn{width:22px;text-align:center;font-size:16px;flex:none} .rkm{flex:1;min-width:0} .rkb{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden} .rkb i{display:block;height:100%;border-radius:3px} .rkv{text-align:right;font-weight:700;flex:none;font-size:13px} .rkv .note{display:block;font-weight:400;font-size:11px}
   .mine{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:4px;font-size:13px} .mine .tk{width:22px;height:22px;font-size:12px}
   .c .tks{position:absolute;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center}
-  .c .own{position:absolute;left:0;right:0;bottom:0;height:3px}
+  .c .own{position:absolute;left:0;right:0;bottom:0;height:5px} .c.owned{box-shadow:inset 0 0 0 3px var(--oc)}
+  html.calm body{filter:saturate(.25)} html.calm *{animation:none!important}   /* chế độ kín đáo: bớt màu sặc sỡ, tắt hiệu ứng nháy */
   .ctr{grid-area:2/2/11/11;background:var(--surf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;text-align:center;font-size:clamp(10px,2.6vw,14px)}
   .dice{font-size:clamp(22px,7vw,40px);letter-spacing:4px}
   .rl h3{font-size:14px;margin:14px 0 4px} .rl p{margin:4px 0} .rl ul,.rl ol{margin:4px 0;padding-left:20px} .rl li{margin:3px 0}
@@ -66,7 +67,7 @@
 <div id="dock"></div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './ty_rules.js?v=3';
+import * as R from './ty_rules.js?v=4';
 const { TILES, GROUPS, GT, MIN, MAX } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -74,6 +75,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
 let pid = ls.get('ty_pid'); if (!pid) { pid = 'u' + Math.random().toString(36).slice(2, 10); ls.set('ty_pid', pid); }
+let calm = ls.get('ty_calm') === '1'; document.documentElement.classList.toggle('calm', calm);
 let myName = ls.get('ty_name') || ls.get('sh_name') || ls.get('masoi_name') || '';
 { const as = new URLSearchParams(location.search).get('as'); if (as) { pid = 'as_' + as.replace(/\W/g, '').slice(0, 10); myName = as.slice(0, 14); } }   // chỉ để thử nhiều người trên một máy: ?as=Ten
 
@@ -252,7 +254,7 @@ const iconOf = t => ICON[t.k] || (t.k === 'u' ? (t.n === 'Điện lực' ? '💡
 function cell(i) {
   const t = TILES[i], pr = R.prop(G, i), [r, c] = gpos(i), here = G.order.filter(id => !G.players[id].out && showPos(id) === i);
   const hs = pr && pr.h ? (pr.h === 5 ? '🏨' : '🏠'.repeat(pr.h)) : '';
-  return `<div class="c ${pr && pr.m ? 'mort' : ''} ${sel === i ? 'sel' : ''}" data-a="tile" data-t="${i}" style="grid-row:${r + 1};grid-column:${c + 1}">${t.g ? `<b class="band" style="background:${GROUPS[t.g].c}"></b>` : ''}<span class="nm">${iconOf(t)} ${esc(t.n)}</span>${t.p ? `<span class="pr">${t.p}</span>` : ''}${hs ? `<span class="hs">${hs}</span>` : ''}${pr ? `<i class="own" style="background:${pcol(pr.o)}"></i>` : ''}<span class="tks">${here.map(id => tok(id)).join('')}</span></div>`;
+  return `<div class="c ${pr && pr.m ? 'mort' : ''} ${pr ? 'owned' : ''} ${sel === i ? 'sel' : ''}" data-a="tile" data-t="${i}" style="grid-row:${r + 1};grid-column:${c + 1}${pr ? ';--oc:' + pcol(pr.o) : ''}">${t.g ? `<b class="band" style="background:${GROUPS[t.g].c}"></b>` : ''}<span class="nm">${iconOf(t)} ${esc(t.n)}</span>${t.p ? `<span class="pr">${t.p}</span>` : ''}${hs ? `<span class="hs">${hs}</span>` : ''}${pr ? `<i class="own" style="background:${pcol(pr.o)}"></i>` : ''}<span class="tks">${here.map(id => tok(id)).join('')}</span></div>`;
 }
 function board() {
   const last = [...G.log].slice(-2).map(esc).join('<br>');
@@ -267,7 +269,7 @@ function tileInfo(i) {
   else if (t.k === 'r') h += `<div class="note">Giá ${t.p}tr · thuê 25 / 50 / 100 / 200 tuỳ số ga bạn có</div>`;
   else if (t.k === 'u') h += `<div class="note">Giá ${t.p}tr · thuê 4 lần số chấm xúc xắc (có đủ 2 công ty: 10 lần)</div>`;
   else if (t.k === 'tax') h += `<div class="note">Nộp ${t.p}tr cho ngân hàng.</div>`;
-  else if (t.k === 'go') h += `<div class="note">Mỗi lần đi qua hoặc dừng ở đây nhận ${R.GO_CASH}tr.</div>`;
+  else if (t.k === 'go') h += `<div class="note">Mỗi lần đi qua hoặc dừng ở đây nhận ${G ? R.goOf(G) : R.GO_CASH}tr.</div>`;
   else if (t.k === 'gj') h += '<div class="note">Dừng ở đây là vào tù ngay.</div>';
   else if (t.k === 'jail') h += '<div class="note">Chỉ ghé thăm thì không sao. Ai bị vào tù thì nằm ở ô này.</div>';
   else if (t.k === 'fp') h += '<div class="note">Nghỉ ngơi, không xảy ra gì.</div>';
@@ -372,7 +374,7 @@ function rulesHtml() {
   <ol><li><b>Tung 2 xúc xắc</b> rồi đi tới ô tương ứng. Tung ra đôi thì được tung thêm; đôi 3 lần liền thì vào tù.</li>
   <li><b>Xử lý ô vừa tới:</b> ô chưa có chủ thì mua hoặc đấu giá; đất người khác thì trả thuê; ô thuế thì nộp tiền; ô thẻ thì rút thẻ.</li>
   <li><b>Làm thêm (không bắt buộc):</b> xây nhà, cầm cố, trao đổi đất, rồi kết thúc lượt.</li></ol>
-  <p>Mỗi lần đi qua hoặc dừng ở <b>Xuất phát</b> nhận ${R.GO_CASH}tr. Mỗi người bắt đầu với ${R.START}tr. Tiền tính bằng tr (triệu).</p>
+  <p>Mỗi lần đi qua hoặc dừng ở <b>Xuất phát</b> nhận lương Xuất phát (${G ? R.goOf(G) : R.GO_CASH}tr). Mỗi người bắt đầu với ${G ? R.startOf(G) : R.START}tr (chủ phòng chọn ít hay nhiều tiền ở phòng chờ: ít tiền thì phải cân nhắc mua gì). Tiền tính bằng tr (triệu).</p>
   <h3>2. Mua đất và đấu giá</h3>
   <p>Dừng ở đất chưa có chủ, bạn mua theo giá in trên ô. Không mua (hoặc không đủ tiền) thì cả bàn <b>đấu giá</b>: lần lượt trả giá cao hơn hoặc bỏ, ai trả cao nhất khi mọi người khác bỏ sẽ mua.</p>
   <h3>3. Tiền thuê, bộ màu và nhà</h3>
@@ -424,6 +426,7 @@ function lobby() {
   return `<div class="card"><h2>🎩 Phòng <b>${esc(code)}</b> <span class="note">· ${pl.length}/${MAX} người</span></h2>
     <div class="pl">${pl.map(([id, p]) => `<div class="p row" style="justify-content:space-between"><span>${esc(p.name)} ${id === hostId() ? '<span class="chip">chủ phòng</span>' : ''} ${id === pid ? '<span class="chip">bạn</span>' : ''}</span>${host && p.bot ? `<button class="ghost" data-a="rmbot" data-id="${esc(id)}">Xoá</button>` : ''}</div>`).join('')}</div>
     <div class="row" style="margin-top:10px"><span class="note">Số vòng tối đa:</span>${R.ROUNDS.map(n => `<button class="${(G.cfg || {}).maxRound === n ? 'primary' : ''}" ${host ? `data-a="rounds" data-v="${n}"` : 'disabled'}>${n}</button>`).join('')}<span class="note">(hết vòng: ai nhiều tài sản nhất thắng)</span></div>
+    <div class="row" style="margin-top:10px"><span class="note">Tiền khởi đầu (tr):</span>${R.STARTS.map(n => `<button class="${R.startOf(G) === n ? 'primary' : ''}" ${host ? `data-a="startcash" data-v="${n}"` : 'disabled'}>${n}</button>`).join('')}<span class="note">(ít tiền thì phải tính toán, 1500 thì dễ dư tiền)</span></div>
     <div class="row" style="margin-top:10px">${host ? `<button data-a="addbot" ${pl.length >= MAX ? 'disabled' : ''}>+ Người máy</button><button class="primary" data-a="startgame">Bắt đầu${pl.length < 3 ? ` (thêm ${3 - pl.length} người máy)` : ''}</button>` : '<span class="note">Chờ chủ phòng bắt đầu…</span>'}<button class="ghost" data-a="leave">Rời phòng</button></div>
     <p class="note">Gửi số phòng này cho bạn bè để cùng vào.</p>
     <details style="margin-top:6px" ${ls.get('ty_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
@@ -439,9 +442,9 @@ function render() {
   const spec = !G.players[pid], mineNow = G.phase === 'play' && !spec && R.actor(G) === pid && !G.players[pid].out;
   if (mineNow && !wasMine) { try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(180); } catch (e) {} }
   wasMine = mineNow; document.title = mineNow ? '🎯 Đến lượt bạn · Cờ tỷ phú' : 'Cờ tỷ phú';
-  $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🎩 Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}/${G.cfg.maxRound}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="leave">Rời</button></span></div>
+  $app.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>🎩 Phòng ${esc(code)}</b><span class="row"><span class="note">Vòng ${G.round}/${G.cfg.maxRound}${spec ? ' · bạn đang xem' : ''}</span><button class="ghost" data-a="calm" title="Bớt màu sặc sỡ, tắt hiệu ứng nháy">${calm ? '🌈 Đủ màu' : '🕶️ Kín đáo'}</button><button class="ghost" data-a="leave">Rời</button></span></div>
     ${G.phase === 'end' ? end() : actions()}
-    ${board()}${spec ? '' : assets()}${rankCard()}${playersCard()}
+    ${board()}${playersCard()}${spec ? '' : assets()}${rankCard()}
     <div class="card"><h2>Diễn biến <span class="note">· mới nhất ở trên</span></h2><div class="log" id="lg">${[...G.log].reverse().map(s => `<div>${esc(s)}</div>`).join('')}</div></div>
     <details class="card"><summary><b>Cách chơi</b></summary>${rulesHtml()}</details>${tradeModal()}`;
   const l = document.getElementById('lg'); if (l) l.scrollTop = keepLog.stick ? 0 : keepLog.top;
@@ -519,6 +522,8 @@ document.addEventListener('click', e => {
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
   else if (a === 'rmbot') rmBot(b.dataset.id);
+  else if (a === 'startcash') { if (iAmHost()) B.set(base() + '/g/cfg/start', +b.dataset.v); }
+  else if (a === 'calm') { calm = !calm; ls.set('ty_calm', calm ? '1' : ''); document.documentElement.classList.toggle('calm', calm); render(); }
   else if (a === 'rounds') { if (iAmHost()) B.set(base() + '/g/cfg/maxRound', +b.dataset.v); }
   else if (a === 'startgame') { ls.set('ty_rules_seen', '1'); startGame(); }
   else if (a === 'again') again();
