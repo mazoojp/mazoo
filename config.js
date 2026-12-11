@@ -23,6 +23,7 @@ window.SHOW_DONATE = true;
 window.SHOW_NGU = false;
 window.SHOW_MENU = false;   // true thì hiện tab Thực đơn
 window.SHOW_SH = true; 
+window.SHOW_KH = false;   // true thì hiện tab Khai Hoang (trò xây dựng trên đảo lục giác, 2–4 người, kh.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp kh.html
 window.SHOW_SHOP = true;   // true thì hiện tab Mua sắm (shop.html, link tiếp thị Amazon Nhật)
 window.SHOW_TY = true;    // true thì hiện tab Cờ tỷ phú (2–6 người, ty.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp ty.html    // true thì hiện tab Săn Bóng (game suy luận phe ẩn, 4–8 người)
 window.SHOW_DECOY = false;   // true thì hiện 3 tab nguỵ trang (Hộp thư, Bảng tính, Tài liệu); chủ đã tắt 2/12
