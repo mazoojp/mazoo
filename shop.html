@@ -293,6 +293,17 @@ $('mk').onclick = gen;
 $('src').addEventListener('keydown', e => { if (e.key === 'Enter') gen(); });
 $('clr').onclick = () => { $('src').value = ''; $('gerr').hidden = true; $('gout').hidden = true; };
 $('cp').onclick = async () => { const t = $('gurl').textContent; try { await navigator.clipboard.writeText(t); $('cp').textContent = 'Đã sao chép ✓'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('gurl')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } };
+
+// ---- Bộ đếm ngầm: bao nhiêu người đã vào tab Mua sắm (chỉ đếm số, không lưu tên hay IP, KHÔNG hiện ra giao diện; chủ trang hỏi thì Claude đọc shop_stats) ----
+(function () {
+  let fb = null; try { if (parent !== window && parent.__fb) fb = parent.__fb; } catch (e) {}
+  if (!fb) return;   // mở riêng shop.html hoặc chế độ thử thì không đếm
+  const M = fb.m, db = fb.db, inc = k => { try { M.set(M.ref(db, 'shop_stats/' + k), M.increment(1)).catch(() => {}); } catch (e) {} };
+  const kv = (st, k, v) => { try { const o = st === 's' ? sessionStorage : localStorage; if (v === undefined) return o.getItem(k); o.setItem(k, v); } catch (e) {} return null; };
+  if (!kv('l', 'shop_counted')) { kv('l', 'shop_counted', '1'); inc('people'); }   // mỗi trình duyệt tính một người
+  // lượt mở tab (visits) do trang chính đếm khi người dùng chuyển sang tab Mua sắm, để iframe tải lại không bị đếm thêm
+  document.addEventListener('click', e => { const a = e.target.closest('a[href*="amazon.co.jp"]'); if (a) inc('clicks'); });
+})();
 </script>
 </body>
 </html>

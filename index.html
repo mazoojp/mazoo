@@ -753,8 +753,10 @@ const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:
 const tuviOn = () => window.SHOW_TUVI === true;   // config.js: SHOW_TUVI = true thì hiện tab Tử vi (mặc định ẩn)
 const menuOn = () => window.SHOW_MENU === true;   // config.js: SHOW_MENU = true thì hiện tab Thực đơn (mặc định ẩn)
 const donateOn = () => window.SHOW_DONATE !== false;   // config.js: SHOW_DONATE = false thì ẩn tab Ủng hộ 1 bát ramen
+let shopWas = false;
 function render() {
   syncGc(); syncWg();
+  if (game !== 'shop') shopWas = false; else if (!shopWas) { shopWas = true; try { const fb = window.__fb; if (fb && shopOn()) fb.m.set(fb.m.ref(fb.db, 'shop_stats/visits'), fb.m.increment(1)).catch(() => {}); } catch (e) {} }   // đếm ngầm: mỗi lần mở tab Mua sắm là một lượt (render lại khi vẫn đang ở tab thì không đếm thêm)
   if (game === 'donate' && !donateOn()) game = 'masoi';
   if (game === 'ngu' && !nguOn()) game = 'masoi';
   if (game === 'sh' && !shOn()) game = 'masoi';
@@ -762,7 +764,7 @@ function render() {
   if (game === 'shop' && !shopOn()) game = 'masoi';
   if (DECOYS[game] && !decoyOn()) game = 'masoi';
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
-  if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=2" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
+  if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=3" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=10" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=6" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -2617,7 +2619,7 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261211a';
+const APP_V = '20261211b';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
