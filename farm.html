@@ -2,12 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nông Trại Vui</title>
 <style>
   :root{--bg:#f1f2f4;--card:#fff;--text:#1C2024;--mute:#60646C;--line:#DEE2E6;--pri:#5b7083;--pri-soft:#e8edf1;--red:#EC4920;--amber:#B26E00;--surf:#f6f7f9;--shadow:none}
   html[data-mode=dark]{color-scheme:dark;--bg:#14171b;--card:#1c2025;--text:#e6e8eb;--mute:#a1a8b3;--line:#2c333b;--pri:#8aa0b3;--pri-soft:#26303a;--surf:#232830;--shadow:0 2px 14px #0006}
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} button,.plot{touch-action:manipulation;user-select:none;-webkit-user-select:none}
   body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Hiragino Sans",sans-serif}
   .wrap{max-width:900px;margin:0 auto;padding:10px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
@@ -48,8 +48,29 @@
   .seeds button span:first-child{font-size:22px}
   .list .it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)} .list .it .m{flex:1;min-width:0}
   .e2{font-size:24px}
+  .kg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} @media(min-width:520px){.kg{grid-template-columns:repeat(3,1fr)}}
+  .kc{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surf);text-align:center} .kc.z{opacity:.5} .kc .em{font-size:30px;line-height:1.1} .kc .nn{font-size:22px;font-weight:700} .kc button{width:100%;margin-top:6px;min-height:36px;font-size:12px}
+  .inv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px} .inv .chip{font-size:13px;padding:2px 9px}
   .rl h3{font-size:14px;margin:12px 0 4px} .rl p{margin:4px 0} .rl ul{margin:4px 0;padding-left:20px}
   .rk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)} .rk.me{background:var(--pri-soft);border-radius:8px;padding:5px 6px} .rk .n{width:26px;text-align:center}
+
+  /* ---- điện thoại ---- */
+  @media(max-width:640px){
+    .wrap{padding:8px 8px calc(70px + env(safe-area-inset-bottom))}
+    input{font-size:16px}
+    .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;justify-content:space-between}
+    .tabs button{flex:1;min-width:0;border:0;border-radius:8px;padding:4px 2px;min-height:48px;font-size:10px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:1px;background:transparent;white-space:normal}
+    .tabs button.on{background:var(--pri-soft);outline:0;font-weight:700}
+    .tabs button .ti{font-size:20px;line-height:1}
+    .toast{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:30;box-shadow:0 4px 14px #0004}
+    .seeds{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px 8px;padding:0 4px 4px;scroll-snap-type:x proximity} .seeds button{flex:none;min-width:78px;scroll-snap-align:start}
+    .grid{gap:6px} .plot{font-size:30px} .plot .t{font-size:10px}
+    .actbar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));z-index:10;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:8px;box-shadow:0 -2px 10px #0002}
+    .actbar button{flex:1;min-height:44px;padding:6px 4px;font-size:13px}
+    .card{padding:10px;border-radius:12px} .list .it button{min-height:44px}
+    .top{padding:6px 10px} .top .st{gap:8px}
+  }
+  @media(max-height:520px) and (orientation:landscape){ .grid{grid-template-columns:repeat(6,1fr)} .plot{font-size:22px} .tabs{position:static} .wrap{padding-bottom:10px} .actbar{position:static} }
 </style>
 </head>
 <body>
@@ -217,7 +238,7 @@ function plotHtml(Fm, i, mineView) {
 }
 function topHtml() {
   const lo = R.xpFor(F.lv), hi = R.xpFor(F.lv + 1), pct = Math.min(100, Math.round((F.xp - lo) / (hi - lo) * 100));
-  return `<div class="top"><b>🌾 ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><div class="st"><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span>🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="top"><b>🌾 ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><div class="st"><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
 }
 function alertsHtml() {
   const t = now(); return Object.entries(F.log).filter(([k, e]) => e.k === 'steal' && e.live && !e.caught && t - e.t < 90000).map(([k, e]) => `<div class="toast alert">🚨 ${esc(e.bn)} đang trộm vườn bạn! <button class="danger" data-a="catch" data-k="${k}">Bắt quả tang!</button> <span class="note">(còn ${Math.max(0, 90 - Math.floor((t - e.t) / 1000))} giây)</span></div>`).join('');
@@ -227,17 +248,20 @@ function farmView() {
   const ripeN = Array.from({ length: F.n }, (_, i) => R.plotState(F, i, t).s === 'ripe').filter(Boolean).length;
   const prot = F.lv < R.PROTECT_LV ? `<p class="note">🛡️ Vườn cấp dưới ${R.PROTECT_LV} chưa bị ai trộm. Lên cấp ${R.PROTECT_LV} thì phải coi chừng nhé!</p>` : '';
   return `${alertsHtml()}${topHtml()}${prot}
-  <div class="card"><h2>🌱 Chọn hạt để gieo</h2><div class="seeds">${seeds}</div>
+  <div class="card">${Object.keys(F.inv).length ? `<div class="inv">${Object.entries(F.inv).map(([c, n]) => `<span class="chip">${CROPS[c].e} ${n}</span>`).join('')}</div>` : ''}<h2>🌱 Chọn hạt để gieo</h2><div class="seeds">${seeds}</div>
   <div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
-  <div class="row" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button><button data-a="daily" ${F.day === R.dayOf(t) ? 'disabled' : ''}>🎁 Quà hôm nay</button></div>
+  <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button><button data-a="daily" ${F.day === R.dayOf(t) ? 'disabled' : ''}>🎁 Quà hôm nay</button></div>
   <p class="note">Chạm ô trống: gieo hạt đã chọn · ô đang lớn: tưới nước (lớn nhanh hơn, tối đa 3 lần) · có 🐛: bắt sâu · ô chín: thu hoạch.</p></div>`;
+}
+function invView() {
+  const tot = Object.values(F.inv).reduce((a, b) => a + b, 0), val = Object.entries(F.inv).reduce((a, [c, n]) => a + CROPS[c].price * n, 0);
+  const cards = Object.entries(CROPS).map(([k, C]) => { const n = F.inv[k] || 0; return `<div class="kc ${n ? '' : 'z'}"><div class="em">${C.e}</div><div>${C.n}</div><div class="nn">${n}</div><div class="note">${C.price} xu/cái${n ? ' · ' + C.price * n + ' xu' : ''}</div>${n ? `<button data-a="sell" data-k="${k}">Bán hết (+${C.price * n})</button>` : ''}</div>`; }).join('');
+  return `${topHtml()}<div class="card"><h2>📦 Kho nông sản</h2><p><b>${tot}</b> nông sản · trị giá <b>${val}</b> xu</p><div class="kg">${cards}</div>${tot ? '<div class="row" style="margin-top:8px"><button class="primary" data-a="sellall">💰 Bán hết kho (+' + val + ' xu)</button></div>' : '<p class="note">Kho trống. Thu hoạch hoặc đi trộm nhé 😏</p>'}</div>`;
 }
 function shopView() {
   const t = now();
-  const inv = Object.entries(F.inv).map(([c, n]) => `<div class="it"><span class="e2">${CROPS[c].e}</span><span class="m"><b>${CROPS[c].n}</b> ×${n}<br><span class="note">${CROPS[c].price} xu / cái</span></span><button data-a="sell" data-k="${c}">Bán (+${CROPS[c].price * n})</button></div>`).join('') || '<p class="note">Kho trống. Thu hoạch hoặc… đi trộm nhé 😏</p>';
   const items = Object.entries(ITEMS).map(([k, I]) => `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${I.price} xu${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${R.active(F, k, t) ? ' · <b>đang có, còn ' + fmt(F[k] - t) + '</b>' : ''}</span></span><button data-a="buy" data-k="${k}" ${F.gold < I.price || F.lv < (I.lv || 1) ? 'disabled' : ''}>Mua</button></div>`).join('');
-  return `${topHtml()}<div class="card"><h2>🧺 Kho nông sản</h2><div class="list">${inv}</div>${Object.keys(F.inv).length ? '<button class="primary" data-a="sellall">💰 Bán hết</button>' : ''}</div>
-  <div class="card"><h2>🛡️ Phòng thủ chống trộm</h2><div class="list">${items}</div></div>
+  return `${topHtml()}<div class="card"><h2>🛡️ Phòng thủ chống trộm</h2><div class="list">${items}</div></div>
   <div class="card"><h2>🟫 Mở thêm đất</h2>${F.n >= R.MAX_PLOTS ? '<p class="note">Bạn đã mở hết ' + R.MAX_PLOTS + ' ô.</p>' : `<button data-a="unlock" ${F.gold < R.plotCost(F.n) ? 'disabled' : ''}>Mở ô thứ ${F.n + 1}: ${R.plotCost(F.n)} xu</button>`}</div>`;
 }
 function nearView() {
@@ -249,7 +273,7 @@ function nearView() {
 function visitView() {
   const V = visit && visit.V; if (!V) return `<div class="card">Đang mở vườn…</div>`;
   const t = now(), guard = [R.active(V, 'dog', t) || V.dogAlways ? '🐕 có chó' : '', R.active(V, 'scare', t) ? '🧑‍🌾 có bù nhìn' : '', R.active(V, 'fence', t) ? '🎋 có rào tre' : ''].filter(Boolean).join(' · ');
-  return `<div class="row" style="margin-bottom:8px"><button data-a="back">← Về hàng xóm</button><b>🌾 Vườn của ${esc(V.name)}</b><span class="chip">Cấp ${V.lv}</span>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
+  return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button><b>🌾 Vườn của ${esc(V.name)}</b><span class="chip">Cấp ${V.lv}</span>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
   ${V.lv < R.PROTECT_LV ? '<div class="toast">🛡️ Người mới được bảo vệ, chưa trộm được. Quay lại sau nhé.</div>' : ''}
   <div class="field"><div class="grid">${Array.from({ length: V.n }, (_, i) => plotHtml(V, i, false)).join('')}</div></div><p class="note">Chạm ô đang chín để trộm. Cẩn thận chó cắn và chủ vườn bắt quả tang! Còn ${R.DAILY_STEALS - (F.ds.d === R.dayOf(t) ? F.ds.n : 0)} lượt trộm hôm nay.</p>`;
 }
@@ -271,8 +295,8 @@ function rulesView() {
 function render() {
   if (!ready || !F) return;
   if (down || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
-  const tabs = [['farm', '🌱 Vườn'], ['shop', '🛒 Cửa hàng'], ['near', '🏘️ Hàng xóm'], ['log', '📜 Nhật ký'], ['rank', '🏆 Xếp hạng'], ['rules', '📖 Luật']].map(([k, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') ? 'on' : ''}" data-a="tab" data-k="${k}">${n}${k === 'log' && Object.values(F.log).some(e => e.k === 'steal' && now() - e.t < 3600e3) ? ' 🔴' : ''}</button>`).join('');
-  const body = { farm: farmView, shop: shopView, near: nearView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
+  const tabs = [['farm', '🌱', 'Vườn'], ['inv', '📦', 'Kho'], ['shop', '🛒', 'Cửa hàng'], ['near', '🏘️', 'Hàng xóm'], ['log', '📜', 'Nhật ký'], ['rank', '🏆', 'Xếp hạng'], ['rules', '📖', 'Luật']].map(([k, ic, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') ? 'on' : ''}" data-a="tab" data-k="${k}"><span class="ti">${ic}</span><span>${n}${k === 'log' && Object.values(F.log).some(e => e.k === 'steal' && now() - e.t < 3600e3) ? ' 🔴' : ''}</span></button>`).join('');
+  const body = { farm: farmView, inv: invView, shop: shopView, near: nearView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
   const scr = document.scrollingElement.scrollTop;
   $app.innerHTML = `<div class="tabs">${tabs}</div>${toast ? `<div class="toast ${toast.bad ? 'bad' : ''}">${toast.m}</div>` : ''}${body}`;
   document.scrollingElement.scrollTop = scr;
