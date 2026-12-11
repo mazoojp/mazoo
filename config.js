@@ -23,9 +23,11 @@ window.SHOW_DONATE = true;
 window.SHOW_NGU = false;
 window.SHOW_MENU = false;   // true thì hiện tab Thực đơn
 window.SHOW_SH = true; 
-window.SHOW_KH = false;   // true thì hiện tab Khai Hoang (trò xây dựng trên đảo lục giác, 2–4 người, kh.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp kh.html
-window.SHOW_SHOP = true;   // true thì hiện tab Mua sắm (shop.html, link tiếp thị Amazon Nhật)
 window.SHOW_TY = true;    // true thì hiện tab Cờ tỷ phú (2–6 người, ty.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp ty.html    // true thì hiện tab Săn Bóng (game suy luận phe ẩn, 4–8 người)
+window.SHOW_FARM = false;   // true thì hiện tab Nông Trại Vui (làm vườn, có trộm cắp, farm.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp farm.html. Trước khi bật: dán luật "farm" trong database.rules.json vào Firebase
+window.SHOW_KH = false;   // true thì hiện tab Khai Hoang (trò xây dựng trên đảo lục giác, 2–4 người, kh.html). Đang ẩn: vào thử bằng đường dẫn trực tiếp kh.html. Trước khi bật: dán luật "kh" trong database.rules.json vào Firebase
+window.SHOW_SHOP = true;   // true thì hiện tab Mua sắm (shop.html: trang mua sắm kiểu chợ, link tiếp thị Amazon Nhật; mã Associates đặt trong shop.html)
+window.SHOW_PA = false;   // true thì hiện tab Phá án (nhập vai suy luận án mạng, 3–5 người, pa.html). Trước khi bật: dán luật "pa" trong database.rules.json vào Firebase
 window.SHOW_DECOY = false;   // true thì hiện 3 tab nguỵ trang (Hộp thư, Bảng tính, Tài liệu); chủ đã tắt 2/12
 window.SHOW_TUVI = true;  // true thì hiện tab Tử vi (lá số Tử vi Đẩu số)
 // Điền thông tin NHẬN ỦNG HỘ CỦA CHÍNH BẠN. Để trống thì tab hiện "Tác giả chưa thêm cách ủng hộ".

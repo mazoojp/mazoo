@@ -4,36 +4,170 @@
       ".read": true,
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24",
+        "players": {
+          "$pid": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          }
+        },
+        "spectators": {
+          "$pid": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          }
+        },
+        "chat": {
+          "$id": {
+            "text": {
+              ".validate": "newData.isString() && newData.val().length <= 700"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          }
+        }
+      }
+    },
+    "pa": {
+      ".read": true,
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24"
       }
     },
     "caro": {
       ".read": true,
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24"
       }
     },
     "users": {
       "$name": {
         ".read": true,
-        ".write": true
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['name','salt','hash','createdAt'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+        },
+        "salt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "hash": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "scores": {
       ".read": true,
       "$name": {
-        ".write": true
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['name'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "win": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "loss": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "draw": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "games": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        }
+      }
+    },
+    "shop_stats": {
+      ".read": false,
+      "$k": {
+        ".write": "$k === 'people' || $k === 'visits' || $k === 'clicks'",
+        ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
       }
     },
     "meta": {
-      ".read": true,
-      ".write": true
+      ".read": false,
+      "online": {
+        ".read": true,
+        "$k": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      },
+      "botBeat": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isNumber()"
+      },
+      "wg": {
+        ".read": true,
+        "$k": {
+          ".write": "newData.exists()",
+          ".validate": "newData.hasChildren()"
+        }
+      },
+      "stats": {
+        "g": {
+          "$day": {
+            "$k": {
+              ".write": "newData.exists()",
+              ".validate": "newData.val() == 1"
+            }
+          }
+        },
+        "o": {
+          "$day": {
+            "$k": {
+              ".write": "newData.exists()",
+              ".validate": "newData.val() == 1"
+            }
+          }
+        },
+        "u": {
+          "$day": {
+            "$k": {
+              ".write": "newData.exists() && !data.exists()",
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            }
+          }
+        }
+      },
+      "games": {
+        ".read": true,
+        "$k": {
+          ".write": "newData.exists() || (data.exists() && data.child('t').val() < now - 604800000)",
+          ".validate": "newData.hasChildren(['t', 'w', 'p'])",
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "w": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          }
+        }
+      }
     },
     "ngu": {
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24"
       }
     },
     "gchat": {
@@ -105,13 +239,124 @@
     "sh": {
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24",
+        "chat": {
+          "$id": {
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 400"
+            }
+          }
+        }
       }
     },
     "ty": {
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24",
+        "chat": {
+          "$id": {
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 400"
+            }
+          }
+        }
+      }
+    },
+    "kh": {
+      ".read": true,
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$code.length >= 1 && $code.length <= 24",
+        "chat": {
+          "$id": {
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 400"
+            }
+          }
+        }
+      }
+    },
+    "farm": {
+      ".read": true,
+      "u": {
+        "$id": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$id.length >= 2 && $id.length <= 24",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "gold": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+          },
+          "lv": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 24"
+          },
+          "tt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          },
+          "st": {
+            "$p": {
+              "$by": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20"
+              }
+            }
+          },
+          "pen": {
+            "$k": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+            }
+          },
+          "log": {
+            "$k": {
+              "bn": {
+                ".validate": "newData.isString() && newData.val().length <= 20"
+              },
+              "k": {
+                ".validate": "newData.isString() && newData.val().length <= 6"
+              },
+              "c": {
+                ".validate": "newData.isString() && newData.val().length <= 12"
+              }
+            }
+          }
+        }
+      },
+      "rank": {
+        ".read": true,
+        "$id": {
+          ".write": true,
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "w": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+          },
+          "lv": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
+          },
+          "t": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          }
+        }
       }
     }
   }
