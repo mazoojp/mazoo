@@ -337,6 +337,9 @@
                 ".validate": "newData.isString() && newData.val().length <= 12"
               }
             }
+          },
+          "gn": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
           }
         }
       },

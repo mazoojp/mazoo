@@ -51,6 +51,13 @@
   .kg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} @media(min-width:520px){.kg{grid-template-columns:repeat(3,1fr)}}
   .kc{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surf);text-align:center} .kc.z{opacity:.5} .kc .em{font-size:30px;line-height:1.1} .kc .nn{font-size:22px;font-weight:700} .kc button{width:100%;margin-top:6px;min-height:36px;font-size:12px}
   .inv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px} .inv .chip{font-size:13px;padding:2px 9px}
+  .sign{display:flex;flex-direction:column;align-items:center;margin:0 0 10px}
+  .sign .bd{position:relative;background:linear-gradient(180deg,#b79a73,#a38660);border:2px solid #7d6648;border-radius:8px;padding:6px 18px;min-width:190px;max-width:100%;text-align:center;color:#2f2416;font-weight:700;font-size:15px;box-shadow:0 2px 0 #7d6648}
+  .sign .bd::before,.sign .bd::after{content:"";position:absolute;top:50%;width:5px;height:5px;margin-top:-3px;border-radius:50%;background:#6a5439} .sign .bd::before{left:7px} .sign .bd::after{right:7px}
+  .sign .bd small{display:block;font-weight:400;font-size:11px;opacity:.8}
+  .sign .bd button{position:absolute;right:-4px;top:-10px;min-height:26px;padding:0 6px;font-size:12px;border-radius:999px}
+  .sign .po{width:8px;height:10px;background:#7d6648;border-radius:0 0 3px 3px}
+  html[data-mode=dark] .sign .bd{background:linear-gradient(180deg,#6d5a40,#5c4b35);border-color:#3f3223;color:#f1e6d3;box-shadow:0 2px 0 #3f3223}
   .rl h3{font-size:14px;margin:12px 0 4px} .rl p{margin:4px 0} .rl ul{margin:4px 0;padding-left:20px}
   .rk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)} .rk.me{background:var(--pri-soft);border-radius:8px;padding:5px 6px} .rk .n{width:26px;text-align:center}
 
@@ -129,7 +136,7 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'farm', sel = 'carrot', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'day', 'streak', 'ds', 'cd', 'tt', 'seen', 'made'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'day', 'streak', 'ds', 'cd', 'tt', 'seen', 'made'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -236,6 +243,8 @@ function plotHtml(Fm, i, mineView) {
   const why = s.s === 'ripe' ? R.canSteal(Fm, F, i, pid, t) : 'chưa chín';
   return `<button class="plot ${s.s === 'ripe' ? (why ? 'cap' : 'steal ripe') : ''}" data-a="v" data-i="${i}"><span class="bar"><i style="width:${Math.round(s.prog * 100)}%"></i></span><span class="e">${emo}</span><span class="t">${s.s === 'ripe' ? (why ? '🚫' : '🤫 Trộm') : fmt(s.left)}</span></button>`;
 }
+const gname = Fm => (Fm.gn && String(Fm.gn).trim()) || 'Vườn của ' + Fm.name;
+function signHtml(Fm, mine) { return `<div class="sign"><div class="bd">🌾 ${esc(gname(Fm))}<small>${mine ? 'Chủ vườn: ' + esc(Fm.name) + ' · ' : 'Chủ vườn: ' + esc(Fm.name) + ' · '}cấp ${Fm.lv}</small>${mine ? '<button data-a="rename" title="Đổi tên vườn">✏️</button>' : ''}</div><div class="po"></div></div>`; }
 function topHtml() {
   const lo = R.xpFor(F.lv), hi = R.xpFor(F.lv + 1), pct = Math.min(100, Math.round((F.xp - lo) / (hi - lo) * 100));
   return `<div class="top"><b>🌾 ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><div class="st"><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
@@ -249,8 +258,8 @@ function farmView() {
   const prot = F.lv < R.PROTECT_LV ? `<p class="note">🛡️ Vườn cấp dưới ${R.PROTECT_LV} chưa bị ai trộm. Lên cấp ${R.PROTECT_LV} thì phải coi chừng nhé!</p>` : '';
   return `${alertsHtml()}${topHtml()}${prot}
   <div class="card">${Object.keys(F.inv).length ? `<div class="inv">${Object.entries(F.inv).map(([c, n]) => `<span class="chip">${CROPS[c].e} ${n}</span>`).join('')}</div>` : ''}<h2>🌱 Chọn hạt để gieo</h2><div class="seeds">${seeds}</div>
-  <div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
-  <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button><button data-a="daily" ${F.day === R.dayOf(t) ? 'disabled' : ''}>🎁 Quà hôm nay</button></div>
+  ${signHtml(F, true)}<div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
+  <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button></div>
   <p class="note">Chạm ô trống: gieo hạt đã chọn · ô đang lớn: tưới nước (lớn nhanh hơn, tối đa 3 lần) · có 🐛: bắt sâu · ô chín: thu hoạch.</p></div>`;
 }
 function invView() {
@@ -273,9 +282,9 @@ function nearView() {
 function visitView() {
   const V = visit && visit.V; if (!V) return `<div class="card">Đang mở vườn…</div>`;
   const t = now(), guard = [R.active(V, 'dog', t) || V.dogAlways ? '🐕 có chó' : '', R.active(V, 'scare', t) ? '🧑‍🌾 có bù nhìn' : '', R.active(V, 'fence', t) ? '🎋 có rào tre' : ''].filter(Boolean).join(' · ');
-  return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button><b>🌾 Vườn của ${esc(V.name)}</b><span class="chip">Cấp ${V.lv}</span>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
+  return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
   ${V.lv < R.PROTECT_LV ? '<div class="toast">🛡️ Người mới được bảo vệ, chưa trộm được. Quay lại sau nhé.</div>' : ''}
-  <div class="field"><div class="grid">${Array.from({ length: V.n }, (_, i) => plotHtml(V, i, false)).join('')}</div></div><p class="note">Chạm ô đang chín để trộm. Cẩn thận chó cắn và chủ vườn bắt quả tang! Còn ${R.DAILY_STEALS - (F.ds.d === R.dayOf(t) ? F.ds.n : 0)} lượt trộm hôm nay.</p>`;
+  ${signHtml(V, false)}<div class="field"><div class="grid">${Array.from({ length: V.n }, (_, i) => plotHtml(V, i, false)).join('')}</div></div><p class="note">Chạm ô đang chín để trộm. Cẩn thận chó cắn và chủ vườn bắt quả tang! Còn ${R.DAILY_STEALS - (F.ds.d === R.dayOf(t) ? F.ds.n : 0)} lượt trộm hôm nay.</p>`;
 }
 function logView() {
   const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).map(([k, e]) => { const C = CROPS[e.c] || {}; const m = e.k === 'steal' ? `🤫 <b>${esc(e.bn)}</b> trộm ${e.n} ${C.e || ''} ${C.n || ''}${e.caught ? ' · <b>đã bị bắt!</b>' : ''}` : e.k === 'dog' ? `🐕 Chó nhà bạn cắn <b>${esc(e.bn)}</b> (phạt ${e.f || 0} xu)` : `🧑‍🌾 Bù nhìn doạ <b>${esc(e.bn)}</b> bỏ chạy`; return `<div class="it"><span class="m">${m}<br><span class="note">${ago(e.t)}</span></span>${e.k === 'steal' ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
@@ -305,6 +314,7 @@ $app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (b && b.dataset.a === 'auth') return doAuth(); if (b && b.dataset.a === 'authmode') { authMode = authMode === 'reg' ? 'login' : 'reg'; authErr = ''; authName = (document.getElementById('an') || {}).value || ''; return authView(); }
   if (!b || !F) return; const a = b.dataset.a, d = b.dataset, t = now();
   if (a === 'logout') logout();
+  else if (a === 'rename') { const n = prompt('Tên vườn của bạn (tối đa 24 ký tự):', gname(F)); if (n !== null) { F.gn = n.replace(/\s+/g, ' ').trim().slice(0, 24); if (F.gn === 'Vườn của ' + F.name) F.gn = ''; saveMine().then(() => { say('Đã đổi bảng tên vườn.'); }); } }
   else if (a === 'tab') { if (view === 'visit' && d.k !== 'near') closeVisit(); view = d.k; render(); }
   else if (a === 'seed') { sel = d.k; render(); }
   else if (a === 'p') tapPlot(+d.i);
@@ -312,7 +322,6 @@ $app.addEventListener('click', e => {
   else if (a === 'harvall') { const st = {}; for (let i = 0; i < F.n; i++) if (R.plotState(F, i, t).s === 'ripe') st[uPath(pid) + '/st/p' + i] = null; const r = R.harvestAll(F, t); act(r, st); }
   else if (a === 'sellall') act(R.sellAll(F));
   else if (a === 'sell') act(R.sell(F, d.k));
-  else if (a === 'daily') act(R.daily(F, t));
   else if (a === 'buy') act(R.buyItem(F, d.k, t));
   else if (a === 'unlock') act(R.unlockPlot(F));
   else if (a === 'visit') openVisit(d.id, d.n, d.npc === '1');
