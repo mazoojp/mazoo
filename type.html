@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gõ Nhanh</title>
+<style>
+  :root{--bg:#f1f2f4;--card:#fff;--text:#1C2024;--mute:#60646C;--line:#DEE2E6;--pri:#5b7083;--pri-soft:#e8edf1;--red:#d0452a;--green:#2e7d4f;--surf:#f6f7f9;--ok:#d7eedd;--bad:#f6cfc6}
+  html[data-mode=dark]{color-scheme:dark;--bg:#14171b;--card:#1c2025;--text:#e6e8eb;--mute:#a1a8b3;--line:#2c333b;--pri:#8aa0b3;--pri-soft:#26303a;--surf:#232830;--ok:#254633;--bad:#5a2a22;--green:#6ccf93;--red:#ee7a62}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} button{touch-action:manipulation}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Hiragino Sans",sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:10px calc(10px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  h2{font-size:15px;margin:0 0 8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:42px}
+  button.primary{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  button.on{outline:2px solid var(--pri);background:var(--pri-soft)}
+  button:disabled{opacity:.45;cursor:default}
+  input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--text);min-height:42px}
+  .note{color:var(--mute);font-size:12px}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;background:var(--surf);border:1px solid var(--line);color:var(--mute)}
+  .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  .top b{font-size:16px} .top .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .toast{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:13px} .toast.bad{border-color:#b06a5a}
+  .rk{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)} .rk.me{background:var(--pri-soft);border-radius:8px;padding:6px} .rk .n{width:28px;text-align:center}
+  .tx{font-size:20px;line-height:1.75;letter-spacing:.2px;word-break:break-word;padding:10px;background:var(--surf);border:1px solid var(--line);border-radius:12px;user-select:none;-webkit-user-select:none}
+  .tx .ok{background:var(--ok)} .tx .bad{background:var(--bad);color:var(--red)} .tx .cur{border-left:2px solid var(--pri);margin-left:-1px;background:var(--pri-soft)}
+  #ti{width:100%;font-size:18px;margin-top:8px;min-height:48px}
+  .lane{margin:7px 0} .lane .nm{display:flex;justify-content:space-between;font-size:13px} .lane .bar{height:12px;border-radius:7px;background:var(--surf);border:1px solid var(--line);overflow:hidden;margin-top:2px} .lane .bar i{display:block;height:100%;background:var(--pri);transition:width .25s linear} .lane.me .bar i{background:var(--green)} .lane.dn .bar i{background:var(--green)}
+  .big{font-size:24px;font-weight:800;text-align:center;padding:6px 0}
+  .stat{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}
+  .code{font-size:26px;font-weight:800;letter-spacing:4px}
+  .rl p{margin:4px 0} .rl ul{margin:4px 0;padding-left:20px}
+  [hidden]{display:none!important}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start} .cols>div{min-width:0}
+  @media(min-width:900px){.wrap{max-width:1040px;padding-top:16px} .tx{font-size:26px;line-height:1.8;padding:16px 18px} #ti{font-size:22px;min-height:54px} .big{font-size:30px} .lane .bar{height:14px} button:hover:not(:disabled){border-color:var(--pri)} .kh{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:11px;color:var(--mute)}}
+  @media(max-width:899px){.cols{display:block} .kh{display:none}}
+  @media(max-width:640px){button{min-height:46px} input{font-size:16px} .tx{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Đang tải…</div>
+<script src="config.js"></script>
+<script type="module">
+try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let pid = '', myName = '';
+const ASQ = new URLSearchParams(location.search).get('as');   // chỉ để thử nhiều người trên một máy ở chế độ thử (không có Firebase): ?as=Ten
+const NAME_RE = /^[\p{L}\p{N}_ ]{2,16}$/u, nameKey = n => n.normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_');
+const stripVN = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+const noMark = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function hashPw(pw, saltB64) {
+  const salt = saltB64 ? unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256);
+  return { salt: b64(salt), hash: b64(bits) };
+}
+
+/* ---------- nơi lưu dữ liệu: Firebase nếu có cấu hình, không thì localStorage ---------- */
+const getP = (o, p) => p.split('/').filter(Boolean).reduce((c, k) => c == null ? c : c[k], o);
+const setP = (o, p, v) => { const k = p.split('/').filter(Boolean); let c = o; for (let i = 0; i < k.length - 1; i++) { if (c[k[i]] == null || typeof c[k[i]] !== 'object') c[k[i]] = {}; c = c[k[i]]; } if (v == null) delete c[k[k.length - 1]]; else c[k[k.length - 1]] = v; };
+function localBackend() {
+  const KEY = 'type_local_db', W = []; const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const fire = () => W.forEach(w => w.cb(getP(load(), w.p) ?? null));
+  addEventListener('storage', e => { if (e.key === KEY) fire(); });
+  const save = db => { localStorage.setItem(KEY, JSON.stringify(db)); fire(); };
+  return { mode: 'local',
+    get: async p => getP(load(), p) ?? null,
+    update: async u => { const db = load(); for (const [p, v] of Object.entries(u)) setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
+    watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => { const i = W.indexOf(w); if (i >= 0) W.splice(i, 1); }; } };
+}
+async function makeBackend() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (cfg && cfg.databaseURL) {
+    const V = '10.14.1';
+    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}
+    const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'type'));
+    const M = shared ? shared.m : m;
+    return { mode: 'firebase',
+      update: u => M.update(M.ref(db), JSON.parse(JSON.stringify(u))),
+      get: async p => (await M.get(M.ref(db, p))).val(),
+      watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())) };
+  }
+  return localBackend();
+}
+
+/* ---------- đoạn văn mẫu (tự viết) ---------- */
+const TEXTS = [
+  'Sáng sớm, sương còn phủ trắng trên những cánh đồng, người nông dân đã dắt trâu ra ruộng bắt đầu một ngày làm việc mới.',
+  'Mùa thu Hà Nội có cái nắng vàng nhẹ và những cơn gió heo may, người ta thường rủ nhau đi uống cà phê dưới hàng cây.',
+  'Học một ngôn ngữ mới cũng giống như đi bộ đường dài, quan trọng không phải là bước nhanh mà là mỗi ngày đều bước tiếp.',
+  'Chiếc xe đạp cũ của ông tôi đã theo ông đi qua biết bao con đường làng, mỗi vết xước trên khung là một kỷ niệm.',
+  'Trời vừa tạnh mưa, lũ trẻ trong xóm chạy ùa ra sân, đạp vào những vũng nước nhỏ và cười vang cả một góc phố.',
+  'Gõ phím nhanh không khó, chỉ cần ngồi thẳng lưng, đặt mười ngón tay đúng vị trí và luyện tập đều đặn mỗi ngày một chút.',
+  'Quán phở đầu ngõ lúc nào cũng đông khách, mùi hành phi thơm lừng quyện với hơi nước nóng bốc lên từ nồi nước dùng.',
+  'Bà ngoại thường kể chuyện cổ tích bên bếp lửa hồng, giọng bà ấm áp khiến chúng tôi chìm vào giấc ngủ lúc nào không hay.',
+  'Dòng sông chảy chậm qua cánh đồng lúa chín vàng, trên bờ vài chú cò trắng đứng lặng lẽ như đang chờ ai đó trở về.',
+  'Thành công không đến từ một cú nhảy vọt mà đến từ hàng nghìn bước nhỏ, được lặp lại kiên trì trong những ngày bình thường.',
+  'Cả lớp im phăng phắc khi cô giáo bước vào, trên tay cô là xấp bài kiểm tra mà ai cũng hồi hộp muốn biết điểm số.',
+  'Con mèo nằm cuộn tròn trên bậu cửa sổ, đôi mắt lim dim nhìn ánh nắng chiều đang trượt dần xuống mái nhà bên kia đường.',
+  'Chợ nổi trên sông buổi sớm rộn ràng tiếng rao, những chiếc ghe chất đầy trái cây chen nhau len lỏi giữa làn nước đục phù sa.',
+  'Muốn đi xa thì phải bắt đầu từ bước chân đầu tiên, dù con đường phía trước còn dài và đôi khi còn nhiều khúc quanh.',
+  'Tiếng ve râm ran suốt mùa hè, phượng đỏ rực cả sân trường, và những lời chia tay cứ nghẹn lại trên môi mỗi cô cậu học trò.',
+  'Một tách trà nóng vào buổi tối se lạnh có thể làm dịu đi mọi mệt mỏi, nhất là khi có người thân ngồi bên cạnh trò chuyện.',
+  'Ngọn hải đăng đứng một mình trên mỏm đá, mỗi đêm vẫn quét những vệt sáng dài để dẫn đường cho các con tàu ngoài khơi.',
+  'Bài toán khó đến đâu cũng có lời giải, chỉ cần ta bình tĩnh đọc kỹ đề, chia nhỏ vấn đề rồi giải quyết từng phần một.',
+  'Chuyến tàu đêm chậm rãi lăn bánh qua những ga nhỏ, hành khách người ngủ gà ngủ gật, người lặng lẽ ngắm ánh đèn xa mờ.',
+  'Nụ cười của mẹ là thứ ánh sáng ấm áp nhất, dù ngoài kia trời có giông bão thì trong nhà vẫn luôn bình yên và đủ đầy.'
+];
+const LENS = [['Ngắn', 1], ['Vừa', 2], ['Dài', 3]];
+function makeText(n, dau) {
+  const pool = TEXTS.map((_, i) => i), pick = [];
+  while (pick.length < n) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const t = pick.map(i => TEXTS[i]).join(' ').normalize('NFC');
+  return dau ? t : noMark(t);
+}
+const limitMs = tx => Math.max(60, Math.round(tx.length * 0.7)) * 1000;
+
+/* ---------- trạng thái ---------- */
+let B, off = 0, view = 'home', code = null, G = null, unW = null, rooms = {}, best = {}, toast = null, dirty = true, solo = false;
+let opt = { len: 1, dau: true };
+let mp = { rd: -1, c: 0, f: 0, w: 0, e: 0, lastOk: true }, lastPush = 0, pushTimer = 0, lastBeat = 0, lastKey = '', lastHtml = '';
+const now = () => Date.now() + off;
+const base = () => 'typ/r/' + code;
+function say(m, bad) { toast = { m, bad: !!bad, at: Date.now() }; dirty = true; }
+
+/* ---------- đăng nhập (dùng chung tài khoản với cờ caro / nông trại) ---------- */
+let authMode = 'login', authErr = '', authBusy = false, authName = '';
+function authView() {
+  const reg = authMode === 'reg';
+  $app.innerHTML = `<div class="card" style="max-width:420px;margin:24px auto"><h2>⌨️ Gõ Nhanh</h2><p class="note">${reg ? 'Tạo tài khoản để tên bạn có trên bảng xếp hạng. Tài khoản dùng chung với cờ caro và Nông Trại Vui.' : 'Đăng nhập để vào đua gõ chữ.'}</p>
+  <div class="row" style="flex-direction:column;align-items:stretch"><input id="an" placeholder="Tên (2–16 ký tự)" maxlength="16" autocomplete="username" value="${esc(authName)}"><input id="ap" type="password" placeholder="Mật khẩu${reg ? ' (từ 4 ký tự)' : ''}" autocomplete="${reg ? 'new-password' : 'current-password'}">
+  ${authErr ? `<div class="toast bad">${esc(authErr)}</div>` : ''}<button class="primary" data-a="auth" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang xử lý…' : reg ? 'Đăng ký' : 'Đăng nhập'}</button><button data-a="authmode">${reg ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button></div></div>`;
+  const go = e => { if (e.key === 'Enter') doAuth(); }; document.getElementById('an').onkeydown = go; document.getElementById('ap').onkeydown = go;
+}
+async function doAuth() {
+  if (authBusy) return; const nm = document.getElementById('an').value.trim().replace(/\s+/g, ' '), pw = document.getElementById('ap').value; authName = nm;
+  const fail = m => { authErr = m; authBusy = false; authView(); };
+  authBusy = true;
+  try {
+    const key = nameKey(nm);
+    if (authMode === 'reg') {
+      if (!NAME_RE.test(nm)) return fail('Tên gồm 2 đến 16 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
+      if (stripVN(nm) === stripVN('Cánh Hồng Phai')) return fail('Tên này được giữ riêng cho chủ trang. Hãy chọn tên khác.');
+      if (pw.length < 4) return fail('Mật khẩu cần ít nhất 4 ký tự.');
+      if (await B.get('users/' + key)) return fail('Tên "' + nm + '" đã có người dùng. Hãy chọn tên khác (không phân biệt hoa thường).');
+      const { salt, hash } = await hashPw(pw); await B.update({ ['users/' + key]: { name: nm, salt, hash, createdAt: Date.now() } });
+      return enter({ key, name: nm, hash });
+    }
+    if (!nm || !pw) return fail('Nhập tên và mật khẩu.');
+    const u = await B.get('users/' + key); if (!u) return fail('Tên hoặc mật khẩu không đúng. Chưa có tài khoản thì bấm Đăng ký.');
+    const { hash } = await hashPw(pw, u.salt); if (hash !== u.hash) return fail('Tên hoặc mật khẩu không đúng.');
+    return enter({ key, name: u.name, hash });
+  } catch (e) { fail('Chưa kết nối được. Thử lại sau.'); }
+}
+function enter(a) { try { localStorage.setItem('caro_auth', JSON.stringify(a)); } catch (e) {} authBusy = false; authErr = ''; pid = a.key; myName = a.name; boot2(); }
+function logout() { try { localStorage.removeItem('caro_auth'); } catch (e) {} location.reload(); }
+async function boot() {
+  B = await makeBackend();
+  if (ASQ && B.mode === 'local') { pid = 'as_' + ASQ.replace(/\W/g, '').slice(0, 10); myName = ASQ.slice(0, 14); return boot2(); }
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('caro_auth') || 'null'); } catch (e) {}
+  if (saved) { try { const u = await B.get('users/' + saved.key); if (u && u.hash === saved.hash) { pid = saved.key; myName = u.name; return boot2(); } } catch (e) {} try { localStorage.removeItem('caro_auth'); } catch (e) {} }
+  authView();
+}
+function boot2() {
+  if (B.mode === 'firebase') B.watch('.info/serverTimeOffset', v => { off = +v || 0; });
+  B.watch('typ/r', v => { rooms = v || {}; dirty = true; });
+  B.watch('typ/best', v => { best = v || {}; dirty = true; });
+  setInterval(tick, 200); window.addEventListener('beforeunload', () => { if (code) leave(true); });
+  dirty = true; tick();
+}
+
+/* ---------- người chơi, giai đoạn ---------- */
+const act = p => now() - (p.ts || 0) < 30000;
+function plist() {
+  const t = now(), out = [], len = G ? G.tx.length : 0;
+  if (solo) {
+    out.push({ id: pid, n: myName, c: mp.c, f: mp.f, w: mp.w, me: 1 });
+    for (const [i, b] of (G.bots || []).entries()) { const cps = b.wpm * 5 / 60000, c = Math.min(len, Math.max(0, Math.floor((t - G.at) * cps))); out.push({ id: 'bot' + i, n: b.n, c, f: c >= len ? Math.round(len / cps) : 0, w: b.wpm, bot: 1 }); }
+    return out;
+  }
+  for (const [id, p] of Object.entries(G.p || {})) {
+    if (id === pid) continue;
+    const ok = G.st === 'go' ? (p.rd === G.rd && (act(p) || p.f > 0)) : act(p);
+    if (ok) out.push({ id, n: p.n, c: p.rd === G.rd ? p.c || 0 : 0, f: p.rd === G.rd ? p.f || 0 : 0, w: p.w || 0 });
+  }
+  out.push({ id: pid, n: myName, c: mp.c, f: mp.f, w: mp.w, me: 1 });
+  return out;
+}
+function phase() {
+  if (!G) return 'none'; if (G.st !== 'go') return 'wait';
+  const t = now(); if (t < G.at) return 'count';
+  if (t >= G.at + limitMs(G.tx) || plist().every(p => p.f > 0 || p.bot && p.c >= G.tx.length)) return 'done';
+  return 'run';
+}
+const isHost = () => solo || (G && G.h === pid);
+
+/* ---------- gửi tiến độ, vào/rời phòng ---------- */
+function push(force) {
+  if (solo || !code || !G) return; const t = Date.now();
+  if (!force && t - lastPush < 250) { if (!pushTimer) pushTimer = setTimeout(() => { pushTimer = 0; push(true); }, 260); return; }
+  lastPush = t; lastBeat = t;
+  B.update({ [base() + '/p/' + pid]: { n: myName, rd: mp.rd, c: mp.c, w: mp.w, f: mp.f, e: mp.e, ts: now() } }).catch(() => {});
+}
+async function createRoom() {
+  let c = '', al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for (let i = 0; i < 5; i++) c += al[Math.floor(Math.random() * al.length)];
+  const g = { h: pid, hn: myName, rd: 1, st: 'wait', tx: makeText(opt.len, opt.dau), ln: opt.len, dau: opt.dau ? 1 : 0, ts: now() };
+  try { await B.update({ ['typ/r/' + c]: g }); } catch (e) { return say('Chưa tạo được phòng (mạng hoặc luật cơ sở dữ liệu). Chủ trang cần dán luật "typ".', true); }
+  watchRoom(c);
+}
+async function joinRoom(c) {
+  c = String(c || '').trim().toUpperCase(); if (!c) return say('Nhập mã phòng.', true);
+  const g = await B.get('typ/r/' + c).catch(() => null);
+  if (!g) return say('Không thấy phòng ' + c + '.', true);
+  if (g.st === 'go' && now() < g.at + limitMs(g.tx)) return say('Phòng đang đua, đợi ván sau nhé.', true);
+  if (Object.entries(g.p || {}).filter(([id, p]) => id !== pid && act(p)).length >= 8) return say('Phòng đã đủ 8 người.', true);
+  watchRoom(c);
+}
+function watchRoom(c) {
+  code = c; solo = false; G = null; mp = { rd: -1, c: 0, f: 0, w: 0, e: 0, lastOk: true }; view = 'room'; lastKey = '';
+  if (unW) unW(); unW = B.watch('typ/r/' + c, v => {
+    if (!v) { if (code === c) { code = null; G = null; view = 'home'; if (unW) { unW(); unW = null; } say('Phòng đã đóng.'); } return; }
+    G = v; if (G.rd !== mp.rd) { mp = { rd: G.rd, c: 0, f: 0, w: 0, e: 0, lastOk: true }; push(true); } dirty = true;
+  });
+}
+function leave(quick) {
+  if (code && !solo) {
+    const others = G ? Object.entries(G.p || {}).filter(([id, p]) => id !== pid && act(p)) : [];
+    const u = {};
+    if (G && G.h === pid && others.length) { u[base() + '/h'] = others[0][0]; u[base() + '/hn'] = others[0][1].n; u[base() + '/p/' + pid] = null; }
+    else if (G && G.h === pid) u[base()] = null; else u[base() + '/p/' + pid] = null;
+    B.update(u).catch(() => {});
+  }
+  if (unW) { unW(); unW = null; } code = null; G = null; solo = false; view = 'home'; lastKey = ''; lastHtml = ''; dirty = true;
+}
+function startSolo() {
+  const tx = makeText(opt.len, opt.dau), sp = 22 + Math.floor(Math.random() * 10);
+  G = { h: pid, rd: (G && G.rd || 0) + 1, st: 'go', tx, at: now() + 4000, bots: [{ n: '🐢 Máy Chậm', wpm: sp }, { n: '🚲 Máy Vừa', wpm: sp + 22 }, { n: '🚀 Máy Nhanh', wpm: sp + 48 }] };
+  solo = true; code = 'solo'; view = 'room'; mp = { rd: G.rd, c: 0, f: 0, w: 0, e: 0, lastOk: true }; lastKey = ''; dirty = true;
+}
+async function newRound() {
+  if (solo) return startSolo();
+  if (!isHost()) return;
+  const tx = makeText(G.ln || 1, G.dau !== 0);
+  await B.update({ [base() + '/rd']: G.rd + 1, [base() + '/st']: 'wait', [base() + '/at']: null, [base() + '/tx']: tx, [base() + '/ts']: now() }).catch(() => {});
+}
+async function setOpt(k, v) {
+  if (view === 'room' && !solo && isHost() && G.st === 'wait') {
+    const ln = k === 'len' ? v : (G.ln || 1), dau = k === 'dau' ? v : G.dau !== 0;
+    await B.update({ [base() + '/ln']: ln, [base() + '/dau']: dau ? 1 : 0, [base() + '/tx']: makeText(ln, dau) }).catch(() => {});
+  } else { opt[k] = v; dirty = true; }
+}
+const startRace = () => { if (isHost() && G.st === 'wait') B.update({ [base() + '/st']: 'go', [base() + '/at']: now() + 4500 }).catch(() => {}); };
+
+/* ---------- gõ chữ ---------- */
+function onInput(e) {
+  const inp = e.target, ph = phase();
+  if (ph === 'count') { inp.value = ''; return; }
+  if (ph !== 'run') return;
+  if (mp.f) { inp.value = G.tx; return; }
+  const v = inp.value.normalize('NFC'), tx = G.tx;
+  let i = 0; while (i < v.length && i < tx.length && v[i] === tx[i]) i++;
+  const ok = i === v.length;
+  if (!ok && mp.lastOk && !e.isComposing) mp.e++;
+  mp.lastOk = ok; mp.c = i;
+  const el = Math.max(1, now() - G.at); mp.w = Math.min(300, Math.round(i / 5 / (Math.max(el, 3000) / 60000)));
+  if (ok && v.length === tx.length) {
+    mp.f = el; mp.c = tx.length; mp.w = Math.min(300, Math.round(tx.length / 5 / (el / 60000))); inp.blur(); push(true); finishBest(el);
+  } else push(false);
+  const tl = document.getElementById('tx'); if (tl) tl.innerHTML = textHtml(tx, v);
+  updRace();
+}
+function finishBest(el) {
+  const len = G.tx.length, acc = Math.max(0, Math.round(100 * (1 - mp.e / Math.max(1, len / 4))));
+  mp.acc = Math.min(100, acc);
+  if (mp.w > 250 || mp.acc < 85) return;
+  const mine = best[pid]; if (mine && mine.w >= mp.w) return;
+  B.update({ ['typ/best/' + pid]: { n: myName, w: mp.w, a: mp.acc, t: now() } }).catch(() => {});
+}
+function textHtml(tx, v) {
+  let i = 0; while (i < v.length && i < tx.length && v[i] === tx[i]) i++;
+  const e = Math.min(v.length, tx.length);
+  return `<span class="ok">${esc(tx.slice(0, i))}</span><span class="bad">${esc(tx.slice(i, e))}</span><span class="cur">${esc(tx[e] || '')}</span>${esc(tx.slice(e + 1))}`;
+}
+
+/* ---------- giao diện ---------- */
+const fmtT = ms => (ms / 1000).toFixed(1) + ' giây';
+const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
+function ranked() {
+  const len = G.tx.length;
+  return plist().sort((a, b) => (b.f > 0) - (a.f > 0) || (a.f > 0 ? a.f - b.f : b.c - a.c));
+}
+function lanesHtml() {
+  const len = G.tx.length;
+  return plist().map(p => `<div class="lane ${p.me ? 'me' : ''} ${p.f ? 'dn' : ''}"><div class="nm"><span>${esc(p.n)}${p.me ? ' (bạn)' : ''}</span><b>${p.f ? '🏁 ' + fmtT(p.f) : p.c ? p.w + ' từ/phút' : ''}</b></div><div class="bar"><i style="width:${Math.round(100 * p.c / len)}%"></i></div></div>`).join('');
+}
+function topHtml(back) {
+  return `<div class="top"><b>⌨️ Gõ Nhanh</b>${back ? '<button data-a="home">← Thoát</button>' : ''}<div class="r"><span class="chip">${esc(myName)}</span>${back ? '' : '<button data-a="logout" style="min-height:34px;padding:2px 8px">Thoát tài khoản</button>'}</div></div>`;
+}
+const optHtml = (ln, dau, can) => `<div class="row" style="margin:6px 0"><span class="note">Độ dài:</span>${LENS.map(([n, v]) => `<button data-a="len" data-k="${v}" class="${ln === v ? 'on' : ''}" ${can ? '' : 'disabled'}>${n}</button>`).join('')}<span class="note" style="margin-left:6px">Chữ:</span><button data-a="dau" data-k="1" class="${dau ? 'on' : ''}" ${can ? '' : 'disabled'}>Có dấu</button><button data-a="dau" data-k="0" class="${!dau ? 'on' : ''}" ${can ? '' : 'disabled'}>Không dấu</button></div>`;
+function homeView() {
+  const t = now(), open = Object.entries(rooms).filter(([c, r]) => r && r.tx && r.st === 'wait' && Object.values(r.p || {}).some(p => t - (p.ts || 0) < 30000)).slice(0, 8);
+  const mine = best[pid], top = Object.entries(best).sort((a, b) => b[1].w - a[1].w).slice(0, 10);
+  // dọn phòng bỏ hoang (ai thấy thì dọn)
+  for (const [c, r] of Object.entries(rooms)) if (r && t - (r.ts || 0) > 2 * 3600e3 && !Object.values(r.p || {}).some(p => t - (p.ts || 0) < 30000)) { B.update({ ['typ/r/' + c]: null }).catch(() => {}); break; }
+  return `${topHtml(false)}${toast ? `<div class="toast ${toast.bad ? 'bad' : ''}">${esc(toast.m)}</div>` : ''}
+  <div class="cols"><div><div class="card"><h2>Chọn bài</h2>${optHtml(opt.len, opt.dau, true)}
+    <div class="row"><button class="primary" data-a="solo">🤖 Tập một mình (đua với máy)</button><button class="primary" data-a="create">➕ Tạo phòng</button></div>
+    <div class="row" style="margin-top:8px"><input id="jc" placeholder="Mã phòng" maxlength="8" style="width:130px;text-transform:uppercase"><button data-a="join">Vào phòng</button></div>
+    ${mine ? `<p class="note" style="margin:8px 0 0">Kỷ lục của bạn: <b>${mine.w}</b> từ/phút · chính xác ${mine.a}%</p>` : ''}</div>
+  <div class="card"><h2>Phòng đang chờ</h2>${open.length ? open.map(([c, r]) => `<div class="rk"><span class="code" style="font-size:18px;letter-spacing:2px">${esc(c)}</span><span style="flex:1">${esc(r.hn || '')} <span class="note">${Object.values(r.p || {}).filter(p => t - (p.ts || 0) < 30000).length} người</span></span><button data-a="join" data-c="${esc(c)}">Vào</button></div>`).join('') : '<p class="note">Chưa có phòng nào. Bấm "Tạo phòng" rồi gửi mã cho bạn bè.</p>'}</div>
+  </div><div><div class="card"><h2>🏆 Gõ nhanh nhất (từ/phút)</h2>${top.length ? top.map(([id, r], i) => `<div class="rk ${id === pid ? 'me' : ''}"><span class="n">${medal(i)}</span><span style="flex:1">${esc(r.n)}</span><b>${r.w}</b><span class="note">${r.a}%</span></div>`).join('') : '<p class="note">Chưa ai lên bảng. Gõ xong một bài là có tên.</p>'}</div>
+  <div class="card rl"><h2>📖 Cách chơi</h2><ul><li>Cả phòng cùng gõ một đoạn văn. Ai gõ đúng hết đoạn trước thì thắng.</li><li>Gõ sai thì chữ đỏ, phải sửa lại mới gõ tiếp được.</li><li>Dán chữ không được. Có dấu thì dùng bộ gõ Telex/VNI như bình thường; ngại dấu thì chọn "Không dấu".</li><li>Tốc độ tính theo từ/phút (5 chữ là một từ). Vào bảng xếp hạng cần chính xác từ 85%.</li></ul><p class="note">Chỉ để vui: trò chơi không có thưởng thật.</p></div></div></div>`;
+}
+function roomView() {
+  const ph = phase(), len = G.tx.length, host = isHost();
+  let h = `${topHtml(true)}${toast ? `<div class="toast ${toast.bad ? 'bad' : ''}">${esc(toast.m)}</div>` : ''}`;
+  if (ph === 'wait') {
+    const ps = plist();
+    h += `<div class="card"><div class="row"><span class="note">Mã phòng</span><span class="code">${esc(code)}</span></div><p class="note">Gửi mã này cho bạn bè để vào cùng. Chủ phòng bấm Bắt đầu khi đủ người.</p>
+    <h2>Trong phòng (${ps.length})</h2>${ps.map(p => `<div class="rk ${p.me ? 'me' : ''}"><span style="flex:1">${esc(p.n)}${p.id === G.h ? ' 👑' : ''}${p.me ? ' (bạn)' : ''}</span></div>`).join('')}
+    ${optHtml(G.ln || 1, G.dau !== 0, host)}
+    <div class="row">${host ? '<button class="primary" data-a="start">▶ Bắt đầu <span class="kh">Enter</span></button>' : '<span class="note">Đang chờ chủ phòng bắt đầu…</span>'}</div></div>`;
+  } else if (ph === 'count' || ph === 'run') {
+    h += `<div class="card"><div class="big" id="st"></div><div id="trk"></div></div><div class="card"><div class="tx" id="tx">${textHtml(G.tx, '')}</div><input id="ti" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Gõ vào đây…"></div>`;
+  } else {
+    const rk = ranked(), me = plist().find(p => p.me);
+    h += `<div class="card"><h2>Kết quả</h2>${rk.map((p, i) => `<div class="rk ${p.me ? 'me' : ''}"><span class="n">${medal(i)}</span><span style="flex:1">${esc(p.n)}${p.me ? ' (bạn)' : ''}</span><span>${p.f ? fmtT(p.f) : '<span class="note">chưa xong ' + Math.round(100 * p.c / len) + '%</span>'}</span><b>${p.w} <span class="note">từ/phút</span></b></div>`).join('')}
+    ${me && me.f ? `<p class="note">Bạn gõ ${me.w} từ/phút, chính xác khoảng ${mp.acc != null ? mp.acc : 100}%${mp.acc != null && mp.acc < 85 ? ' (chưa đủ 85% để lên bảng xếp hạng)' : ''}.</p>` : ''}
+    <div class="row">${host ? '<button class="primary" data-a="again">🔁 Ván mới <span class="kh">Enter</span></button>' : '<span class="note">Chờ chủ phòng mở ván mới…</span>'}<button data-a="home">Thoát phòng</button></div></div>`;
+  }
+  return h;
+}
+function updRace() {
+  if (!G) return; const ph = phase(), st = document.getElementById('st'), trk = document.getElementById('trk'); if (!st || !trk) return;
+  const t = now();
+  st.textContent = ph === 'count' ? Math.max(1, Math.ceil((G.at - t) / 1000)) + ' …' : mp.f ? '🏁 Xong! ' + mp.w + ' từ/phút' : 'Gõ! ' + mp.w + ' từ/phút · còn ' + Math.max(0, Math.ceil((G.at + limitMs(G.tx) - t) / 1000)) + ' giây';
+  trk.innerHTML = lanesHtml();
+}
+function render() {
+  if (!B || !pid) return;
+  if (view === 'room' && G) {
+    const ph = phase(), key = code + ':' + G.rd + ':' + ph;
+    if (key !== lastKey) { lastKey = key; lastHtml = ''; $app.innerHTML = roomView(); if (ph === 'count' || ph === 'run') { const ti = document.getElementById('ti'); ti.addEventListener('input', onInput); ti.addEventListener('paste', e => e.preventDefault()); ti.addEventListener('drop', e => e.preventDefault()); ti.addEventListener('beforeinput', e => { if (/paste|drop/i.test(e.inputType || '')) e.preventDefault(); }); try { ti.focus(); } catch (e) {} } dirty = false; }
+    else if (ph === 'count' || ph === 'run') updRace();
+    else if (dirty) { const hh = roomView(); if (hh !== lastHtml) { $app.innerHTML = hh; lastHtml = hh; } dirty = false; }
+    return;
+  }
+  if (view === 'room') { lastHtml = ''; $app.innerHTML = topHtml(true) + '<div class="card">Đang vào phòng…</div>'; return; }
+  if (!dirty) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const hh = homeView(); if (hh !== lastHtml) { $app.innerHTML = hh; lastHtml = hh; } dirty = false;
+}
+function tick() {
+  if (toast && Date.now() - toast.at > 6000) { toast = null; dirty = true; }
+  if (view === 'room' && G && !solo) {
+    if (Date.now() - lastBeat > 8000) push(true);
+    const ph = phase();
+    if (ph === 'wait' || ph === 'done') {
+      const ids = Object.entries(G.p || {}).filter(([id, p]) => act(p) || id === pid).map(([id]) => id).sort();
+      if (G.h !== pid && !ids.includes(G.h) && ids[0] === pid) B.update({ [base() + '/h']: pid, [base() + '/hn']: myName }).catch(() => {});
+    }
+  }
+  if (view === 'room' && G && (phase() === 'wait' || phase() === 'done')) dirty = true;
+  render();
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !B || !pid || view !== 'room' || !G) return;
+  const t = e.target; if (t && t.tagName === 'INPUT') return;
+  const ph = phase(); if (ph === 'wait' && isHost()) { e.preventDefault(); startRace(); } else if (ph === 'done' && isHost()) { e.preventDefault(); newRound(); }
+});
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'auth') return doAuth();
+  if (a === 'authmode') { authMode = authMode === 'reg' ? 'login' : 'reg'; authErr = ''; authName = (document.getElementById('an') || {}).value || ''; return authView(); }
+  if (a === 'logout') logout();
+  else if (a === 'home') { leave(); }
+  else if (a === 'solo') startSolo();
+  else if (a === 'create') createRoom();
+  else if (a === 'join') joinRoom(b.dataset.c || (document.getElementById('jc') || {}).value);
+  else if (a === 'len') setOpt('len', +b.dataset.k);
+  else if (a === 'dau') setOpt('dau', b.dataset.k === '1');
+  else if (a === 'start') startRace();
+  else if (a === 'again') newRound();
+  dirty = true;
+});
+window.__type = { get G() { return G; }, get mp() { return mp; }, now, phase, pid: () => pid };
+boot();
+</script>
+</body>
+</html>
