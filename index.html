@@ -2760,7 +2760,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261214u';
+const APP_V = '20261214v';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2778,7 +2778,7 @@ setInterval(checkNewVersion, 60000);
 
 /* ============ Bong bóng chat nổi: chat Nông Trại Vui đi theo bạn ở mọi trang game ============ */
 const FC = { farmOpen: false, reply: null, open: false, tab: 'chat', msgs: {}, un: null, err: '', last: 0, lastTxt: '' };
-const FC_TAG = /\s*#RPS:([^:\s]+):([a-z0-9]+):(\d+)(?::([^:\s]+))?\s*$/, FC_PAGES = ['masoi', 'caro', 'gchat', 'sh', 'ty', 'kh', 'farm', 'typ', 'pa'];   // chỉ hiện ở trang game, không hiện ở trang nguỵ trang (Thư, Bảng tính, Tài liệu...)
+const FC_TAG = /\s*#RPS:([^:\s]+):([a-z0-9]+):(\d+)(?::([^:\s]+))?\s*$/, FC_PAGES = ['farm'];   // bong bóng chat Nông Trại chỉ nằm trong tab Nông Trại (14/12: chủ muốn mỗi game một bong bóng riêng, không đem ra trang chủ/các game khác)
 const fcShow = () => farmOn() && !!B && FC_PAGES.includes(game);
 const fcSeen = () => { try { return +(localStorage.getItem('farm_chat_seen') || 0); } catch (e) { return 0; } };
 const fcMarkSeen = () => { try { localStorage.setItem('farm_chat_seen', String(Date.now())); } catch (e) {} };
