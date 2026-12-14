@@ -68,6 +68,16 @@
   .modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px} .modes button{padding:5px 9px;font-size:12px;min-height:36px}
   .pen .big{font-size:34px;line-height:1} .pen .bar2{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0} .pen .bar2 i{display:block;height:100%;background:#d9a441}
   .pen .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px} .pen .btns button{font-size:12px;min-height:38px}
+  #cw{position:fixed;z-index:40;right:10px;bottom:10px;font-size:14px}
+  #cw .fab{border-radius:999px;min-height:46px;padding:0 16px;box-shadow:0 3px 12px #0004;font-weight:700;background:var(--pri);border-color:var(--pri);color:#fff;position:relative}
+  #cw .fab b{position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;min-width:18px;text-align:center}
+  #cw .pn{width:min(360px,calc(100vw - 20px));height:min(70vh,470px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0005;display:flex;flex-direction:column;overflow:hidden;margin-bottom:8px}
+  #cw .hd{display:flex;gap:6px;padding:6px;border-bottom:1px solid var(--line);align-items:center} #cw .hd button{min-height:34px;padding:2px 10px;font-size:13px} #cw .hd .sp{flex:1}
+  #cw .ml{flex:1;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:3px} #cw .ml>:first-child{margin-top:auto} #cw .m b{font-weight:700} #cw .m.me b{color:#009765} #cw .m small{color:var(--mute);font-size:10px}
+  #cw .ft{display:flex;gap:6px;padding:6px;border-top:1px solid var(--line)} #cw .ft input{flex:1;min-width:0}
+  #cw .rps{padding:10px;overflow-y:auto;flex:1} #cw .rps .picks{display:flex;gap:8px;margin:10px 0} #cw .rps .picks button{flex:1;font-size:34px;min-height:70px} #cw .rps .bets{display:flex;gap:6px;flex-wrap:wrap}
+  #cw .rps .res{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;min-height:46px}
+  @media(max-width:640px){#cw{right:8px;bottom:calc(62px + env(safe-area-inset-bottom))} #cw .pn{height:min(62vh,440px)} #cw .ft input{font-size:16px}}
   .rl h3{font-size:14px;margin:12px 0 4px} .rl p{margin:4px 0} .rl ul{margin:4px 0;padding-left:20px}
   .rk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)} .rk.me{background:var(--pri-soft);border-radius:8px;padding:5px 6px} .rk .n{width:26px;text-align:center}
 
@@ -123,7 +133,8 @@ function localBackend() {
   return { mode: 'local',
     get: async p => getP(load(), p) ?? null,
     update: async u => { const db = load(); for (const [p, v] of Object.entries(u)) setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
-    watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
+    watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); },
+    watchLast: (p, n, cb) => { const w = { p, cb: v => cb(v ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-n)) : null) }; W.push(w); w.cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
 }
 async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
@@ -137,16 +148,17 @@ async function makeBackend() {
     return { mode: 'firebase',
       update: u => M.update(M.ref(db), JSON.parse(JSON.stringify(u))),
       get: async p => (await M.get(M.ref(db, p))).val(),
-      watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())) };
+      watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())),
+      watchLast: (p, n, cb) => M.onValue(M.query(M.ref(db, p), M.orderByKey(), M.limitToLast(n)), s => cb(s.val())) };
   }
   return localBackend();
 }
 
 /* ---------- trạng thái ---------- */
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
-let B, F = null, view = 'farm', sel = 'carrot', vmode = 'steal', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
+let B, F = null, view = 'farm', sel = 'carrot', vmode = 'steal', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -200,7 +212,7 @@ async function boot2() {
   F.seen = now(); await saveMine(pen ? { [uPath(pid) + '/pen']: null } : null); ready = true;
   B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; if (Object.keys(F.pen).length) { const f = R.takePen(F); saveMine({ [uPath(pid) + '/pen']: null }); if (f > 0) say(`Bạn bị chủ vườn bắt quả tang, phạt ${f} xu.`, true); } render(); });
   B.watch('farm/rank', v => { rank = v || {}; if (view === 'rank' || view === 'near') render(); });
-  render();
+  render(); chatInit();
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; render(); }, 1000);
 }
 
@@ -281,7 +293,7 @@ const gname = Fm => (Fm.gn && String(Fm.gn).trim()) || 'Vườn của ' + Fm.nam
 function signHtml(Fm, mine) { return `<div class="sign"><div class="bd">${R.avOf(Fm) || '🌾'} ${esc(gname(Fm))}<small>${mine ? 'Chủ vườn: ' + esc(Fm.name) + ' · ' : 'Chủ vườn: ' + esc(Fm.name) + ' · '}cấp ${Fm.lv}</small>${mine ? '<button data-a="rename" title="Đổi tên vườn (lần đầu miễn phí)">✏️</button>' : ''}</div><div class="po"></div></div>`; }
 function notesHtml(Fm, mine) {
   const a = R.activeNotes(Fm, now()); if (!a.length) return '';
-  return `<div class="notes">${a.map(([k, e]) => `<span class="nt">📝 ${esc(STICKERS[e.s] || '…')} <small>· ${esc(e.bn || '')}</small></span>`).join('')}${mine ? '<button data-a="tear" style="min-height:30px;font-size:12px">🧽 Gỡ giấy troll</button>' : ''}</div>`;
+  return `<div class="notes">${a.map(([k, e]) => `<span class="nt">📝 ${esc(e.x || STICKERS[e.s] || '…')} <small>· ${esc(e.bn || '')}</small></span>`).join('')}${mine ? '<button data-a="tear" style="min-height:30px;font-size:12px">🧽 Gỡ giấy troll</button>' : ''}</div>`;
 }
 function topHtml() {
   const lo = R.xpFor(F.lv), hi = R.xpFor(F.lv + 1), pct = Math.min(100, Math.round((F.xp - lo) / (hi - lo) * 100));
@@ -343,8 +355,8 @@ function visitView() {
   const t = now(), guard = [R.active(V, 'dog', t) || V.dogAlways ? '🐕 có chó' : '', R.active(V, 'scare', t) ? '🧑‍🌾 có bù nhìn' : '', R.active(V, 'fence', t) ? '🎋 có rào tre' : ''].filter(Boolean).join(' · ');
   const real = !visit.npc, mo = [['steal', '🤫 Trộm', 0]].concat(Object.entries(PRANKS).map(([k, X]) => [k, X.e + ' ' + X.n, X.cost])).map(([k, n, c]) => `<button class="${vmode === k ? 'on' : ''}" data-a="mode" data-k="${k}" ${k !== 'steal' && !real ? 'disabled' : ''}>${n}${c ? ' · ' + c : ''}</button>`).join('');
   const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !(pv.n || pv.dead)) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}<div class="anis">${Array.from({ length: pv.n }, () => '<span>' + D.e + '</span>').join('')}${Array.from({ length: pv.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div></span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}${vmode === 'dump' && pv.n ? `<button data-a="prankgo" data-k="dump" data-t="${k}">🚽 Ỉa</button>` : ''}</div>`; }).join('');
-  const sub = vmode === 'note' ? `<div class="modes">${STICKERS.map((x, i) => `<button data-a="prankgo" data-k="note" data-t="${i}">${esc(x)}</button>`).join('')}</div>` : '';
-  const hint = { steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', dump: 'Chạm một ô có cây (hoặc bấm 🚽 Ỉa ở chuồng) để ỉa bậy: cây/con vật chết luôn! (2 lần/ngày, hồi chiêu 12 giờ)', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Chọn tờ giấy để dán lên bảng tên vườn.' }[vmode];
+  const sub = vmode === 'note' ? `<div class="row" style="margin-bottom:6px"><input id="notein" maxlength="${R.NOTE_MAX}" placeholder="Viết gì đó lên tờ giấy (tối đa ${R.NOTE_MAX} chữ)" value="${esc(noteDraft)}" style="flex:1;min-width:180px"><button class="primary" data-a="notego">📝 Dán (${PRANKS.note.cost} xu)</button></div><div class="modes">${STICKERS.map((x, i) => `<button data-a="notepick" data-t="${i}" style="font-size:11px">${esc(x)}</button>`).join('')}</div>` : '';
+  const hint = { steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', dump: 'Chạm một ô có cây (hoặc bấm 🚽 Ỉa ở chuồng) để ỉa bậy: cây/con vật chết luôn! (2 lần/ngày, hồi chiêu 12 giờ)', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Tự viết nội dung (hoặc chọn mẫu gợi ý) rồi bấm Dán lên bảng tên vườn.' }[vmode];
   return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
   ${V.lv < R.PROTECT_LV ? '<div class="toast">🛡️ Người mới được bảo vệ, chưa trộm hay phá được. Quay lại sau nhé.</div>' : ''}
   <div class="modes">${mo}</div>${sub}<p class="note" style="margin:0 0 8px">${hint}</p>
@@ -352,7 +364,7 @@ function visitView() {
 }
 const DOGW = { steal: 'đang nẫng nông sản', pen: 'đang rình trứng sữa', bug: 'đang thả sâu', poo: 'đang ném phân', dump: 'đang ngồi xổm ỉa bậy', fright: 'đang định hù thú', note: 'đang dán giấy troll' };
 function logView() {
-  const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).slice(0, 40).map(([k, e]) => { const C = THING[e.c] || {}, cau = e.caught ? ' · <b>đã bị bắt!</b>' : ''; const m = ['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? `🤫 <b>${esc(e.bn)}</b> trộm ${e.n} ${C.e || ''} ${C.n || ''}${cau}` : e.k === 'dog' ? `🐕 Chó nhà bạn táp mông <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó rớt ví mất ${e.f || 0} xu!` : e.k === 'trap' ? `🪤 Bẫy kẹp của bạn kẹp trúng <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó mất ${e.f || 0} xu và hét thất thanh!` : e.k === 'bug' ? `🐛 <b>${esc(e.bn)}</b> thả sâu vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'poo' ? `💩 <b>${esc(e.bn)}</b> ném phân vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'dump' ? (e.p ? `🚽 <b>${esc(e.bn)}</b> ỉa bậy vào ${(PENS[e.p] || { n: 'chuồng' }).n.toLowerCase()} bạn làm chết 1 con 🪦${cau}` : `🚽 <b>${esc(e.bn)}</b> ỉa bậy làm chết cây ở ô ${(e.i || 0) + 1}${cau}`) : e.k === 'fright' ? `👻 <b>${esc(e.bn)}</b> dọa ${(PENS[e.p] || { a: 'gà' }).a.toLowerCase()} nhà bạn${cau}` : e.k === 'note' ? `📝 <b>${esc(e.bn)}</b> dán giấy "${esc(STICKERS[e.s] || '')}"${cau}` : `🧑‍🌾 Bù nhìn doạ <b>${esc(e.bn)}</b> chạy té quần${e.f ? ', rớt ' + e.f + ' xu' : ''}`; const mm = m + (e.sl ? ` <span class="note">· 🤕 trên đường chạy về còn tự vấp ngã, rớt ${e.sl} xu</span>` : ''); return `<div class="it"><span class="m">${mm}<br><span class="note">${ago(e.t)}</span></span>${R.isCatchable(e.k) ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
+  const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).slice(0, 40).map(([k, e]) => { const C = THING[e.c] || {}, cau = e.caught ? ' · <b>đã bị bắt!</b>' : ''; const m = ['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? `🤫 <b>${esc(e.bn)}</b> trộm ${e.n} ${C.e || ''} ${C.n || ''}${cau}` : e.k === 'dog' ? `🐕 Chó nhà bạn táp mông <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó rớt ví mất ${e.f || 0} xu!` : e.k === 'trap' ? `🪤 Bẫy kẹp của bạn kẹp trúng <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó mất ${e.f || 0} xu và hét thất thanh!` : e.k === 'bug' ? `🐛 <b>${esc(e.bn)}</b> thả sâu vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'poo' ? `💩 <b>${esc(e.bn)}</b> ném phân vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'dump' ? (e.p ? `🚽 <b>${esc(e.bn)}</b> ỉa bậy vào ${(PENS[e.p] || { n: 'chuồng' }).n.toLowerCase()} bạn làm chết 1 con 🪦${cau}` : `🚽 <b>${esc(e.bn)}</b> ỉa bậy làm chết cây ở ô ${(e.i || 0) + 1}${cau}`) : e.k === 'fright' ? `👻 <b>${esc(e.bn)}</b> dọa ${(PENS[e.p] || { a: 'gà' }).a.toLowerCase()} nhà bạn${cau}` : e.k === 'note' ? `📝 <b>${esc(e.bn)}</b> dán giấy "${esc(e.x || STICKERS[e.s] || '')}"${cau}` : `🧑‍🌾 Bù nhìn doạ <b>${esc(e.bn)}</b> chạy té quần${e.f ? ', rớt ' + e.f + ' xu' : ''}`; const mm = m + (e.sl ? ` <span class="note">· 🤕 trên đường chạy về còn tự vấp ngã, rớt ${e.sl} xu</span>` : ''); return `<div class="it"><span class="m">${mm}<br><span class="note">${ago(e.t)}</span></span>${R.isCatchable(e.k) ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
   return `${topHtml()}<div class="card"><h2>📜 Nhật ký trộm cắp và quậy phá</h2><div class="list">${rows}</div></div>`;
 }
 function rankView() {
@@ -363,11 +375,12 @@ function rankView() {
 function rulesView() {
   return `${topHtml()}<div class="card rl"><h2>📖 Cách chơi</h2>
   <h3>Làm vườn</h3><p>Mua hạt (trừ xu), gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
+  <h3>Chat và oẳn tù tì 💬✊</h3><p>Nút <b>💬</b> góc phải dưới: chat với cả làng (tin giữ 7 ngày) và chơi <b>oẳn tù tì với Bác Ba</b>: cược 10 đến 200 xu, thắng được tiền cược, thua mất tiền cược, hoà thì không sao. Công bằng 1/3, tối đa 20 ván mỗi ngày, tiền thắng không tính vào mốc mở chuồng.</p>
   <h3>Bảng tên vườn ✏️</h3><p>Bấm ✏️ trên bảng gỗ để đổi tên vườn. <b>Lần đầu miễn phí</b>, từ lần thứ hai tốn 150 xu, rồi 600, 1.350, 2.400… (150 × số lần đã đổi²).</p>
   <h3>Phân bón 🌿⚡</h3><p>Mua ở Cửa hàng (từ cấp ${FERT.fert.lv}), chọn phân ở tab Vườn rồi chạm ô cây <b>đang lớn</b>. 🌿 Phân bón: thu thêm 30% sản lượng. ⚡ Phân siêu tốc: lớn nhanh hơn 35%. Mỗi ô dùng mỗi loại một lần. Cây đắt (dưa hấu, bí ngô, hướng dương) bón mới lời, cà rốt bón là lỗ.</p>
   <h3>Chuồng trại 🐔🦆🐖🐄</h3><p>Chuồng mở khoá theo <b>tổng xu đã kiếm được</b> (bán nông sản, quà, thưởng): 🐔 gà 10.000, 🦆 vịt 20.000, 🐖 heo 50.000, 🐄 bò 100.000. Mỗi mốc tặng một <b>ảnh đại diện kỷ niệm</b> hiện cạnh tên bạn. Con thứ n giá gốc × n² như mua đất. Vào tab <b>Chuồng</b>, mua con, <b>cho ăn nông sản</b> của vườn; còn ăn thì mới ra trứng 🥚, thịt 🥓, sữa 🥛; hết ăn là nghỉ, <b>để đói liền 24 giờ thì chết đói một con</b> (hiện 🪦, phải chôn cất rồi mới mua con mới). Thu về kho rồi bán.</p>
   <h3>Trộm cắp 🤫</h3><ul><li>Vào tab <b>Hàng xóm</b>, đi thăm vườn người khác, chạm ô đã chín để nẫng một ít.</li><li>Mỗi ô chỉ bị trộm tối đa 40% sản lượng, mỗi người chỉ trộm một lần trên một ô. Chủ vườn không bao giờ mất sạch.</li><li>Tối đa ${R.DAILY_STEALS} lần trộm mỗi ngày, mỗi vườn chờ ${R.COOLDOWN / 60000} phút mới trộm lại. Cần cấp ${R.MIN_STEAL_LV} để đi trộm; vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li><b>Phòng thủ:</b> 🐕 chó (50% cắn kẻ trộm, mua từ cấp 5), 🧑‍🌾 bù nhìn (30% doạ chạy, mua từ cấp 4), 🎋 rào tre (khoá vườn 2 giờ, mua từ cấp 6).</li><li>Chủ vườn đang online sẽ thấy cảnh báo và có <b>90 giây</b> để bắt quả tang: kẻ trộm bị phạt xu.</li><li>Bị trộm rồi thì xem <b>Nhật ký</b> và báo thù!</li><li>Trộm được cả <b>trứng và sữa</b> trong chuồng (tối đa 40%, mỗi người một lần mỗi chuồng).</li></ul>
-  <h3>Quậy phá 😈</h3><ul><li>Đi thăm vườn người thật, chọn chiêu (tốn ít xu): 🐛 <b>thả sâu</b> (không bắt thì mất 1 sản lượng), 💩 <b>ném phân</b> (phải dọn mới tưới/thu hoạch được), 👻 <b>dọa gà/bò</b> (nghỉ đẻ ${R.SCARE_MS / 60000} phút), 📝 <b>dán giấy</b> troll lên bảng tên vườn (3 giờ).</li><li>🚽 <b>Ỉa bậy</b> (30 xu): làm <b>chết hẳn</b> cây ở một ô (hoặc một con gà/vịt/heo/bò trong chuồng), chủ vườn mất của và phải dọn xác/chôn cất. Mỗi ngày tối đa 2 lần, hồi chiêu 12 giờ. Chủ vườn bắt quả tang kịp (90 giây) thì cây sống lại.</li><li>Mỗi chiêu chờ ${R.PRANK_CD / 60000} phút với cùng một vườn, tối đa ${R.DAILY_PRANKS} lần/ngày. Vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li>😂 Kẻ xấu gặp hạn sẽ rớt xu: chó cắn (20 + 10 × cấp), bẫy kẹp (50 + 10 × cấp), bù nhìn hù (3 + cấp), và 12% tự vấp ngã khi chạy về (nhẹ thôi, tối đa 10% ví).</li><li>🪤 <b>Bẫy kẹp</b> (từ cấp ${ITEMS.trap.lv}, tối đa ${ITEMS.trap.max}): 60% sập khi có kẻ trộm/phá, kẻ đó bị phạt nặng. Chó, bù nhìn, rào tre cũng chặn được cả quậy phá.</li><li>Chủ vườn đang online bắt quả tang được cả kẻ quậy phá và gỡ luôn hiệu ứng.</li></ul>
+  <h3>Quậy phá 😈</h3><ul><li>Đi thăm vườn người thật, chọn chiêu (tốn ít xu): 🐛 <b>thả sâu</b> (không bắt thì mất 1 sản lượng), 💩 <b>ném phân</b> (phải dọn mới tưới/thu hoạch được), 👻 <b>dọa gà/bò</b> (nghỉ đẻ ${R.SCARE_MS / 60000} phút), 📝 <b>dán giấy</b>: tự viết gì tuỳ thích (tối đa 40 chữ, không link) rồi dán lên bảng tên vườn (3 giờ, tối đa 3 tờ).</li><li>🚽 <b>Ỉa bậy</b> (30 xu): làm <b>chết hẳn</b> cây ở một ô (hoặc một con gà/vịt/heo/bò trong chuồng), chủ vườn mất của và phải dọn xác/chôn cất. Mỗi ngày tối đa 2 lần, hồi chiêu 12 giờ. Chủ vườn bắt quả tang kịp (90 giây) thì cây sống lại.</li><li>Mỗi chiêu chờ ${R.PRANK_CD / 60000} phút với cùng một vườn, tối đa ${R.DAILY_PRANKS} lần/ngày. Vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li>😂 Kẻ xấu gặp hạn sẽ rớt xu: chó cắn (20 + 10 × cấp), bẫy kẹp (50 + 10 × cấp), bù nhìn hù (3 + cấp), và 12% tự vấp ngã khi chạy về (nhẹ thôi, tối đa 10% ví).</li><li>🪤 <b>Bẫy kẹp</b> (từ cấp ${ITEMS.trap.lv}, tối đa ${ITEMS.trap.max}): 60% sập khi có kẻ trộm/phá, kẻ đó bị phạt nặng. Chó, bù nhìn, rào tre cũng chặn được cả quậy phá.</li><li>Chủ vườn đang online bắt quả tang được cả kẻ quậy phá và gỡ luôn hiệu ứng.</li></ul>
   <p class="note">Đây chỉ là trò chơi cho vui: nông sản và xu đều là ảo.</p></div>`;
 }
 function render() {
@@ -397,7 +410,9 @@ $app.addEventListener('click', e => {
   else if (a === 'back') { closeVisit(); view = 'near'; render(); }
   else if (a === 'catch') catchIt(d.k);
   else if (a === 'mode') { vmode = d.k; render(); }
-  else if (a === 'prankgo') doPrank(d.k, d.k === 'note' ? +d.t : d.t);
+  else if (a === 'prankgo') doPrank(d.k, d.t);
+  else if (a === 'notepick') { noteDraft = STICKERS[+d.t] || ''; const i = document.getElementById('notein'); if (i) i.value = noteDraft; }
+  else if (a === 'notego') { const i = document.getElementById('notein'); noteDraft = i ? i.value : noteDraft; doPrank('note', noteDraft).then(() => { if (view === 'visit') { noteDraft = ''; render(); } }); }
   else if (a === 'penst') doPenSteal(d.k);
   else if (a === 'tear') { const r = R.tearNotes(F, t); act(r, doneKeys(r.keys)); }
   else if (a === 'buyfz') act(R.buyFert(F, d.k, +d.q));
@@ -407,6 +422,55 @@ $app.addEventListener('click', e => {
   else if (a === 'feed') act(R.feedPen(F, d.k, d.c, +d.q, t));
   else if (a === 'collect') { const r = R.collectPen(F, d.k, t); act(r, { [uPath(pid) + '/ps/' + d.k]: null }); }
 });
+/* ---------- cửa sổ chat + oẳn tù tì ---------- */
+const CH = { open: false, tab: 'chat', msgs: {}, un: null, bet: 20, res: '', last: 0, lastTxt: '', draft: '', err: '' };
+const CH_KEEP = 7 * 86400000, chSeen = () => +(ls.get('farm_chat_seen') || 0);
+const chTime = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function chatInit() {
+  if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); }
+  let first = true; if (CH.un) CH.un(); CH.un = B.watchLast('farm/chat', 60, v => { CH.msgs = v || {}; if (first) { first = false; const cut = now() - CH_KEEP; Object.entries(CH.msgs).filter(([k, m]) => m && m.t < cut).slice(0, 20).forEach(([k]) => B.update({ ['farm/chat/' + k]: null }).catch(() => {})); } chDraw(); });
+}
+const chUnread = () => { const s = chSeen(); return Object.values(CH.msgs).filter(m => m && m.t > s && m.n !== myName).length; };
+function chDraw() {
+  const el = document.getElementById('cw'); if (!el || !F) return;
+  const keep = document.getElementById('chin'), draft = keep ? keep.value : CH.draft, hadFocus = keep && document.activeElement === keep;
+  if (CH.open && CH.tab === 'chat') ls.set('farm_chat_seen', String(now()));
+  const un = CH.open ? 0 : chUnread();
+  let body = '';
+  if (CH.open) {
+    const hd = `<div class="hd"><button class="${CH.tab === 'chat' ? 'on' : ''}" data-c="tab" data-k="chat">💬 Chat</button><button class="${CH.tab === 'rps' ? 'on' : ''}" data-c="tab" data-k="rps">✊ Oẳn tù tì</button><span class="sp"></span><button data-c="close" title="Đóng">✕</button></div>`;
+    if (CH.tab === 'chat') {
+      const ms = Object.entries(CH.msgs).filter(([, m]) => m && m.x).map(([k, m]) => `<div class="m ${m.n === myName ? 'me' : ''}"><small>${chTime(m.t)}</small> <b>${esc(m.n || '?')}:</b> ${esc(m.x)}</div>`).join('') || '<div class="note">Chưa có tin nào. Chào hàng xóm đi nào! 👋</div>';
+      body = `${hd}<div class="ml" id="chml">${ms}</div>${CH.err ? `<div class="note" style="padding:0 8px;color:var(--red)">${esc(CH.err)}</div>` : ''}<div class="ft"><input id="chin" maxlength="200" placeholder="Nhắn cho cả làng…" autocomplete="off"><button class="primary" data-c="send">Gửi</button></div>`;
+    } else {
+      const left = R.rpsLeft(F, now());
+      body = `${hd}<div class="rps"><b>✊✋✌️ Oẳn tù tì với Bác Ba</b><p class="note" style="margin:4px 0">Thắng ăn tiền cược, thua mất tiền cược, hoà không sao. Công bằng 1/3. Hôm nay còn <b>${left}</b>/${R.RPS_DAILY} ván. Bạn có <b>${F.gold}</b> xu.</p><div class="bets">${R.RPS_BETS.map(b => `<button class="${CH.bet === b ? 'on' : ''}" data-c="bet" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b} xu</button>`).join('')}</div><div class="picks">${R.RPS_SYM.map((x, i) => `<button data-c="pick" data-k="${i}" ${left <= 0 || F.gold < CH.bet ? 'disabled' : ''} title="${R.RPS_NAME[i]}">${x}</button>`).join('')}</div><div class="res">${CH.res || 'Chọn mức cược rồi ra tay!'}</div></div>`;
+    }
+  }
+  el.innerHTML = (body ? `<div class="pn">${body}</div>` : '') + `<button class="fab" data-c="toggle">${CH.open ? '⬇️ Thu gọn' : '💬 Chat · ✊ Oẳn tù tì'}${un ? `<b>${un}</b>` : ''}</button>`;
+  const inp = document.getElementById('chin'); if (inp) { inp.value = draft || ''; if (hadFocus) { inp.focus(); } }
+  const ml = document.getElementById('chml'); if (ml) ml.scrollTop = ml.scrollHeight;
+}
+async function chSend() {
+  const inp = document.getElementById('chin'); if (!inp) return; const x = inp.value.replace(/\s+/g, ' ').trim().slice(0, 200); if (!x) return;
+  if (now() - CH.last < 1500) { CH.err = 'Từ từ thôi, gửi nhanh quá!'; return chDraw(); }
+  if (x === CH.lastTxt) { CH.err = 'Tin này vừa gửi rồi.'; return chDraw(); }
+  CH.last = now(); CH.lastTxt = x; CH.err = ''; inp.value = ''; CH.draft = '';
+  const id = now().toString(36).padStart(9, '0') + '_' + Math.random().toString(36).slice(2, 6);
+  try { await B.update({ ['farm/chat/' + id]: { n: myName, x, t: now() } }); } catch (e) { CH.err = 'Chưa gửi được (chủ trang cần dán luật "farm/chat" vào Firebase).'; chDraw(); }
+  const i2 = document.getElementById('chin'); if (i2) i2.focus();
+}
+async function chClick(e) {
+  const b = e.target.closest('[data-c]'); if (!b || !F) return; const c = b.dataset.c, k = b.dataset.k;
+  if (c === 'toggle') { CH.open = !CH.open; if (CH.open) ls.set('farm_chat_seen', String(now())); }
+  else if (c === 'close') CH.open = false;
+  else if (c === 'tab') CH.tab = k;
+  else if (c === 'bet') CH.bet = +k;
+  else if (c === 'send') return chSend();
+  else if (c === 'pick') { const r = R.rpsPlay(F, CH.bet, +k, Math.floor(Math.random() * 3), now()); CH.res = r.m; chDraw(); if (r.ok) { await saveMine(); render(); } return; }
+  chDraw();
+}
+$app.addEventListener('input', e => { if (e.target.id === 'notein') noteDraft = e.target.value; });
 window.__farm = { R, get F() { return F; }, get B() { return B; }, pid: () => pid };
 boot();
 </script>

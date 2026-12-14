@@ -406,15 +406,52 @@
                 ".validate": "newData.isString() && newData.val().length <= 20"
               },
               "k": {
-                ".validate": "newData.isString() && newData.val().length <= 6"
+                ".validate": "newData.isString() && newData.val().length <= 8"
               },
               "c": {
                 ".validate": "newData.isString() && newData.val().length <= 12"
+              },
+              "x": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
               }
             }
           },
           "gn": {
             ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "trap": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+          },
+          "fz": {
+            "$k": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30"
+            }
+          },
+          "ps": {
+            "$kind": {
+              "$by": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40"
+              }
+            }
+          }
+        }
+      },
+      "chat": {
+        ".read": true,
+        "$id": {
+          ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && data.child('t').val() < now - 604800000)",
+          ".validate": "newData.hasChildren(['n', 'x', 't'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+          },
+          "x": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "t": {
+            ".validate": "newData.isNumber() && newData.val() > now - 3600000 && newData.val() < now + 3600000"
+          },
+          "$other": {
+            ".validate": false
           }
         }
       },

@@ -55,9 +55,13 @@ export const PRANKS = {
   poo: { n: 'Ném phân', e: '💩', cost: 10, d: 'Ném phân lên một ô: chủ vườn phải dọn mới tưới/thu hoạch tiếp được' },
   fright: { n: 'Dọa thú', e: '👻', cost: 20, d: 'Dọa gà hoặc bò nhà người ta: nghỉ đẻ/cho sữa 10 phút' },
   dump: { n: 'Ỉa bậy', e: '🚽', cost: 30, d: 'Ỉa lên một ô cây: cây CHẾT (chủ vườn phải dọn xác, mất hạt). Mỗi ngày 2 lần, hồi chiêu 12 giờ' },
-  note: { n: 'Dán giấy', e: '📝', cost: 5, d: 'Dán tờ giấy troll lên bảng tên vườn (3 giờ, chủ vườn gỡ được)' },
+  note: { n: 'Dán giấy', e: '📝', cost: 5, d: 'Viết gì tuỳ thích (tối đa 40 chữ) rồi dán lên bảng tên vườn (3 giờ, chủ vườn gỡ được)' },
 };
 export const STICKERS = ['😴 Chủ vườn ngủ gật', '🤡 Nông dân tập sự', '🥕 Mới biết trồng cà rốt', '💸 Đang nợ nần', '🐔 Gà còn giỏi hơn chủ', '🧟 Vườn có ma'];
+export const NOTE_MAX = 40;
+/* làm sạch nội dung giấy dán: gộp khoảng trắng, bỏ ký tự điều khiển, cắt 40 ký tự; trả '' nếu rỗng */
+export const cleanNote = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+const hasLink = t => /(https?:|www\.|\.(com|net|org|vn|jp|xyz|io)\b)/i.test(t);
 export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 12 * HOUR, DUMP_DAILY = 2;
 const CATCHABLE = new Set(['steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
@@ -75,11 +79,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rps: { d: 0, n: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = lvOf(F.xp); F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -266,6 +270,24 @@ export function renameFarm(F, name) {
   F.gold -= c; F.rn = (F.rn || 0) + 1; F.gn = n === 'Vườn của ' + F.name ? '' : n;
   return ok(c ? `Đã đổi tên vườn thành "${n}" (-${c} xu). Lần sau tốn ${renameCost(F)} xu.` : `Đã đổi tên vườn thành "${n}" (lần đầu miễn phí). Lần sau tốn ${renameCost(F)} xu.`, { cost: c });
 }
+/* ---- oẳn tù tì với Bác Ba (người máy): công bằng 1/3, thắng +cược, thua −cược, hoà không đổi. Không tính vào tổng xu kiếm được (earn). ---- */
+export const RPS_BETS = [10, 20, 50, 100, 200], RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
+export const rpsLeft = (F, now) => RPS_DAILY - (F.rps && F.rps.d === dayOf(now) ? F.rps.n : 0);
+const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba than: "Ván này bác nhường đấy nhé!"', 'Bác Ba móc ví đưa xu, mặt méo xệch.'];
+const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
+const RPS_TIE = ['Hoà! Hai bên nhìn nhau trân trối.', 'Hoà rồi, đấu lại nào!'];
+export function rpsPlay(F, bet, pick, bot, now) {
+  if (!RPS_BETS.includes(bet)) return no('Mức cược không hợp lệ.');
+  if (!(pick >= 0 && pick <= 2) || !(bot >= 0 && bot <= 2)) return no('Chọn búa, bao hoặc kéo.');
+  if (rpsLeft(F, now) <= 0) return no(`Hôm nay đã chơi đủ ${RPS_DAILY} ván với Bác Ba, mai chơi tiếp nhé.`);
+  if (F.gold < bet) return no(`Cần ít nhất ${bet} xu để cược.`);
+  const d = dayOf(now); if (!F.rps || F.rps.d !== d) F.rps = { d, n: 0 };
+  F.rps.n++; const r = (pick - bot + 3) % 3, i = Math.floor(now / 1000);
+  const base = `Bạn ${RPS_SYM[pick]} ${RPS_NAME[pick]} · Bác Ba ${RPS_SYM[bot]} ${RPS_NAME[bot]}. `;
+  if (r === 0) return ok(base + RPS_TIE[i % RPS_TIE.length], { res: 'tie', delta: 0, bot });
+  if (r === 1) { F.gold += bet; return ok(base + `🎉 Thắng! +${bet} xu. ` + RPS_WIN[i % RPS_WIN.length], { res: 'win', delta: bet, bot }); }
+  F.gold -= bet; return ok(base + `😢 Thua! −${bet} xu. ` + RPS_LOSE[i % RPS_LOSE.length], { res: 'lose', delta: -bet, bot });
+}
 export function setAvatar(F, kind) {
   if (kind && !unlocked(F, kind)) return no('Chưa mở khoá ảnh đại diện này.');
   F.av = kind || ''; return ok(kind ? `Đã đặt ảnh đại diện ${PENS[kind].e}.` : 'Đã bỏ ảnh đại diện.');
@@ -407,7 +429,8 @@ export function canPrank(V, M, kind, tgt, myId, now) {
     const v = penView(V, tgt, now); if (!v || v.n <= 0) return `Vườn này chưa nuôi ${D.a.toLowerCase()}.`;
     if (v.scared > 0) return `${D.a} đang hoảng sẵn rồi.`;
   } else if (kind === 'note') {
-    if (!STICKERS[tgt]) return 'Chọn tờ giấy.'; if (activeNotes(V, now).length >= 3) return 'Bảng vườn đã dán kín giấy.';
+    const tx = typeof tgt === 'number' ? STICKERS[tgt] || '' : cleanNote(tgt);
+    if (!tx) return 'Hãy viết gì đó lên tờ giấy đã nhé.'; if (hasLink(tx)) return 'Không được dán đường link lên bảng vườn người ta.'; if (activeNotes(V, now).length >= 3) return 'Bảng vườn đã dán kín giấy.';
   }
   return '';
 }
@@ -425,7 +448,7 @@ export function prank(V, M, kind, tgt, myId, rnd, now) {
   else if (kind === 'dump' && typeof tgt === 'string') { extra = { p: tgt }; m = `🚽 Bạn ỉa bậy vào ${PENS[tgt].n.toLowerCase()} nhà ${V.name}, một con ${PENS[tgt].a.toLowerCase()} lăn đùng ra chết! 🪦`; }
   else if (kind === 'dump') { extra = { i: tgt }; m = `🚽 Bạn ỉa bậy lên ô ${tgt + 1} của ${V.name}, cây chết queo! 💀`; }
   else if (kind === 'fright') { extra = { p: tgt }; m = `👻 ${PENS[tgt].a} nhà ${V.name} sợ phát khiếp, nghỉ ${SCARE_MS / MIN} phút!`; }
-  else { extra = { s: tgt }; m = `📝 Đã dán "${STICKERS[tgt]}" lên bảng vườn ${V.name}.`; }
+  else { const tx = typeof tgt === 'number' ? STICKERS[tgt] : cleanNote(tgt); extra = { x: tx }; m = `📝 Đã dán "${tx}" lên bảng vườn ${V.name}.`; }
   return logIt(V, M, myId, now, { ok: true, take: 0, m }, kind, extra, rnd);
 }
 /* chủ vườn bắt quả tang: phạt kẻ trộm/phá. Trả số xu phạt (ghi vào pen của kẻ đó). */
