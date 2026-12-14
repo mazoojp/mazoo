@@ -191,7 +191,7 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'sus'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -262,8 +262,15 @@ async function boot2() {
 /* ---------- hành động ---------- */
 const doneKeys = ks => Object.fromEntries((ks || []).map(k => [uPath(pid) + '/log/' + k + '/done', 1]));
 async function act(r, extra) { say(r.m, !r.ok); if (r.ok) { const gone = R.pruneLog(F); R.pruneCd(F, now()); const e2 = { ...(extra || {}) }; gone.forEach(k => { e2[uPath(pid) + '/log/' + k] = null; }); await saveMine(e2); } else render(); return r; }
+/* chống tool tự động: cách nhau tối thiểu 400 ms giữa hai lần chạm ô, tối đa 100 lần chạm mỗi phút (người chơi thật chạm tay không tới mức đó). Lần bị chặn ghi vào F.sus (chủ web xem trong Console để biết ai chạy script). Lưu ý: game chạy trên máy người chơi nên đây chỉ làm chậm tool giả lập thao tác, không chặn được tool ghi thẳng vào cơ sở dữ liệu. */
+let tapLast = 0, tapWin = [];
+function tapGate() {
+  const t = Date.now(); tapWin = tapWin.filter(x => t - x < 60000);
+  if (t - tapLast < 400 || tapWin.length >= 100) { F.sus = (F.sus || 0) + 1; say('Thao tác quá nhanh, chậm lại một chút nhé! 🐢', true); return false; }
+  tapLast = t; tapWin.push(t); return true;
+}
 function tapPlot(i) {
-  if (!F || F.p === undefined) return;
+  if (!F || F.p === undefined) return; if (!tapGate()) return;
   const t = now(), s = R.plotState(F, i, t);
   if (i >= F.n) { if (i === F.n) return act(R.unlockPlot(F)); return say('Mở các ô trước đã.', true); }
   if (s.s === 'empty') { if (!CROPS[sel]) return say('Chọn một loại hạt để gieo (phân bón chỉ dùng cho cây đang lớn).', true); return act(R.plant(F, i, sel, t)); }
@@ -275,7 +282,7 @@ function tapPlot(i) {
   return act(R.water(F, i, t));
 }
 async function tapVisit(i) {
-  const V = visit.V, t = now(); if (!V) return;
+  const V = visit.V, t = now(); if (!V) return; if (!tapGate()) return;
   if (vmode !== 'help' && V.p && !V.p['p' + i] && i < V.n) return say('Ô này đang trống, chưa có gì để chạm vào. Muốn giúp thì chọn 🌱 Trồng giúp.', true);
   if (vmode === 'help') return doHelpPlant(i);
   if (vmode === 'bug' || vmode === 'poo' || vmode === 'dump') return doPrank(vmode, i);
@@ -653,7 +660,7 @@ $app.addEventListener('click', e => {
   else if (a === 'seed') { sel = d.k; render(); }
   else if (a === 'p') tapPlot(+d.i);
   else if (a === 'v') tapVisit(+d.i);
-  else if (a === 'harvall') { const st = {}; for (let i = 0; i < F.n; i++) if (R.plotState(F, i, t).s === 'ripe') st[uPath(pid) + '/st/p' + i] = null; const r = R.harvestAll(F, t); act(r, st); }
+  else if (a === 'harvall') { if (!tapGate()) return; const st = {}; for (let i = 0; i < F.n; i++) if (R.plotState(F, i, t).s === 'ripe') st[uPath(pid) + '/st/p' + i] = null; const r = R.harvestAll(F, t); act(r, st); }
   else if (a === 'sellall') act(R.sellAll(F));
   else if (a === 'sell') act(R.sell(F, d.k));
   else if (a === 'buy') act(R.buyItem(F, d.k, t));
