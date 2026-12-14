@@ -101,11 +101,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, hp: {}, hd: { d: 0, n: 0, o: {} }, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.hp = F.hp || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -382,6 +382,34 @@ export function canSteal(V, M, i, myId, now) {
   if (stolenOn(V, i) >= capSteal(by)) return 'Ô này đã bị trộm hết phần được phép.';
   return '';
 }
+/* ======== trồng giúp: khách thăm trồng cây vào ô trống của chủ vườn, tiền hạt trừ vào ví KHÁCH ======== */
+export const HELP_DAILY = 20, HELP_PER_OWNER = 5;
+export function canHelpPlant(V, M, i, c, now) {
+  const C = CROPS[c]; if (!C) return 'Chọn loại hạt để trồng giúp.'; if (!(i >= 0 && i < V.n)) return 'Ô này chưa mở.';
+  if (V.p['p' + i]) return 'Ô này đã có cây rồi.'; if (Object.values(V.hp || {}).some(e => e && e.i === i)) return 'Ô này đã có người trồng giúp rồi, chờ chủ vườn vào.';
+  const ban = dumpBan(V, i, now); if (ban > 0) return `Ô này đang ô nhiễm, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`;
+  if (M.lv < C.lv) return `Cần cấp ${C.lv} mới trồng được ${C.n}.`; if (M.gold < C.seed) return `Cần ${C.seed} xu mua hạt ${C.n}.`;
+  const d = dayOf(now), hd = M.hd && M.hd.d === d ? M.hd : { n: 0, o: {} };
+  if (hd.n >= HELP_DAILY) return `Hôm nay đã trồng giúp đủ ${HELP_DAILY} ô rồi.`; if (((hd.o || {})[V.id] || 0) >= HELP_PER_OWNER) return `Hôm nay bạn đã trồng giúp ${V.name} ${HELP_PER_OWNER} ô rồi, để người khác giúp nữa.`;
+  return '';
+}
+/* Khách trồng giúp: trừ tiền hạt ở ví khách. Trả hp (yêu cầu ghi vào vườn chủ, chủ vườn tự gieo khi online) và nhật ký. */
+export function helpPlant(V, M, i, c, myId, now) {
+  const why = canHelpPlant(V, M, i, c, now); if (why) return no(why); const C = CROPS[c], d = dayOf(now);
+  if (!M.hd || M.hd.d !== d) M.hd = { d, n: 0, o: {} }; M.hd.n++; M.hd.o[V.id] = (M.hd.o[V.id] || 0) + 1; M.gold -= C.seed; addXp(M, 1);
+  const key = 'h' + now.toString(36) + myId.slice(-3), entry = { k: 'help', by: myId, bn: M.name, c, i, n: C.seed, t: now };
+  return ok(`🌱 Bạn trồng giúp ${C.n} ${C.e} ở ô ${i + 1} của ${V.name}, trừ ${C.seed} xu của bạn.`, { hp: { c, i, by: myId, bn: M.name, p: C.seed, t: now }, log: { key, entry } });
+}
+/* Chủ vườn áp dụng các yêu cầu trồng giúp: ô còn trống thì gieo (tính giờ lớn từ lúc khách trồng), ô đã có cây thì hoàn tiền hạt cho khách. */
+export function applyHelp(F, now) {
+  const planted = [], refunds = [], keys = Object.keys(F.hp || {});
+  for (const k of keys) { const e = F.hp[k]; if (!e || !CROPS[e.c]) continue; const i = e.i;
+    if (i >= 0 && i < F.n && !F.p['p' + i] && dumpBan(F, i, now) <= 0) { F.p['p' + i] = { c: e.c, at: Math.min(now, Math.max(e.t || now, now - 6 * HOUR)), w: 0, k: 0 }; planted.push({ i, c: e.c, bn: e.bn }); }
+    else if (e.by) refunds.push({ to: e.by, g: Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), c: e.c, k });
+  }
+  F.hp = {}; return { planted, refunds, n: keys.length };
+}
+
 /* ======== quà vào game sớm: mỗi ngày 7 giờ sáng (giờ Việt Nam) có 3 suất 100 xu cho 3 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
 export const GIFT_HOUR = 7, GIFT_SLOTS = 3, GIFT_GOLD = 100;
 export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 7:00 giờ Việt Nam của ngày d (dayOf)
@@ -630,10 +658,13 @@ export function prank(V, M, kind, tgt, myId, rnd, now) {
   return logIt(V, M, myId, now, { ok: true, take: 0, m }, kind, extra, rnd);
 }
 /* chủ vườn bắt quả tang: phạt kẻ trộm/phá. Trả số xu phạt (ghi vào pen của kẻ đó). */
-export function catchThief(V, key, now) {
+export const CATCH_FINE = 60, CATCH_REWARD = CATCH_FINE >> 1;   // kẻ bị bắt quả tang bị phạt 60 xu, người bắt nhận một nửa
+export const CATCH_WINDOW = 3000;   // chủ vườn chỉ có 3 giây kể từ lúc thấy cảnh báo để bắt quả tang
+/* arrived: giờ máy chủ vườn nhận được cảnh báo (tránh lệch đồng hồ giữa hai máy); không truyền thì tính theo giờ ghi trong nhật ký */
+export function catchThief(V, key, now, arrived) {
   const e = V.log[key]; if (!e || !isCatchable(e.k) || e.caught) return no('Không bắt được nữa.');
-  if (now - e.t > 90 * 1000) return no('Quá muộn, kẻ xấu đã chạy mất.');
-  e.caught = 1; e.done = 1; const fine = 60; V.gold += Math.floor(fine / 2); V.earn = (V.earn || 0) + Math.floor(fine / 2); addXp(V, 3);
+  if ((arrived != null ? now - arrived : now - e.t) > CATCH_WINDOW) return no('Quá muộn, kẻ xấu đã chạy mất.');
+  e.caught = 1; e.done = 1; const fine = CATCH_FINE; V.gold += Math.floor(fine / 2); V.earn = (V.earn || 0) + Math.floor(fine / 2); addXp(V, 3);
   return ok(`Bắt quả tang ${e.bn}! Họ bị phạt ${fine} xu, bạn nhận ${Math.floor(fine / 2)}.`, { fine, by: e.by });
 }
 export function takePen(F) { let t = 0; for (const [k, v] of Object.entries(F.pen)) t += +v || 0; const f = Math.min(F.gold, t); F.gold -= f; F.pen = {}; return f; }
