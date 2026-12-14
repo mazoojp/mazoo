@@ -79,11 +79,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rps: { d: 0, n: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = lvOf(F.xp); F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -271,13 +271,17 @@ export function renameFarm(F, name) {
   return ok(c ? `Đã đổi tên vườn thành "${n}" (-${c} xu). Lần sau tốn ${renameCost(F)} xu.` : `Đã đổi tên vườn thành "${n}" (lần đầu miễn phí). Lần sau tốn ${renameCost(F)} xu.`, { cost: c });
 }
 /* ---- oẳn tù tì với Bác Ba (người máy): công bằng 1/3, thắng +cược, thua −cược, hoà không đổi. Không tính vào tổng xu kiếm được (earn). ---- */
-export const RPS_BETS = [10, 20, 50, 100, 200], RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
+export const RPS_BETS = [10, 20, 50, 100, 200], RPS_MIN = 1, RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
 export const rpsLeft = (F, now) => RPS_DAILY - (F.rps && F.rps.d === dayOf(now) ? F.rps.n : 0);
 const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba than: "Ván này bác nhường đấy nhé!"', 'Bác Ba móc ví đưa xu, mặt méo xệch.'];
 const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
 const RPS_TIE = ['Hoà! Hai bên nhìn nhau trân trối.', 'Hoà rồi, đấu lại nào!'];
+/* 0 = hoà, 1 = a thắng, 2 = b thắng (0 búa, 1 bao, 2 kéo) */
+export const rpsOutcome = (a, b) => (a - b + 3) % 3;
+/* trừ tiền thua oẳn tù tì với người chơi thật (người thắng ghi vào F.rd), không trừ quá số xu đang có */
+export function takeRd(F) { let t = 0; for (const v of Object.values(F.rd || {})) t += Math.max(0, +v || 0); const f = Math.min(F.gold, t); F.gold -= f; F.rd = {}; return f; }
 export function rpsPlay(F, bet, pick, bot, now) {
-  if (!RPS_BETS.includes(bet)) return no('Mức cược không hợp lệ.');
+  bet = Math.floor(+bet); if (!(bet >= RPS_MIN) || !Number.isFinite(bet)) return no(`Nhập số xu cược (ít nhất ${RPS_MIN}).`);
   if (!(pick >= 0 && pick <= 2) || !(bot >= 0 && bot <= 2)) return no('Chọn búa, bao hoặc kéo.');
   if (rpsLeft(F, now) <= 0) return no(`Hôm nay đã chơi đủ ${RPS_DAILY} ván với Bác Ba, mai chơi tiếp nhé.`);
   if (F.gold < bet) return no(`Cần ít nhất ${bet} xu để cược.`);
