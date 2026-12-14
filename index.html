@@ -443,8 +443,9 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261214b';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261215b';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
+import { awardWin as walletAward } from './wallet.js?v=1';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -783,10 +784,10 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=1" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=22" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=1" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=12" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=8" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=23" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=2" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=13" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=9" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());
@@ -2143,7 +2144,7 @@ function rankTable(limit) {
   <p class="note" style="margin-top:8px">Điểm: thắng 3, hòa 1, thua 0. ${list.length} người chơi.</p>`;
 }
 const rankModalHTML = () => `<div class="modal" data-act="rankBg"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="sec" style="margin:0">🏆 Bảng xếp hạng</div><button data-act="rank">Đóng</button></div>${rankTable(50)}</div></div>`;
-async function caroRecord(players, winner) {   // ghi thành tích sau khi ván kết thúc (do máy của người đi nước cuối ghi)
+async function caroRecord(players, winner, noReward) {   // ghi thành tích sau khi ván kết thúc (do máy của người đi nước cuối ghi)
   const upd = {};
   for (const id of Object.keys(players)) {
     const sc = (await B.get('scores/' + id)) || { win: 0, loss: 0, draw: 0, games: 0 };
@@ -2151,6 +2152,7 @@ async function caroRecord(players, winner) {   // ghi thành tích sau khi ván 
     sc.name = players[id].name; sc[res] = (sc[res] || 0) + 1; sc.games = (sc.games || 0) + 1; upd['scores/' + id] = sc;
   }
   await B.update(upd); rankData = null;
+  if (!noReward && winner !== 'draw' && Object.keys(players).length >= 2) { try { const wid = Object.keys(players).find(id => players[id].mark === winner); if (wid) await walletAward(B, wid, 'caro', 'cr_' + ((typeof cme !== 'undefined' && cme && cme.code) || 'x') + '_' + Date.now().toString(36), Date.now(), players[wid].name); } catch (e) {} }   // thắng cờ caro -> xu chung
 }
 async function caroJoin() {   // phòng có sẵn thì vào, chưa có thì tạo; người thứ hai vào là bắt đầu luôn. Định danh trong phòng = khóa tài khoản
   if (!auth) return authFail('Hãy đăng nhập trước.');
@@ -2219,7 +2221,7 @@ async function caroClaim() {   // đối thủ đã rời: người còn lại n
   const o = caroOpp(), mark = caroMark(); if (!C || !o || !o.off || C.phase !== 'play' || !mark) return;
   const players = C.players;
   await B.update({ [cbase() + 'phase']: 'end', [cbase() + 'winner']: mark, [cbase() + 'winLine']: null, [cbase() + 'resigned']: null, [cbase() + 'left']: o.mark });
-  await caroRecord(players, mark);
+  await caroRecord(players, mark, true);   // đối thủ bỏ đi: không thưởng xu chung
 }
 const caroMark = () => (C && C.players && C.players[cme.pid] && C.players[cme.pid].mark) || null;
 async function caroMove(r, c) {
@@ -2266,7 +2268,7 @@ async function caroResign() {
   const mark = caroMark(); if (!C || cme.spec || C.phase !== 'play' || !mark) return;
   const players = C.players, winner = mark === 'X' ? 'O' : 'X';
   await B.update({ [cbase() + 'phase']: 'end', [cbase() + 'winner']: winner, [cbase() + 'winLine']: null, [cbase() + 'resigned']: mark });
-  await caroRecord(players, winner);
+  await caroRecord(players, winner, true);   // thắng do đối thủ đầu hàng thì không thưởng xu chung (chống tự đầu hàng để lấy xu)
 }
 function caroRender() {
   const ae = document.activeElement, bind = ae && ae.dataset && ae.dataset.bind, caret = bind && ae.selectionStart != null ? ae.selectionStart : 0;
@@ -2760,7 +2762,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215a';
+const APP_V = '20261215c';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

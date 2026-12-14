@@ -149,6 +149,7 @@
 <script src="config.js"></script>
 <script type="module">
 import * as R from './kh_rules.js?v=1';
+import { awardWin as walletAward } from './wallet.js?v=1';
 const { MIN, MAX } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -268,6 +269,7 @@ function recordResult() {
   G.order.forEach(id => { const p = G.players[id]; if (!p || p.bot) return; humans++; r[nkey(p.name)] = { n: String(p.name).slice(0, 14), w: (G.winners || []).includes(id) ? 1 : 0, v: R.vpOf(G, id, true) }; });
   if (!humans) return;
   B.set('kh/_rank/' + key, { t: Date.now(), h: humans, r }).catch(() => { recDone = ''; });
+  if (humans >= 2) (G.winners || []).forEach(id => { const p = G.players[id]; if (p && !p.bot) walletAward(B, id, 'kh', 'kh_' + key, Date.now(), p.name).catch(() => {}); });   // thắng ván -> xu chung (cần từ 2 người thật)
 }
 function rankTable(rk) {   // rk = nút kh/_rank: gom theo tên người chơi
   const agg = {};

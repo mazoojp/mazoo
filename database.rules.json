@@ -473,6 +473,38 @@
           }
         }
       }
+    },
+    "wallet": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "$id.length >= 1 && $id.length <= 60",
+        "c": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+        },
+        "d": {
+          ".validate": "newData.isNumber()"
+        },
+        "e": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "h": {
+          "$k": {
+            "g": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,52 @@
+/* ===== Ví chung của cả web (tiền chung) =====
+   Thắng ván ở các game khác -> nhận "xu chung"; xu chung đổi 1:1 sang xu Nông Trại (sau này đổi sang trò riêng khác cũng theo cách này).
+   Dữ liệu: wallet/<khoá tài khoản> = { c: số dư, d: ngày (giờ VN), e: đã nhận hôm nay, n: tên, h: { <mã ván>: { g: game, a: số xu, t: giờ } } }
+   Chống gian: mỗi ván chỉ thưởng một lần (mã ván), trần nhận mỗi ngày, chỉ tính ván có từ 2 người thật. */
+export const WALLET = {
+  RATE: { masoi: 100, caro: 10, sh: 100, ty: 100, kh: 100, typ: 50 },   // xu chung cho mỗi ván thắng
+  DAILY_CAP: 500,                                                        // tối đa xu chung nhận từ thắng ván mỗi ngày (giờ VN)
+  KEEP: 12,                                                              // số lịch sử giữ lại
+  EXCHANGE: { farm: { rate: 1, name: 'Nông Trại Vui' } },                // 1 xu chung = rate xu của trò
+};
+export const GAME_NAME = { masoi: 'Ma sói', caro: 'Cờ caro', sh: 'Săn Bóng', ty: 'Cờ tỷ phú', kh: 'Khai Hoang', typ: 'Gõ Nhanh' };
+export const dayVN = t => Math.floor((t + 7 * 3600e3) / (24 * 3600e3));
+const safe = s => String(s).replace(/[.#$\[\]\/]/g, '_').slice(0, 60);
+const idOk = id => typeof id === 'string' && id.length >= 1 && id.length <= 60 && !/[.#$\[\]\/]/.test(id);
+
+/* tính một lần thưởng (hàm thuần): w = nút ví hiện tại -> { give, set } hoặc { give: 0, why } */
+export function planAward(w, game, ref, now) {
+  const a = WALLET.RATE[game]; if (!a) return { give: 0, why: 'game' };
+  w = w || {}; const rk = safe(ref); if (w.h && w.h[rk]) return { give: 0, why: 'dup' };
+  const d = dayVN(now), earned = w.d === d ? Math.max(0, +w.e || 0) : 0, left = WALLET.DAILY_CAP - earned;
+  if (left <= 0) return { give: 0, why: 'cap' };
+  const give = Math.min(a, left);
+  return { give, rk, c: Math.max(0, +w.c || 0) + give, d, e: earned + give };
+}
+export async function awardWin(B, id, game, ref, now = Date.now(), name = '') {
+  if (!idOk(id) || !B || !B.get || !B.update) return { give: 0, why: 'arg' };
+  const w = await B.get('wallet/' + id), p = planAward(w, game, ref, now); if (!p.give) return p;
+  const u = { ['wallet/' + id + '/c']: p.c, ['wallet/' + id + '/d']: p.d, ['wallet/' + id + '/e']: p.e, ['wallet/' + id + '/h/' + p.rk]: { g: game, a: p.give, t: now } };
+  if (name) u['wallet/' + id + '/n'] = String(name).slice(0, 30);
+  const keys = Object.entries((w && w.h) || {}).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).slice(WALLET.KEEP - 1);   // bỏ lịch sử cũ
+  for (const [k] of keys) u['wallet/' + id + '/h/' + k] = null;
+  await B.update(u); return p;
+}
+/* Ma sói: bản ghi ván g = { t, w: phe thắng, p: { khoá: { n, s, r } } } (chỉ người thật, đã đủ 2 người thật trở lên) */
+export async function awardMasoi(B, code, g, now = Date.now()) {
+  if (!g || !g.p) return 0; let n = 0;
+  for (const [key, x] of Object.entries(g.p)) { const side = x.s || (x.r === 'wolf' ? 'wolf' : 'vill'); if (side !== g.w) continue; const r = await awardWin(B, key, 'masoi', 'ms_' + code + '_' + g.t, now, x.n); if (r.give) n++; }
+  return n;
+}
+/* quy đổi: trả về { ok, amount, got, left } (hàm thuần trên số dư) */
+export function planExchange(w, amount, to = 'farm') {
+  const ex = WALLET.EXCHANGE[to]; if (!ex) return { ok: false, m: 'Không đổi được sang trò này.' };
+  amount = Math.floor(+amount); const bal = Math.max(0, +(w && w.c) || 0);
+  if (!(amount >= 1)) return { ok: false, m: 'Nhập số xu chung muốn đổi.' };
+  if (amount > bal) return { ok: false, m: `Ví chung của bạn chỉ có ${bal} xu.` };
+  return { ok: true, amount, got: Math.floor(amount * ex.rate), left: bal - amount };
+}
+export async function takeForExchange(B, id, amount, to = 'farm') {   // trừ xu chung (người gọi cộng xu vào trò đích)
+  if (!idOk(id)) return { ok: false, m: 'Chưa đăng nhập.' };
+  const w = await B.get('wallet/' + id), p = planExchange(w, amount, to); if (!p.ok) return p;
+  await B.update({ ['wallet/' + id + '/c']: p.left }); return p;
+}

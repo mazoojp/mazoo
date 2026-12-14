@@ -699,6 +699,19 @@ export const slotsOf = F => Math.min(MK_SLOTS_MAX, MK_SLOTS_BASE + Math.max(0, M
 export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < MK_SLOT_COSTS.length ? MK_SLOT_COSTS[n] : 0; };
 /* đọc các mặt hàng đang bán của một người (cả dạng cũ F.mk / rank.mk một món) -> [[ô, {c,q,p}]] */
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
+/* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 2 giờ ---- */
+export const BEG_MAX = 50, BEG_MS = 2 * HOUR, BEG_DAILY = 5;
+export const begActive = (b, now) => !!b && +b.a >= 1 && +b.a <= BEG_MAX && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS;
+export function begStart(F, a, now) {
+  a = Math.floor(+a); if (!(a >= 1)) return no('Nhập số xu muốn xin.'); if (a > BEG_MAX) return no(`Xin ăn mỗi lần tối đa ${BEG_MAX} xu thôi, đừng tham!`);
+  const d = dayOf(now); if (!F.bg || F.bg.d !== d) F.bg = { d, n: 0 }; if (F.bg.n >= BEG_DAILY) return no(`Hôm nay bạn đã quỳ xin ${BEG_DAILY} lần rồi, mai xin tiếp nhé.`);
+  F.bg.n++; F.bgt = (F.bgt || 0) + 1; return ok(`🙏 Bạn quỳ gối xin ăn ${a} xu. Đợi ai đi chợ thấy thương thì cho nhé!`, { a, t: now });
+}
+export function begGive(M, b, toId, myId, now) {
+  if (toId === myId) return no('Không tự cho mình được.'); if (!begActive(b, now)) return no('Người này đã đứng dậy hoặc hết hạn xin rồi.');
+  const a = Math.min(BEG_MAX, Math.floor(+b.a)); if (!spend(M, a)) return no(`Bạn không đủ ${a} xu để cho.`);
+  return ok(`🤝 Bạn đã cho ${a} xu.`, { a, c: 'gold' });
+}
 export function buySlot(F) {
   const c = slotCost(F); if (!c) return no(`Đã mở tối đa ${MK_SLOTS_MAX} ô bán.`); if (!spend(F, c)) return no(`Mở ô bán tiếp theo tốn ${fmN(c)} xu, bạn chưa đủ.`);
   F.mslot = (F.mslot || 0) + 1; return ok(`🏪 Đã mở thêm ô bán! Bạn có ${slotsOf(F)} ô.`);
@@ -739,7 +752,7 @@ export function sendGift(F, c, q) {
 }
 export function takeGifts(F) {
   const out = []; for (const g of Object.values(F.gift || {})) { const q = Math.min(1e7, Math.max(0, Math.floor(+(g && g.q) || 0))); if (!q) continue;
-    if (g.c === 'gold') { F.gold += q; out.push(`${q} xu từ ${g.bn || '?'}`); } else if (THING[g.c]) { F.inv[g.c] = (F.inv[g.c] || 0) + q; out.push(`${q} ${THING[g.c].n} từ ${g.bn || '?'}`); } }
+    if (g.c === 'gold') { F.gold += q; if (g.b) F.bgx = (F.bgx || 0) + q; out.push(`${q} xu từ ${g.bn || '?'}`); } else if (THING[g.c]) { F.inv[g.c] = (F.inv[g.c] || 0) + q; out.push(`${q} ${THING[g.c].n} từ ${g.bn || '?'}`); } }
   F.gift = {}; clampGold(F); return out;
 }
 
@@ -914,4 +927,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });

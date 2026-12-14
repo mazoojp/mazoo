@@ -3,6 +3,7 @@
 //
 // "Backend" B là đối tượng có: get(path), set(path, value), update({path: value}), watch(path, cb).
 
+import { awardMasoi } from './wallet.js?v=1';
 export const ROLE_NAME = { wolf: 'Sói', seer: 'Tiên tri', guard: 'Bảo vệ', witch: 'Phù thủy', hunter: 'Thợ săn', chief: 'Trưởng làng', vill: 'Dân làng', sister: 'Chị em', cupid: 'Cupid', knight: 'Hiệp sĩ', pup: 'Sói con', whitewolf: 'Sói trắng', alpha: 'Sói trùm', cursed: 'Sói nguyền', spirit: 'Tinh linh', halfwolf: 'Nửa người nửa sói', idiot: 'Thằng ngốc', tanner: 'Kẻ chán đời' };
 // Vai thêm (chủ phòng bật ở phòng chờ, mặc định tắt hết). min = số người tối thiểu; take = số chỗ Dân bị thay; wolves = số Sói tối thiểu của ván (vai này thay một Sói).
 export const EXTRA_ORDER = ['sister', 'halfwolf', 'cupid', 'knight', 'idiot', 'tanner', 'pup', 'whitewolf', 'alpha', 'cursed', 'spirit'];
@@ -747,6 +748,7 @@ export async function stepRoom(B, code, room, now) {
   const u = {}; for (const [k, v] of Object.entries(plan.u)) u['rooms/' + code + '/' + k] = v;
   if (plan.g) u['meta/wg/' + code + '_' + plan.g.t] = plan.g;   // ván kết thúc: ghi thành tích
   await B.update(u);
+  if (plan.g) { try { await awardMasoi(B, code, plan.g, now); } catch (e) {} }   // thắng ván -> xu chung (ví chung của web); lỗi cũng không được làm kẹt ván
   if (plan.u.phase === 'end' && room.phase !== 'end') {   // ván vừa kết thúc: lưu bản ghi đầy đủ riêng (lỗi cũng không được làm kẹt ván)
     try { const rec = fullGameRecord(room, plan.u, code, now); if (rec) await Promise.resolve(B.set('meta/games/' + gameKey(now, code), rec)).catch(() => {}); } catch (e) {}
   }
