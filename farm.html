@@ -267,7 +267,7 @@ async function boot2() {
     if (Object.keys(F.sale).length) { const g = R.settleSales(F); saveMine({ [uPath(pid) + '/sale']: null }); if (g > 0) say(`🏪 Bán được hàng trên chợ, nhận ${fm(g)} xu.`); }
     if (Object.keys(F.gift).length) { const l = R.takeGifts(F); saveMine({ [uPath(pid) + '/gift']: null }); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); } applyPen(); render(); });
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
-  B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); topCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
+  B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); render(); }, 1000);
 }
@@ -549,10 +549,7 @@ async function giftClaim() {
   try { await B.update({ ['farm/rank/' + pid + '/g7']: { d, t: B.mode === 'firebase' ? { '.sv': 'timestamp' } : t } }); } catch (e) { return say('Chưa nhận được quà (mạng hoặc luật cơ sở dữ liệu).', true); }
   say('Đã bấm nhận quà, đang xếp thứ tự…');
 }
-function topCheck() {   // vừa lên ngôi Phú hộ số 1 thì báo lên bản tin chung
-  if (!F || !ready) return; const ph = phuHoList(), isTop = !!ph[0] && ph[0][0] === pid && ph.length > 1, had = !!(F.ann && F.ann.top), m = R.announceTop(F, isTop);
-  if (m) { chPost('🔔 ' + m); saveMine(); } else if (had !== !!(F.ann && F.ann.top)) saveMine();
-}
+/* (đã bỏ) báo 'lên ngôi Phú hộ số 1': đổi ngôi không báo nữa, chỉ báo khi đạt mốc tiền (announceNew) và chỉ báo một lần */
 function giftCheck() {   // khi bảng xếp thứ tự cập nhật: nếu mình nằm trong 3 suất đầu mà chưa được cộng xu thì cộng
   if (!F || !ready) return; const t = now(), d = R.dayOf(t); if (F.g7 === d) return;
   const b = R.giftBoard(rank, t), i = b.findIndex(x => x.id === pid); if (i < 0 || i >= R.GIFT_SLOTS) return;
@@ -577,7 +574,7 @@ async function doLike(k, v) {
   render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
 function newsHtml() {
-  const all = Object.entries(CH.msgs || {}).filter(([, m]) => m && typeof m.x === 'string' && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
+  const all = Object.entries(CH.msgs || {}).filter(([, m]) => m && typeof m.x === 'string' && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
   const items = [...all.filter(m => m._adm).slice(0, 5), ...all.filter(m => !m._adm).slice(0, 10)];   // tin admin luôn nằm trên đầu (mới nhất trước), rồi tới loa làng và sự kiện
   const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
   const adm = isAdmin() ? `<div class="frm"><input id="newsin" maxlength="190" placeholder="Thông báo chung gửi cả làng (chỉ admin)…" value="${esc(MKD.news || '')}" style="flex:1;min-width:180px"><button class="primary" data-a="newspost">📣 Đăng</button></div>` : '';
