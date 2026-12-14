@@ -1796,7 +1796,7 @@ function donateHTML() {
 }
 
 /* ============ Chat tổng (ai nhập tên cũng chat được; giữ 7 ngày, hiện 100 tin mới nhất) ============ */
-const gcSaved = () => store().getItem('gchat_name') || '';
+const gcSaved = () => (auth ? auth.name : '');   // chat chung dùng tài khoản chung đang đăng nhập (không nhập tên riêng nữa)
 function gcStart() {
   if (gcUnwatch) gcUnwatch();
   gcErr = '';
@@ -1830,14 +1830,15 @@ function gcCardHTML(embedded) {   // khung chat tổng: dùng ở tab Chat tổn
   const name = gcSaved();
   return `<div class="card chat" style="height:${embedded ? 'min(1000px,140vh)' : 'min(1000px,140vh)'};position:static"><div class="sec">💬 Trao đổi <span class="note" style="font-weight:400">· mọi người chơi đều thấy · tin giữ ${GC_KEEP_DAYS} ngày</span></div>
     <div id="gchatlist">${gcListHTML()}</div>
-    ${name ? `<div class="note" style="margin-bottom:6px">Bạn là <b>${esc(name)}</b> · <a href="#" data-act="gchange" style="color:var(--pri)">đổi tên</a></div>
+    ${name ? `<div class="note" style="margin-bottom:6px">Bạn là <b>${esc(name)}</b> · tài khoản dùng chung cho mọi game</div>
     ${rpBar('gchat')}${icoBar('gchat')}${dupNoteHTML()}<div class="chatrow"><input data-bind="gchat" maxlength="300" placeholder="Nhập tin nhắn…" value="${esc(gcDraft)}" autocomplete="off">${icoBtn('gchat')}<button class="primary" data-act="gsend">Gửi</button></div>`
-    : `<div class="chatrow"><input data-bind="gname" maxlength="20" placeholder="Nhập tên của bạn để chat" value="${esc(gcName)}" autocomplete="off"><button class="primary" data-act="gname">Vào chat</button></div>`}
+    : `<div class="note" style="margin-bottom:6px">Đăng nhập để chat. Một tài khoản dùng cho mọi game; đăng nhập ở tab game nào cũng chat được.</div>
+    <div class="chatrow"><input data-bind="aname" maxlength="20" placeholder="Tên tài khoản" value="${esc(authName)}" autocomplete="username"><input data-bind="apass" type="password" placeholder="Mật khẩu" value="${esc(authPass)}" autocomplete="current-password"><button class="primary" data-act="login" ${authBusy ? 'disabled' : ''}>Đăng nhập</button><button data-act="register" ${authBusy ? 'disabled' : ''}>Đăng ký</button></div>${authErr ? `<div class="err">${esc(authErr)}</div>` : ''}`}
     ${gcErr ? `<div class="err">${esc(gcErr)}</div>` : ''}</div>`;
 }
 function gcHTML() {
   return `<div class="stack">${gcCardHTML(false)}
-    <div class="card"><p class="note">Không cần đăng nhập, chỉ cần một cái tên. Ai cũng có thể dùng tên bất kỳ nên đừng tin tuyệt đối vào tên người khác, và đừng ghi mật khẩu hay thông tin cá nhân.</p></div></div>`;
+    <div class="card"><p class="note">Chat bằng tài khoản chung của bạn (cùng tài khoản với các game khác). Đừng ghi mật khẩu hay thông tin cá nhân.</p></div></div>`;
 }
 // Cập nhật tin mới: ở tab Chat tổng thì vẽ lại, ở trang chủ chỉ thay phần danh sách (không vẽ lại cả trang để không mất ô đang gõ)
 function gcRefresh() {
@@ -2810,7 +2811,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215f';
+const APP_V = '20261215g';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
