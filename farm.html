@@ -27,6 +27,9 @@
   .xpbar{height:3px;background:var(--line);border-radius:2px;flex-basis:100%;overflow:hidden} .xpbar i{display:block;height:100%;background:var(--pri)}
   .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px} .tabs button{white-space:nowrap}
   .toast{background:var(--surf);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:13px}
+  .fmsg{border:2px solid #4c9a5a;background:#e8f6ea;color:#1d4a26;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:15px;font-weight:600;text-align:center}
+  .fmsg.bad{border-color:#c0392b;background:#fde8e5;color:#7a1f14}
+  html[data-mode=dark] .fmsg{background:#1f3a25;color:#d5f0d9} html[data-mode=dark] .fmsg.bad{background:#4a2420;color:#ffd9d3}
   .toast.bad{border-color:#b06a5a} .toast.alert{border-color:#b06a5a;font-weight:600}
   @keyframes pop{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
   .field{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -402,7 +405,7 @@ function farmView() {
   const prot = F.lv < R.PROTECT_LV ? `<p class="note">🛡️ Vườn cấp dưới ${R.PROTECT_LV} chưa bị ai trộm. Lên cấp ${R.PROTECT_LV} thì phải coi chừng nhé!</p>` : '';
   return `${topHtml()}${prot}
   <div class="card">${Object.keys(F.inv).length ? `<div class="inv">${Object.entries(F.inv).map(([c, n]) => `<span class="chip">${(THING[c] || { e: '?' }).e} ${n}</span>`).join('')}</div>` : ''}<h2>🌱 Chọn hạt để gieo</h2><div class="seeds">${seeds}${fz}</div>
-  ${signHtml(F, true)}<div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
+  ${toast ? `<div class="fmsg ${toast.bad ? 'bad' : ''}">${toast.bad ? '⚠️' : '✅'} ${toast.m}</div>` : ''}${signHtml(F, true)}<div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
   <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button></div>
   <p class="note">Chạm ô trống: gieo hạt đã chọn · ô đang lớn: tưới nước (lớn nhanh hơn, tối đa 3 lần), hoặc bón phân nếu đang chọn 🌿/⚡ · có 🐛: bắt sâu · có 💩: dọn · ô chín: thu hoạch.</p></div>`;
 }
@@ -615,7 +618,7 @@ function render() {
   const tabs = [['home', '🏠', 'Home'], ['farm', '🌱', 'Vườn'], ['pen', '🐔', 'Chuồng'], ['inv', '📦', 'Kho'], ['shop', '🛒', 'Cửa hàng'], ['near', '🏘️', 'Hàng xóm']].map(([k, ic, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') || (k === 'home' && SUBVIEWS.includes(view)) ? 'on' : ''}" data-a="tab" data-k="${k}"><span class="ti">${ic}</span><span>${n}${k === 'home' && Object.values(F.log).some(e => e.k === 'steal' && now() - e.t < 3600e3) ? ' 🔴' : ''}</span></button>`).join('');
   const body = { home: homeView, farm: farmView, pen: penView, inv: invView, shop: shopView, near: nearView, mk: mkView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
   const scr = document.scrollingElement.scrollTop;
-  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const lb = Object.values(CH.msgs || {}).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${toast ? `<div class="toast ${toast.bad ? 'bad' : ''}">${toast.m}</div>` : ''}${body}${mpHtml()}`;
+  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const lb = Object.values(CH.msgs || {}).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${toast && view !== 'farm' ? `<div class="toast ${toast.bad ? 'bad' : ''}">${toast.m}</div>` : ''}${body}${mpHtml()}`;
   document.scrollingElement.scrollTop = scr;
 }
 $app.addEventListener('click', e => {
