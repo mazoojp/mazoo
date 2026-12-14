@@ -46,7 +46,7 @@ export const MATS = {
   herb: { n: 'Thảo mộc', e: '🌿', price: 8 },
   mushroom: { n: 'Nấm', e: '🍄', price: 9 },
   honey: { n: 'Mật ong', e: '🐝', price: 11 },
-  salt: { n: 'Muối', e: '🧂', price: 7 },
+  oil: { n: 'Dầu ăn', e: '🫒', price: 7 },
   chili: { n: 'Ớt cay', e: '🌶️', price: 9 },
   flour: { n: 'Bột mì', e: '🌾', price: 7 },
 };
@@ -115,6 +115,8 @@ export function newFarm(name, now) {
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
   F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.ml = F.ml || {}; F.mslot = F.mslot || 0; if (F.mk) { if (!F.ml[0]) F.ml[0] = F.mk; F.mk = null; }   // chuyển mặt hàng cũ (một ô) sang kiểu nhiều ô
+  if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
@@ -233,9 +235,15 @@ const MAT_KEYS = Object.keys(MATS), MAT_W = [36, 36, 10, 10, 4, 4], MAT_DROP = 0
 const matPerm = seed => { const a = MAT_KEYS.slice(); let x = (Math.floor(+seed) >>> 0) || 1; for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const matProfile = F => { const a = matPerm(F && F.mp); return { rich: a.slice(0, 2), mid: a.slice(2, 4), poor: a.slice(4) }; };
 /* n = số nông sản vừa thu: 1 lần thu có 70% rơi 1 nguyên liệu, thu nhiều (6+, 12+) thêm lượt rơi */
-export function rollMats(F, n, rnd = Math.random) {
-  const a = matPerm(F.mp), got = {}, tries = 1 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0);
-  for (let t = 0; t < tries; t++) { if (rnd() >= MAT_DROP) continue; let r = rnd() * 100, k = a[a.length - 1]; for (let i = 0; i < a.length; i++) { if ((r -= MAT_W[i]) < 0) { k = a[i]; break; } } got[k] = (got[k] || 0) + 1; }
+/* mỗi cây chỉ rơi những nguyên liệu hợp lý với nó; trong nhóm đó vẫn chia nhiều/vừa/ít theo hồ sơ từng người */
+export const CROP_MATS = {
+  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'herb'], corn: ['flour', 'oil'], tomato: ['chili', 'herb'],
+  melon: ['honey', 'mushroom'], pumpkin: ['mushroom', 'flour', 'oil'], sunflower: ['oil', 'honey'], apple: ['honey', 'herb'], mango: ['honey', 'chili'],
+};
+export function rollMats(F, n, rnd = Math.random, crop = '') {
+  const a = matPerm(F.mp), got = {}, tries = 1 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0), pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
+  const w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0);
+  for (let t = 0; t < tries; t++) { if (rnd() >= MAT_DROP) continue; let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
   for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
 }
 export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${MATS[k].e} ${MATS[k].n}`).join(', ');
@@ -244,7 +252,7 @@ export function harvest(F, i, now, rnd = Math.random) {
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
   F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXp(C)); delete F.p['p' + i]; delete F.st['p' + i];
-  const mats = rollMats(F, n, rnd), mt = matText(mats);
+  const mats = rollMats(F, n, rnd, p.c), mt = matText(mats);
   return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}`, { n, c: p.c, lost, mats });
 }
 export function harvestAll(F, now, rnd = Math.random) {
@@ -684,14 +692,27 @@ export function workerTick(F, now) {
   }
   return r;
 }
-/* chợ người chơi: mỗi người một mặt hàng (giữ sẵn trong F.mk), người mua trả xu và nhận hàng ngay, tiền về người bán qua F.sale */
+/* chợ người chơi: mỗi người có MK_SLOTS_BASE ô bán (F.ml = { '0': {c,q,p,t}, ... }), mở thêm ô tốn xu (F.mslot = số ô mua thêm). Hàng giữ sẵn trong ô, người mua trả xu và nhận hàng ngay, tiền về người bán qua F.sale (kèm s = số ô) */
+export const MK_SLOTS_BASE = 3, MK_SLOT_COSTS = [1000, 3000, 8000, 20000, 50000];   // mở ô thứ 4, 5, 6, 7, 8
+export const MK_SLOTS_MAX = MK_SLOTS_BASE + MK_SLOT_COSTS.length;
+export const slotsOf = F => Math.min(MK_SLOTS_MAX, MK_SLOTS_BASE + Math.max(0, Math.floor(+(F && F.mslot) || 0)));
+export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < MK_SLOT_COSTS.length ? MK_SLOT_COSTS[n] : 0; };
+/* đọc các mặt hàng đang bán của một người (cả dạng cũ F.mk / rank.mk một món) -> [[ô, {c,q,p}]] */
+export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
+export function buySlot(F) {
+  const c = slotCost(F); if (!c) return no(`Đã mở tối đa ${MK_SLOTS_MAX} ô bán.`); if (!spend(F, c)) return no(`Mở ô bán tiếp theo tốn ${fmN(c)} xu, bạn chưa đủ.`);
+  F.mslot = (F.mslot || 0) + 1; return ok(`🏪 Đã mở thêm ô bán! Bạn có ${slotsOf(F)} ô.`);
+}
 export function listItem(F, c, q, p, now) {
   q = Math.floor(+q); p = Math.floor(+p); if (!THING[c]) return no('Chọn món để bán.');
   if (!(q >= 1) || !(p >= 1)) return no('Nhập số lượng và giá (ít nhất 1).'); if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`);
-  if (F.mk) return no('Bạn đang có một mặt hàng trên chợ, gỡ xuống trước.'); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
-  F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.mk = { c, q, p, t: now }; return ok(`Đã đăng bán ${q} ${THING[c].n} giá ${p} xu/cái.`);
+  F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
+  if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
+  const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
+  F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = { c, q, p, t: now }; return ok(`Đã đăng bán ${q} ${THING[c].n} giá ${p} xu/cái (ô ${slot + 1}).`);
 }
-export function delist(F) { if (!F.mk) return no('Bạn chưa đăng bán gì.'); F.inv[F.mk.c] = (F.inv[F.mk.c] || 0) + F.mk.q; F.mk = null; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
+export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
+const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
@@ -699,8 +720,15 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
   return ok(`Đã mua ${q} ${THING[mk.c].n} với ${cost} xu.`, { cost, c: mk.c, q });
 }
 export function settleSales(F) {
-  let g = 0, q = 0; for (const s of Object.values(F.sale || {})) { g += Math.max(0, +(s && s.g) || 0); q += Math.max(0, +(s && s.q) || 0); }
-  F.sale = {}; if (!g && !q) return 0; F.gold += g; clampGold(F); if (F.mk) { F.mk.q -= q; if (F.mk.q <= 0) F.mk = null; } return g;
+  let g = 0, q = 0; const per = {}; F.ml = F.ml || {};
+  for (const x of Object.values(F.sale || {})) {
+    const gg = Math.max(0, +(x && x.g) || 0), qq = Math.max(0, +(x && x.q) || 0); g += gg; q += qq;
+    const ks = Object.keys(F.ml), k = x && x.s != null && F.ml[x.s] ? String(x.s) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng
+    if (k != null) per[k] = (per[k] || 0) + qq;
+  }
+  F.sale = {}; if (!g && !q) return 0; F.gold += g; clampGold(F);
+  for (const [k, n] of Object.entries(per)) { F.ml[k].q -= n; if (F.ml[k].q <= 0) delete F.ml[k]; }
+  return g;
 }
 /* tặng quà: c = 'gold' hoặc mã món trong kho */
 export function sendGift(F, c, q) {
@@ -886,4 +914,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.mk ? { mk: { c: F.mk.c, q: F.mk.q, p: F.mk.p } } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
