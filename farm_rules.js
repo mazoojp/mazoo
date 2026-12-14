@@ -172,9 +172,10 @@ export function killBug(F, i, now) {
 }
 export function clearDead(F, i, now) {
   const p = F.p['p' + i]; if (!p || !dead(F, i, p)) return no('Ô này không có cây chết.');
-  if (F.gold < clearCost(F)) return no(`Dọn xác cây tốn ${clearCost(F)} xu, bạn chưa đủ.`); F.gold -= clearCost(F);
+  const gp = gpOn(F, now), freeTp = !!(gp && gp.tp > 0), cc = freeTp ? 0 : clearCost(F);
+  if (F.gold < cc) return no(`Dọn xác cây tốn ${cc} xu, bạn chưa đủ.`); F.gold -= cc; if (freeTp) gp.tp--;
   const keys = fxOn(F, 'dump', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
-  delete F.p['p' + i]; delete F.st['p' + i]; return ok(`Đã dọn xác cây (−${clearCost(F)} xu). Gieo lại thôi, hứ! 😤`, { keys });
+  delete F.p['p' + i]; delete F.st['p' + i]; return ok(freeTp ? '🧻 Đã dọn xác cây miễn phí! Gieo lại thôi.' : `Đã dọn xác cây (−${cc} xu). Gieo lại thôi, hứ! 😤`, { keys });
 }
 /* cỡ cục phân: càng to càng đắt; tiền dọn bằng NỬA tiền ném; cỡ to nhất che luôn cây */
 export const cleanCost = (F, i, p) => Math.floor(pooCost(pooSize(F, i, p)) / 2);
@@ -185,9 +186,9 @@ export const pooSize = (F, i, p) => !!F && !!p ? fxOn(F, 'poo', e => e.i === i &
 export const clearCost = () => Math.floor(PRANKS.dump.cost / 2);   // dọn xác cây (ỉa bậy) = nửa tiền ỉa
 export function cleanSoil(F, i, now) {
   const p = F.p['p' + i]; if (!p || !soiled(F, i, p)) return no('Ô này sạch rồi.');
-  const cc = cleanCost(F, i, p); if (F.gold < cc) return no(`Dọn cục phân ${POO_SZ[pooSize(F, i, p)].n.toLowerCase()} tốn ${cc} xu, bạn chưa đủ. Chưa dọn thì ô này không làm gì được!`); F.gold -= cc;
+  const gp = gpOn(F, now), freeTp = !!(gp && gp.tp > 0), cc = freeTp ? 0 : cleanCost(F, i, p); if (F.gold < cc) return no(`Dọn cục phân ${POO_SZ[pooSize(F, i, p)].n.toLowerCase()} tốn ${cc} xu, bạn chưa đủ. Chưa dọn thì ô này không làm gì được!`); F.gold -= cc; if (freeTp) gp.tp--;
   const keys = fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
-  addXp(F, 1); return ok(`Đã dọn sạch phân (−${cc} xu), hứ! 😤`, { keys });
+  addXp(F, 1); return ok(freeTp ? '🧻 Đã dọn sạch phân miễn phí nhờ giấy vệ sinh thần thánh!' : `Đã dọn sạch phân (−${cc} xu), hứ! 😤`, { keys });
 }
 export function tearNotes(F, now) {
   const a = activeNotes(F, now); if (!a.length) return no('Không có giấy nào để gỡ.');
@@ -506,9 +507,9 @@ export function dgClaim(F, now) {
   F.dg = { d: st.d, n: st.n + 1, t: now }; F.gold += DAILY_GIFT; clampGold(F); return ok(`🎁 Quà điểm danh: +${DAILY_GIFT} xu (lần ${st.n + 1}/${DAILY_GIFT_TIMES} hôm nay).`, { gold: DAILY_GIFT });
 }
 
-/* ======== quà vào game sớm: mỗi ngày 7 giờ sáng (giờ Việt Nam) có 3 suất 100 xu cho 3 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
-export const GIFT_HOUR = 7, GIFT_SLOTS = 3, GIFT_GOLD = 100;
-export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 7:00 giờ Việt Nam của ngày d (dayOf)
+/* ======== quà vào game sớm: mỗi ngày 5 giờ sáng giờ Việt Nam (= 7 giờ sáng giờ Nhật) có 5 suất 100 xu cho 5 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
+export const GIFT_HOUR = 5, GIFT_SLOTS = 5, GIFT_GOLD = 100;
+export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 5:00 giờ Việt Nam của ngày d (dayOf)
 export const giftOpen = now => now >= giftOpenAt(dayOf(now));
 export const msToGift = now => giftOpenAt(dayOf(now)) - now;   // dương: còn bao lâu tới 7:00 hôm nay; âm/0: đã mở
 /* bảng nhận quà hôm nay từ bảng xếp hạng (mỗi người ghi rank/<id>/g7 = {d: ngày, t: giờ máy chủ}); xếp theo giờ bấm, ba người đầu trúng */
@@ -516,9 +517,39 @@ export function giftBoard(rank, now) {
   const d = dayOf(now), t0 = giftOpenAt(d);
   return Object.entries(rank || {}).filter(([, r]) => r && r.g7 && r.g7.d === d && +r.g7.t >= t0 - 2000).sort((a, b) => (+a[1].g7.t - +b[1].g7.t) || (a[0] < b[0] ? -1 : 1)).map(([id, r], i) => ({ id, n: r.n || '?', t: +r.g7.t, win: i < GIFT_SLOTS, k: i + 1 }));
 }
+/* trúng suất: nhận một HỘP QUÀ ĐÓNG (F.gp = {d, k:''}); bấm mở mới biết bên trong là gì (giftOpenBox). Hiệu lực trong ngày d. */
+export const PRIZES = {
+  gold: { w: 35, e: '💰', n: '100 xu', d: 'Tiền mặt, không bựa nhưng chắc ăn' },
+  pill: { w: 14, e: '💊', n: 'Thuốc sổ', d: 'Hôm nay ỉa không kiểm soát: thêm 2 lần ỉa bậy và bỏ hồi chiêu 12 giờ' },
+  tp: { w: 14, e: '🧻', n: 'Giấy vệ sinh thần thánh', d: 'Hôm nay dọn phân và dọn xác cây MIỄN PHÍ 3 lần' },
+  gear: { w: 12, e: '🎒', n: 'Đồ nghề kẻ trộm', d: 'Nhận ngẫu nhiên 1 món đồ nghề' },
+  fp: { w: 10, e: '💩', n: 'Phiếu phân thần', d: 'Hôm nay ném 1 cục phân MIỄN PHÍ, chọn cỡ khổng lồ cũng được' },
+  banana: { w: 9, e: '🍌', n: 'Vỏ chuối thần', d: 'Trong 2 giờ, kẻ nào mò vào vườn bạn quậy/trộm có 60% trượt vỏ chuối, ngã sấp mặt và rơi 30 xu' },
+  clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm 20 xu an ủi' },
+};
+export const GP_BANANA_MS = 2 * HOUR;
+export const gpOn = (F, now) => (F && F.gp && F.gp.d === dayOf(now) ? F.gp : null);
+export function giftPrize(rnd = Math.random) {
+  const tot = Object.values(PRIZES).reduce((a, x) => a + x.w, 0); let r = rnd() * tot;
+  for (const [k, x] of Object.entries(PRIZES)) { if ((r -= x.w) < 0) return k; }
+  return 'gold';
+}
 export function giftPay(F, now) {
   const d = dayOf(now); if (F.g7 === d) return no('Hôm nay bạn đã nhận quà rồi.');
-  F.g7 = d; F.gold += GIFT_GOLD; clampGold(F); return ok(`🎁 Nhận quà vào game sớm: +${GIFT_GOLD} xu!`, { gold: GIFT_GOLD });
+  F.g7 = d; F.gp = { d, k: '' }; return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
+}
+export function giftOpenBox(F, now, rnd = Math.random) {
+  const g = gpOn(F, now); if (!g || F.g7 !== dayOf(now)) return no('Bạn chưa có hộp quà nào để mở.'); if (g.k) return no('Hộp quà hôm nay bạn đã mở rồi.');
+  let k = giftPrize(rnd), extra = '';
+  if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.gx = F.gx || {}; F.gx[gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
+  g.k = k;
+  if (k === 'gold') { F.gold += GIFT_GOLD; clampGold(F); }
+  else if (k === 'pill') g.dx = 2;
+  else if (k === 'tp') g.tp = 3;
+  else if (k === 'fp') g.fp = 1;
+  else if (k === 'banana') g.bn = now + GP_BANANA_MS;
+  else if (k === 'clown') { F.gold += 20; clampGold(F); }
+  const P = PRIZES[k]; return ok(`🎉 Mở hộp quà: ${P.e} ${P.n}${extra}! ${P.d}.`, { prize: k });
 }
 
 /* ======== chỗ tiêu xu cho người giàu ======== */
@@ -660,6 +691,7 @@ function defend(V, M, now, rnd, c, w) {
   if (trapHit) { V.trap--; const fine = Math.min(M.gold, (50 + 10 * M.lv) * (upLv(V, 'trapx') ? 2 : 1)); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
   if (V.dogAlways || active(V, 'dog', now)) { const dl = upLv(V, 'dog'), DG = dl ? UPS.dog.lv[dl - 1] : { bite: 0.5, fine: 1 }; let bite = rnd() < DG.bite; if (bite && useGear(M, 'bone') && rnd() < (dl >= 3 ? 0.5 : 1)) bite = false;   // xương nướng
     if (bite) { const fine = Math.min(M.gold, Math.floor((20 + 10 * M.lv) * DG.fine)); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
+  { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = Math.min(M.gold, 30); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
   if (active(V, 'scare', now) && rnd() < 0.3 && !useGear(M, 'mask')) { const fine = Math.min(M.gold, 3 + M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
   return null;
 }
@@ -716,13 +748,14 @@ export function stealPen(V, M, kind, myId, rnd, now) {
 /* troll: thả sâu / ném phân / dọa thú / dán giấy. tgt: số ô (bug, poo), 'hen'|'cow' (fright), số thứ tự giấy (note) */
 export function canPrank(V, M, kind, tgt, myId, now, z = 0) {
   const Pk = PRANKS[kind]; if (!Pk) return 'Chiêu này không có.';
-  const cost = kind === 'poo' ? pooCost(z) : Pk.cost;
+  const freePoo = kind === 'poo' && ((gpOn(M, now) || {}).fp > 0), cost = kind === 'poo' ? (freePoo ? 0 : pooCost(z)) : Pk.cost;
   const g = guardWhy(V, M, now); if (g) return g;
   if (M.gold < cost) return `Cần ${cost} xu để chơi chiêu ${Pk.n}.`;
   if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
   if (kind === 'dump') {
-    if ((M.dd && M.dd.d === dayOf(now) ? M.dd.n : 0) >= DUMP_DAILY) return `Hôm nay đã ỉa đủ ${DUMP_DAILY} lần rồi, mai tính tiếp.`;
-    if ((M.cd.x_dump || 0) > now && !(M.ck > 0)) { const m = Math.ceil((M.cd.x_dump - now) / MIN); return `Chưa buồn ỉa, đợi ${m >= 60 ? Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút' : m + ' phút'} nữa (hoặc dùng thẻ bỏ hồi chiêu ở Cửa hàng).`; }
+    const pill = (gpOn(M, now) || {}).dx || 0;
+    if ((M.dd && M.dd.d === dayOf(now) ? M.dd.n : 0) >= DUMP_DAILY + pill) return `Hôm nay đã ỉa đủ ${DUMP_DAILY + pill} lần rồi, mai tính tiếp.`;
+    if ((M.cd.x_dump || 0) > now && !(M.ck > 0) && !pill) { const m = Math.ceil((M.cd.x_dump - now) / MIN); return `Chưa buồn ỉa, đợi ${m >= 60 ? Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút' : m + ' phút'} nữa (hoặc dùng thẻ bỏ hồi chiêu ở Cửa hàng).`; }
   }
   const ck = 'q_' + kind + '_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa chơi chiêu này với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   if (kind === 'dump' && typeof tgt === 'string') {
@@ -747,10 +780,11 @@ export function prank(V, M, kind, tgt, myId, rnd, now, z = 0) {
   const why = canPrank(V, M, kind, tgt, myId, now, z); if (why) return no(why);
   const Pk = PRANKS[kind], d = dayOf(now); if (!M.dp || M.dp.d !== d) M.dp = { d, n: 0 };
   M.dp.n++; M.cd['q_' + kind + '_' + V.id] = now + PRANK_CD; gearStart(V, M, now);
-  if (kind === 'dump') { if (!M.dd || M.dd.d !== d) M.dd = { d, n: 0 }; M.dd.n++; if ((M.cd.x_dump || 0) > now && M.ck > 0) M.ck--; M.cd.x_dump = now + DUMP_CD; }
+  if (kind === 'dump') { if (!M.dd || M.dd.d !== d) M.dd = { d, n: 0 }; M.dd.n++; if ((M.cd.x_dump || 0) > now && M.ck > 0 && !((gpOn(M, now) || {}).dx > 0)) M.ck--; M.cd.x_dump = now + DUMP_CD; }
   let out = defend(V, M, now, rnd, '', kind);
   if (out) return logIt(V, M, myId, now, out, kind, undefined, rnd);
-  M.gold -= kind === 'poo' ? pooCost(z) : Pk.cost; addXp(M, 1); M.pk = (M.pk || 0) + 1;
+  if (kind === 'poo' && (gpOn(M, now) || {}).fp > 0) { M.gp.fp--; } else M.gold -= kind === 'poo' ? pooCost(z) : Pk.cost;
+  addXp(M, 1); M.pk = (M.pk || 0) + 1;
   let extra, m;
   if (kind === 'bug') { extra = { i: tgt }; m = `🐛 Bạn thả sâu vào ô ${tgt + 1} của ${V.name}!`; }
   else if (kind === 'poo') { extra = { i: tgt, z }; m = `💩 Bạn ném cục phân ${POO_SZ[z].n.toLowerCase()} vào ô ${tgt + 1} của ${V.name}!${z >= 3 ? ' Cục phân to đến mức che luôn cả cây!' : ''}`; }

@@ -104,6 +104,7 @@
   .tile .ic{font-size:30px;line-height:1.1} .tile b{font-size:15px} .tile small{color:var(--mute);font-size:12px;line-height:1.3} .tile .dot{position:absolute;top:8px;right:10px;font-size:12px}
   .gift{border-color:#e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))} html[data-mode=dark] .gift{background:linear-gradient(180deg,#3b330f,var(--card))}
   .gboxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .gbox{border:1px dashed #c9a23a;border-radius:12px;padding:8px 4px;text-align:center;background:var(--surf)} .gbox.taken{border-style:solid;opacity:.85} .gbox .gi{font-size:30px} .gbox b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .gbox small{color:var(--mute);font-size:11px}
+  .lkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px} .lkb{min-height:30px;padding:2px 10px;font-size:13px;border-radius:999px} .lkb.on{background:var(--pri-soft);border-color:var(--pri);font-weight:700} .lkb.on.bad{background:#fde8e5;border-color:#c0392b;color:#7a1f14}
   .news .it{align-items:flex-start} .news .tm{color:var(--mute);font-size:11px;min-width:38px}
   .mpop{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px}
   .mp{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;width:min(380px,100%);box-shadow:0 10px 40px #0007} .mp.up{border-color:#2fa84f} .mp.dn{border-color:#d9534f}
@@ -136,7 +137,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=12';
+import * as R from './farm_rules.js?v=13';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -190,7 +191,7 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -253,7 +254,7 @@ async function boot2() {
     if (Object.keys(F.hp).length) ownerHelp();
     if (Object.keys(F.sale).length) { const g = R.settleSales(F); saveMine({ [uPath(pid) + '/sale']: null }); if (g > 0) say(`🏪 Bán được hàng trên chợ, nhận ${fm(g)} xu.`); }
     if (Object.keys(F.gift).length) { const l = R.takeGifts(F); saveMine({ [uPath(pid) + '/gift']: null }); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); } applyPen(); render(); });
-  B.watch('farm/rank', v => { rank = v || {}; giftCheck(); topCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
+  B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); topCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); render(); }, 1000);
 }
@@ -503,15 +504,19 @@ function workerLoop() {
 const SUBVIEWS = ['mk', 'log', 'rank', 'rules'], ADMIN_NAME = 'Cánh Hồng Phai', isAdmin = () => pid === nameKey(ADMIN_NAME);
 function giftHtml() {
   const t = now(), d = R.dayOf(t), board = R.giftBoard(rank, t), mine = board.find(x => x.id === pid), open = R.giftOpen(t), me = rank && rank[pid];
-  const clicked = F.g7 === d || !!mine || !!(me && me.g7 && me.g7.d === d && +me.g7.t >= R.giftOpenAt(d) - 2000);
-  const boxes = Array.from({ length: R.GIFT_SLOTS }, (_, i) => { const w = board[i]; return `<div class="gbox ${w ? 'taken' : ''}"><div class="gi">${w ? '🎉' : '🎁'}</div><b>${w ? (w.id === pid ? 'Bạn' : esc(w.n)) : 'Chưa ai nhận'}</b><small>Suất ${i + 1} · ${R.GIFT_GOLD} xu</small></div>`; }).join('');
-  const act = !open ? `⏳ Quà mở lúc <b>${R.GIFT_HOUR}:00 sáng</b>, còn ${fmt(R.msToGift(t))}` : clicked ? (mine && mine.win ? '✅ Bạn đã nhận quà hôm nay, +' + R.GIFT_GOLD + ' xu!' : '😅 Bạn bấm hơi chậm, ba suất đã có chủ. Mai 7 giờ nhé!') : board.length >= R.GIFT_SLOTS ? 'Hôm nay hết quà rồi, mai 7 giờ sáng nhé!' : `<button class="primary" data-a="g7">🎁 Nhận quà (còn ${R.GIFT_SLOTS - board.length} suất)</button>`;
-  return `<div class="card gift"><h2>🎁 Quà vào game sớm · ${R.GIFT_HOUR} giờ sáng mỗi ngày</h2><div class="gboxes">${boxes}</div><p style="margin:8px 0 0">${act}</p><p class="note">Ba người bấm nhận sớm nhất mỗi ngày, mỗi suất ${R.GIFT_GOLD} xu. Mỗi tài khoản chỉ bấm được một lần.</p></div>`;
+  const gp = R.gpOn(F, t), clicked = F.g7 === d || !!mine || !!(me && me.g7 && me.g7.d === d && +me.g7.t >= R.giftOpenAt(d) - 2000);
+  const boxes = Array.from({ length: R.GIFT_SLOTS }, (_, i) => { const w = board[i]; return `<div class="gbox ${w ? 'taken' : ''}"><div class="gi">${w ? (w.id === pid && gp && !gp.k ? '🎁' : '🎉') : '🎁'}</div><b>${w ? (w.id === pid ? 'Bạn' : esc(w.n)) : 'Chưa ai nhận'}</b><small>Suất ${i + 1} · quà bí ẩn</small></div>`; }).join('');
+  const act = !open ? `⏳ Quà mở lúc <b>${R.GIFT_HOUR}:00 sáng giờ Việt Nam</b> (7:00 giờ Nhật), còn ${fmt(R.msToGift(t))}` : clicked ? (gp && !gp.k ? '<button class="primary" data-a="gopen" style="font-size:16px;padding:10px 16px">🎁 Bấm để MỞ hộp quà của bạn!</button>' : gp && gp.k ? giftEffectHtml(gp, t) : mine && mine.win ? '✅ Bạn đã nhận quà hôm nay, +' + R.GIFT_GOLD + ' xu!' : '😅 Bạn bấm hơi chậm, các suất đã có chủ. Mai 5 giờ sáng (giờ Việt Nam) nhé!') : board.length >= R.GIFT_SLOTS ? 'Hôm nay hết quà rồi, mai 5 giờ sáng (giờ Việt Nam) nhé!' : `<button class="primary" data-a="g7">🎁 Nhận quà (còn ${R.GIFT_SLOTS - board.length} suất)</button>`;
+  return `<div class="card gift"><h2>🎁 Quà vào game sớm · ${R.GIFT_HOUR} giờ sáng (VN) mỗi ngày</h2><div class="gboxes">${boxes}</div><p style="margin:8px 0 0">${act}</p><p class="note">${R.GIFT_SLOTS} người bấm nhận sớm nhất mỗi ngày, mỗi người một hộp quà <b>bí ẩn</b>: bấm mở mới biết bên trong là gì (100 xu, thuốc sổ, giấy vệ sinh thần thánh, phiếu ném phân, vỏ chuối, đồ nghề… hoặc cái mũi hề). Mỗi tài khoản chỉ bấm được một lần. Hiệu lực trong ngày.</p></div>`;
+}
+function giftEffectHtml(gp, t) {
+  const P = R.PRIZES[gp.k] || R.PRIZES.gold, left = [gp.dx ? `ỉa thêm ${gp.dx} lần, không hồi chiêu` : '', gp.tp ? `còn ${gp.tp} lần dọn miễn phí` : '', gp.fp ? 'còn 1 phiếu ném phân miễn phí' : '', gp.bn ? (gp.bn > t ? `vỏ chuối còn ${fmt(gp.bn - t)}` : 'vỏ chuối đã hết hạn') : '', gp.g && R.GEAR[gp.g] ? `nhận ${R.GEAR[gp.g].e} ${R.GEAR[gp.g].n}` : ''].filter(Boolean).join(' · ');
+  return `✅ Bạn đã mở hộp quà: <b>${P.e} ${P.n}</b><br><span class="note">${P.d}${left ? '. Hiện tại: ' + left : ''}.</span>`;
 }
 async function giftClaim() {
-  const t = now(); if (!R.giftOpen(t)) return say('Chưa tới 7 giờ sáng, quà chưa mở.', true);
+  const t = now(); if (!R.giftOpen(t)) return say('Chưa tới 5 giờ sáng (giờ Việt Nam, 7 giờ sáng giờ Nhật), quà chưa mở.', true);
   const d = R.dayOf(t), me = rank && rank[pid]; if (F.g7 === d || (me && me.g7 && me.g7.d === d && +me.g7.t >= R.giftOpenAt(d) - 2000)) return say('Hôm nay bạn đã bấm nhận quà rồi.', true);
-  if (R.giftBoard(rank, t).length >= R.GIFT_SLOTS) return say('Hôm nay hết quà rồi, mai 7 giờ sáng nhé.', true);
+  if (R.giftBoard(rank, t).length >= R.GIFT_SLOTS) return say('Hôm nay hết quà rồi, mai 5 giờ sáng (giờ Việt Nam) nhé.', true);
   try { await B.update({ ['farm/rank/' + pid + '/g7']: { d, t: B.mode === 'firebase' ? { '.sv': 'timestamp' } : t } }); } catch (e) { return say('Chưa nhận được quà (mạng hoặc luật cơ sở dữ liệu).', true); }
   say('Đã bấm nhận quà, đang xếp thứ tự…');
 }
@@ -522,11 +527,29 @@ function topCheck() {   // vừa lên ngôi Phú hộ số 1 thì báo lên bả
 function giftCheck() {   // khi bảng xếp thứ tự cập nhật: nếu mình nằm trong 3 suất đầu mà chưa được cộng xu thì cộng
   if (!F || !ready) return; const t = now(), d = R.dayOf(t); if (F.g7 === d) return;
   const b = R.giftBoard(rank, t), i = b.findIndex(x => x.id === pid); if (i < 0 || i >= R.GIFT_SLOTS) return;
-  const r = R.giftPay(F, t); if (!r.ok) return; say(r.m); saveMine(); chPost(`🔔 🎁 ${myName} nhận quà vào game sớm (suất ${i + 1})!`);
+  const r = R.giftPay(F, t); if (!r.ok) return; say(r.m); saveMine(); chPost(`🔔 🎁 ${myName} trúng hộp quà vào game sớm (suất ${i + 1})!`);
+}
+/* like / dislike mọi tin trong bản tin chung (admin, loa làng, sự kiện): mỗi người ghi vào rank/<id>/lk/<khoá tin> = 1 (thích) hoặc -1 (không thích); ai cũng đọc được bảng rank nên đếm và hiện tên được */
+function likeInfo(k) {
+  const all = { ...(rank || {}), [pid]: { ...((rank || {})[pid] || {}), n: myName, lk: myLk } }, up = [], down = [];
+  for (const [id, r] of Object.entries(all)) { const v = r && r.lk && r.lk[k]; if (v === 1) up.push(id === pid ? 'Bạn' : (r.n || '?')); else if (v === -1) down.push(id === pid ? 'Bạn' : (r.n || '?')); }
+  return { up, down, mine: myLk[k] || 0 };
+}
+function likeHtml(k) {
+  const L = likeInfo(k);
+  return `<div class="lkrow"><button class="lkb ${L.mine === 1 ? 'on' : ''}" data-a="like" data-k="${esc(k)}" data-v="1">👍 ${L.up.length}</button><button class="lkb ${L.mine === -1 ? 'on bad' : ''}" data-a="like" data-k="${esc(k)}" data-v="-1">👎 ${L.down.length}</button>${L.up.length ? `<span class="note"> Đã thích: ${L.up.map(esc).join(', ')}</span>` : ''}</div>`;
+}
+let myLk = {};
+async function doLike(k, v) {
+  if (!F || !ready || !CH.msgs || !CH.msgs[k]) return;
+  const cur = myLk[k] || 0, nv = cur === v ? 0 : v; if (nv) myLk[k] = nv; else delete myLk[k];
+  const u = { ['farm/rank/' + pid + '/lk/' + k]: nv || null };
+  for (const kk of Object.keys(myLk)) if (!CH.msgs[kk]) { delete myLk[kk]; u['farm/rank/' + pid + '/lk/' + kk] = null; }   // dọn like của tin đã bị xoá khỏi chat
+  render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
 function newsHtml() {
-  const items = Object.values(CH.msgs || {}).filter(m => m && typeof m.x === 'string' && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).sort((a, b) => b.t - a.t).slice(0, 10);
-  const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
+  const items = Object.entries(CH.msgs || {}).filter(([, m]) => m && typeof m.x === 'string' && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k })).sort((a, b) => b.t - a.t).slice(0, 10);
+  const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
   const adm = isAdmin() ? `<div class="frm"><input id="newsin" maxlength="190" placeholder="Thông báo chung gửi cả làng (chỉ admin)…" value="${esc(MKD.news || '')}" style="flex:1;min-width:180px"><button class="primary" data-a="newspost">📣 Đăng</button></div>` : '';
   return `<div class="card news"><h2>📣 Bản tin chung của làng</h2>${adm}<div class="list">${rows}</div><p class="note">Thông báo từ admin, loa làng và sự kiện nổi bật. Mọi người đều thấy.</p></div>`;
 }
@@ -598,7 +621,7 @@ function rankView() {
 function rulesView() {
   return `${topHtml()}<div class="card rl"><h2>📖 Cách chơi</h2>
   <h3>Quà điểm danh 🎁</h3><p>Ở Home, mỗi ngày bấm nhận <b>${R.DAILY_GIFT} xu</b> tối đa <b>${R.DAILY_GIFT_TIMES} lần</b>, hai lần cách nhau ít nhất <b>${R.DAILY_GIFT_GAP / 3600e3} giờ</b> (ngày đổi lúc 0 giờ giờ Việt Nam).</p>
-  <h3>Home và quà 7 giờ sáng 🏠🎁</h3><p>Tab <b>Home</b> là trang chủ: các ô Vườn, Chuồng &amp; Xưởng, Nhà kho, Cửa hàng, Chợ, Hàng xóm, Nhật ký, Xếp hạng, Luật chơi, kèm <b>bản tin chung của làng</b> (thông báo admin, loa làng, người lên cấp, mở khoá chuồng). Mỗi ngày <b>7 giờ sáng</b> (giờ Việt Nam) có <b>3 suất quà, mỗi suất ${R.GIFT_GOLD} xu</b> cho ba tài khoản bấm nhận sớm nhất. Mỗi tài khoản chỉ bấm được một lần mỗi ngày.</p>
+  <h3>Home và quà 5 giờ sáng 🏠🎁</h3><p>Tab <b>Home</b> là trang chủ: các ô Vườn, Chuồng &amp; Xưởng, Nhà kho, Cửa hàng, Chợ, Hàng xóm, Nhật ký, Xếp hạng, Luật chơi, kèm <b>bản tin chung của làng</b> (thông báo admin, loa làng, người lên cấp, mở khoá chuồng). Mỗi ngày <b>5 giờ sáng giờ Việt Nam</b> (7 giờ sáng giờ Nhật) có <b>${R.GIFT_SLOTS} hộp quà bí ẩn</b> (bấm mở mới biết: 100 xu, 💊 thuốc sổ thêm 2 lần ỉa, 🧻 dọn phân miễn phí, 💩 phiếu ném phân, 🍌 vỏ chuối, 🎒 đồ nghề, 🤡 mũi hề…, hiệu lực trong ngày) cho ba tài khoản bấm nhận sớm nhất. Mỗi tài khoản chỉ bấm được một lần mỗi ngày.</p>
   <h3>Lên cấp</h3><p>Kinh nghiệm lấy từ gieo trồng, thu hoạch, tưới nước… Dưới cấp ${R.SLOW_FROM} lên khá nhanh. Từ <b>cấp ${R.SLOW_FROM}</b> mỗi cấp cần nhiều hơn hẳn: ${fm(R.stepXp(R.SLOW_FROM))} kinh nghiệm để lên cấp ${R.SLOW_FROM + 1}, mỗi cấp sau tăng thêm khoảng 8% (người chơi đều tay mất chừng một ngày một cấp). Đầu trang có số kinh nghiệm hiện có và số cần để lên cấp tiếp theo.</p>
   <h3>Làm vườn</h3><p>Mua hạt (trừ xu), gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
   <h3>Chat và oẳn tù tì 💬✊</h3><p>Nút <b>💬</b> góc phải dưới: chat với cả làng (tin giữ 7 ngày) và chơi <b>oẳn tù tì với Bác Ba</b>: cược bao nhiêu xu cũng được miễn bạn đủ tiền (chọn mức có sẵn hoặc tự nhập số), thắng được tiền cược, thua mất tiền cược, hoà thì không sao. Có thể <b>thách người chơi thật</b> ở tab 🧑‍🤝‍🧑: lời thách hiện trên chat, người nhận kèo cũng phải đủ xu. tối đa 20 ván mỗi ngày, tiền thắng không tính vào mốc mở chuồng.</p>
@@ -639,10 +662,12 @@ $app.addEventListener('click', e => {
   else if (a === 'back') { closeVisit(); view = 'near'; render(); }
   else if (a === 'catch') catchIt(d.k);
   else if (a === 'g7') giftClaim();
+  else if (a === 'gopen') { const r = R.giftOpenBox(F, now(), Math.random); act(r); if (r.ok) chPost(`🔔 🎁 ${myName} mở hộp quà: ${R.PRIZES[r.prize].e} ${R.PRIZES[r.prize].n}!`); }
   else if (a === 'buygear') act(R.buyGear(F, d.k));
   else if (a === 'dg') act(R.dgClaim(F, t));
   else if (a === 'hsel') { hsel = d.k; render(); }
   else if (a === 'mpx') { MP = null; render(); }
+  else if (a === 'like') doLike(d.k, +d.v === -1 ? -1 : 1);
   else if (a === 'newspost') { const x = String(MKD.news || '').replace(/\s+/g, ' ').trim().slice(0, 190); if (!x || !isAdmin()) return; MKD.news = ''; chPost('📣 ' + x).then(() => say('Đã đăng thông báo chung.')); }
   else if (a === 'buyskin') act(R.buySkin(F));
   else if (a === 'buydecor') act(R.buyDecor(F, d.k));
