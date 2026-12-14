@@ -240,10 +240,13 @@ export const CROP_MATS = {
   carrot: ['herb', 'mushroom'], strawberry: ['honey', 'herb'], corn: ['flour', 'oil'], tomato: ['chili', 'herb'],
   melon: ['honey', 'mushroom'], pumpkin: ['mushroom', 'flour', 'oil'], sunflower: ['oil', 'honey'], apple: ['honey', 'herb'], mango: ['honey', 'chili'],
 };
+/* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
+export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1 };
 export function rollMats(F, n, rnd = Math.random, crop = '') {
   const a = matPerm(F.mp), got = {}, tries = 1 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0), pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
   const w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0);
-  for (let t = 0; t < tries; t++) { if (rnd() >= MAT_DROP) continue; let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
+  const rate = CROP_DROP[crop] != null ? CROP_DROP[crop] : MAT_DROP;
+  for (let t = 0; t < tries; t++) { if (rnd() >= rate) continue; let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
   for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
 }
 export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${MATS[k].e} ${MATS[k].n}`).join(', ');
