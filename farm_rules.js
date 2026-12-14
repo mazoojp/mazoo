@@ -101,11 +101,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, ol: {}, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.ol = F.ol || {}; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -317,7 +317,10 @@ export function rpsBotMove(bet, pick, u) {
 /* 0 = hoà, 1 = a thắng, 2 = b thắng (0 búa, 1 bao, 2 kéo) */
 export const rpsOutcome = (a, b) => (a - b + 3) % 3;
 /* trừ tiền thua oẳn tù tì với người chơi thật (người thắng ghi vào F.rd), không trừ quá số xu đang có */
-export function takeRd(F) { let t = 0; for (const v of Object.values(F.rd || {})) t += Math.max(0, +v || 0); const f = Math.min(F.gold, t); F.gold -= f; F.rd = {}; return f; }
+/* thống kê oẳn tù tì (cả với Bác Ba lẫn người chơi): số ván thắng/thua, số xu thắng/thua */
+export const rsWin = (F, g) => { F.rs = F.rs || { w: 0, l: 0, gw: 0, gl: 0 }; F.rs.w++; F.rs.gw += g; };
+export const rsLose = (F, g) => { F.rs = F.rs || { w: 0, l: 0, gw: 0, gl: 0 }; F.rs.l++; F.rs.gl += g; };
+export function takeRd(F) { let t = 0, n = 0; for (const v of Object.values(F.rd || {})) { const x = Math.max(0, +v || 0); t += x; if (x > 0) n++; } const f = Math.min(F.gold, t); F.gold -= f; F.rd = {}; if (n) { const per = Math.floor(f / n); for (let i = 0; i < n; i++) rsLose(F, i === n - 1 ? f - per * (n - 1) : per); } return f; }
 export function rpsPlay(F, bet, pick, bot, now) {
   bet = Math.floor(+bet); if (!(bet >= RPS_MIN) || !Number.isFinite(bet)) return no(`Nhập số xu cược (ít nhất ${RPS_MIN}).`);
   if (!(pick >= 0 && pick <= 2) || !(bot >= 0 && bot <= 2)) return no('Chọn búa, bao hoặc kéo.');
@@ -327,8 +330,8 @@ export function rpsPlay(F, bet, pick, bot, now) {
   F.rps.n++; const r = (pick - bot + 3) % 3, i = Math.floor(now / 1000);
   const base = `Bạn ${RPS_SYM[pick]} ${RPS_NAME[pick]} · Bác Ba ${RPS_SYM[bot]} ${RPS_NAME[bot]}. `;
   if (r === 0) return ok(base + RPS_TIE[i % RPS_TIE.length], { res: 'tie', delta: 0, bot });
-  if (r === 1) { F.gold += bet; return ok(base + `🎉 Thắng! +${bet} xu. ` + RPS_WIN[i % RPS_WIN.length], { res: 'win', delta: bet, bot }); }
-  F.gold -= bet; return ok(base + `😢 Thua! −${bet} xu. ` + RPS_LOSE[i % RPS_LOSE.length], { res: 'lose', delta: -bet, bot });
+  if (r === 1) { F.gold += bet; rsWin(F, bet); return ok(base + `🎉 Thắng! +${bet} xu. ` + RPS_WIN[i % RPS_WIN.length], { res: 'win', delta: bet, bot }); }
+  F.gold -= bet; rsLose(F, bet); return ok(base + `😢 Thua! −${bet} xu. ` + RPS_LOSE[i % RPS_LOSE.length], { res: 'lose', delta: -bet, bot });
 }
 /* ảnh đại diện mặc định (ai cũng chọn được, vẽ bằng SVG ở farm.html); khác với ảnh kỷ niệm mở khoá theo chuồng */
 export const AVATARS = { boy: { n: 'Chàng trai', e: '👦' }, girl: { n: 'Cô gái', e: '👧' }, thin: { n: 'Bạn ốm', e: '🧍' }, fat: { n: 'Bạn mập', e: '🧑‍🍳' } };
@@ -379,6 +382,21 @@ export function canSteal(V, M, i, myId, now) {
   if (stolenOn(V, i) >= capSteal(by)) return 'Ô này đã bị trộm hết phần được phép.';
   return '';
 }
+/* ======== quà vào game sớm: mỗi ngày 7 giờ sáng (giờ Việt Nam) có 3 suất 100 xu cho 3 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
+export const GIFT_HOUR = 7, GIFT_SLOTS = 3, GIFT_GOLD = 100;
+export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 7:00 giờ Việt Nam của ngày d (dayOf)
+export const giftOpen = now => now >= giftOpenAt(dayOf(now));
+export const msToGift = now => giftOpenAt(dayOf(now)) - now;   // dương: còn bao lâu tới 7:00 hôm nay; âm/0: đã mở
+/* bảng nhận quà hôm nay từ bảng xếp hạng (mỗi người ghi rank/<id>/g7 = {d: ngày, t: giờ máy chủ}); xếp theo giờ bấm, ba người đầu trúng */
+export function giftBoard(rank, now) {
+  const d = dayOf(now), t0 = giftOpenAt(d);
+  return Object.entries(rank || {}).filter(([, r]) => r && r.g7 && r.g7.d === d && +r.g7.t >= t0 - 2000).sort((a, b) => (+a[1].g7.t - +b[1].g7.t) || (a[0] < b[0] ? -1 : 1)).map(([id, r], i) => ({ id, n: r.n || '?', t: +r.g7.t, win: i < GIFT_SLOTS, k: i + 1 }));
+}
+export function giftPay(F, now) {
+  const d = dayOf(now); if (F.g7 === d) return no('Hôm nay bạn đã nhận quà rồi.');
+  F.g7 = d; F.gold += GIFT_GOLD; clampGold(F); return ok(`🎁 Nhận quà vào game sớm: +${GIFT_GOLD} xu!`, { gold: GIFT_GOLD });
+}
+
 /* ======== chỗ tiêu xu cho người giàu ======== */
 export const SKINS = [{ n: 'Gỗ', e: '🪵', cost: 0 }, { n: 'Đồng', e: '🥉', cost: 10000 }, { n: 'Bạc', e: '🥈', cost: 100000 }, { n: 'Vàng', e: '🥇', cost: 1000000 }, { n: 'Kim cương', e: '💎', cost: 10000000 }];
 export const DECOR = { tree: { n: 'Cây cảnh', e: '🌳', cost: 5000 }, fountain: { n: 'Đài phun nước', e: '⛲', cost: 50000 }, statue: { n: 'Tượng đài', e: '🗿', cost: 500000 }, castle: { n: 'Lâu đài', e: '🏰', cost: 5000000 } };
@@ -650,4 +668,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.mk ? { mk: { c: F.mk.c, q: F.mk.q, p: F.mk.p } } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, t: F.tt || 0, pk: F.pk || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.mk ? { mk: { c: F.mk.c, q: F.mk.q, p: F.mk.p } } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
