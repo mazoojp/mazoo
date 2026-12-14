@@ -72,7 +72,7 @@
 
   /* thẻ "tìm kiếm" ở trang đầu giống ô tìm từ của Mazii */
   .searchcard{padding:16px 16px 12px}
-  .sbar{display:flex;gap:10px;align-items:center}
+  .sbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .sbox{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surf);min-width:0}
   .sbox:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px #1371e222}
   .sbox svg{stroke:var(--mute);flex:0 0 22px;width:22px;height:22px}
@@ -80,6 +80,7 @@
   .sbox input:focus{box-shadow:none}
   .sbox input:not(:placeholder-shown){text-transform:uppercase;letter-spacing:1px}
   .sbox .mini{height:34px;min-height:34px;padding:0 10px;border-radius:8px;font-size:13px;background:var(--surf2);color:var(--mute);flex:0 0 auto}
+  .lockd{box-shadow:0 0 0 2px var(--pri) inset;border-radius:8px}
   .sel{flex:0 0 220px;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:12px;background:var(--surf2)}
   .sel input{border:0;background:transparent;height:46px;padding:0;font-weight:500;box-shadow:none}
   .sel input:focus{box-shadow:none}
@@ -443,9 +444,9 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261215b';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261215d';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
-import { awardWin as walletAward } from './wallet.js?v=1';
+import { awardWin as walletAward } from './wallet.js?v=2';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -558,7 +559,7 @@ let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
 const GC_KEEP_DAYS = 7, GC_SHOW = 100;
 let showRole = false, pick = null, pickKey = '';
-let homeName = '', homeCode = '', homeErr = '';
+let homeName = '', homeCode = '', homeErr = '', homePass = '', homeLock = null, homeLockT = 0;   // homePass: ô mật khẩu cạnh ô tên Ma sói; homeLock = { key, locked } tên đã đặt mật khẩu chưa
 let chatTab = 'day', chatDrafts = {}, showHelp = false, roleSeen = false, inviteMsg = '', inviteText = '';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -572,12 +573,45 @@ const CODE_RE = /^[A-Z0-9]{2,8}$/;
 const ONLINE_MS = 30000;   // quá 30 giây không có nhịp tim thì coi là đã ngắt kết nối
 const onlineSpecs = room => Object.entries(room.spectators || {}).filter(([id]) => isOnline(room, id, 45000)).map(([, x]) => x);   // chỉ tính khán giả còn mở trang (có nhịp tim), không tính người đã thoát
 const isOnline = (room, pid, ms = ONLINE_MS) => { const t = (room.seen || {})[pid]; return !!t && tnow() - t < ms; };
+/* Tài khoản chung (users/<khoá tên>): tên đã đặt mật khẩu thì phải nhập đúng mật khẩu mới vào được (dùng chung cho mọi game); tên chưa đặt thì vẫn chơi bình thường không cần mật khẩu, ai nhập trùng tên cũng vào được. Nhập mật khẩu vào tên chưa đặt = tạo tài khoản và khoá tên đó. */
+async function masoiGate(name) {
+  const clean = name.trim().replace(/\s+/g, ' '), key = nameKey(clean);
+  if (auth && auth.key === key) return { err: '', name: auth.name || clean };   // đã đăng nhập đúng tài khoản này (cờ caro, nông trại…)
+  let u = null; try { u = await B.get('users/' + key); } catch (e) {}
+  if (u && u.hash) {
+    if (!homePass) { homeLock = { key, locked: true }; return { err: 'Tên "' + u.name + '" đã đặt mật khẩu. Nhập mật khẩu ở ô bên cạnh để vào (hoặc chọn tên khác).', name }; }
+    const { hash } = await hashPw(homePass, u.salt); if (hash !== u.hash) return { err: 'Mật khẩu không đúng.', name };
+    auth = { key, name: u.name, hash }; store().setItem('caro_auth', JSON.stringify(auth)); acctPing(); homePass = ''; homeLock = { key, locked: true };
+    return { err: '', name: u.name };
+  }
+  if (homePass) {   // tên chưa có mật khẩu: đặt mật khẩu = tạo tài khoản chung
+    if (homePass.length < 4) return { err: 'Mật khẩu cần ít nhất 4 ký tự.', name };
+    if (!NAME_RE.test(clean)) return { err: 'Muốn đặt mật khẩu thì tên gồm 2 đến 16 ký tự: chữ, số, gạch dưới hoặc khoảng trắng.', name };
+    try {
+      const { salt, hash } = await hashPw(homePass);
+      await B.set('users/' + key, { name: clean, salt, hash, createdAt: Date.now() });
+      try { if (!(await B.get('scores/' + key))) await B.set('scores/' + key, { name: clean, win: 0, loss: 0, draw: 0, games: 0 }); } catch (e) {}
+      auth = { key, name: clean, hash }; store().setItem('caro_auth', JSON.stringify(auth)); acctPing(); homePass = ''; homeLock = { key, locked: true };
+    } catch (e) { return { err: 'Chưa đặt được mật khẩu (có thể tên này vừa có người đặt trước). Thử lại hoặc chọn tên khác.', name }; }
+    return { err: '', name: clean };
+  }
+  return { err: '', name };   // không nhập mật khẩu: chơi như trước
+}
+function homeLookup() {   // gõ tên xong thì xem tên đã đặt mật khẩu chưa để đổi gợi ý ở ô mật khẩu (không vẽ lại trang)
+  clearTimeout(homeLockT); homeLockT = setTimeout(async () => {
+    const n = homeName.trim().replace(/\s+/g, ' '); if (!n) { homeLock = null; return paintPass(); }
+    const key = nameKey(n); let u = null; try { u = await B.get('users/' + key); } catch (e) {}
+    homeLock = { key, locked: !!(u && u.hash) }; paintPass();
+  }, 350);
+}
+function paintPass() { const el = document.getElementById('npass'); if (!el) return; el.placeholder = homeLock && homeLock.locked ? 'Mật khẩu (bắt buộc)' : 'Mật khẩu (không bắt buộc)'; el.classList.toggle('lockd', !!(homeLock && homeLock.locked)); const h = document.getElementById('npasshint'); if (h) h.textContent = homeLock && homeLock.locked ? 'Tên này đã khoá bằng mật khẩu.' : 'Đặt mật khẩu để không ai dùng trùng tên bạn, và dùng được cho mọi game. Bỏ trống vẫn chơi bình thường.'; }
 async function joinOrCreate() {   // phòng có sẵn thì vào, chưa có thì tạo phòng mới với đúng số phòng đó
-  const name = homeName.trim(), code = homeCode.replace(/\s+/g, '').toUpperCase();
+  let name = homeName.trim(), code = homeCode.replace(/\s+/g, '').toUpperCase();
   if (!name) return setErr('Nhập tên của bạn.');
   if (reservedName(name)) return setErr(RESERVED_MSG);
   if (!CODE_RE.test(code)) return setErr('Số phòng gồm 2 đến 8 chữ hoặc số (không dấu, không ký tự đặc biệt).');
   homeCode = code;
+  const gate = await masoiGate(name); if (gate.err) return setErr(gate.err); name = gate.name;
   const room = await B.get('rooms/' + code);
   if (!room) {
     const pid = rid();
@@ -784,10 +818,10 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=1" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=23" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=2" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=13" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=9" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=24" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=3" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=14" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=10" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());
@@ -1120,6 +1154,7 @@ function homeHTML() {
       <div class="sbar">
         <div class="sbox">${ic('search')}<input data-bind="code" maxlength="8" placeholder="Nhập số phòng, ví dụ: 1234" value="${esc(homeCode)}" autocomplete="off"></div>
         <div class="sel"><span style="color:var(--faint);font-size:13px">Tên</span><input data-bind="name" maxlength="16" placeholder="Tên của bạn" value="${esc(homeName)}" autocomplete="off"></div>
+        ${auth && homeName && nameKey(homeName.trim().replace(/\s+/g, ' ')) === auth.key ? '' : `<div class="sel"><span style="color:var(--faint);font-size:13px">Mật khẩu</span><input id="npass" data-bind="npass" type="password" maxlength="40" class="${homeLock && homeLock.locked ? 'lockd' : ''}" placeholder="${homeLock && homeLock.locked ? 'Mật khẩu (bắt buộc)' : 'Mật khẩu (không bắt buộc)'}" value="${esc(homePass)}" autocomplete="new-password"></div>`}
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
       ${shopBanner()}
@@ -2394,7 +2429,7 @@ async function submit(kind) {
 document.addEventListener('input', e => {
   const k = e.target.dataset.bind; if (!k) return;
   if (k === 'wgq') { wgQuery = e.target.value; const rs = document.getElementById('wgres'); if (rs) rs.innerHTML = wgResultHTML(); return; }
-  if (k === 'name') homeName = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else if (k === 'frname') frName = e.target.value; else homeCode = e.target.value.toUpperCase();
+  if (k === 'name') { homeName = e.target.value; homeLookup(); } else if (k === 'npass') homePass = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else if (k === 'frname') frName = e.target.value; else homeCode = e.target.value.toUpperCase();
 });
 document.addEventListener('keydown', e => {
   const k = e.target.dataset && e.target.dataset.bind;
@@ -2762,7 +2797,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215c';
+const APP_V = '20261215d';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2849,6 +2884,7 @@ B = await makeBackend();
 if (B.mode === 'firebase') presenceStart();
 if (B.mode === 'firebase') B.watch('meta/botBeat', v => { botBeat = v || 0; beatLoaded = true; updateClock(); tickHost(); });
 homeName = store().getItem('masoi_name') || '';
+if (homeName) setTimeout(() => { try { homeLookup(); } catch (e) {} }, 1500);   // tên đã lưu từ lần trước: xem đã đặt mật khẩu chưa để gợi ý ô mật khẩu
 const qRoom = new URLSearchParams(location.search).get('room');
 if (qRoom) homeCode = qRoom.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 me = JSON.parse(store().getItem('masoi_me') || 'null');

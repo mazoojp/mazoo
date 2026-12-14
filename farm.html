@@ -144,7 +144,7 @@
 <script src="config.js"></script>
 <script type="module">
 import * as R from './farm_rules.js?v=18';
-import { WALLET, GAME_NAME, takeForExchange, dayVN } from './wallet.js?v=1';
+import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -587,10 +587,10 @@ function walletHtml() {
   const t = now(), bal = Math.max(0, Math.floor(+WL.c || 0)), earned = WL.d === dayVN(t) ? Math.max(0, +WL.e || 0) : 0;
   const rates = Object.entries(WALLET.RATE).filter(([k]) => k !== 'typ').map(([k, a]) => `${GAME_NAME[k]} +${a}`).join(' · ');
   const hist = Object.values(WL.h || {}).filter(h => h && h.t).sort((a, b) => b.t - a.t).slice(0, 3).map(h => `${GAME_NAME[h.g] || h.g} +${h.a}`).join(', ');
-  return `<div class="card"><h2>💱 Ví chung của web</h2><p style="margin:2px 0">Số dư: <b>${fm(bal)}</b> xu chung <span class="note">· hôm nay đã nhận ${fm(earned)}/${fm(WALLET.DAILY_CAP)}</span></p>${hist ? `<p class="note" style="margin:2px 0">Gần đây: ${esc(hist)}</p>` : ''}<div class="frm"><input id="wxa" type="number" min="1" max="${bal}" placeholder="Số xu chung muốn đổi" value="${esc(MKD.wx)}" style="width:190px"><button class="primary" data-a="wxch" ${bal < 1 ? 'disabled' : ''}>Đổi sang xu Nông Trại</button><button data-a="wxall" ${bal < 1 ? 'disabled' : ''}>Đổi hết</button></div><p class="note">Thắng ván ở các game khác (cần từ 2 người thật) thì nhận xu chung: ${rates}. 1 xu chung đổi được ${WALLET.EXCHANGE.farm.rate} xu Nông Trại. Mỗi ngày nhận tối đa ${fm(WALLET.DAILY_CAP)} xu chung.</p></div>`;
+  return `<div class="card"><h2>💱 Ví chung của web</h2><p style="margin:2px 0">Số dư: <b>${fm(bal)}</b> xu chung <span class="note">· hôm nay đã nhận ${fm(earned)}/${fm(WALLET.DAILY_CAP)}</span></p><p class="note" style="margin:2px 0">Hôm nay còn đổi được <b>${fm(exchangeLeft(WL, t))}</b>/${fm(WALLET.EXCHANGE_DAILY)} xu chung sang các game khác.</p>${hist ? `<p class="note" style="margin:2px 0">Gần đây: ${esc(hist)}</p>` : ''}<div class="frm"><input id="wxa" type="number" min="1" max="${bal}" placeholder="Số xu chung muốn đổi" value="${esc(MKD.wx)}" style="width:190px"><button class="primary" data-a="wxch" ${bal < 1 ? 'disabled' : ''}>Đổi sang xu Nông Trại</button><button data-a="wxall" ${bal < 1 ? 'disabled' : ''}>Đổi hết</button></div><p class="note">Thắng ván ở các game khác (cần từ 2 người thật) thì nhận xu chung: ${rates}. 1 xu chung đổi được ${WALLET.EXCHANGE.farm.rate} xu Nông Trại. Mỗi ngày nhận tối đa ${fm(WALLET.DAILY_CAP)} xu chung và đổi tối đa ${fm(WALLET.EXCHANGE_DAILY)} xu chung sang game khác.</p></div>`;
 }
 async function wxchange(all) {
-  const amt = all ? Math.floor(+WL.c || 0) : MKD.wx, r = await takeForExchange(B, pid, amt, 'farm');
+  const amt = all ? Math.min(Math.floor(+WL.c || 0), exchangeLeft(WL, now())) : MKD.wx, r = await takeForExchange(B, pid, amt, 'farm');
   if (!r.ok) { say(r.m, true); return render(); }
   F.gold += r.got; R.clampGold(F); MKD.wx = ''; say(`💱 Đã đổi ${fm(r.amount)} xu chung thành +${fm(r.got)} xu Nông Trại!`); await saveMine();
 }

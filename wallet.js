@@ -7,6 +7,7 @@ export const WALLET = {
   DAILY_CAP: 500,                                                        // tối đa xu chung nhận từ thắng ván mỗi ngày (giờ VN)
   KEEP: 12,                                                              // số lịch sử giữ lại
   EXCHANGE: { farm: { rate: 1, name: 'Nông Trại Vui' } },                // 1 xu chung = rate xu của trò
+  EXCHANGE_DAILY: 1000,                                                  // mỗi ngày (giờ VN) chỉ đổi được tối đa bấy nhiêu xu chung sang các game khác
 };
 export const GAME_NAME = { masoi: 'Ma sói', caro: 'Cờ caro', sh: 'Săn Bóng', ty: 'Cờ tỷ phú', kh: 'Khai Hoang', typ: 'Gõ Nhanh' };
 export const dayVN = t => Math.floor((t + 7 * 3600e3) / (24 * 3600e3));
@@ -38,15 +39,20 @@ export async function awardMasoi(B, code, g, now = Date.now()) {
   return n;
 }
 /* quy đổi: trả về { ok, amount, got, left } (hàm thuần trên số dư) */
-export function planExchange(w, amount, to = 'farm') {
+export const exchangedToday = (w, now) => (w && w.xd === dayVN(now) ? Math.max(0, +w.xe || 0) : 0);
+export const exchangeLeft = (w, now) => Math.max(0, WALLET.EXCHANGE_DAILY - exchangedToday(w, now));
+export function planExchange(w, amount, to = 'farm', now = Date.now()) {
   const ex = WALLET.EXCHANGE[to]; if (!ex) return { ok: false, m: 'Không đổi được sang trò này.' };
-  amount = Math.floor(+amount); const bal = Math.max(0, +(w && w.c) || 0);
+  amount = Math.floor(+amount); const bal = Math.max(0, +(w && w.c) || 0), left = exchangeLeft(w, now);
+  if (left <= 0) return { ok: false, m: `Hôm nay bạn đã đổi đủ ${WALLET.EXCHANGE_DAILY} xu chung rồi, mai đổi tiếp nhé.` };
   if (!(amount >= 1)) return { ok: false, m: 'Nhập số xu chung muốn đổi.' };
   if (amount > bal) return { ok: false, m: `Ví chung của bạn chỉ có ${bal} xu.` };
-  return { ok: true, amount, got: Math.floor(amount * ex.rate), left: bal - amount };
+  if (left <= 0) return { ok: false, m: `Hôm nay bạn đã đổi đủ ${WALLET.EXCHANGE_DAILY} xu chung rồi, mai đổi tiếp nhé.` };
+  if (amount > left) return { ok: false, m: `Mỗi ngày chỉ đổi tối đa ${WALLET.EXCHANGE_DAILY} xu chung, hôm nay bạn còn đổi được ${left}.` };
+  return { ok: true, amount, got: Math.floor(amount * ex.rate), left: bal - amount, d: dayVN(now), e: exchangedToday(w, now) + amount };
 }
-export async function takeForExchange(B, id, amount, to = 'farm') {   // trừ xu chung (người gọi cộng xu vào trò đích)
+export async function takeForExchange(B, id, amount, to = 'farm', now = Date.now()) {   // trừ xu chung (người gọi cộng xu vào trò đích)
   if (!idOk(id)) return { ok: false, m: 'Chưa đăng nhập.' };
-  const w = await B.get('wallet/' + id), p = planExchange(w, amount, to); if (!p.ok) return p;
-  await B.update({ ['wallet/' + id + '/c']: p.left }); return p;
+  const w = await B.get('wallet/' + id), p = planExchange(w, amount, to, now); if (!p.ok) return p;
+  await B.update({ ['wallet/' + id + '/c']: p.left, ['wallet/' + id + '/xd']: p.d, ['wallet/' + id + '/xe']: p.e }); return p;
 }
