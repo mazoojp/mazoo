@@ -773,7 +773,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=3" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=1" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=4" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=5" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=1" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=12" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=8" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -2173,6 +2173,8 @@ function caroEnter(m) {
     C = v;
     if (!C) { caroLeaveLocal(); render(); return; }
     if (!cBeatSent) { cBeatSent = true; caroBeat(); }
+    if (C.players && C.players[cme.pid] && cme.spec) { cme = { ...cme, spec: false }; store().setItem('caro_me', JSON.stringify(cme)); }   // đã được xếp vào ghế chơi (lên chơi / máy khác)
+    else if (cme.spec === false || !cme.spec) { if (C.players && !C.players[cme.pid] && C.spectators && C.spectators[cme.pid]) { cme = { ...cme, spec: true }; store().setItem('caro_me', JSON.stringify(cme)); } }   // đã xuống khán đài
     const sig = JSON.stringify(v, (k, x) => k === 'seen' ? undefined : x);
     if (sig === cSig) return;
     cSig = sig; render();
@@ -2223,6 +2225,28 @@ async function caroRematch() {   // chơi lại: đổi quân X và O
   const u = { [cbase() + 'phase']: 'play', [cbase() + 'board']: null, [cbase() + 'turn']: 'X', [cbase() + 'last']: null, [cbase() + 'winner']: null, [cbase() + 'winLine']: null, [cbase() + 'resigned']: null, [cbase() + 'left']: null, [cbase() + 'moves']: 0 };
   Object.entries(C.players).forEach(([id, p]) => u[cbase() + 'players/' + id + '/mark'] = p.mark === 'X' ? 'O' : 'X');
   await B.update(u);
+}
+let cMsg = '';
+function cFlash(m) { cMsg = m; caroRender(); setTimeout(() => { if (cMsg === m) { cMsg = ''; if (cme && C && game === 'caro') caroRender(); } }, 4000); }
+async function caroToSpec() {   // người chơi xuống khán đài (khi ván đã kết thúc), nhường ghế cho khán giả
+  if (!C || !cme || cme.spec) return; if (C.phase !== 'end') return cFlash('Chỉ xuống khán đài được khi ván đã kết thúc.');
+  const pid = cme.pid, other = Object.keys(C.players || {}).find(x => x !== pid); if (!other) return cFlash('Bạn là người duy nhất trong phòng nên chưa xuống khán đài được.');
+  const u = { [cbase() + 'players/' + pid]: null, [cbase() + 'players/' + other + '/mark']: null, [cbase() + 'spectators/' + pid]: { name: cme.name, t: Date.now() }, [cbase() + 'phase']: 'wait', [cbase() + 'board']: null, [cbase() + 'turn']: null, [cbase() + 'last']: null, [cbase() + 'winner']: null, [cbase() + 'winLine']: null, [cbase() + 'resigned']: null, [cbase() + 'left']: null, [cbase() + 'moves']: 0 };
+  if (C.host === pid) u[cbase() + 'host'] = other;
+  await B.update(u); cme = { ...cme, spec: true }; store().setItem('caro_me', JSON.stringify(cme)); cFlash('Bạn đã xuống khán đài. Ghế của bạn đang để trống cho người khác.');
+}
+async function caroToPlay() {   // khán giả lên chơi khi còn ghế trống
+  if (!cme || !cme.spec) return; const code = cme.code, pid = cme.pid, name = cme.name;
+  const room = await B.get('caro/' + code); if (!room) return;
+  const ids = Object.keys(room.players || {});
+  if (room.phase !== 'wait' || ids.length >= 2) return cFlash('Ghế đã có người ngồi rồi. Chờ ván sau nhé.');
+  const now = Date.now(), base = 'caro/' + code + '/', u = { [base + 'spectators/' + pid]: null, [base + 'seen/' + pid]: now };
+  if (!ids.length) Object.assign(u, { [base + 'players/' + pid]: { name, t: now }, [base + 'host']: pid });
+  else {
+    const xFirst = Math.random() < 0.5, first = ids[0];
+    Object.assign(u, { [base + 'players/' + first + '/mark']: xFirst ? 'X' : 'O', [base + 'players/' + pid]: { name, t: now, mark: xFirst ? 'O' : 'X' }, [base + 'phase']: 'play', [base + 'board']: null, [base + 'turn']: 'X', [base + 'last']: null, [base + 'winner']: null, [base + 'winLine']: null, [base + 'resigned']: null, [base + 'left']: null, [base + 'moves']: 0 });
+  }
+  await B.update(u); cme = { ...cme, spec: false }; store().setItem('caro_me', JSON.stringify(cme)); caroRender();
 }
 async function caroResign() {
   const mark = caroMark(); if (!C || cme.spec || C.phase !== 'play' || !mark) return;
@@ -2293,12 +2317,12 @@ function caroHomeHTML() {
 }
 function caroRoomHTML() {
   const players = C.players || {}, ids = Object.keys(players), mark = caroMark(), board = C.board || {};
-  const byMark = m => ids.find(id => players[id].mark === m), nm = id => id ? esc(players[id].name) : '…';
+  const byMark = m => ids.find(id => players[id].mark === m) || (C.phase === 'wait' && ids.length === 1 && m === 'X' ? ids[0] : undefined), nm = id => id ? esc(players[id].name) : '…';
   const win = new Set(C.winLine || []), canMove = C.phase === 'play' && !cme.spec && C.turn === mark;
   const turnName = byMark(C.turn);
   let todo, dim = false;
-  if (C.phase === 'wait') { todo = '⏳ Chờ người thứ hai vào. Gửi số phòng cho bạn bè bằng nút “Mời bạn bè”.'; dim = true; }
-  else if (cme.spec) { todo = '👀 Bạn đang xem. Khán giả xem được bàn cờ nhưng không đánh được.'; dim = true; }
+  if (C.phase === 'wait' && !cme.spec) { todo = '⏳ Chờ người thứ hai vào (hoặc khán giả bấm “Lên chơi”). Gửi số phòng cho bạn bè bằng nút “Mời bạn bè”.'; dim = true; }
+  else if (cme.spec) { todo = C.phase === 'wait' && ids.length < 2 ? '🪑 Đang còn một ghế trống! Bấm “Lên chơi” để vào đánh.' : '👀 Bạn đang xem. Khi có ghế trống, bấm “Lên chơi” để vào đánh.'; dim = C.phase !== 'wait' || ids.length >= 2; }
   else if (C.phase === 'end') todo = C.winner === 'draw' ? '🤝 Hòa! Bàn đã đầy. Bấm “Chơi lại” để đổi quân.' : C.winner === mark ? '🏆 Bạn thắng! Bấm “Chơi lại” để đổi quân.' : '😢 Bạn thua. Bấm “Chơi lại” để đổi quân.';
   else if (canMove) todo = `Đến lượt bạn: bấm vào một ô trống để đánh ${mark}.`;
   else { todo = `Chờ ${nm(turnName)} đánh…`; dim = true; }
@@ -2318,19 +2342,21 @@ function caroRoomHTML() {
   return `<div class="cols${(Math.min(1200, Math.max(caroW, caroN() > 15 ? caroN() * 32 : 0))) > 700 ? ' cwide' : ''}"><div class="stack">
     <div class="status"><span class="chip ${C.phase === 'play' ? 'amber' : C.phase === 'end' ? 'green' : 'mute'}">${C.phase === 'play' ? '🎮 Đang chơi' : C.phase === 'end' ? '🏁 Kết thúc' : '⏳ Chờ đối thủ'}</span><span class="chip mute">Nước thứ ${C.moves || 0}</span>${result ? `<span class="chip green">${result}</span>` : ''}</div>
     ${leftNote}
-    <div class="todo ${dim ? 'dim' : ''}">${todo}</div>
+    <div class="todo ${dim ? 'dim' : ''}">${todo}</div>${cMsg ? `<div class="note" style="background:#FFF4E5;color:#B45309;border-radius:12px;padding:10px 14px;margin-bottom:10px">${esc(cMsg)}</div>` : ''}
     ${C.host === cme.pid && !cme.spec && C.phase !== 'play' ? `<div class="card"><div class="cwbar">Số ô mỗi cạnh ${[15, 19, 25, 30].map(n => `<button class="${caroN() === n ? 'sel' : ''}" data-act="caroSize" data-n="${n}" style="width:auto;padding:2px 10px">${n}</button>`).join('')}</div></div>` : ''}
     <div class="card"><div class="cwbar">Cỡ bàn cờ <button data-act="caroW" data-d="-1" title="Thu nhỏ">−</button><button data-act="caroW" data-d="1" title="Phóng rộng">＋</button></div><div class="cboard" style="--cw:${bw}px;--n:${NN}">${cells.join('')}</div></div>
   </div><div class="stack">
     <div class="card"><div class="sec">Người chơi</div><div class="stack" style="gap:10px">${prow('X')}${prow('O')}</div></div>
     ${caroChatHTML()}
     <div class="card"><div class="row">
+      ${cme.spec && C.phase === 'wait' && ids.length < 2 ? '<button class="primary" data-act="ctoPlay">🎮 Lên chơi</button>' : ''}
+      ${C.phase === 'end' && !cme.spec && ids.length > 1 ? '<button data-act="ctoSpec" title="Xuống khán đài, nhường ghế cho khán giả">👀 Xuống xem</button>' : ''}
       ${C.phase === 'end' && !cme.spec ? `<button class="primary" data-act="crematch" ${oppLeft ? 'disabled' : ''}>🔄 Chơi lại</button>` : ''}
       ${C.phase === 'play' && !cme.spec ? '<button data-act="cresign">🏳️ Xin thua</button>' : ''}
       <button data-act="invite">📨 Mời bạn bè</button>
       <button class="ghost" data-act="leave">Rời phòng</button></div></div>
     ${specs.length ? `<div class="card"><div class="sec">👀 Khán giả (${specs.length})</div>${specs.map(x => esc(x.name)).join(', ')}</div>` : ''}
-    <div class="card"><div class="sec">Luật</div><p class="note">Xếp đủ ${CARO_WIN} ô liền nhau (ngang, dọc, chéo) để thắng. X đi trước. Ô viền vàng là nước đi vừa rồi.</p></div>
+    <div class="card"><div class="sec">Luật</div><p class="note">Xếp đủ ${CARO_WIN} ô liền nhau (ngang, dọc, chéo) để thắng. X đi trước. Ô viền vàng là nước đi vừa rồi. Hết ván, người chơi bấm “Xuống xem” để nhường ghế; khán giả bấm “Lên chơi” khi còn ghế trống.</p></div>
   </div></div>`;
 }
 
@@ -2405,6 +2431,8 @@ document.addEventListener('click', e => {
   if (a === 'rank') { showRank = !showRank; if (showRank) rankData = null; render(); return; }
   if (a === 'rankBg') { if (e.target === el) { showRank = false; render(); } return; }
   if (a === 'cresign') { caroResign(); return; }
+  if (a === 'ctoSpec') { caroToSpec(); return; }
+  if (a === 'ctoPlay') { caroToPlay(); return; }
   if (a === 'cclaim') { caroClaim(); return; }
   if (a === 'chatdown') { const l = el.closest('.chatlist,#gchatlist,#cchatlist'); if (l) { l.scrollTop = l.scrollHeight; if (chatSeen[l.id || 'chat']) chatSeen[l.id || 'chat'].pend = false; } chatArrows(); return; }
   if (a === 'go') {
@@ -2718,7 +2746,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261214c';
+const APP_V = '20261214d';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

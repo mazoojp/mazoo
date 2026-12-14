@@ -60,6 +60,8 @@
   html[data-mode=dark] .sign .bd{background:linear-gradient(180deg,#6d5a40,#5c4b35);border-color:#3f3223;color:#f1e6d3;box-shadow:0 2px 0 #3f3223}
   .plot .fz{position:absolute;top:22px;left:6px;font-size:11px}
   .plot .soil{position:absolute;bottom:14px;right:4px;font-size:20px}
+  .plot.dead{background:#5b4646;border-color:#9b3d3d;border-width:2px;filter:saturate(.3)} .plot.dead .e{filter:grayscale(1) brightness(.7);opacity:.6;transform:rotate(-18deg)} .plot.dead .rip{position:absolute;top:6px;right:6px;font-size:18px} .plot.dead .t{color:#ffd0d0}
+  .anis{display:flex;flex-wrap:wrap;gap:2px;font-size:26px;line-height:1.1;margin:4px 0} .anis .x{filter:grayscale(1) brightness(.6);opacity:.7;transform:rotate(90deg);display:inline-block}
   .plot.hot{border-color:#b9715a}
   .notes{display:flex;flex-direction:column;align-items:center;gap:4px;margin:-4px 0 10px}
   .notes .nt{background:#f6e7a6;color:#4a3b0a;border:1px solid #c9b25a;border-radius:4px;padding:2px 8px;font-size:12px;transform:rotate(-1.2deg);box-shadow:0 1px 0 #0003} .notes .nt:nth-child(even){transform:rotate(1.4deg)}
@@ -92,7 +94,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=2';
+import * as R from './farm_rules.js?v=3';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -144,7 +146,7 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'farm', sel = 'carrot', vmode = 'steal', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -210,6 +212,7 @@ function tapPlot(i) {
   const t = now(), s = R.plotState(F, i, t);
   if (i >= F.n) { if (i === F.n) return act(R.unlockPlot(F)); return say('Mở các ô trước đã.', true); }
   if (s.s === 'empty') { if (!CROPS[sel]) return say('Chọn một loại hạt để gieo (phân bón chỉ dùng cho cây đang lớn).', true); return act(R.plant(F, i, sel, t)); }
+  if (s.s === 'dead') { const r = R.clearDead(F, i, t); return act(r, doneKeys(r.keys)); }
   if (s.soil) { const r = R.cleanSoil(F, i, t); return act(r, doneKeys(r.keys)); }
   if (s.bug || s.bugLate) { const r = R.killBug(F, i, t); return act(r, doneKeys(r.keys)); }
   if (s.s === 'ripe') return act(R.harvest(F, i, t), { [uPath(pid) + '/st/p' + i]: null });
@@ -218,7 +221,7 @@ function tapPlot(i) {
 }
 async function tapVisit(i) {
   const V = visit.V, t = now(); if (!V) return;
-  if (vmode === 'bug' || vmode === 'poo') return doPrank(vmode, i);
+  if (vmode === 'bug' || vmode === 'poo' || vmode === 'dump') return doPrank(vmode, i);
   if (vmode !== 'steal') return;
   if (visit.npc) {
     const why = R.canSteal(V, F, i, pid, t); if (why) return say(why, true);
@@ -264,17 +267,18 @@ const ago = ms => { const s = Math.floor((now() - ms) / 1000); return s < 60 ? '
 function plotHtml(Fm, i, mineView) {
   const t = now(); if (i >= Fm.n) return `<button class="plot locked" data-a="p" data-i="${i}">${i === Fm.n && mineView ? '🔒<br>Mở ô<br>' + R.plotCost(Fm.n) + ' xu' : '🔒'}</button>`;
   const s = R.plotState(Fm, i, t); if (s.s === 'empty') return `<button class="plot" data-a="p" data-i="${i}"><span class="e" style="opacity:.35">＋</span></button>`;
+  if (s.s === 'dead') return `<button class="plot dead" data-a="${mineView ? 'p' : 'v'}" data-i="${i}"><span class="e">${(CROPS[s.c] || { e: '🌱' }).e}</span><span class="rip">💀</span><span class="t">${mineView ? '☠️ Cây chết · dọn xác' : '☠️ Cây đã chết'}</span></button>`;
   const C = CROPS[s.c], emo = s.s === 'ripe' ? C.e : s.prog < 0.35 ? '🌱' : '🌿';
   const bug = s.bug || s.bugLate ? '<span class="bug">🐛</span>' : '', wd = '💧'.repeat(s.w) ? `<span class="wd">${'💧'.repeat(s.w)}</span>` : '', fz = s.f || s.b ? `<span class="fz">${s.f ? '🌿' : ''}${s.b ? '⚡' : ''}</span>` : '', soil = s.soil ? '<span class="soil">💩</span>' : '';
   if (mineView) { const stl = R.stolenOn(Fm, i); return `<button class="plot ${s.s === 'ripe' ? 'ripe' : ''}" data-a="p" data-i="${i}"><span class="bar"><i style="width:${Math.round(s.prog * 100)}%"></i></span>${wd}${fz}${bug}<span class="e">${emo}</span>${soil}<span class="t">${s.soil ? 'Dọn phân!' : s.s === 'ripe' ? (stl ? '⚠️ bị trộm ' + stl : 'Chín! Thu') : fmt(s.left)}</span></button>`; }
   let why, lab; const m = vmode;
   if (m === 'steal') { why = s.s === 'ripe' ? R.canSteal(Fm, F, i, pid, t) : 'x'; lab = s.s === 'ripe' ? (why ? '🚫' : '🤫 Trộm') : fmt(s.left); }
-  else if (m === 'bug' || m === 'poo') { why = R.canPrank(Fm, F, m, i, pid, t); lab = !why ? (m === 'bug' ? '🐛 Thả' : '💩 Ném') : s.s === 'ripe' ? 'Chín' : fmt(s.left); }
+  else if (m === 'bug' || m === 'poo' || m === 'dump') { why = R.canPrank(Fm, F, m, i, pid, t); lab = !why ? (m === 'bug' ? '🐛 Thả' : m === 'dump' ? '🚽 Ỉa' : '💩 Ném') : s.s === 'ripe' ? 'Chín' : fmt(s.left); }
   else { why = 'x'; lab = s.s === 'ripe' ? 'Chín' : fmt(s.left); }
   return `<button class="plot ${!why ? 'hot ripe' : s.s === 'ripe' ? 'cap' : ''}" data-a="v" data-i="${i}"><span class="bar"><i style="width:${Math.round(s.prog * 100)}%"></i></span>${fz}${soil}<span class="e">${emo}</span><span class="t">${lab}</span></button>`;
 }
 const gname = Fm => (Fm.gn && String(Fm.gn).trim()) || 'Vườn của ' + Fm.name;
-function signHtml(Fm, mine) { return `<div class="sign"><div class="bd">${R.avOf(Fm) || '🌾'} ${esc(gname(Fm))}<small>${mine ? 'Chủ vườn: ' + esc(Fm.name) + ' · ' : 'Chủ vườn: ' + esc(Fm.name) + ' · '}cấp ${Fm.lv}</small>${mine ? '<button data-a="rename" title="Đổi tên vườn">✏️</button>' : ''}</div><div class="po"></div></div>`; }
+function signHtml(Fm, mine) { return `<div class="sign"><div class="bd">${R.avOf(Fm) || '🌾'} ${esc(gname(Fm))}<small>${mine ? 'Chủ vườn: ' + esc(Fm.name) + ' · ' : 'Chủ vườn: ' + esc(Fm.name) + ' · '}cấp ${Fm.lv}</small>${mine ? '<button data-a="rename" title="Đổi tên vườn (lần đầu miễn phí)">✏️</button>' : ''}</div><div class="po"></div></div>`; }
 function notesHtml(Fm, mine) {
   const a = R.activeNotes(Fm, now()); if (!a.length) return '';
   return `<div class="notes">${a.map(([k, e]) => `<span class="nt">📝 ${esc(STICKERS[e.s] || '…')} <small>· ${esc(e.bn || '')}</small></span>`).join('')}${mine ? '<button data-a="tear" style="min-height:30px;font-size:12px">🧽 Gỡ giấy troll</button>' : ''}</div>`;
@@ -284,7 +288,7 @@ function topHtml() {
   return `<div class="top"><b>${R.avOf(F) || '🌾'} ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><div class="st"><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
 }
 function alertsHtml() {
-  const t = now(); return Object.entries(F.log).filter(([k, e]) => R.isCatchable(e.k) && e.live && !e.caught && t - e.t < 90000).map(([k, e]) => `<div class="toast alert">🚨 ${esc(e.bn)} đang ${e.k === 'steal' || e.k === 'egg' || e.k === 'milk' ? 'trộm' : 'phá'} vườn bạn! <button class="danger" data-a="catch" data-k="${k}">Bắt quả tang!</button> <span class="note">(còn ${Math.max(0, 90 - Math.floor((t - e.t) / 1000))} giây)</span></div>`).join('');
+  const t = now(); return Object.entries(F.log).filter(([k, e]) => R.isCatchable(e.k) && e.live && !e.caught && t - e.t < 90000).map(([k, e]) => `<div class="toast alert">🚨 ${esc(e.bn)} đang ${['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? 'trộm' : 'phá'} vườn bạn! <button class="danger" data-a="catch" data-k="${k}">Bắt quả tang!</button> <span class="note">(còn ${Math.max(0, 90 - Math.floor((t - e.t) / 1000))} giây)</span></div>`).join('');
 }
 function farmView() {
   const t = now(), seeds = Object.entries(CROPS).map(([k, C]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < C.lv ? 'disabled' : ''}><span>${C.e}</span><span>${C.n}</span><span class="note">${F.lv < C.lv ? 'Cấp ' + C.lv : C.seed + ' xu · ' + fmt(C.grow)}</span></button>`).join('');
@@ -315,11 +319,12 @@ function penCard(kind) {
   if (!R.unlocked(F, kind)) return `<div class="card pen"><h2>🔒 ${D.n}</h2><p class="note">Mở khoá khi tổng xu đã kiếm được đạt <b>${D.unlock.toLocaleString('vi')}</b> (hiện ${(F.earn || 0).toLocaleString('vi')}). Nhận ${D.e} ảnh đại diện kỷ niệm.</p><div class="bar2"><i style="width:${Math.min(100, Math.round((F.earn || 0) / D.unlock * 100))}%"></i></div></div>`;
   const v = R.penView(F, kind, t) || { n: 0, cap: D.capMax, held: 0, stolen: 0, net: 0, fedLeft: 0, full: false, scared: 0, nextIn: null, max: 0 }, feeds = Object.entries(D.feed).map(([c, dur]) => { const have = F.inv[c] || 0; return `<button data-a="feed" data-k="${kind}" data-c="${c}" data-q="1" ${have && v.n ? '' : 'disabled'}>${CROPS[c].e} Cho ăn 1 (có ${have})</button><button data-a="feed" data-k="${kind}" data-c="${c}" data-q="99" ${have && v.n ? '' : 'disabled'}>${CROPS[c].e} Cho ăn đầy</button>`; }).join('');
   const eat = Object.entries(D.feed).map(([c, d]) => `${CROPS[c].e} ${CROPS[c].n} nuôi 1 con ${fmt(d)}`).join(', ');
-  const st = v.scared > 0 ? `😱 Đang hoảng sợ vì bị dọa, còn ${fmt(v.scared)}` : !v.n ? 'Chưa có con nào, mua về nuôi nào.' : v.fedLeft > 0 ? `🍽️ Còn thức ăn ${fmt(v.fedLeft)}${v.full ? ' · kho chuồng đầy, thu đi!' : v.nextIn != null ? ' · đợt sau ' + fmt(v.nextIn) : ''}` : '⚠️ Hết thức ăn, nghỉ đẻ. Cho ăn đi!';
+  const st = v.n === 0 && v.dead ? `🪦 Chết hết rồi. Chôn cất rồi mua con mới.` : v.starveIn != null && v.starveIn < 12 * 3600e3 ? `⚠️ Đói lả! Còn ${fmt(v.starveIn)} nữa là có con chết đói, cho ăn gấp!` : v.scared > 0 ? `😱 Đang hoảng sợ vì bị dọa, còn ${fmt(v.scared)}` : !v.n ? 'Chưa có con nào, mua về nuôi nào.' : v.fedLeft > 0 ? `🍽️ Còn thức ăn ${fmt(v.fedLeft)}${v.full ? ' · kho chuồng đầy, thu đi!' : v.nextIn != null ? ' · đợt sau ' + fmt(v.nextIn) : ''}` : '⚠️ Hết thức ăn, nghỉ đẻ. Cho ăn đi!';
   const ac = R.animalCost(F, kind);
-  return `<div class="card pen"><h2>${D.e} ${D.n} · ${v.n}/${v.cap} ${D.a.toLowerCase()}</h2>
+  return `<div class="card pen"><h2>${D.e} ${D.n} · ${v.n}/${v.cap} ${D.a.toLowerCase()}${v.dead ? ' · 🪦 ' + v.dead + ' chết' : ''}</h2>
+  <div class="anis">${(D.e + ' ').repeat(v.n).trim().split(' ').filter(Boolean).map(x => '<span>' + x + '</span>').join('')}${Array.from({ length: v.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div>
   <div class="row"><span class="big">${PR.e}</span><div style="flex:1"><div><b>${v.net}</b> ${PR.n.toLowerCase()} đang chờ thu${v.stolen ? ` <span class="note">(đã bị nẫng ${v.stolen})</span>` : ''} <span class="note">/ chứa tối đa ${v.max}</span></div><div class="bar2"><i style="width:${v.max ? Math.round(v.held / v.max * 100) : 0}%"></i></div><div class="note">${st}</div></div></div>
-  <div class="btns"><button class="primary" data-a="collect" data-k="${kind}" ${v.net ? '' : 'disabled'}>${PR.e} Thu ${v.net} (${v.net * PR.price} xu)</button><button data-a="buyan" data-k="${kind}" ${v.n >= v.cap || F.gold < ac ? 'disabled' : ''}>➕ Mua ${D.a.toLowerCase()} ${v.n >= v.cap ? '(đầy)' : '(' + ac + ' xu)'}</button></div>
+  <div class="btns"><button class="primary" data-a="collect" data-k="${kind}" ${v.net ? '' : 'disabled'}>${PR.e} Thu ${v.net} (${v.net * PR.price} xu)</button><button data-a="buyan" data-k="${kind}" ${v.n + v.dead >= v.cap || F.gold < ac ? 'disabled' : ''}>➕ Mua ${D.a.toLowerCase()} ${v.n + v.dead >= v.cap ? '(đầy)' : '(' + ac + ' xu)'}</button>${v.dead ? `<button class="danger" data-a="bury" data-k="${kind}">🪦 Chôn ${v.dead} con chết</button>` : ''}</div>
   <div class="btns">${feeds}</div><p class="note">${D.a} ăn: ${eat}. Mỗi ${fmt(D.every)} một con cho 1 ${PR.n.toLowerCase()} khi còn ăn. Chuồng chứa tối đa ${D.store} ${PR.n.toLowerCase()} mỗi con.</p></div>`;
 }
 function avatarCard() {
@@ -337,16 +342,17 @@ function visitView() {
   const V = visit && visit.V; if (!V) return `<div class="card">Đang mở vườn…</div>`;
   const t = now(), guard = [R.active(V, 'dog', t) || V.dogAlways ? '🐕 có chó' : '', R.active(V, 'scare', t) ? '🧑‍🌾 có bù nhìn' : '', R.active(V, 'fence', t) ? '🎋 có rào tre' : ''].filter(Boolean).join(' · ');
   const real = !visit.npc, mo = [['steal', '🤫 Trộm', 0]].concat(Object.entries(PRANKS).map(([k, X]) => [k, X.e + ' ' + X.n, X.cost])).map(([k, n, c]) => `<button class="${vmode === k ? 'on' : ''}" data-a="mode" data-k="${k}" ${k !== 'steal' && !real ? 'disabled' : ''}>${n}${c ? ' · ' + c : ''}</button>`).join('');
-  const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !pv.n) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}</span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}</div>`; }).join('');
+  const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !(pv.n || pv.dead)) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}<div class="anis">${Array.from({ length: pv.n }, () => '<span>' + D.e + '</span>').join('')}${Array.from({ length: pv.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div></span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}${vmode === 'dump' && pv.n ? `<button data-a="prankgo" data-k="dump" data-t="${k}">🚽 Ỉa</button>` : ''}</div>`; }).join('');
   const sub = vmode === 'note' ? `<div class="modes">${STICKERS.map((x, i) => `<button data-a="prankgo" data-k="note" data-t="${i}">${esc(x)}</button>`).join('')}</div>` : '';
-  const hint = { steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Chọn tờ giấy để dán lên bảng tên vườn.' }[vmode];
+  const hint = { steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', dump: 'Chạm một ô có cây (hoặc bấm 🚽 Ỉa ở chuồng) để ỉa bậy: cây/con vật chết luôn! (2 lần/ngày, hồi chiêu 12 giờ)', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Chọn tờ giấy để dán lên bảng tên vườn.' }[vmode];
   return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
   ${V.lv < R.PROTECT_LV ? '<div class="toast">🛡️ Người mới được bảo vệ, chưa trộm hay phá được. Quay lại sau nhé.</div>' : ''}
   <div class="modes">${mo}</div>${sub}<p class="note" style="margin:0 0 8px">${hint}</p>
   ${signHtml(V, false)}${notesHtml(V, false)}<div class="field"><div class="grid">${Array.from({ length: V.n }, (_, i) => plotHtml(V, i, false)).join('')}</div></div>${penBox ? `<div class="card list" style="margin-top:10px">${penBox}</div>` : ''}<p class="note">Cẩn thận chó cắn, bẫy kẹp và chủ vườn bắt quả tang! Còn ${R.DAILY_STEALS - (F.ds.d === R.dayOf(t) ? F.ds.n : 0)} lượt trộm, ${R.DAILY_PRANKS - (F.dp.d === R.dayOf(t) ? F.dp.n : 0)} lượt quậy hôm nay.</p>`;
 }
+const DOGW = { steal: 'đang nẫng nông sản', pen: 'đang rình trứng sữa', bug: 'đang thả sâu', poo: 'đang ném phân', dump: 'đang ngồi xổm ỉa bậy', fright: 'đang định hù thú', note: 'đang dán giấy troll' };
 function logView() {
-  const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).slice(0, 40).map(([k, e]) => { const C = THING[e.c] || {}, cau = e.caught ? ' · <b>đã bị bắt!</b>' : ''; const m = e.k === 'steal' || e.k === 'egg' || e.k === 'milk' ? `🤫 <b>${esc(e.bn)}</b> trộm ${e.n} ${C.e || ''} ${C.n || ''}${cau}` : e.k === 'dog' ? `🐕 Chó nhà bạn cắn <b>${esc(e.bn)}</b> (phạt ${e.f || 0} xu)` : e.k === 'trap' ? `🪤 Bẫy kẹp bắt được <b>${esc(e.bn)}</b> (phạt ${e.f || 0} xu)` : e.k === 'bug' ? `🐛 <b>${esc(e.bn)}</b> thả sâu vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'poo' ? `💩 <b>${esc(e.bn)}</b> ném phân vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'fright' ? `👻 <b>${esc(e.bn)}</b> dọa ${e.p === 'cow' ? 'bò' : 'gà'} nhà bạn${cau}` : e.k === 'note' ? `📝 <b>${esc(e.bn)}</b> dán giấy "${esc(STICKERS[e.s] || '')}"${cau}` : `🧑‍🌾 Bù nhìn doạ <b>${esc(e.bn)}</b> bỏ chạy`; return `<div class="it"><span class="m">${m}<br><span class="note">${ago(e.t)}</span></span>${R.isCatchable(e.k) ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
+  const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).slice(0, 40).map(([k, e]) => { const C = THING[e.c] || {}, cau = e.caught ? ' · <b>đã bị bắt!</b>' : ''; const m = ['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? `🤫 <b>${esc(e.bn)}</b> trộm ${e.n} ${C.e || ''} ${C.n || ''}${cau}` : e.k === 'dog' ? `🐕 Chó nhà bạn táp mông <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó rớt ví mất ${e.f || 0} xu!` : e.k === 'trap' ? `🪤 Bẫy kẹp của bạn kẹp trúng <b>${esc(e.bn)}</b> lúc ${DOGW[e.w] || 'đang rình'}, nó mất ${e.f || 0} xu và hét thất thanh!` : e.k === 'bug' ? `🐛 <b>${esc(e.bn)}</b> thả sâu vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'poo' ? `💩 <b>${esc(e.bn)}</b> ném phân vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'dump' ? (e.p ? `🚽 <b>${esc(e.bn)}</b> ỉa bậy vào ${(PENS[e.p] || { n: 'chuồng' }).n.toLowerCase()} bạn làm chết 1 con 🪦${cau}` : `🚽 <b>${esc(e.bn)}</b> ỉa bậy làm chết cây ở ô ${(e.i || 0) + 1}${cau}`) : e.k === 'fright' ? `👻 <b>${esc(e.bn)}</b> dọa ${(PENS[e.p] || { a: 'gà' }).a.toLowerCase()} nhà bạn${cau}` : e.k === 'note' ? `📝 <b>${esc(e.bn)}</b> dán giấy "${esc(STICKERS[e.s] || '')}"${cau}` : `🧑‍🌾 Bù nhìn doạ <b>${esc(e.bn)}</b> chạy té quần${e.f ? ', rớt ' + e.f + ' xu' : ''}`; const mm = m + (e.sl ? ` <span class="note">· 🤕 trên đường chạy về còn tự vấp ngã, rớt ${e.sl} xu</span>` : ''); return `<div class="it"><span class="m">${mm}<br><span class="note">${ago(e.t)}</span></span>${R.isCatchable(e.k) ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
   return `${topHtml()}<div class="card"><h2>📜 Nhật ký trộm cắp và quậy phá</h2><div class="list">${rows}</div></div>`;
 }
 function rankView() {
@@ -357,10 +363,11 @@ function rankView() {
 function rulesView() {
   return `${topHtml()}<div class="card rl"><h2>📖 Cách chơi</h2>
   <h3>Làm vườn</h3><p>Mua hạt (trừ xu), gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
+  <h3>Bảng tên vườn ✏️</h3><p>Bấm ✏️ trên bảng gỗ để đổi tên vườn. <b>Lần đầu miễn phí</b>, từ lần thứ hai tốn 150 xu, rồi 600, 1.350, 2.400… (150 × số lần đã đổi²).</p>
   <h3>Phân bón 🌿⚡</h3><p>Mua ở Cửa hàng (từ cấp ${FERT.fert.lv}), chọn phân ở tab Vườn rồi chạm ô cây <b>đang lớn</b>. 🌿 Phân bón: thu thêm 30% sản lượng. ⚡ Phân siêu tốc: lớn nhanh hơn 35%. Mỗi ô dùng mỗi loại một lần. Cây đắt (dưa hấu, bí ngô, hướng dương) bón mới lời, cà rốt bón là lỗ.</p>
-  <h3>Chuồng trại 🐔🦆🐖🐄</h3><p>Chuồng mở khoá theo <b>tổng xu đã kiếm được</b> (bán nông sản, quà, thưởng): 🐔 gà 10.000, 🦆 vịt 20.000, 🐖 heo 50.000, 🐄 bò 100.000. Mỗi mốc tặng một <b>ảnh đại diện kỷ niệm</b> hiện cạnh tên bạn. Con thứ n giá gốc × n² như mua đất. Vào tab <b>Chuồng</b>, mua con, <b>cho ăn nông sản</b> của vườn; còn ăn thì mới ra trứng 🥚, thịt 🥓, sữa 🥛; hết ăn là nghỉ. Thu về kho rồi bán.</p>
+  <h3>Chuồng trại 🐔🦆🐖🐄</h3><p>Chuồng mở khoá theo <b>tổng xu đã kiếm được</b> (bán nông sản, quà, thưởng): 🐔 gà 10.000, 🦆 vịt 20.000, 🐖 heo 50.000, 🐄 bò 100.000. Mỗi mốc tặng một <b>ảnh đại diện kỷ niệm</b> hiện cạnh tên bạn. Con thứ n giá gốc × n² như mua đất. Vào tab <b>Chuồng</b>, mua con, <b>cho ăn nông sản</b> của vườn; còn ăn thì mới ra trứng 🥚, thịt 🥓, sữa 🥛; hết ăn là nghỉ, <b>để đói liền 24 giờ thì chết đói một con</b> (hiện 🪦, phải chôn cất rồi mới mua con mới). Thu về kho rồi bán.</p>
   <h3>Trộm cắp 🤫</h3><ul><li>Vào tab <b>Hàng xóm</b>, đi thăm vườn người khác, chạm ô đã chín để nẫng một ít.</li><li>Mỗi ô chỉ bị trộm tối đa 40% sản lượng, mỗi người chỉ trộm một lần trên một ô. Chủ vườn không bao giờ mất sạch.</li><li>Tối đa ${R.DAILY_STEALS} lần trộm mỗi ngày, mỗi vườn chờ ${R.COOLDOWN / 60000} phút mới trộm lại. Cần cấp ${R.MIN_STEAL_LV} để đi trộm; vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li><b>Phòng thủ:</b> 🐕 chó (50% cắn kẻ trộm, mua từ cấp 5), 🧑‍🌾 bù nhìn (30% doạ chạy, mua từ cấp 4), 🎋 rào tre (khoá vườn 2 giờ, mua từ cấp 6).</li><li>Chủ vườn đang online sẽ thấy cảnh báo và có <b>90 giây</b> để bắt quả tang: kẻ trộm bị phạt xu.</li><li>Bị trộm rồi thì xem <b>Nhật ký</b> và báo thù!</li><li>Trộm được cả <b>trứng và sữa</b> trong chuồng (tối đa 40%, mỗi người một lần mỗi chuồng).</li></ul>
-  <h3>Quậy phá 😈</h3><ul><li>Đi thăm vườn người thật, chọn chiêu (tốn ít xu): 🐛 <b>thả sâu</b> (không bắt thì mất 1 sản lượng), 💩 <b>ném phân</b> (phải dọn mới tưới/thu hoạch được), 👻 <b>dọa gà/bò</b> (nghỉ đẻ ${R.SCARE_MS / 60000} phút), 📝 <b>dán giấy</b> troll lên bảng tên vườn (3 giờ).</li><li>Mỗi chiêu chờ ${R.PRANK_CD / 60000} phút với cùng một vườn, tối đa ${R.DAILY_PRANKS} lần/ngày. Vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li>🪤 <b>Bẫy kẹp</b> (từ cấp ${ITEMS.trap.lv}, tối đa ${ITEMS.trap.max}): 60% sập khi có kẻ trộm/phá, kẻ đó bị phạt nặng. Chó, bù nhìn, rào tre cũng chặn được cả quậy phá.</li><li>Chủ vườn đang online bắt quả tang được cả kẻ quậy phá và gỡ luôn hiệu ứng.</li></ul>
+  <h3>Quậy phá 😈</h3><ul><li>Đi thăm vườn người thật, chọn chiêu (tốn ít xu): 🐛 <b>thả sâu</b> (không bắt thì mất 1 sản lượng), 💩 <b>ném phân</b> (phải dọn mới tưới/thu hoạch được), 👻 <b>dọa gà/bò</b> (nghỉ đẻ ${R.SCARE_MS / 60000} phút), 📝 <b>dán giấy</b> troll lên bảng tên vườn (3 giờ).</li><li>🚽 <b>Ỉa bậy</b> (30 xu): làm <b>chết hẳn</b> cây ở một ô (hoặc một con gà/vịt/heo/bò trong chuồng), chủ vườn mất của và phải dọn xác/chôn cất. Mỗi ngày tối đa 2 lần, hồi chiêu 12 giờ. Chủ vườn bắt quả tang kịp (90 giây) thì cây sống lại.</li><li>Mỗi chiêu chờ ${R.PRANK_CD / 60000} phút với cùng một vườn, tối đa ${R.DAILY_PRANKS} lần/ngày. Vườn dưới cấp ${R.PROTECT_LV} được bảo vệ.</li><li>😂 Kẻ xấu gặp hạn sẽ rớt xu: chó cắn (20 + 10 × cấp), bẫy kẹp (50 + 10 × cấp), bù nhìn hù (3 + cấp), và 12% tự vấp ngã khi chạy về (nhẹ thôi, tối đa 10% ví).</li><li>🪤 <b>Bẫy kẹp</b> (từ cấp ${ITEMS.trap.lv}, tối đa ${ITEMS.trap.max}): 60% sập khi có kẻ trộm/phá, kẻ đó bị phạt nặng. Chó, bù nhìn, rào tre cũng chặn được cả quậy phá.</li><li>Chủ vườn đang online bắt quả tang được cả kẻ quậy phá và gỡ luôn hiệu ứng.</li></ul>
   <p class="note">Đây chỉ là trò chơi cho vui: nông sản và xu đều là ảo.</p></div>`;
 }
 function render() {
@@ -376,7 +383,7 @@ $app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (b && b.dataset.a === 'auth') return doAuth(); if (b && b.dataset.a === 'authmode') { authMode = authMode === 'reg' ? 'login' : 'reg'; authErr = ''; authName = (document.getElementById('an') || {}).value || ''; return authView(); }
   if (!b || !F) return; const a = b.dataset.a, d = b.dataset, t = now();
   if (a === 'logout') logout();
-  else if (a === 'rename') { const n = prompt('Tên vườn của bạn (tối đa 24 ký tự):', gname(F)); if (n !== null) { F.gn = n.replace(/\s+/g, ' ').trim().slice(0, 24); if (F.gn === 'Vườn của ' + F.name) F.gn = ''; saveMine().then(() => { say('Đã đổi bảng tên vườn.'); }); } }
+  else if (a === 'rename') { const c = R.renameCost(F), n = prompt(`Tên vườn mới (tối đa 24 ký tự).\n${c ? 'Phí đổi tên: ' + c + ' xu (bạn có ' + F.gold + ').' : 'Lần đầu miễn phí! Từ lần sau tốn xu, càng đổi càng đắt.'}`, R.gnameOf(F)); if (n !== null) act(R.renameFarm(F, n)); }
   else if (a === 'tab') { if (view === 'visit' && d.k !== 'near') closeVisit(); view = d.k; render(); }
   else if (a === 'seed') { sel = d.k; render(); }
   else if (a === 'p') tapPlot(+d.i);
@@ -396,6 +403,7 @@ $app.addEventListener('click', e => {
   else if (a === 'buyfz') act(R.buyFert(F, d.k, +d.q));
   else if (a === 'avatar') act(R.setAvatar(F, d.k));
   else if (a === 'buyan') act(R.buyAnimal(F, d.k, t));
+  else if (a === 'bury') { const r = R.buryPen(F, d.k, t); act(r, doneKeys(r.keys)); }
   else if (a === 'feed') act(R.feedPen(F, d.k, d.c, +d.q, t));
   else if (a === 'collect') { const r = R.collectPen(F, d.k, t); act(r, { [uPath(pid) + '/ps/' + d.k]: null }); }
 });

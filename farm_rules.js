@@ -46,6 +46,7 @@ export const PENS = {
 export const unlocked = (F, kind) => (F.earn || 0) >= PENS[kind].unlock;
 export const unlockedList = F => Object.keys(PENS).filter(k => unlocked(F, k));
 export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return PENS[kind].buy * (n + 1) * (n + 1); };
+export const STARVE_MS = 24 * HOUR;   // hết thức ăn liền 24 giờ thì chết đói một con, rồi cứ 24 giờ nữa chết thêm
 export const MAXFED = 4 * HOUR;       // máng ăn đầy tối đa 4 giờ
 export const SCARE_MS = 10 * MIN;     // bị dọa thì nghỉ đẻ/cho sữa 10 phút
 /* troll */
@@ -53,11 +54,12 @@ export const PRANKS = {
   bug: { n: 'Thả sâu', e: '🐛', cost: 12, d: 'Thả sâu vào một ô đang lớn: chủ vườn không bắt thì mất 1 sản lượng' },
   poo: { n: 'Ném phân', e: '💩', cost: 10, d: 'Ném phân lên một ô: chủ vườn phải dọn mới tưới/thu hoạch tiếp được' },
   fright: { n: 'Dọa thú', e: '👻', cost: 20, d: 'Dọa gà hoặc bò nhà người ta: nghỉ đẻ/cho sữa 10 phút' },
+  dump: { n: 'Ỉa bậy', e: '🚽', cost: 30, d: 'Ỉa lên một ô cây: cây CHẾT (chủ vườn phải dọn xác, mất hạt). Mỗi ngày 2 lần, hồi chiêu 12 giờ' },
   note: { n: 'Dán giấy', e: '📝', cost: 5, d: 'Dán tờ giấy troll lên bảng tên vườn (3 giờ, chủ vườn gỡ được)' },
 };
 export const STICKERS = ['😴 Chủ vườn ngủ gật', '🤡 Nông dân tập sự', '🥕 Mới biết trồng cà rốt', '💸 Đang nợ nần', '🐔 Gà còn giỏi hơn chủ', '🧟 Vườn có ma'];
-export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR;
-const CATCHABLE = new Set(['steal', 'egg', 'milk', 'bug', 'poo', 'fright', 'note']);
+export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 12 * HOUR, DUMP_DAILY = 2;
+const CATCHABLE = new Set(['steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
 
 export const NPCS = [
@@ -73,11 +75,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = lvOf(F.xp); F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -85,6 +87,8 @@ export function norm(F) {
 /* ---- hiệu ứng troll suy ra từ nhật ký (chỉ chủ vườn sửa 'done') ---- */
 const fxOn = (F, k, pred) => Object.entries(F.log || {}).filter(([key, e]) => e && e.k === k && !e.done && pred(e));
 export const forcedBug = (F, i, p) => !!F && fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).length > 0;
+export const fxDead = (F, kind) => (F && F.log ? fxOn(F, 'dump', e => e.p === kind).length : 0);
+export const dead = (F, i, p) => !!F && fxOn(F, 'dump', e => e.i === i && (e.t || 0) >= p.at).length > 0;
 export const soiled = (F, i, p) => !!F && fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).length > 0;
 export const scareEnd = (F, kind) => (F && F.log ? fxOn(F, 'fright', e => e.p === kind).reduce((m, [, e]) => Math.max(m, (e.t || 0) + SCARE_MS), 0) : 0);
 export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < NOTE_MS).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3);
@@ -96,6 +100,7 @@ export const hasBug = (i, p, now, F) => (!p.k && hash(i + 1, p.at % 100003) % 3 
 export function plotState(F, i, now) {
   const p = F.p['p' + i];
   if (!p || !CROPS[p.c]) return { s: 'empty' };
+  if (dead(F, i, p)) return { s: 'dead', c: p.c };
   const g = growMs(p), t = now - p.at, ripe = t >= g, bug = hasBug(i, p, now, F);
   return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, soil: soiled(F, i, p) };
 }
@@ -131,6 +136,11 @@ export function killBug(F, i, now) {
   const keys = fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
   p.k = 1; addXp(F, 2); return ok('Đã bắt sâu.', { keys });
 }
+export function clearDead(F, i, now) {
+  const p = F.p['p' + i]; if (!p || !dead(F, i, p)) return no('Ô này không có cây chết.');
+  const keys = fxOn(F, 'dump', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
+  delete F.p['p' + i]; delete F.st['p' + i]; return ok('Đã dọn xác cây. Gieo lại thôi, hứ! 😤', { keys });
+}
 export function cleanSoil(F, i, now) {
   const p = F.p['p' + i]; if (!p || !soiled(F, i, p)) return no('Ô này sạch rồi.');
   const keys = fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
@@ -145,6 +155,7 @@ export function applyFert(F, i, k, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
   if (F.lv < X.lv) return no(`Cần cấp ${X.lv} mới dùng được ${X.n}.`);
   if (s.s === 'empty') return no('Ô trống, gieo hạt trước đã.');
+  if (s.s === 'dead') return no('Cây chết rồi, dọn xác đi.');
   if (s.s === 'ripe') return no('Cây đã chín rồi, bón phân muộn mất rồi.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const flag = k === 'fert' ? 'f' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
@@ -207,29 +218,53 @@ const psSum = (F, kind) => Object.values((F.ps && F.ps[kind]) || {}).reduce((a, 
 /* cộng dồn sản phẩm theo thời gian (sửa F.an[kind] tại chỗ). Chỉ sản xuất khi còn thức ăn; hết ăn thì mất phần dở dang. */
 export function penTick(F, kind, now) {
   const D = PENS[kind], P = F.an && F.an[kind]; if (!D || !P) return null;
-  P.n = P.n || 0; P.held = P.held || 0; P.fed = P.fed || 0; P.cap = D.capMax;
+  P.n = P.n || 0; P.held = P.held || 0; P.fed = P.fed || 0; P.cap = D.capMax; P.dead = P.dead || 0; if (!P.hb) P.hb = now;
+  const alive = Math.max(0, P.n - fxDead(F, kind));
   const sc = scareEnd(F, kind); let at = Math.max(P.at || now, sc);
   const end = Math.min(now, P.fed);
-  if (P.n > 0 && end > at) { const k = Math.floor((end - at) / D.every); if (k > 0) { P.held = Math.min(P.n * D.store, P.held + k * P.n); at += k * D.every; } }
+  if (alive > 0 && end > at) { const k = Math.floor((end - at) / D.every); if (k > 0) { P.held = Math.min(alive * D.store, P.held + k * alive); at += k * D.every; } }
   if (P.fed < now) at = Math.max(now, sc);
-  P.at = at; return P;
+  P.at = at;
+  const base = Math.max(P.fed, P.hb);   // chết đói: tính từ lúc hết thức ăn (hoặc lúc mua con)
+  if (alive > 0 && now - base >= STARVE_MS) { const k = Math.min(alive, Math.floor((now - base) / STARVE_MS)); P.n -= k; P.dead += k; P.hb = base + k * STARVE_MS; }
+  return P;
 }
 /* xem chuồng mà không sửa dữ liệu gốc */
 export function penView(F, kind, now) {
   const D = PENS[kind], src = F.an && F.an[kind]; if (!D || !src) return null;
-  const G = { an: { [kind]: { ...src } }, log: F.log }; const P = penTick(G, kind, now), stolen = psSum(F, kind), sc = scareEnd(F, kind);
-  const fedLeft = Math.max(0, P.fed - now), full = P.held >= P.n * D.store;
-  const nextIn = P.n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + D.every, P.fed) - now) : null;
-  return { n: P.n, cap: P.cap, held: P.held, stolen: Math.min(stolen, P.held), net: Math.max(0, P.held - stolen), fedLeft, full, scared: Math.max(0, sc - now), nextIn, max: P.n * D.store };
+  const G = { an: { [kind]: { ...src } }, log: F.log }; const P = penTick(G, kind, now), stolen = psSum(F, kind), sc = scareEnd(F, kind), fx = fxDead(F, kind);
+  const n = Math.max(0, P.n - fx), dead = P.dead + Math.min(fx, P.n);
+  const fedLeft = Math.max(0, P.fed - now), full = P.held >= n * D.store;
+  const nextIn = n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + D.every, P.fed) - now) : null;
+  const starveIn = n > 0 && fedLeft <= 0 ? Math.max(0, STARVE_MS - (now - Math.max(P.fed, P.hb))) : null;
+  return { n, dead, cap: P.cap, held: P.held, stolen: Math.min(stolen, P.held), net: Math.max(0, P.held - stolen), fedLeft, full, scared: Math.max(0, sc - now), nextIn, starveIn, max: n * D.store };
 }
 export function buyAnimal(F, kind, now) {
   const D = PENS[kind]; if (!D) return no('Không có chuồng này.');
   if (!unlocked(F, kind)) return no(`Cần kiếm tổng cộng ${D.unlock} xu để mở ${D.n.toLowerCase()}.`);
   if (!F.an[kind]) F.an[kind] = { n: 0, cap: D.capMax, held: 0, at: now, fed: 0 };
   const P = F.an[kind]; P.cap = D.capMax; penTick(F, kind, now);
-  if (P.n >= P.cap) return no(`Chuồng đã đầy (${P.cap} con).`);
+  if (P.n + (P.dead || 0) >= P.cap) return no(P.dead || fxDead(F, kind) ? 'Chuồng còn xác con chết, chôn cất đã rồi mua con mới.' : `Chuồng đã đầy (${P.cap} con).`);
   const c = animalCost(F, kind); if (F.gold < c) return no(`Cần ${c} xu mua con ${D.a.toLowerCase()} này.`);
   F.gold -= c; P.n++; return ok(`Đã mua một con ${D.a.toLowerCase()} ${D.e}`);
+}
+export function buryPen(F, kind, now) {
+  const D = PENS[kind], P = F.an[kind]; if (!D || !P) return no('Chưa có chuồng.');
+  const ks = fxOn(F, 'dump', e => e.p === kind).map(([k]) => k), fx = ks.length, total = (P.dead || 0) + Math.min(fx, P.n);
+  if (!total) return no('Không có xác con nào để chôn.');
+  ks.forEach(k => { F.log[k].done = 1; }); P.n = Math.max(0, P.n - fx); P.dead = 0; addXp(F, 1);
+  return ok(`Đã chôn cất ${total} con ${D.a.toLowerCase()} 🪦. Mua con mới thôi.`, { keys: ks });
+}
+/* đổi tên vườn (bảng gỗ): lần đầu miễn phí, lần thứ k+1 tốn 150·k² xu (150, 600, 1350, 2400…) */
+export const renameCost = F => { const k = F.rn || 0; return k > 0 ? 150 * k * k : 0; };
+export const gnameOf = F => (F.gn && String(F.gn).trim()) || 'Vườn của ' + F.name;
+export function renameFarm(F, name) {
+  let n = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (!n) return no('Tên vườn không được để trống.');
+  if (n === gnameOf(F)) return no('Tên mới trùng tên cũ, không đổi gì cả.');
+  const c = renameCost(F); if (F.gold < c) return no(`Cần ${c} xu để đổi tên vườn.`);
+  F.gold -= c; F.rn = (F.rn || 0) + 1; F.gn = n === 'Vườn của ' + F.name ? '' : n;
+  return ok(c ? `Đã đổi tên vườn thành "${n}" (-${c} xu). Lần sau tốn ${renameCost(F)} xu.` : `Đã đổi tên vườn thành "${n}" (lần đầu miễn phí). Lần sau tốn ${renameCost(F)} xu.`, { cost: c });
 }
 export function setAvatar(F, kind) {
   if (kind && !unlocked(F, kind)) return no('Chưa mở khoá ảnh đại diện này.');
@@ -243,9 +278,9 @@ export const avOf = F => (F.av && PENS[F.av] ? PENS[F.av].e : '');
 export function feedPen(F, kind, crop, q, now) {
   const D = PENS[kind], P = F.an[kind]; if (!D || !P) return no('Chưa có chuồng.');
   const dur = D.feed[crop]; if (!dur) return no(`${D.a} không ăn món này.`);
-  penTick(F, kind, now); if (P.n <= 0) return no(`Chưa có con ${D.a.toLowerCase()} nào, mua trước đã.`);
+  penTick(F, kind, now); const alive = Math.max(0, P.n - fxDead(F, kind)); if (alive <= 0) return no(`Chưa có con ${D.a.toLowerCase()} nào còn sống, mua trước đã.`);
   let used = 0; q = q || 1;
-  while (used < q && (F.inv[crop] || 0) > 0 && Math.max(P.fed, now) - now < MAXFED) { P.fed = Math.max(P.fed, now) + dur / P.n; F.inv[crop]--; used++; }
+  while (used < q && (F.inv[crop] || 0) > 0 && Math.max(P.fed, now) - now < MAXFED) { P.fed = Math.max(P.fed, now) + dur / alive; F.inv[crop]--; used++; }
   if (F.inv[crop] <= 0) delete F.inv[crop];
   if (!used) return no((F.inv[crop] || 0) <= 0 ? `Kho hết ${THING[crop].n}.` : 'Máng ăn đã đầy.');
   return ok(`Đã cho ${D.a.toLowerCase()} ăn ${used} ${THING[crop].n}.`, { used });
@@ -276,16 +311,37 @@ export function canSteal(V, M, i, myId, now) {
   if (stolenOn(V, i) >= capSteal(by)) return 'Ô này đã bị trộm hết phần được phép.';
   return '';
 }
-/* phòng thủ: bẫy kẹp -> chó -> bù nhìn. Trả kết quả nếu kẻ xấu bị chặn, không thì null. Sửa M (phạt xu) và V.trap. */
-function defend(V, M, now, rnd, c) {
-  if ((V.trap || 0) > 0 && rnd() < 0.6) { V.trap--; const fine = Math.min(M.gold, 50 + 10 * M.lv); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', take: 0, c, fine, m: `🪤 Bạn dính bẫy kẹp của ${V.name}! Mất ${fine} xu, bị lộ mặt.` }; }
-  if (V.dogAlways || active(V, 'dog', now)) { if (rnd() < 0.5) { const fine = Math.min(M.gold, 20 + 10 * M.lv); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', take: 0, c, fine, m: `🐕 Chó nhà ${V.name} cắn bạn! Hụt, mất ${fine} xu.` }; } }
-  if (active(V, 'scare', now) && rnd() < 0.3) return { ok: true, fled: true, kind: 'scare', take: 0, c, m: `🧑‍🌾 Bù nhìn làm bạn hết hồn, bỏ chạy tay không.` };
+/* ---- lời thoại vui khi kẻ xấu gặp hạn ---- */
+const pick = (a, now) => a[Math.floor(now / 1000) % a.length];
+const fill = (t, o) => t.replace(/\{(\w)\}/g, (_, k) => o[k]);
+const DOG = {
+  steal: ['🐕 Đang nẫng {c} thì chó nhà {v} táp mông! Chạy té khói, rớt ví mất {f} xu.', '🐕 Chó nhà {v} phi tới ngoạm ống quần, bạn bỏ cả dép chạy, xu rơi lả tả ({f} xu).'],
+  pen: ['🐕 Đang rình {c} thì chó nhà {v} sủa vang, bạn ngã ngửa, rớt {f} xu.', '🐕 Chó nhà {v} cắn mông bạn đang ôm {c}, ví rớt mất {f} xu.'],
+  bug: ['🐕 Đang thả sâu thì chó nhà {v} táp tay, sâu bò ngược lên áo, rớt {f} xu.'],
+  poo: ['🐕 Đang ném phân thì chó nhà {v} rượt, phân dính đầy người, rớt {f} xu.'],
+  dump: ['🐕 Đang ngồi xổm ỉa bậy thì chó nhà {v} cắn mông! Quần tụt, ví rớt mất {f} xu.', '🐕 Ỉa dở thì chó nhà {v} lao tới, bạn chạy nửa quần, rớt {f} xu.'],
+  fright: ['🐕 Định hù thú nhà {v} thì chó hù lại, bạn nhảy dựng, rớt {f} xu.'],
+  note: ['🐕 Dán giấy chưa xong thì chó nhà {v} giật mất, cắn luôn tay, rớt {f} xu.'],
+};
+const SLIP = ['vấp cục phân gà, ngã dập mặt', 'giẫm phải vỏ chuối, trượt một đường dài', 'bị ong đốt, nhảy cẫng làm rơi ví', 'bị ngỗng đuổi, chạy tụt cả giày', 'ngã nhào xuống mương'];
+/* gặp hạn nhẹ sau khi đã làm xong: 12% ngã rớt ít xu (tối đa 10% ví, không quá 6+2·cấp) */
+function slipFx(M, rnd, now) {
+  if (rnd() >= 0.12) return null;
+  const f = Math.min(M.gold, Math.max(3, Math.min(Math.floor(M.gold * 0.1), 6 + 2 * M.lv))); if (f <= 0) return null;
+  M.gold -= f; return { f, m: ` 🤕 Nhưng lúc chạy về bạn ${pick(SLIP, now)}, rớt ${f} xu.` };
+}
+/* phòng thủ: bẫy kẹp -> chó -> bù nhìn. Trả kết quả nếu kẻ xấu bị chặn, không thì null. Sửa M (phạt xu) và V.trap. w: loại việc đang làm (steal|pen|bug|poo|dump|fright|note) */
+function defend(V, M, now, rnd, c, w) {
+  const cn = (THING[c] || {}).n || '', o = { v: V.name, c: cn.toLowerCase() };
+  if ((V.trap || 0) > 0 && rnd() < 0.6) { V.trap--; const fine = Math.min(M.gold, 50 + 10 * M.lv); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
+  if (V.dogAlways || active(V, 'dog', now)) { if (rnd() < 0.5) { const fine = Math.min(M.gold, 20 + 10 * M.lv); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
+  if (active(V, 'scare', now) && rnd() < 0.3) { const fine = Math.min(M.gold, 3 + M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
   return null;
 }
-function logIt(V, M, myId, now, out, base, extra) {
+function logIt(V, M, myId, now, out, base, extra, rnd = Math.random) {
   const kind = out.kind || base, key = 'l' + now.toString(36) + myId.slice(-3) + kind[0], live = now - (V.seen || 0) < 40 * 1000;
-  const entry = { k: kind, by: myId, bn: M.name, c: out.c || '', n: out.take || 0, t: now, live: live ? 1 : 0, ...(out.fine ? { f: out.fine } : {}), ...(out.kind ? {} : (extra || {})) };
+  const sl = out.ok && !out.bitten && !out.fled && !out.trapped ? slipFx(M, rnd, now) : null; if (sl) out.m += sl.m;
+  const entry = { k: kind, by: myId, bn: M.name, c: out.c || '', n: out.take || 0, t: now, live: live ? 1 : 0, ...(out.fine ? { f: out.fine } : {}), ...(out.w ? { w: out.w } : {}), ...(sl ? { sl: sl.f } : {}), ...(out.bitten || out.fled || out.trapped ? {} : (extra || {})) };
   out.log = { key, entry }; V.log[key] = entry; return out;
 }
 /* Chạy một lần trộm. Sửa M (người trộm) và V (vườn bị trộm) tại chỗ.
@@ -295,13 +351,13 @@ export function steal(V, M, i, myId, rnd, now) {
   const d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
   M.ds.n++; M.cd[V.id] = now + COOLDOWN;
   const p = V.p['p' + i], C = CROPS[p.c];
-  let out = defend(V, M, now, rnd, p.c);
+  let out = defend(V, M, now, rnd, p.c, 'steal');
   if (!out) {
     const by = baseYield(V, i, now), take = Math.min(takeOne(by), capSteal(by) - stolenOn(V, i));
     V.st['p' + i] = { ...(V.st['p' + i] || {}), [myId]: take }; M.inv[p.c] = (M.inv[p.c] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
     out = { ok: true, take, c: p.c, m: `🤫 Bạn nẫng ${take} ${C.n} của ${V.name}!` };
   }
-  return logIt(V, M, myId, now, out, 'steal');
+  return logIt(V, M, myId, now, out, 'steal', undefined, rnd);
 }
 /* nẫng trứng/sữa trong chuồng */
 export function canStealPen(V, M, kind, myId, now) {
@@ -319,14 +375,14 @@ export function stealPen(V, M, kind, myId, rnd, now) {
   const why = canStealPen(V, M, kind, myId, now); if (why) return no(why);
   const D = PENS[kind], PR = PRODUCTS[D.prod], d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
   M.ds.n++; M.cd['a_' + kind + '_' + V.id] = now + COOLDOWN;
-  let out = defend(V, M, now, rnd, D.prod);
+  let out = defend(V, M, now, rnd, D.prod, 'pen');
   if (!out) {
     const v = penView(V, kind, now), take = Math.max(1, Math.min(Math.floor(v.held * 0.3), capSteal(v.held) - v.stolen));
     V.ps = V.ps || {}; V.ps[kind] = { ...(V.ps[kind] || {}), [myId]: take }; M.inv[D.prod] = (M.inv[D.prod] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
     out = { ok: true, take, c: D.prod, kind: D.prod, m: `🤫 Bạn nẫng ${take} ${PR.n} ${PR.e} của ${V.name}!`, pen: kind };
-    return logIt(V, M, myId, now, out, D.prod, { p: kind });
+    return logIt(V, M, myId, now, out, D.prod, { p: kind }, rnd);
   }
-  return logIt(V, M, myId, now, out, 'steal');
+  return logIt(V, M, myId, now, out, 'steal', undefined, rnd);
 }
 /* troll: thả sâu / ném phân / dọa thú / dán giấy. tgt: số ô (bug, poo), 'hen'|'cow' (fright), số thứ tự giấy (note) */
 export function canPrank(V, M, kind, tgt, myId, now) {
@@ -334,12 +390,18 @@ export function canPrank(V, M, kind, tgt, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   if (M.gold < Pk.cost) return `Cần ${Pk.cost} xu để chơi chiêu ${Pk.n}.`;
   if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
+  if (kind === 'dump') {
+    if ((M.dd && M.dd.d === dayOf(now) ? M.dd.n : 0) >= DUMP_DAILY) return `Hôm nay đã ỉa đủ ${DUMP_DAILY} lần rồi, mai tính tiếp.`;
+    if ((M.cd.x_dump || 0) > now) { const m = Math.ceil((M.cd.x_dump - now) / MIN); return `Chưa buồn ỉa, đợi ${m >= 60 ? Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút' : m + ' phút'} nữa.`; }
+  }
   const ck = 'q_' + kind + '_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa chơi chiêu này với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
-  if (kind === 'bug' || kind === 'poo') {
+  if (kind === 'dump' && typeof tgt === 'string') {
+    const D = PENS[tgt]; if (!D) return 'Chọn chuồng.'; const v = penView(V, tgt, now); if (!v || v.n <= 0) return `Chuồng ${D.a.toLowerCase()} nhà này không còn con nào sống.`;
+  } else if (kind === 'bug' || kind === 'poo' || kind === 'dump') {
     const p = V.p['p' + tgt]; if (!p) return 'Ô này trống, chọn ô có cây.';
-    const s = plotState(V, tgt, now);
+    const s = plotState(V, tgt, now); if (s.s === 'dead') return 'Cây ở ô này chết rồi.';
     if (kind === 'bug') { if (s.s !== 'grow') return 'Chỉ thả sâu vào cây đang lớn.'; if (s.bug) return 'Ô này đã có sâu rồi.'; }
-    else if (s.soil) return 'Ô này bị ném phân rồi.';
+    else if (kind === 'poo' && s.soil) return 'Ô này bị ném phân rồi.';
   } else if (kind === 'fright') {
     const D = PENS[tgt]; if (!D) return 'Chọn gà hoặc bò.';
     const v = penView(V, tgt, now); if (!v || v.n <= 0) return `Vườn này chưa nuôi ${D.a.toLowerCase()}.`;
@@ -353,15 +415,18 @@ export function prank(V, M, kind, tgt, myId, rnd, now) {
   const why = canPrank(V, M, kind, tgt, myId, now); if (why) return no(why);
   const Pk = PRANKS[kind], d = dayOf(now); if (!M.dp || M.dp.d !== d) M.dp = { d, n: 0 };
   M.dp.n++; M.cd['q_' + kind + '_' + V.id] = now + PRANK_CD;
-  let out = defend(V, M, now, rnd, '');
-  if (out) return logIt(V, M, myId, now, out, kind);
+  if (kind === 'dump') { if (!M.dd || M.dd.d !== d) M.dd = { d, n: 0 }; M.dd.n++; M.cd.x_dump = now + DUMP_CD; }
+  let out = defend(V, M, now, rnd, '', kind);
+  if (out) return logIt(V, M, myId, now, out, kind, undefined, rnd);
   M.gold -= Pk.cost; addXp(M, 1); M.pk = (M.pk || 0) + 1;
   let extra, m;
   if (kind === 'bug') { extra = { i: tgt }; m = `🐛 Bạn thả sâu vào ô ${tgt + 1} của ${V.name}!`; }
   else if (kind === 'poo') { extra = { i: tgt }; m = `💩 Bạn ném phân vào ô ${tgt + 1} của ${V.name}!`; }
+  else if (kind === 'dump' && typeof tgt === 'string') { extra = { p: tgt }; m = `🚽 Bạn ỉa bậy vào ${PENS[tgt].n.toLowerCase()} nhà ${V.name}, một con ${PENS[tgt].a.toLowerCase()} lăn đùng ra chết! 🪦`; }
+  else if (kind === 'dump') { extra = { i: tgt }; m = `🚽 Bạn ỉa bậy lên ô ${tgt + 1} của ${V.name}, cây chết queo! 💀`; }
   else if (kind === 'fright') { extra = { p: tgt }; m = `👻 ${PENS[tgt].a} nhà ${V.name} sợ phát khiếp, nghỉ ${SCARE_MS / MIN} phút!`; }
   else { extra = { s: tgt }; m = `📝 Đã dán "${STICKERS[tgt]}" lên bảng vườn ${V.name}.`; }
-  return logIt(V, M, myId, now, { ok: true, take: 0, m }, kind, extra);
+  return logIt(V, M, myId, now, { ok: true, take: 0, m }, kind, extra, rnd);
 }
 /* chủ vườn bắt quả tang: phạt kẻ trộm/phá. Trả số xu phạt (ghi vào pen của kẻ đó). */
 export function catchThief(V, key, now) {
