@@ -301,8 +301,7 @@ function topHtml() {
   return `<div class="top"><b>${R.avOf(F) || '🌾'} ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><div class="st"><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
 }
 function alertsHtml() {
-  const t = now(), ci = F.ci && t - (F.ci.t || 0) < 5 * 60e3 && !(MT.cid && mtNode() && mtNode().st !== 'done') ? `<div class="toast alert">⚔️ <b>${esc(F.ci.n)}</b> mời bạn oẳn tù tì cược <b>${F.ci.bet} xu</b>! <button class="primary" data-a="ciok">Nhận kèo</button> <button data-a="cino">Từ chối</button></div>` : '';
-  return ci +  Object.entries(F.log).filter(([k, e]) => R.isCatchable(e.k) && e.live && !e.caught && t - e.t < 90000).map(([k, e]) => `<div class="toast alert">🚨 ${esc(e.bn)} đang ${['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? 'trộm' : 'phá'} vườn bạn! <button class="danger" data-a="catch" data-k="${k}">Bắt quả tang!</button> <span class="note">(còn ${Math.max(0, 90 - Math.floor((t - e.t) / 1000))} giây)</span></div>`).join('');
+  const t = now(); return  Object.entries(F.log).filter(([k, e]) => R.isCatchable(e.k) && e.live && !e.caught && t - e.t < 90000).map(([k, e]) => `<div class="toast alert">🚨 ${esc(e.bn)} đang ${['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? 'trộm' : 'phá'} vườn bạn! <button class="danger" data-a="catch" data-k="${k}">Bắt quả tang!</button> <span class="note">(còn ${Math.max(0, 90 - Math.floor((t - e.t) / 1000))} giây)</span></div>`).join('');
 }
 function farmView() {
   const t = now(), seeds = Object.entries(CROPS).map(([k, C]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < C.lv ? 'disabled' : ''}><span>${C.e}</span><span>${C.n}</span><span class="note">${F.lv < C.lv ? 'Cấp ' + C.lv : C.seed + ' xu · ' + fmt(C.grow)}</span></button>`).join('');
@@ -348,7 +347,7 @@ function avatarCard() {
 function penView() { return `${topHtml()}${avatarCard()}${Object.keys(PENS).map(penCard).join('')}<p class="note">⚠️ Kẻ trộm có thể nẫng trứng và sữa trong chuồng (tối đa 40%). Mua 🪤 bẫy kẹp, 🐕 chó ở Cửa hàng để phòng thủ. Có người dọa gà bò thì chúng nghỉ đẻ 10 phút.</p>`; }
 function nearView() {
   const t = now(), npcs = R.NPCS.map(n => { const V = R.npcFarm(n, t, npcSt()); const ripe = Array.from({ length: 8 }, (_, i) => R.plotState(V, i, t).s === 'ripe').filter(Boolean).length; return `<div class="it"><span class="e2">${n.dog ? '🐕' : '🏡'}</span><span class="m"><b>${esc(n.name)}</b> · cấp ${n.lv}<br><span class="note">${ripe} ô đang chín</span></span><button data-a="visit" data-id="${n.id}" data-n="${esc(n.name)}" data-npc="1">Đi thăm</button></div>`; }).join('');
-  const real = Object.entries(rank || {}).filter(([id]) => id !== pid).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).slice(0, 30).map(([id, r]) => `<div class="it"><span class="e2">${r.av && PENS[r.av] ? PENS[r.av].e : '👨‍🌾'}</span><span class="m"><b>${esc(r.n)}</b> · cấp ${r.lv}<br><span class="note">${now() - (r.s || 0) < 120000 ? '🟢 đang online' : 'vào ' + ago(r.s || 0)}${r.lv < R.PROTECT_LV ? ' · 🛡️ được bảo vệ' : ''}</span></span><button data-a="rpsinv" data-id="${id}" data-n="${esc(r.n)}" title="Mời oẳn tù tì cược xu">⚔️ Thách</button><button data-a="visit" data-id="${id}" data-n="${esc(r.n)}">Đi thăm</button></div>`).join('') || '<p class="note">Chưa có người chơi thật nào khác. Rủ bạn vào chơi nhé!</p>';
+  const real = Object.entries(rank || {}).filter(([id]) => id !== pid).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).slice(0, 30).map(([id, r]) => `<div class="it"><span class="e2">${r.av && PENS[r.av] ? PENS[r.av].e : '👨‍🌾'}</span><span class="m"><b>${esc(r.n)}</b> · cấp ${r.lv}<br><span class="note">${now() - (r.s || 0) < 120000 ? '🟢 đang online' : 'vào ' + ago(r.s || 0)}${r.lv < R.PROTECT_LV ? ' · 🛡️ được bảo vệ' : ''}</span></span><button data-a="visit" data-id="${id}" data-n="${esc(r.n)}">Đi thăm</button></div>`).join('') || '<p class="note">Chưa có người chơi thật nào khác. Rủ bạn vào chơi nhé!</p>';
   return `${topHtml()}<div class="card"><h2>🏘️ Hàng xóm</h2><div class="list">${real}</div></div><div class="card"><h2>🤖 Người máy (luôn có vườn để thăm)</h2><div class="list">${npcs}</div></div>
   <p class="note">Đi trộm: tối đa ${R.DAILY_STEALS} lần/ngày (hôm nay đã ${F.ds.d === R.dayOf(t) ? F.ds.n : 0}). Mỗi vườn chờ ${R.COOLDOWN / 60000} phút mới trộm lại.</p>`;
 }
@@ -359,7 +358,7 @@ function visitView() {
   const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !(pv.n || pv.dead)) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}<div class="anis">${Array.from({ length: pv.n }, () => '<span>' + D.e + '</span>').join('')}${Array.from({ length: pv.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div></span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}${vmode === 'dump' && pv.n ? `<button data-a="prankgo" data-k="dump" data-t="${k}">🚽 Ỉa</button>` : ''}</div>`; }).join('');
   const sub = vmode === 'note' ? `<div class="row" style="margin-bottom:6px"><input id="notein" maxlength="${R.NOTE_MAX}" placeholder="Viết gì đó lên tờ giấy (tối đa ${R.NOTE_MAX} chữ)" value="${esc(noteDraft)}" style="flex:1;min-width:180px"><button class="primary" data-a="notego">📝 Dán (${PRANKS.note.cost} xu)</button></div><div class="modes">${STICKERS.map((x, i) => `<button data-a="notepick" data-t="${i}" style="font-size:11px">${esc(x)}</button>`).join('')}</div>` : '';
   const hint = { steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', dump: 'Chạm một ô có cây (hoặc bấm 🚽 Ỉa ở chuồng) để ỉa bậy: cây/con vật chết luôn! (2 lần/ngày, hồi chiêu 12 giờ)', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Tự viết nội dung (hoặc chọn mẫu gợi ý) rồi bấm Dán lên bảng tên vườn.' }[vmode];
-  return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button>${visit && !visit.npc ? `<button data-a="rpsinv" data-id="${visit.id}" data-n="${esc(visit.name)}" style="min-height:44px">⚔️ Thách oẳn tù tì</button>` : ''}${guard ? `<span class="chip">${guard}</span>` : ''}</div>
+  return `<div class="row" style="margin-bottom:8px"><button data-a="back" style="min-height:44px">← Về hàng xóm</button>${guard ? `<span class="chip">${guard}</span>` : ''}</div>
   ${V.lv < R.PROTECT_LV ? '<div class="toast">🛡️ Người mới được bảo vệ, chưa trộm hay phá được. Quay lại sau nhé.</div>' : ''}
   <div class="modes">${mo}</div>${sub}<p class="note" style="margin:0 0 8px">${hint}</p>
   ${signHtml(V, false)}${notesHtml(V, false)}<div class="field"><div class="grid">${Array.from({ length: V.n }, (_, i) => plotHtml(V, i, false)).join('')}</div></div>${penBox ? `<div class="card list" style="margin-top:10px">${penBox}</div>` : ''}<p class="note">Cẩn thận chó cắn, bẫy kẹp và chủ vườn bắt quả tang! Còn ${R.DAILY_STEALS - (F.ds.d === R.dayOf(t) ? F.ds.n : 0)} lượt trộm, ${R.DAILY_PRANKS - (F.dp.d === R.dayOf(t) ? F.dp.n : 0)} lượt quậy hôm nay.</p>`;
@@ -411,9 +410,6 @@ $app.addEventListener('click', e => {
   else if (a === 'visit') openVisit(d.id, d.n, d.npc === '1');
   else if (a === 'back') { closeVisit(); view = 'near'; render(); }
   else if (a === 'catch') catchIt(d.k);
-  else if (a === 'rpsinv') rpsInvite(d.id, d.n);
-  else if (a === 'ciok') ciOk();
-  else if (a === 'cino') ciNo();
   else if (a === 'mode') { vmode = d.k; render(); }
   else if (a === 'prankgo') doPrank(d.k, d.t);
   else if (a === 'notepick') { noteDraft = STICKERS[+d.t] || ''; const i = document.getElementById('notein'); if (i) i.value = noteDraft; }
@@ -433,7 +429,7 @@ const CH_KEEP = 7 * 86400000, chSeen = () => +(ls.get('farm_chat_seen') || 0);
 const chTime = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const RPS_TAG = /\s*#RPS:([^:\s]+):([a-z0-9]+):(\d+)(?::([^:\s]+))?\s*$/;
 function chatInit() {
-  if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); d.addEventListener('input', e => { const v = Math.floor(+e.target.value); if (e.target.id === 'betin' && v > 0) CH.bet = v; if (e.target.id === 'pvbet' && v > 0) CH.pbet = v; }); }
+  if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); d.addEventListener('change', e => { if (e.target.id === 'pvto') { const id = e.target.value, r = rank && rank[id]; CH.target = id && r ? { id, name: r.n } : null; chDraw(); } }); d.addEventListener('input', e => { const v = Math.floor(+e.target.value); if (e.target.id === 'betin' && v > 0) CH.bet = v; if (e.target.id === 'pvbet' && v > 0) CH.pbet = v; }); }
   let first = true; if (CH.un) CH.un(); CH.un = B.watchLast('farm/chat', 60, v => { CH.msgs = v || {}; if (first) { first = false; const cut = now() - CH_KEEP; Object.entries(CH.msgs).filter(([k, m]) => m && m.t < cut).slice(0, 20).forEach(([k]) => B.update({ ['farm/chat/' + k]: null }).catch(() => {})); } chDraw(); });
 }
 const chUnread = () => { const s = chSeen(); return Object.values(CH.msgs).filter(m => m && m.t > s && m.n !== myName).length; };
@@ -458,7 +454,7 @@ async function mtCreate() {
   CH.target = null;
   const cid = rid6(); mtStop(); MT.aid = pid; MT.cid = cid; CH.pvmsg = ''; CH.pres = '';
   const mt = { cid, bet, st: 'open', t: now(), an: myName }; if (tg) mt.to = tg.id;
-  const ups = { [mtP(pid)]: mt }; if (tg) ups[uPath(tg.id) + '/ci'] = { f: pid, n: myName, cid, bet, t: now() };   // lời mời hiện ngay trong vườn người được mời
+  const ups = { [mtP(pid)]: mt };
   try { await B.update(ups); } catch (e) { mtStop(); return pvMsg('Chưa tạo được kèo (mạng hoặc luật cơ sở dữ liệu).'); }
   await chPost(tg ? `⚔️ ${myName} thách ${tg.name} oẳn tù tì ${bet} xu! #RPS:${pid}:${cid}:${bet}:${tg.id}` : `⚔️ ${myName} thách oẳn tù tì ${bet} xu! Ai dám nhận kèo? #RPS:${pid}:${cid}:${bet}`); chDraw();
 }
@@ -467,7 +463,6 @@ async function mtAccept(aid, cid) {
   if (MT.cid && mtNode() && mtNode().st !== 'done') return pvMsg('Bạn đang có một kèo khác, xong đã nhé.');
   const v = await B.get(mtP(aid)); if (!v || v.cid !== cid || v.st !== 'open' || now() - v.t > 5 * 60e3) return pvMsg('Kèo này hết hạn hoặc đã có người nhận rồi.');
   if (v.to && v.to !== pid) return pvMsg('Kèo này thách riêng người khác, bạn chưa nhận được.');
-  if (F.ci && F.ci.cid === cid) { F.ci = null; B.update({ [uPath(pid) + '/ci']: null }).catch(() => {}); }
   if (F.gold < v.bet) return pvMsg(`Bạn không đủ ${v.bet} xu để nhận kèo (đang có ${F.gold}).`);
   const ag = (await B.get(uPath(aid) + '/gold')) || 0; if (ag < v.bet) return pvMsg('Người thách không còn đủ xu, kèo bị huỷ.');
   mtStop(); MT.aid = aid; MT.cid = cid; CH.pvmsg = ''; CH.pres = ''; CH.tab = 'rps'; CH.rt = 'pvp';
@@ -479,13 +474,7 @@ async function mtPick(p) {
   MT.pick = p; MT.salt = rid6() + rid6(); const h = await sha(`${p}:${MT.salt}:${v.cid}`);
   await B.update({ [mtP(MT.aid) + '/c/' + pid]: h }); chDraw(); mtTick();
 }
-async function mtCancel() {
-  if (MT.aid === pid) { try { const v = mtNode(); const u = { [mtP(pid)]: null }; if (v && v.to) { const ci = await B.get(uPath(v.to) + '/ci'); if (ci && ci.cid === v.cid) u[uPath(v.to) + '/ci'] = null; } await B.update(u); } catch (e) {} }
-  mtStop(); chDraw();
-}
-async function ciNo() { if (!F.ci) return; F.ci = null; render(); try { await B.update({ [uPath(pid) + '/ci']: null }); } catch (e) {} }
-function ciOk() { const c = F.ci; if (!c) return; CH.open = true; CH.tab = 'rps'; CH.rt = 'pvp'; chDraw(); mtAccept(c.f, c.cid); }
-function rpsInvite(id, name) { CH.open = true; CH.tab = 'rps'; CH.rt = 'pvp'; CH.target = { id, name }; CH.pvmsg = ''; chDraw(); }
+async function mtCancel() { if (MT.aid === pid) { try { await B.update({ [mtP(pid)]: null }); } catch (e) {} } mtStop(); chDraw(); }
 async function mtSettle(v, me, opp, forfeit) {
   const A = MT.aid === pid, aId = MT.aid, bId = v.opp; let w;
   if (forfeit) w = me;
@@ -538,7 +527,7 @@ function pvHtml() {
     const status = c[me] ? (c[opp] ? (r[me] && r[opp] ? 'Đang tính kết quả…' : 'Cả hai đã chọn, đang lật…') : `Bạn đã chọn ${R.RPS_SYM[MT.pick] || '…'}, chờ ${esc(oname || 'đối thủ')} chọn…`) : 'Chọn ra tay (đối thủ không thấy lựa chọn của bạn):';
     st = `<div class="res">⚔️ Bạn đấu với <b>${esc(oname || '?')}</b>, cược <b>${v.bet} xu</b>.<br>${status}</div>${c[me] ? '' : `<div class="picks">${R.RPS_SYM.map((x, i) => `<button data-c="mtpick" data-k="${i}" title="${R.RPS_NAME[i]}">${x}</button>`).join('')}</div>`}`;
   } else if (own && v.st === 'done') st = `<div class="res">${CH.pres || 'Ván đã xong.'}</div>`;
-  else st = `${CH.pres ? `<div class="res">${CH.pres}</div>` : ''}<div class="res" style="margin-top:6px">${CH.target ? `🎯 Thách đích danh: <b>${esc(CH.target.name)}</b> <button data-c="notarget" style="min-height:26px;padding:0 8px;font-size:12px">✕ Thách cả làng</button>` : '📢 Thách cả làng (ai bấm Nhận kèo trước thì đấu). Muốn mời riêng một người: vào tab 🏘️ Hàng xóm, bấm ⚔️ Thách cạnh tên họ.'}</div><div class="bets" style="margin-top:6px">${[10, 50, 100, 500, 1000].map(b => `<button class="${CH.pbet === b ? 'on' : ''}" data-c="pvbetq" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b}</button>`).join('')}<button data-c="pvall" ${F.gold < 1 ? 'disabled' : ''}>Tất tay</button></div><div class="row" style="margin-top:6px"><span class="note">Số xu cược:</span><input id="pvbet" type="number" inputmode="numeric" min="1" step="1" value="${CH.pbet}" style="width:120px"><b>xu</b></div><button class="primary" data-c="mtmake" style="width:100%;margin-top:6px">${CH.target ? '⚔️ Gửi lời mời tới ' + esc(CH.target.name) : '⚔️ Gửi lời thách lên chat'}</button>${CH.pvmsg ? `<div class="note" style="color:var(--red);margin-top:4px">${esc(CH.pvmsg)}</div>` : ''}`;
+  else st = `${CH.pres ? `<div class="res">${CH.pres}</div>` : ''}<div class="row" style="margin-top:6px"><span class="note">Thách:</span><select id="pvto" style="flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:0 8px"><option value="">📢 Cả làng (ai nhận trước thì đấu)</option>${Object.entries(rank || {}).filter(([id]) => id !== pid).sort((x, y) => (y[1].s || 0) - (x[1].s || 0)).slice(0, 40).map(([id, r]) => `<option value="${esc(id)}" ${CH.target && CH.target.id === id ? 'selected' : ''}>${now() - (r.s || 0) < 120000 ? '🟢 ' : ''}${esc(r.n)}</option>`).join('')}</select></div><div class="bets" style="margin-top:6px">${[10, 50, 100, 500, 1000].map(b => `<button class="${CH.pbet === b ? 'on' : ''}" data-c="pvbetq" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b}</button>`).join('')}<button data-c="pvall" ${F.gold < 1 ? 'disabled' : ''}>Tất tay</button></div><div class="row" style="margin-top:6px"><span class="note">Số xu cược:</span><input id="pvbet" type="number" inputmode="numeric" min="1" step="1" value="${CH.pbet}" style="width:120px"><b>xu</b></div><button class="primary" data-c="mtmake" style="width:100%;margin-top:6px">${CH.target ? '⚔️ Thách ' + esc(CH.target.name) + ' (lời mời hiện trên chat)' : '⚔️ Gửi lời thách lên chat'}</button>${CH.pvmsg ? `<div class="note" style="color:var(--red);margin-top:4px">${esc(CH.pvmsg)}</div>` : ''}`;
   return `<p class="note" style="margin:4px 0">Thách người chơi thật: bạn nhập số xu, lời thách hiện trên chat để ai cũng nhận được. <b>Cả hai đều phải đủ xu</b>, thắng ăn tiền cược của đối thủ (tối đa bằng số xu họ đang có), hoà không ai mất. Không giới hạn mức cược. Bạn có <b>${F.gold}</b> xu.</p>${st}`;
 }
 function chDraw() {
@@ -583,7 +572,6 @@ async function chClick(e) {
   else if (c === 'send') return chSend();
   else if (c === 'pick') { const bi = document.getElementById('betin'); if (bi) CH.bet = Math.floor(+bi.value) || CH.bet; const r = R.rpsPlay(F, CH.bet, +k, Math.floor(Math.random() * 3), now()); CH.res = r.m; chDraw(); if (r.ok) { await saveMine(); render(); } return; }
   else if (c === 'mtmake') return mtCreate();
-  else if (c === 'notarget') CH.target = null;
   else if (c === 'pvbetq') CH.pbet = +k;
   else if (c === 'pvall') CH.pbet = Math.max(1, F.gold);
   else if (c === 'mtacc') { CH.pvmsg = ''; return mtAccept(b.dataset.a, b.dataset.id); }
