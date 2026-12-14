@@ -101,11 +101,11 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, hp: {}, hd: { d: 0, n: 0, o: {} }, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, hp: {}, hd: { d: 0, n: 0, o: {} }, dg: { d: 0, n: 0, t: 0 }, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.hp = F.hp || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -408,6 +408,19 @@ export function applyHelp(F, now) {
     else if (e.by) refunds.push({ to: e.by, g: Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), c: e.c, k });
   }
   F.hp = {}; return { planted, refunds, n: keys.length };
+}
+
+/* ======== quà điểm danh: mỗi ngày nhận tối đa 2 lần, mỗi lần 10 xu, hai lần cách nhau ít nhất 12 giờ ======== */
+export const DAILY_GIFT = 10, DAILY_GIFT_TIMES = 2, DAILY_GIFT_GAP = 12 * HOUR;
+export const msToNextDay = now => (dayOf(now) + 1) * 24 * HOUR - 7 * HOUR - now;
+export function dgState(F, now) {
+  const d = dayOf(now), dg = F.dg || { d: 0, n: 0, t: 0 }, n = dg.d === d ? dg.n : 0, left = DAILY_GIFT_TIMES - n, wait = Math.max(0, (dg.t || 0) + DAILY_GIFT_GAP - now);
+  return { d, n, left, wait, can: left > 0 && wait === 0 };
+}
+export function dgClaim(F, now) {
+  const st = dgState(F, now); if (st.left <= 0) return no(`Hôm nay đã nhận đủ ${DAILY_GIFT_TIMES} lần quà điểm danh, mai nhận tiếp nhé.`);
+  if (st.wait > 0) return no(`Chưa tới giờ, đợi thêm ${Math.ceil(st.wait / 60000)} phút nữa.`);
+  F.dg = { d: st.d, n: st.n + 1, t: now }; F.gold += DAILY_GIFT; clampGold(F); return ok(`🎁 Quà điểm danh: +${DAILY_GIFT} xu (lần ${st.n + 1}/${DAILY_GIFT_TIMES} hôm nay).`, { gold: DAILY_GIFT });
 }
 
 /* ======== quà vào game sớm: mỗi ngày 7 giờ sáng (giờ Việt Nam) có 3 suất 100 xu cho 3 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
