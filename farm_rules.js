@@ -91,19 +91,22 @@ export const NPCS = [
   { id: 'npc_nam', name: 'Chú Năm (người máy)', lv: 7, dog: true, off: 13 * MIN, crops: ['tomato', 'melon', 'corn'], pens: { hen: 4, pig: 2, cow: 2 } },
 ];
 
-export const lvOf = xp => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 20));
-export const xpFor = lv => (lv - 1) * (lv - 1) * 20;
+/* Kinh nghiệm để lên cấp: dưới cấp 10 như cũ ((cấp−1)²·20). Từ cấp 10 mỗi cấp cần nhiều hơn hẳn: 2000 xp để lên cấp 11, mỗi cấp sau tăng thêm 8% (≈ 1 cấp/ngày với người chơi đều tay). Chỉnh ở đây. */
+export const SLOW_FROM = 10, SLOW_BASE = 2000, SLOW_GROW = 1.08;
+export const stepXp = k => Math.round(SLOW_BASE * Math.pow(SLOW_GROW, k - SLOW_FROM) / 10) * 10;   // xp cần để từ cấp k lên k+1 (k ≥ 10)
+export const xpFor = lv => { let x = (Math.min(lv, SLOW_FROM) - 1) ** 2 * 20; for (let k = SLOW_FROM; k < lv; k++) x += stepXp(k); return x; };
+export const lvOf = xp => { xp = Math.max(0, xp || 0); const lo = xpFor(SLOW_FROM); if (xp < lo) return 1 + Math.floor(Math.sqrt(xp / 20)); let lv = SLOW_FROM, x = lo; while (lv < 200 && x + stepXp(lv) <= xp) { x += stepXp(lv); lv++; } return lv; };
 export const plotCost = n => 120 * (n - START_PLOTS + 1) * (n - START_PLOTS + 1);   // ô thứ n+1
 export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đổi ngày theo giờ Việt Nam
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, ol: {}, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.av = F.av || ''; F.ms = F.ms || 0;
-  F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = lvOf(F.xp); F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.ol = F.ol || {}; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
 
@@ -119,7 +122,8 @@ export const pooHit = (F, i, p) => !!F && !!F.log && Object.values(F.log).some(e
 export const dead = (F, i, p) => !!F && fxOn(F, 'dump', e => e.i === i && (e.t || 0) >= p.at).length > 0;
 export const soiled = (F, i, p) => !!F && fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).length > 0;
 export const scareEnd = (F, kind) => (F && F.log ? fxOn(F, 'fright', e => e.p === kind).reduce((m, [, e]) => Math.max(m, (e.t || 0) + SCARE_MS), 0) : 0);
-export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < NOTE_MS).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3);
+export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < NOTE_MS).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));   // tất cả giấy còn hạn, mới nhất trước (bảng tên dài ra theo số giấy)
+export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
 export const growMs = p => CROPS[p.c].grow * (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1);
@@ -137,7 +141,7 @@ export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f ? Math.m
 export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return 0; const y0 = fullYield(p), y = pooHit(F, i, p) ? Math.max(1, Math.floor(y0 * (1 - POO_CUT))) : y0; return Math.max(1, y - (hasBug(i, p, now, F) ? 1 : 0)); };
 export const capSteal = y => Math.max(1, Math.floor(y * 0.4));
 export const takeOne = y => Math.max(1, Math.floor(y * 0.2));
-export const addXp = (F, x) => { F.xp += x; F.lv = lvOf(F.xp); };
+export const addXp = (F, x) => { F.xp += x; F.lv = Math.max(F.lv || 1, lvOf(F.xp)); };
 export const worth = F => F.gold + Object.entries(F.inv).reduce((a, [c, n]) => a + (THING[c] ? THING[c].price * n : 0), 0);
 
 const ok = (m, extra) => ({ ok: true, m, ...extra }), no = m => ({ ok: false, m });
@@ -326,15 +330,19 @@ export function rpsPlay(F, bet, pick, bot, now) {
   if (r === 1) { F.gold += bet; return ok(base + `🎉 Thắng! +${bet} xu. ` + RPS_WIN[i % RPS_WIN.length], { res: 'win', delta: bet, bot }); }
   F.gold -= bet; return ok(base + `😢 Thua! −${bet} xu. ` + RPS_LOSE[i % RPS_LOSE.length], { res: 'lose', delta: -bet, bot });
 }
+/* ảnh đại diện mặc định (ai cũng chọn được, vẽ bằng SVG ở farm.html); khác với ảnh kỷ niệm mở khoá theo chuồng */
+export const AVATARS = { boy: { n: 'Chàng trai', e: '👦' }, girl: { n: 'Cô gái', e: '👧' }, thin: { n: 'Bạn ốm', e: '🧍' }, fat: { n: 'Bạn mập', e: '🧑‍🍳' } };
 export function setAvatar(F, kind) {
-  if (kind && !unlocked(F, kind)) return no('Chưa mở khoá ảnh đại diện này.');
-  F.av = kind || ''; return ok(kind ? `Đã đặt ảnh đại diện ${PENS[kind].e}.` : 'Đã bỏ ảnh đại diện.');
+  if (kind && !AVATARS[kind] && !PENS[kind]) return no('Không có ảnh đại diện này.');
+  if (kind && PENS[kind] && !unlocked(F, kind)) return no('Chưa mở khoá ảnh đại diện này.');
+  F.av = kind || ''; return ok(kind ? `Đã đặt ảnh đại diện ${(AVATARS[kind] || PENS[kind]).e}.` : 'Đã bỏ ảnh đại diện.');
 }
 /* gặp mốc mới thì báo và tặng ảnh đại diện kỷ niệm. Trả danh sách chuồng mới mở. */
 export function checkMilestones(F) {
-  const l = unlockedList(F), fresh = l.slice(F.ms || 0); F.ms = l.length; if (fresh.length) F.av = fresh[fresh.length - 1]; return fresh;
+  const l = unlockedList(F), fresh = l.slice(F.ms || 0); F.ms = l.length; if (fresh.length && (!F.av || PENS[F.av])) F.av = fresh[fresh.length - 1]; return fresh;   // không đè ảnh mặc định người chơi đã chọn
+
 }
-export const avOf = F => (F.av && PENS[F.av] ? PENS[F.av].e : '');
+export const avOf = F => (F.av && (PENS[F.av] || AVATARS[F.av]) ? (PENS[F.av] || AVATARS[F.av]).e : '');
 export function feedPen(F, kind, crop, q, now) {
   const D = PENS[kind], P = F.an[kind]; if (!D || !P) return no('Chưa có chuồng.');
   const dur = D.feed[crop]; if (!dur) return no(`${D.a} không ăn món này.`);
@@ -582,7 +590,7 @@ export function canPrank(V, M, kind, tgt, myId, now) {
     if (v.scared > 0) return `${D.a} đang hoảng sẵn rồi.`;
   } else if (kind === 'note') {
     const tx = typeof tgt === 'number' ? STICKERS[tgt] || '' : cleanNote(tgt);
-    if (!tx) return 'Hãy viết gì đó lên tờ giấy đã nhé.'; if (hasLink(tx)) return 'Không được dán đường link lên bảng vườn người ta.'; if (activeNotes(V, now).length >= 3) return 'Bảng vườn đã dán kín giấy.';
+    if (!tx) return 'Hãy viết gì đó lên tờ giấy đã nhé.'; if (hasLink(tx)) return 'Không được dán đường link lên bảng vườn người ta.'; if (activeNotes(V, now).length >= NOTE_CAP) return `Bảng vườn đã dán kín ${NOTE_CAP} tờ giấy rồi.`;
   }
   return '';
 }
@@ -612,7 +620,15 @@ export function catchThief(V, key, now) {
 }
 export function takePen(F) { let t = 0; for (const [k, v] of Object.entries(F.pen)) t += +v || 0; const f = Math.min(F.gold, t); F.gold -= f; F.pen = {}; return f; }
 /* giữ 30 mục mới nhất, trả danh sách khoá đã xoá (để xoá trên máy chủ) */
-export function pruneLog(F, keep = 30) { const ks = Object.keys(F.log).sort((a, b) => (F.log[a].t || 0) - (F.log[b].t || 0)), gone = []; while (ks.length > keep) { const k = ks.shift(); delete F.log[k]; gone.push(k); } return gone; }
+/* giữ 30 mục mới nhất nhưng KHÔNG xoá mục còn hiệu lực (giấy dán 3 giờ, ném phân/ỉa bậy/thả sâu 24 giờ, dọa thú); tổng tối đa 200. Trả danh sách khoá đã xoá. */
+export function pruneLog(F, keep = 30, now = Date.now()) {
+  const win = { note: NOTE_MS, poo: 24 * HOUR, dump: 24 * HOUR, bug: 24 * HOUR, fright: SCARE_MS };
+  const prot = e => !!win[e.k] && now - (e.t || 0) < win[e.k] && !e.caught && !(e.k === 'note' && e.done);
+  const ks = Object.keys(F.log).sort((a, b) => (F.log[a].t || 0) - (F.log[b].t || 0)), gone = [];
+  for (let n = ks.length, i = 0; i < ks.length && n > keep; i++) if (!prot(F.log[ks[i]])) { delete F.log[ks[i]]; gone.push(ks[i]); n--; }
+  const rest = ks.filter(k => F.log[k]); while (rest.length > 200) { const k = rest.shift(); delete F.log[k]; gone.push(k); }
+  return gone;
+}
 export function pruneCd(F, now) { for (const k of Object.keys(F.cd)) if ((F.cd[k] || 0) <= now) delete F.cd[k]; }
 
 /* ---- người máy: vườn tính từ giờ, không lưu trên Firebase ---- */
