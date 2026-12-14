@@ -2087,7 +2087,7 @@ async function hashPw(pw, saltB64) {
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256);
   return { salt: b64(salt), hash: b64(bits) };
 }
-function setAuth(u) { auth = u; authPass = ''; authErr = ''; store().setItem('caro_auth', JSON.stringify(u)); render(); }
+function setAuth(u) { auth = u; authPass = ''; authErr = ''; store().setItem('caro_auth', JSON.stringify(u)); acctPing(); render(); }
 function authFail(m) { authErr = m; authBusy = false; render(); }
 async function caroRegister() {
   if (authBusy) return; const name = authName.trim().replace(/\s+/g, ' ');
@@ -2110,7 +2110,7 @@ async function caroLogin() {
   if (hash !== u.hash) return authFail('Tên hoặc mật khẩu không đúng.');
   authBusy = false; setAuth({ key, name: u.name, hash });
 }
-async function caroLogout() { if (cme) await caroLeave(); auth = null; store().removeItem('caro_auth'); rankData = null; render(); }
+async function caroLogout() { if (cme) await caroLeave(); if (auth) { try { B.set('pres/' + auth.key, null); } catch (e) {} } auth = null; frErr = ''; store().removeItem('caro_auth'); rankData = null; render(); }
 async function resumeAuth() {   // vào lại trang: kiểm tra phiên đăng nhập đã lưu
   const saved = JSON.parse(store().getItem('caro_auth') || 'null'); if (!saved) return;
   const u = await B.get('users/' + saved.key);
@@ -2281,6 +2281,7 @@ function caroHomeHTML() {
     </div>`);
   return `<div class="stack">${top}
     ${roomsCardHTML()}
+    ${frCardHTML()}
     ${gcCardHTML(true)}
     <div class="cols">
       <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="sec" style="margin:0">🏆 Bảng xếp hạng</div><button class="vm" data-act="rank" style="margin:0">Xem tất cả</button></div>${rankTable(10)}</div>
@@ -2351,7 +2352,7 @@ async function submit(kind) {
 document.addEventListener('input', e => {
   const k = e.target.dataset.bind; if (!k) return;
   if (k === 'wgq') { wgQuery = e.target.value; const rs = document.getElementById('wgres'); if (rs) rs.innerHTML = wgResultHTML(); return; }
-  if (k === 'name') homeName = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else homeCode = e.target.value.toUpperCase();
+  if (k === 'name') homeName = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else if (k === 'frname') frName = e.target.value; else homeCode = e.target.value.toUpperCase();
 });
 document.addEventListener('keydown', e => {
   const k = e.target.dataset && e.target.dataset.bind;
@@ -2362,6 +2363,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && k === 'gname') { e.preventDefault(); gcSetName(); }
   if (e.key === 'Enter' && k === 'cchat') { e.preventDefault(); caroSendChat(); }
   if (e.key === 'Enter' && (k === 'aname' || k === 'apass')) { e.preventDefault(); caroLogin(); }
+  if (e.key === 'Enter' && k === 'frname') { e.preventDefault(); frAdd(); }
   if (e.key === 'Enter' && (k === 'code' || k === 'name')) { e.preventDefault(); game === 'caro' ? caroJoin() : joinOrCreate(); }
 });
 document.addEventListener('click', e => {
@@ -2397,6 +2399,9 @@ document.addEventListener('click', e => {
   if (a === 'login') { caroLogin(); return; }
   if (a === 'register') { caroRegister(); return; }
   if (a === 'logout') { caroLogout(); return; }
+  if (a === 'fradd') { frAdd(); return; }
+  if (a === 'fracc') { frAccept(el.dataset.k); return; }
+  if (a === 'frdel') { frRemove(el.dataset.k); return; }
   if (a === 'rank') { showRank = !showRank; if (showRank) rankData = null; render(); return; }
   if (a === 'rankBg') { if (e.target === el) { showRank = false; render(); } return; }
   if (a === 'cresign') { caroResign(); return; }
@@ -2642,8 +2647,78 @@ function refreshRoomList() {
 }
 setInterval(refreshRoomList, 2000);
 
+/* ============ Bạn bè + trạng thái online theo tài khoản (cờ caro) ============ */
+// pres/<khóa tên> = giờ máy chủ, ghi mỗi 25 giây khi đã đăng nhập (máy ngắt kết nối thì tự xoá). Online = nhịp mới hơn 80 giây.
+// fr/<mình>/<người kia> = { n: tên người kia, s: 'ok' bạn bè | 'out' mình đã gửi lời mời | 'in' người kia gửi lời mời cho mình, t }; luôn ghi cả hai phía.
+let frName = '', frErr = '', FR = null, PR = {}, frUn = null, frPrUn = {}, frKey = '', frSig = '';
+const FR_ONLINE_MS = 80000;
+function acctPing() {
+  if (!auth) return;
+  const path = 'pres/' + auth.key;
+  try { B.onDisc(path); } catch (e) {}
+  B.set(path, tnow()).catch(() => {});
+}
+setInterval(acctPing, 25000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) acctPing(); });
+const frOnline = k => { const t = PR[k]; return typeof t === 'number' && tnow() - t < FR_ONLINE_MS; };
+const frList = () => Object.entries(FR || {}).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => ({ k, n: x.n || k, s: x.s, t: x.t || 0 }));
+async function frAdd() {
+  if (!auth) return; const name = frName.trim().replace(/\s+/g, ' ');
+  const say = m => { frErr = m; frRefresh(true); };
+  if (!name) return say('Nhập tên người muốn kết bạn.');
+  const k = nameKey(name);
+  if (k === auth.key) return say('Đó là tên của bạn mà 🙂');
+  const u = await B.get('users/' + k);
+  if (!u) return say('Không có tài khoản tên "' + name + '". Kiểm tra lại tên (không phân biệt hoa thường).');
+  const old = (FR || {})[k], now = tnow();
+  if (old && old.s === 'ok') return say(u.name + ' đã là bạn của bạn.');
+  if (old && old.s === 'out') return say('Bạn đã gửi lời mời cho ' + u.name + ' rồi, chờ họ đồng ý nhé.');
+  const st = old && old.s === 'in' ? 'ok' : 'out';   // người kia đã mời mình trước thì kết bạn luôn
+  try { await B.update({ ['fr/' + auth.key + '/' + k]: { n: u.name, s: st, t: now }, ['fr/' + k + '/' + auth.key]: { n: auth.name, s: st === 'ok' ? 'ok' : 'in', t: now } }); } catch (e) { return say('Chưa kết bạn được (máy chủ từ chối). Thử lại sau nhé.'); }
+  frName = ''; frErr = st === 'ok' ? '✅ Đã kết bạn với ' + u.name + '.' : '✅ Đã gửi lời mời cho ' + u.name + '.'; frRefresh(true);
+}
+async function frAccept(k) {
+  if (!auth || !k) return; const x = (FR || {})[k]; if (!x) return; const now = tnow();
+  try { await B.update({ ['fr/' + auth.key + '/' + k]: { n: x.n, s: 'ok', t: now }, ['fr/' + k + '/' + auth.key]: { n: auth.name, s: 'ok', t: now } }); } catch (e) { frErr = 'Chưa đồng ý được, thử lại sau nhé.'; frRefresh(true); }
+}
+async function frRemove(k) {   // huỷ kết bạn / từ chối / thu hồi lời mời: xoá cả hai phía
+  if (!auth || !k) return;
+  try { await B.update({ ['fr/' + auth.key + '/' + k]: null, ['fr/' + k + '/' + auth.key]: null }); } catch (e) { frErr = 'Chưa thực hiện được, thử lại sau nhé.'; frRefresh(true); }
+}
+function frInner() {
+  const L = frList(), inn = L.filter(x => x.s === 'in'), out = L.filter(x => x.s === 'out'), fr = L.filter(x => x.s === 'ok').sort((a, b) => (frOnline(b.k) - frOnline(a.k)) || String(a.n).localeCompare(String(b.n)));
+  const onN = fr.filter(x => frOnline(x.k)).length;
+  const row = (x, right, sub) => `<div class="rrow" style="margin-top:6px;padding:8px 10px">${avatar(x.n, 'sm', x.k)}<div class="ri" style="min-width:100px"><b>${esc(x.n)}</b><div class="note">${sub}</div></div>${right}</div>`;
+  let h = `<div class="note">${fr.length ? `🟢 ${onN}/${fr.length} bạn đang online` : inn.length || out.length ? 'Chưa có bạn nào.' : 'Chưa có bạn nào. Nhập tên người chơi ở trên để kết bạn.'}</div>`;
+  if (inn.length) h += `<div class="sec" style="margin:10px 0 0;font-size:14px">📨 Lời mời kết bạn (${inn.length})</div>` + inn.map(x => row(x, `<button class="primary" data-act="fracc" data-k="${esc(x.k)}" style="width:auto;padding:4px 12px">Đồng ý</button><button data-act="frdel" data-k="${esc(x.k)}" style="width:auto;padding:4px 12px">Từ chối</button>`, 'muốn kết bạn với bạn')).join('');
+  h += fr.map(x => row(x, `<button class="ghost" data-act="frdel" data-k="${esc(x.k)}" style="width:auto;padding:4px 10px;font-size:12px" title="Huỷ kết bạn">✕</button>`, frOnline(x.k) ? '<span style="color:#16a34a">🟢 Đang online</span>' : '⚪ Offline')).join('');
+  if (out.length) h += `<div class="note" style="margin-top:10px">Đã gửi lời mời, chờ đồng ý:</div>` + out.map(x => row(x, `<button class="ghost" data-act="frdel" data-k="${esc(x.k)}" style="width:auto;padding:4px 10px;font-size:12px">Huỷ</button>`, '⏳ Chờ trả lời')).join('');
+  return h;
+}
+function frCardHTML() {
+  if (!auth) return '';
+  return `<div class="card" id="frcard"><div class="sec">👥 Bạn bè</div>
+    <div class="sbar" style="margin-bottom:6px"><div class="sbox"><input data-bind="frname" maxlength="16" placeholder="Nhập tên người chơi để kết bạn" value="${esc(frName)}" autocomplete="off"></div><button class="primary" data-act="fradd">Kết bạn</button></div>
+    <div id="frmsg">${frErr ? `<div class="note" style="margin-bottom:6px">${esc(frErr)}</div>` : ''}</div>
+    <div id="frlist">${frInner()}</div></div>`;
+}
+function frRefresh(force) {   // chỉ vẽ lại danh sách (ô nhập tên không mất chỗ gõ); theo dõi dữ liệu khi đang ở trang chủ cờ caro
+  const want = !!auth && game === 'caro' && !cme, key = want ? auth.key : '';
+  if (key !== frKey) { if (frUn) frUn(); frUn = null; Object.values(frPrUn).forEach(f => f()); frPrUn = {}; frKey = key; FR = null; PR = {}; frSig = ''; if (key) frUn = B.watch('fr/' + key, v => { FR = v || {}; frRefresh(true); }); }
+  if (want && FR) {   // theo dõi nhịp online của từng người bạn
+    const ids = new Set(frList().filter(x => x.s === 'ok').map(x => x.k));
+    for (const k of ids) if (!frPrUn[k]) { frPrUn[k] = () => {}; const un = B.watch('pres/' + k, v => { PR[k] = v; frRefresh(); }); if (frPrUn[k]) frPrUn[k] = un; }   // chỗ giữ tạm để lần gọi lặp (watch trả dữ liệu ngay) không đăng ký lần nữa
+    for (const k of Object.keys(frPrUn)) if (!ids.has(k)) { frPrUn[k](); delete frPrUn[k]; delete PR[k]; }
+  }
+  const el = document.getElementById('frlist'); if (!el) return;
+  const m = document.getElementById('frmsg'); if (m && force) m.innerHTML = frErr ? `<div class="note" style="margin-bottom:6px">${esc(frErr)}</div>` : '';
+  const html = frInner(); if (html !== frSig) { frSig = html; el.innerHTML = html; }
+}
+setInterval(frRefresh, 2000);
+acctPing();
+
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261213a';
+const APP_V = '20261214a';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

@@ -1,5 +1,30 @@
 {
   "rules": {
+    "pres": {
+      ".read": true,
+      "$k": {
+        ".write": true,
+        ".validate": "newData.isNumber() && $k.length >= 2 && $k.length <= 40"
+      }
+    },
+    "fr": {
+      ".read": true,
+      "$a": {
+        "$b": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['n','s','t']) && $a.length <= 40 && $b.length <= 40",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "s": {
+            ".validate": "newData.val() == 'ok' || newData.val() == 'out' || newData.val() == 'in'"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    },
     "typ": {
       ".read": true,
       "r": {
