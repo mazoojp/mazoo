@@ -54,6 +54,7 @@ export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
   fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần.' },
   boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần.' },
+  wash: { n: 'Nước kháng ỉa', e: '🧴', lv: 3, price: 30, d: 'Tráng lên cây: cây đó KHÁNG ỉa bậy tới khi thu hoạch (kẻ xấu ỉa không được). Mỗi ô dùng một lần.' },
 };
 export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35;
 export const ITEMS = {
@@ -82,7 +83,7 @@ export const PRANKS = {
   bug: { n: 'Thả sâu', e: '🐛', cost: 12, d: 'Thả sâu vào một ô đang lớn: chủ vườn không bắt thì mất 1 sản lượng' },
   poo: { n: 'Ném phân', e: '💩', cost: 20, d: 'Ném phân lên một ô: chủ vườn phải dọn mới tưới/thu hoạch được, và sản lượng ô đó bị giảm 25% (ít nhất 1)' },
   fright: { n: 'Dọa thú', e: '👻', cost: 20, d: 'Dọa gà hoặc bò nhà người ta: nghỉ đẻ/cho sữa 10 phút' },
-  dump: { n: 'Ỉa bậy', e: '🚽', cost: 60, d: 'Ỉa lên một ô cây: cây CHẾT, ô bị ô nhiễm 24 giờ không trồng lại được (ỉa vào chuồng: 1 con chết và 12 giờ không mua được con mới). Mỗi ngày 2 lần, hồi chiêu 12 giờ' },
+  dump: { n: 'Ỉa bậy', e: '🚽', cost: 60, d: 'Ỉa lên một ô cây: cây CHẾT, ô bị ô nhiễm 1 giờ không trồng lại được; cây tráng Nước kháng ỉa thì không ỉa được (ỉa vào chuồng: 1 con chết và 12 giờ không mua được con mới). Mỗi ngày 2 lần, hồi chiêu 12 giờ' },
   note: { n: 'Dán giấy', e: '📝', cost: 5, d: 'Viết gì tuỳ thích (tối đa 40 chữ) rồi dán lên bảng tên vườn (3 giờ, chủ vườn gỡ được)' },
 };
 export const STICKERS = ['😴 Chủ vườn ngủ gật', '🤡 Nông dân tập sự', '🥕 Mới biết trồng cà rốt', '💸 Đang nợ nần', '🐔 Gà còn giỏi hơn chủ', '🧟 Vườn có ma'];
@@ -126,7 +127,7 @@ export function norm(F) {
 const fxOn = (F, k, pred) => Object.entries(F.log || {}).filter(([key, e]) => e && e.k === k && !e.done && pred(e));
 export const forcedBug = (F, i, p) => !!F && fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).length > 0;
 export const fxDead = (F, kind) => (F && F.log ? fxOn(F, 'dump', e => e.p === kind).length : 0);
-export const DUMP_BAN_PLOT = 24 * HOUR, DUMP_BAN_PEN = 12 * HOUR, POO_CUT = 0.25;
+export const DUMP_BAN_PLOT = HOUR, DUMP_BAN_PEN = 12 * HOUR, POO_CUT = 0.25;
 /* thời gian còn lại ô/chuồng bị ô nhiễm sau vụ ỉa bậy (vẫn tính sau khi chủ đã dọn xác; bắt quả tang kịp thì không bị) */
 export const dumpBan = (F, i, now) => (F && F.log ? Object.values(F.log).reduce((m, e) => (e && e.k === 'dump' && e.i === i && !e.caught ? Math.max(m, (e.t || 0) + DUMP_BAN_PLOT - now) : m), 0) : 0);
 export const penBan = (F, kind, now) => (F && F.log ? Object.values(F.log).reduce((m, e) => (e && e.k === 'dump' && e.p === kind && !e.caught ? Math.max(m, (e.t || 0) + DUMP_BAN_PEN - now) : m), 0) : 0);
@@ -146,7 +147,7 @@ export function plotState(F, i, now) {
   if (!p || !CROPS[p.c]) return { s: 'empty', ban: Math.max(0, dumpBan(F, i, now)) };
   if (dead(F, i, p)) return { s: 'dead', c: p.c };
   const g = growMs(p), t = now - p.at, ripe = t >= g, bug = hasBug(i, p, now, F);
-  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, soil: soiled(F, i, p) };
+  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, h: p.h ? 1 : 0, soil: soiled(F, i, p) };
 }
 export const stolenOn = (F, i) => Object.values(F.st['p' + i] || {}).reduce((a, b) => a + (+b || 0), 0);
 export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f ? Math.max(1, Math.round(y * FERT_YIELD)) : 0); };
@@ -212,12 +213,12 @@ export function applyFert(F, i, k, now) {
   if (F.lv < X.lv) return no(`Cần cấp ${X.lv} mới dùng được ${X.n}.`);
   if (s.s === 'empty') return no('Ô trống, gieo hạt trước đã.');
   if (s.s === 'dead') return no('Cây chết rồi, dọn xác đi.');
-  if (s.s === 'ripe') return no('Cây đã chín rồi, bón phân muộn mất rồi.');
+  if (s.s === 'ripe' && k !== 'wash') return no('Cây đã chín rồi, bón phân muộn mất rồi.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
-  const flag = k === 'fert' ? 'f' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
+  const flag = k === 'fert' ? 'f' : k === 'wash' ? 'h' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
   if ((F.fz[k] || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
   F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = 1; addXp(F, 1);
-  return ok(k === 'fert' ? 'Đã bón phân: cây sẽ cho nhiều quả hơn 🌿' : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡');
+  return ok(k === 'wash' ? '🧴 Đã tráng nước kháng ỉa: cây này không bị ỉa bậy nữa!' : k === 'fert' ? 'Đã bón phân: cây sẽ cho nhiều quả hơn 🌿' : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡');
 }
 export function buyFert(F, k, q) {
   const X = FERT[k]; if (!X) return no('Không có loại phân này.');
@@ -857,6 +858,7 @@ export function canPrank(V, M, kind, tgt, myId, now, z = 0) {
   } else if (kind === 'bug' || kind === 'poo' || kind === 'dump') {
     const p = V.p['p' + tgt]; if (!p) return 'Ô này trống, chọn ô có cây.';
     const s = plotState(V, tgt, now); if (s.s === 'dead') return 'Cây ở ô này chết rồi.';
+    if (kind === 'dump' && s.h) return 'Cây này đã tráng nước kháng ỉa, ỉa vô ích!';
     if (kind === 'bug') { if (s.s !== 'grow') return 'Chỉ thả sâu vào cây đang lớn.'; if (s.bug) return 'Ô này đã có sâu rồi.'; }
     else if (kind === 'poo' && s.soil) return 'Ô này bị ném phân rồi.';
   } else if (kind === 'fright') {
