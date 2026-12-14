@@ -41,7 +41,16 @@ export const RECIPES = {
   pie: { need: { pumpkin: 2, egg: 2 }, time: 40 * MIN },
 };
 export const FACTORY = [{ cost: 20000 }, { cost: 60000 }, { cost: 200000 }];   // cấp 1, 2, 3 = số chỗ làm cùng lúc
-export const THING = { ...CROPS, ...PRODUCTS, ...GOODS };
+/* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
+export const MATS = {
+  herb: { n: 'Thảo mộc', e: '🌿', price: 8 },
+  mushroom: { n: 'Nấm', e: '🍄', price: 9 },
+  honey: { n: 'Mật ong', e: '🐝', price: 11 },
+  salt: { n: 'Muối', e: '🧂', price: 7 },
+  chili: { n: 'Ớt cay', e: '🌶️', price: 9 },
+  flour: { n: 'Bột mì', e: '🌾', price: 7 },
+};
+export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
   fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần.' },
   boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần.' },
@@ -106,6 +115,7 @@ export function newFarm(name, now) {
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
   F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -215,17 +225,32 @@ export function buyFert(F, k, q) {
   if (F.gold < X.price) return no('Không đủ xu.');
   F.gold -= X.price * q; F.fz[k] = have + q; return ok(`Đã mua ${q} ${X.n}.`);
 }
-export function harvest(F, i, now) {
+/* kinh nghiệm: trồng trọt chỉ ra ÍT (1/5 so với trước); lên cấp chủ yếu nhờ làm đơn hàng (mỗi đơn = 1/3 bậc cấp hiện tại) */
+export const CROP_XP_RATE = 0.2;
+export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
+export const orderXp = lv => Math.max(30, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / 3 / 5) * 5);
+const MAT_KEYS = Object.keys(MATS), MAT_W = [36, 36, 10, 10, 4, 4], MAT_DROP = 0.7;
+const matPerm = seed => { const a = MAT_KEYS.slice(); let x = (Math.floor(+seed) >>> 0) || 1; for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const matProfile = F => { const a = matPerm(F && F.mp); return { rich: a.slice(0, 2), mid: a.slice(2, 4), poor: a.slice(4) }; };
+/* n = số nông sản vừa thu: 1 lần thu có 70% rơi 1 nguyên liệu, thu nhiều (6+, 12+) thêm lượt rơi */
+export function rollMats(F, n, rnd = Math.random) {
+  const a = matPerm(F.mp), got = {}, tries = 1 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0);
+  for (let t = 0; t < tries; t++) { if (rnd() >= MAT_DROP) continue; let r = rnd() * 100, k = a[a.length - 1]; for (let i = 0; i < a.length; i++) { if ((r -= MAT_W[i]) < 0) { k = a[i]; break; } } got[k] = (got[k] || 0) + 1; }
+  for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
+}
+export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${MATS[k].e} ${MATS[k].n}`).join(', ');
+export function harvest(F, i, now, rnd = Math.random) {
   const s = plotState(F, i, now); if (s.s !== 'ripe') return no('Chưa chín.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
-  F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, C.xp); delete F.p['p' + i]; delete F.st['p' + i];
-  return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.`, { n, c: p.c, lost });
+  F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXp(C)); delete F.p['p' + i]; delete F.st['p' + i];
+  const mats = rollMats(F, n, rnd), mt = matText(mats);
+  return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}`, { n, c: p.c, lost, mats });
 }
-export function harvestAll(F, now) {
-  let n = 0, dirty = 0;
-  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now); if (r.ok) { n += r.n; } }
-  if (n) return ok(`Thu hoạch ${n} nông sản.${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n });
+export function harvestAll(F, now, rnd = Math.random) {
+  let n = 0, dirty = 0; const mats = {};
+  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now, rnd); if (r.ok) { n += r.n; for (const [k, q] of Object.entries(r.mats || {})) mats[k] = (mats[k] || 0) + q; } }
+  if (n) return ok(`Thu hoạch ${n} nông sản.${Object.keys(mats).length ? ' Nhặt thêm ' + matText(mats) + '.' : ''}${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n });
   return no(dirty ? `${dirty} ô chín đang bị ném phân, dọn trước đã!` : 'Chưa có ô nào chín.');
 }
 export function sell(F, c, k) {
@@ -533,6 +558,31 @@ export function giftPrize(rnd = Math.random) {
   const tot = Object.values(PRIZES).reduce((a, x) => a + x.w, 0); let r = rnd() * tot;
   for (const [k, x] of Object.entries(PRIZES)) { if ((r -= x.w) < 0) return k; }
   return 'gold';
+}
+/* ---- đơn hàng thị trấn: mỗi ngày (giờ Việt Nam) 3 đơn giống nhau cho mọi người, mỗi đơn cần 3 loại nguyên liệu, mỗi người giao mỗi đơn 1 lần ---- */
+export const ORDER_N = 3;
+const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const ORDER_WHO = ['Bà Tư bán phở', 'Chú Năm thợ mộc', 'Cô Ba tiệm bánh', 'Anh Hai xe ôm', 'Chị Bảy quán cơm', 'Bác Sáu tiệm thuốc', 'Cậu Tám thợ may', 'Dì Chín bán chè'];
+export function townOrders(d) {
+  let x = (Math.imul(d >>> 0, 2654435761) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, out = [];
+  const names = ORDER_WHO.slice(); for (let j = names.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [names[j], names[k]] = [names[k], names[j]]; }   // mỗi ngày 3 người đặt hàng khác nhau
+  for (let i = 0; i < ORDER_N; i++) {
+    const ks = MAT_KEYS.slice(); for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
+    const need = {}; let val = 0; ks.slice(0, 3).forEach(k => { const q = 2 + Math.floor(rnd() * 4); need[k] = q; val += q * MATS[k].price; });
+    out.push({ i, who: names[i], need, gold: Math.round(val * 4 / 10) * 10, xp: 30 });
+  }
+  return out;
+}
+export const orderDone = (F, now) => (F.od && F.od.d === dayOf(now) ? Object.values(F.od.done || {}) : []);
+export const orderHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
+export function deliverOrder(F, i, now) {
+  const d = dayOf(now), o = townOrders(d)[i]; if (!o) return no('Đơn này không có.');
+  if (!F.od || F.od.d !== d) F.od = { d, done: [] }; if (!Array.isArray(F.od.done)) F.od.done = Object.values(F.od.done || {});
+  if (F.od.done.includes(i)) return no('Bạn đã giao đơn này hôm nay rồi.');
+  const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${MATS[k].n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
+  for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
+  F.od.done.push(i); F.gold += o.gold; F.earn = (F.earn || 0) + o.gold; clampGold(F); const xpGain = orderXp(F.lv); addXp(F, xpGain);
+  return ok(`📋 Đã giao đơn của ${o.who}: +${o.gold} xu, +${fmtN(xpGain)} kinh nghiệm!`, { gold: o.gold });
 }
 export function giftPay(F, now) {
   const d = dayOf(now); if (F.g7 === d) return no('Hôm nay bạn đã nhận quà rồi.');
