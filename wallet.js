@@ -4,7 +4,7 @@
    Chống gian: mỗi ván chỉ thưởng một lần (mã ván), trần nhận mỗi ngày, chỉ tính ván có từ 2 người thật. */
 export const WALLET = {
   RATE: { masoi: 100, caro: 10, sh: 100, ty: 100, kh: 100, typ: 50 },   // xu chung cho mỗi ván thắng
-  DAILY_CAP: 500,                                                        // tối đa xu chung nhận từ thắng ván mỗi ngày (giờ VN)
+  DAILY_CAP: 0,                                                          // 0 = không giới hạn xu chung nhận từ thắng ván (chỉ giới hạn khi ĐỔI sang game riêng: EXCHANGE_DAILY)
   KEEP: 12,                                                              // số lịch sử giữ lại
   EXCHANGE: { farm: { rate: 1, name: 'Nông Trại Vui' } },                // 1 xu chung = rate xu của trò
   EXCHANGE_DAILY: 1000,                                                  // mỗi ngày (giờ VN) chỉ đổi được tối đa bấy nhiêu xu chung sang các game khác
@@ -18,13 +18,14 @@ const idOk = id => typeof id === 'string' && id.length >= 1 && id.length <= 60 &
 export function planAward(w, game, ref, now) {
   const a = WALLET.RATE[game]; if (!a) return { give: 0, why: 'game' };
   w = w || {}; const rk = safe(ref); if (w.h && w.h[rk]) return { give: 0, why: 'dup' };
-  const d = dayVN(now), earned = w.d === d ? Math.max(0, +w.e || 0) : 0, left = WALLET.DAILY_CAP - earned;
+  const d = dayVN(now), earned = w.d === d ? Math.max(0, +w.e || 0) : 0, left = WALLET.DAILY_CAP > 0 ? WALLET.DAILY_CAP - earned : Infinity;
   if (left <= 0) return { give: 0, why: 'cap' };
   const give = Math.min(a, left);
   return { give, rk, c: Math.max(0, +w.c || 0) + give, d, e: earned + give };
 }
-export async function awardWin(B, id, game, ref, now = Date.now(), name = '') {
+export async function awardWin(B, id, game, ref, now = Date.now(), name = '', opts = {}) {
   if (!idOk(id) || !B || !B.get || !B.update) return { give: 0, why: 'arg' };
+  if (opts.needAccount) { let u = null; try { u = await B.get('users/' + id); } catch (e) {} if (!u) return { give: 0, why: 'noacct' }; }   // game không có tài khoản riêng (pid ngẫu nhiên theo máy) thì chỉ thưởng khi id là tài khoản thật
   const w = await B.get('wallet/' + id), p = planAward(w, game, ref, now); if (!p.give) return p;
   const u = { ['wallet/' + id + '/c']: p.c, ['wallet/' + id + '/d']: p.d, ['wallet/' + id + '/e']: p.e, ['wallet/' + id + '/h/' + p.rk]: { g: game, a: p.give, t: now } };
   if (name) u['wallet/' + id + '/n'] = String(name).slice(0, 30);

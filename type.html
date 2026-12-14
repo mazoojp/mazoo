@@ -49,7 +49,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = '', myName = '';
 const ASQ = new URLSearchParams(location.search).get('as');   // chỉ để thử nhiều người trên một máy ở chế độ thử (không có Firebase): ?as=Ten
-const NAME_RE = /^[\p{L}\p{N}_ ]{2,16}$/u, nameKey = n => n.normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_');
+const NAME_RE = /^[\p{L}\p{N}_ ]{1,20}$/u, nameKey = n => n.normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_');
 const stripVN = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const noMark = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -135,7 +135,7 @@ let authMode = 'login', authErr = '', authBusy = false, authName = '';
 function authView() {
   const reg = authMode === 'reg';
   $app.innerHTML = `<div class="card" style="max-width:420px;margin:24px auto"><h2>⌨️ Gõ Nhanh</h2><p class="note">${reg ? 'Tạo tài khoản để tên bạn có trên bảng xếp hạng. Tài khoản dùng chung với cờ caro và Nông Trại Vui.' : 'Đăng nhập để vào đua gõ chữ.'}</p>
-  <div class="row" style="flex-direction:column;align-items:stretch"><input id="an" placeholder="Tên (2–16 ký tự)" maxlength="16" autocomplete="username" value="${esc(authName)}"><input id="ap" type="password" placeholder="Mật khẩu${reg ? ' (từ 4 ký tự)' : ''}" autocomplete="${reg ? 'new-password' : 'current-password'}">
+  <div class="row" style="flex-direction:column;align-items:stretch"><input id="an" placeholder="Tên (1–20 ký tự)" maxlength="20" autocomplete="username" value="${esc(authName)}"><input id="ap" type="password" placeholder="Mật khẩu" autocomplete="${reg ? 'new-password' : 'current-password'}">
   ${authErr ? `<div class="toast bad">${esc(authErr)}</div>` : ''}<button class="primary" data-a="auth" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang xử lý…' : reg ? 'Đăng ký' : 'Đăng nhập'}</button><button data-a="authmode">${reg ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button></div></div>`;
   const go = e => { if (e.key === 'Enter') doAuth(); }; document.getElementById('an').onkeydown = go; document.getElementById('ap').onkeydown = go;
 }
@@ -146,9 +146,10 @@ async function doAuth() {
   try {
     const key = nameKey(nm);
     if (authMode === 'reg') {
-      if (!NAME_RE.test(nm)) return fail('Tên gồm 2 đến 16 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
+      if (!NAME_RE.test(nm)) return fail('Tên gồm 1 đến 20 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
       if (stripVN(nm) === stripVN('Cánh Hồng Phai')) return fail('Tên này được giữ riêng cho chủ trang. Hãy chọn tên khác.');
-      if (pw.length < 4) return fail('Mật khẩu cần ít nhất 4 ký tự.');
+      if (pw.length < 1) return fail('Hãy nhập mật khẩu.');
+      if (pw.length > 20) return fail('Mật khẩu tối đa 20 ký tự.');
       if (await B.get('users/' + key)) return fail('Tên "' + nm + '" đã có người dùng. Hãy chọn tên khác (không phân biệt hoa thường).');
       const { salt, hash } = await hashPw(pw); await B.update({ ['users/' + key]: { name: nm, salt, hash, createdAt: Date.now() } });
       return enter({ key, name: nm, hash });
@@ -161,6 +162,10 @@ async function doAuth() {
 }
 function enter(a) { try { localStorage.setItem('caro_auth', JSON.stringify(a)); } catch (e) {} authBusy = false; authErr = ''; pid = a.key; myName = a.name; boot2(); }
 function logout() { try { localStorage.removeItem('caro_auth'); } catch (e) {} location.reload(); }
+addEventListener('storage', e => {   // đăng nhập/đăng xuất ở tab game khác: trang này đổi theo ngay (một lần đăng nhập dùng cho mọi game)
+  if (e.key !== 'caro_auth' || (typeof ASQ !== 'undefined' && ASQ)) return; let n = null; try { n = e.newValue ? JSON.parse(e.newValue) : null; } catch (x) {}
+  if (!pid ? !!n : (!n || n.key !== pid)) location.reload();
+});
 async function boot() {
   B = await makeBackend();
   if (ASQ && B.mode === 'local') { pid = 'as_' + ASQ.replace(/\W/g, '').slice(0, 10); myName = ASQ.slice(0, 14); return boot2(); }

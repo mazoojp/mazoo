@@ -174,7 +174,7 @@ let awDone = '';
 function awardEnd() {   // thắng ván -> xu chung (cần từ 2 người thật; mỗi ván chỉ thưởng một lần)
   if (!G || G.phase !== 'end') return; const key = code + '_' + (G.startedAt || G.created || G.turnAt || 0); if (awDone === key) return; awDone = key;
   const hum = (G.order || Object.keys(G.players || {})).filter(id => G.players[id] && !G.players[id].bot); if (hum.length < 2) return;
-  (G.winners || []).forEach(id => { const p = G.players[id]; if (p && !p.bot) walletAward(B, id, 'sh', 'sh_' + key, Date.now(), p.name).catch(() => {}); });
+  (G.winners || []).forEach(id => { const p = G.players[id]; if (p && !p.bot) walletAward(B, id, 'sh', 'sh_' + key, Date.now(), p.name, { needAccount: true }).catch(() => {}); });
 }
 async function tick() {
   if (!code || !G || busy || !iAmRunner()) return;
@@ -244,7 +244,7 @@ function watchRooms(on) {
 function entry() {
   return `<div class="card"><h2>🗡️ Săn Bóng</h2>
     <p class="note">Nhập tên và số phòng. Phòng đã có thì vào chơi cùng, chưa có thì tạo mới. Chơi 4–8 người, thiếu người sẽ có người máy chơi bù.</p>
-    <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(myName)}" autocomplete="off"><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
+    <div class="row"><input id="nm" placeholder="Tên của bạn" maxlength="14" value="${esc(acct ? acct.name : myName)}" autocomplete="off" ${acct ? 'readonly title="Đang dùng tài khoản chung của bạn"' : ''}><input id="cd" placeholder="Số phòng" maxlength="8" autocomplete="off" style="width:110px"><button class="primary" data-a="join">Vào phòng</button></div>
     ${msg ? `<p style="color:var(--red);margin:8px 0 0">${esc(msg)}</p>` : ''}
     <div id="rl">${roomsHtml()}</div>
     <details style="margin-top:10px" ${ls.get('sh_rules_seen') ? '' : 'open'}><summary><b>Cách chơi (đọc 1 phút)</b></summary>${rulesHtml()}</details></div>`;
@@ -433,8 +433,8 @@ addEventListener('resize', () => chApply());
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatin') { e.preventDefault(); sendChat(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } myName = n.trim().slice(0, 14); ls.set('sh_name', myName); msg = ''; ls.set('sh_rules_seen', '1'); join(b.dataset.c); return; }
-  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = n; ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
+  if (a === 'joinroom') { const n = (document.getElementById('nm') || {}).value; if (!n || !n.trim()) { msg = 'Hãy nhập tên trước khi vào phòng.'; render(); return; } myName = acct ? acct.name : n.trim().slice(0, 14); if (!acct) ls.set('sh_name', myName); msg = ''; ls.set('sh_rules_seen', '1'); join(b.dataset.c); return; }
+  if (a === 'join') { const n = document.getElementById('nm').value.trim().slice(0, 14), c = document.getElementById('cd').value.trim(); if (!n) return err('Hãy nhập tên.'); myName = acct ? acct.name : n; if (!acct) ls.set('sh_name', n); msg = ''; ls.set('sh_rules_seen', '1'); join(c); }
   else if (a === 'leave') leave();
   else if (a === 'addbot') addBot();
   else if (a === 'rmbot') rmBot(b.dataset.id);
@@ -449,6 +449,17 @@ document.addEventListener('click', e => {
   else if (a === 'cmd') { const c = { k: b.dataset.k }; if (b.dataset.to) c.to = b.dataset.to; send(c); }
 });
 B = await makeBackend();
+/* tài khoản chung: đã đăng nhập ở bất kỳ tab game nào (caro_auth) thì dùng đúng tài khoản đó ở đây, pid = khoá tài khoản (xu chung và thành tích về đúng tài khoản); chưa đăng nhập thì chơi bằng tên tự nhập như trước */
+const devPid = ls.get('sh_pid') || pid, asParam = new URLSearchParams(location.search).get('as'); let acct = null;
+async function adoptAccount() {
+  if (asParam) return;   // ?as=Ten chỉ để thử nhiều người trên một máy
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('caro_auth') || 'null'); } catch (e) {}
+  acct = null;
+  if (saved && saved.key) { try { const un = await B.get('users/' + saved.key); if (un && un.hash === saved.hash) acct = { key: saved.key, name: un.name }; } catch (e) {} }
+  if (acct) { pid = acct.key; myName = acct.name; } else { pid = devPid; }
+}
+await adoptAccount();
+addEventListener('storage', async e => { if (e.key !== 'caro_auth' || code) return; await adoptAccount(); render(); });   // đăng nhập/đăng xuất ở tab khác: đang ở sảnh thì đổi theo ngay (đang trong phòng thì giữ nguyên tới ván sau)
 const u = new URLSearchParams(location.search);
 if (u.get('room') && myName) join(u.get('room'));
 else {

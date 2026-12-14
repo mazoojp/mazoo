@@ -4,7 +4,7 @@
       ".read": true,
       "$k": {
         ".write": true,
-        ".validate": "newData.isNumber() && $k.length >= 2 && $k.length <= 40"
+        ".validate": "newData.isNumber() && $k.length >= 1 && $k.length <= 40"
       }
     },
     "fr": {
@@ -36,12 +36,12 @@
             ".validate": "newData.isString() && newData.val().length <= 600"
           },
           "hn": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val().length <= 20"
           },
           "p": {
             "$id": {
               "n": {
-                ".validate": "newData.isString() && newData.val().length <= 16"
+                ".validate": "newData.isString() && newData.val().length <= 20"
               },
               "c": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
@@ -62,9 +62,9 @@
       "best": {
         "$id": {
           ".write": true,
-          ".validate": "$id.length >= 2 && $id.length <= 24",
+          ".validate": "$id.length >= 1 && $id.length <= 24",
           "n": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val().length <= 20"
           },
           "w": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300"
@@ -369,7 +369,7 @@
         "$id": {
           ".read": true,
           ".write": true,
-          ".validate": "$id.length >= 2 && $id.length <= 24",
+          ".validate": "$id.length >= 1 && $id.length <= 24",
           "name": {
             ".validate": "newData.isString() && newData.val().length <= 16"
           },
@@ -442,7 +442,7 @@
           ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && data.child('t').val() < now - 604800000)",
           ".validate": "newData.hasChildren(['n', 'x', 't'])",
           "n": {
-            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
           },
           "x": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"

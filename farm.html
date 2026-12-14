@@ -152,7 +152,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = '', myName = '';   // lấy từ tài khoản đăng nhập (dùng chung với tài khoản cờ caro: users/<tên>)
 const ASQ = new URLSearchParams(location.search).get('as');   // chỉ để thử nhiều người trên một máy ở chế độ thử (không có Firebase): ?as=Ten
-const NAME_RE = /^[\p{L}\p{N}_ ]{2,16}$/u, nameKey = n => n.normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_');
+const NAME_RE = /^[\p{L}\p{N}_ ]{1,20}$/u, nameKey = n => n.normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_');
 const stripVN = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function hashPw(pw, saltB64) {
@@ -215,7 +215,7 @@ let authMode = 'login', authErr = '', authBusy = false, authName = '';
 function authView() {
   const reg = authMode === 'reg';
   $app.innerHTML = `<div class="card" style="max-width:420px;margin:24px auto"><h2>🌾 Nông Trại Vui</h2><p class="note">${reg ? 'Tạo tài khoản để có vườn riêng. Tài khoản này dùng chung với cờ caro, đăng ký một lần là đủ.' : 'Đăng nhập để vào vườn của bạn (dùng chung tài khoản cờ caro).'}</p>
-  <div class="row" style="flex-direction:column;align-items:stretch"><input id="an" placeholder="Tên (2–16 ký tự)" maxlength="16" autocomplete="username" value="${esc(authName)}"><input id="ap" type="password" placeholder="Mật khẩu${reg ? ' (từ 4 ký tự)' : ''}" autocomplete="${reg ? 'new-password' : 'current-password'}">
+  <div class="row" style="flex-direction:column;align-items:stretch"><input id="an" placeholder="Tên (1–20 ký tự)" maxlength="20" autocomplete="username" value="${esc(authName)}"><input id="ap" type="password" placeholder="Mật khẩu" autocomplete="${reg ? 'new-password' : 'current-password'}">
   ${authErr ? `<div class="toast bad">${esc(authErr)}</div>` : ''}<button class="primary" data-a="auth" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang xử lý…' : reg ? 'Đăng ký' : 'Đăng nhập'}</button><button data-a="authmode">${reg ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button></div></div>`;
   const go = e => { if (e.key === 'Enter') doAuth(); }; document.getElementById('an').onkeydown = go; document.getElementById('ap').onkeydown = go;
 }
@@ -226,9 +226,10 @@ async function doAuth() {
   try {
     const key = nameKey(nm);
     if (authMode === 'reg') {
-      if (!NAME_RE.test(nm)) return fail('Tên gồm 2 đến 16 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
+      if (!NAME_RE.test(nm)) return fail('Tên gồm 1 đến 20 ký tự: chữ, số, dấu gạch dưới hoặc khoảng trắng.');
       if (stripVN(nm) === stripVN('Cánh Hồng Phai')) return fail('Tên này được giữ riêng cho chủ trang. Hãy chọn tên khác.');
-      if (pw.length < 4) return fail('Mật khẩu cần ít nhất 4 ký tự.');
+      if (pw.length < 1) return fail('Hãy nhập mật khẩu.');
+      if (pw.length > 20) return fail('Mật khẩu tối đa 20 ký tự.');
       if (await B.get('users/' + key)) return fail('Tên "' + nm + '" đã có người dùng. Hãy chọn tên khác (không phân biệt hoa thường).');
       const { salt, hash } = await hashPw(pw); await B.update({ ['users/' + key]: { name: nm, salt, hash, createdAt: Date.now() } });
       return enter({ key, name: nm, hash });
@@ -241,6 +242,10 @@ async function doAuth() {
 }
 function enter(a) { try { localStorage.setItem('caro_auth', JSON.stringify(a)); } catch (e) {} authBusy = false; authErr = ''; pid = a.key; myName = a.name; boot2(); }
 function logout() { try { localStorage.removeItem('caro_auth'); } catch (e) {} location.reload(); }
+addEventListener('storage', e => {   // đăng nhập/đăng xuất ở tab game khác: trang này đổi theo ngay (một lần đăng nhập dùng cho mọi game)
+  if (e.key !== 'caro_auth' || (typeof ASQ !== 'undefined' && ASQ)) return; let n = null; try { n = e.newValue ? JSON.parse(e.newValue) : null; } catch (x) {}
+  if (!pid ? !!n : (!n || n.key !== pid)) location.reload();
+});
 async function boot() {
   B = await makeBackend();
   if (ASQ && B.mode === 'local') { pid = 'as_' + ASQ.replace(/\W/g, '').slice(0, 10); myName = ASQ.slice(0, 14); return boot2(); }
@@ -587,7 +592,7 @@ function walletHtml() {
   const t = now(), bal = Math.max(0, Math.floor(+WL.c || 0)), earned = WL.d === dayVN(t) ? Math.max(0, +WL.e || 0) : 0;
   const rates = Object.entries(WALLET.RATE).filter(([k]) => k !== 'typ').map(([k, a]) => `${GAME_NAME[k]} +${a}`).join(' · ');
   const hist = Object.values(WL.h || {}).filter(h => h && h.t).sort((a, b) => b.t - a.t).slice(0, 3).map(h => `${GAME_NAME[h.g] || h.g} +${h.a}`).join(', ');
-  return `<div class="card"><h2>💱 Ví chung của web</h2><p style="margin:2px 0">Số dư: <b>${fm(bal)}</b> xu chung <span class="note">· hôm nay đã nhận ${fm(earned)}/${fm(WALLET.DAILY_CAP)}</span></p><p class="note" style="margin:2px 0">Hôm nay còn đổi được <b>${fm(exchangeLeft(WL, t))}</b>/${fm(WALLET.EXCHANGE_DAILY)} xu chung sang các game khác.</p>${hist ? `<p class="note" style="margin:2px 0">Gần đây: ${esc(hist)}</p>` : ''}<div class="frm"><input id="wxa" type="number" min="1" max="${bal}" placeholder="Số xu chung muốn đổi" value="${esc(MKD.wx)}" style="width:190px"><button class="primary" data-a="wxch" ${bal < 1 ? 'disabled' : ''}>Đổi sang xu Nông Trại</button><button data-a="wxall" ${bal < 1 ? 'disabled' : ''}>Đổi hết</button></div><p class="note">Thắng ván ở các game khác (cần từ 2 người thật) thì nhận xu chung: ${rates}. 1 xu chung đổi được ${WALLET.EXCHANGE.farm.rate} xu Nông Trại. Mỗi ngày nhận tối đa ${fm(WALLET.DAILY_CAP)} xu chung và đổi tối đa ${fm(WALLET.EXCHANGE_DAILY)} xu chung sang game khác.</p></div>`;
+  return `<div class="card"><h2>💱 Ví chung của web</h2><p style="margin:2px 0">Số dư: <b>${fm(bal)}</b> xu chung <span class="note">· hôm nay đã nhận ${fm(earned)}</span></p><p class="note" style="margin:2px 0">Hôm nay còn đổi được <b>${fm(exchangeLeft(WL, t))}</b>/${fm(WALLET.EXCHANGE_DAILY)} xu chung sang các game khác.</p>${hist ? `<p class="note" style="margin:2px 0">Gần đây: ${esc(hist)}</p>` : ''}<div class="frm"><input id="wxa" type="number" min="1" max="${bal}" placeholder="Số xu chung muốn đổi" value="${esc(MKD.wx)}" style="width:190px"><button class="primary" data-a="wxch" ${bal < 1 ? 'disabled' : ''}>Đổi sang xu Nông Trại</button><button data-a="wxall" ${bal < 1 ? 'disabled' : ''}>Đổi hết</button></div><p class="note">Thắng ván ở các game khác (cần từ 2 người thật) thì nhận xu chung: ${rates}. 1 xu chung đổi được ${WALLET.EXCHANGE.farm.rate} xu Nông Trại. Thắng bao nhiêu ván cũng được cộng đủ xu chung, nhưng mỗi ngày chỉ đổi tối đa ${fm(WALLET.EXCHANGE_DAILY)} xu chung sang game khác.</p></div>`;
 }
 async function wxchange(all) {
   const amt = all ? Math.min(Math.floor(+WL.c || 0), exchangeLeft(WL, now())) : MKD.wx, r = await takeForExchange(B, pid, amt, 'farm');
