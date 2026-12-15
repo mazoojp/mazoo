@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=60';
+import * as R from './farm_rules.js?v=61';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -222,7 +222,7 @@ let down = false; addEventListener('pointerdown', () => { down = true; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'pu', 'dpc'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'pu', 'dpc'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -301,7 +301,7 @@ async function boot2() {
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
   B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
-  setInterval(() => { if (F) { lottoSync(); jumboSync(); } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
+  setInterval(() => { if (F) { lottoSync(); jumboSync(); truckNews(); if (view === 'mk' && R.seedTruck(srvNow()).open) render(); } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); if (R.dogTick(F, now())) { say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Cửa hàng sẽ không bán chó mới cho bạn trong 7 ngày, hãy lên Chợ tìm mua chó nhé.', true); saveMine(); }
     { const sv = R.settleVip(F, now()); if (sv) { say(`👑 ĐƠN VIP đã giao xong: +${fm(sv.gold)} xu, +${fm(sv.xp)} kinh nghiệm!`); saveMine(); } }
     { const sd = R.settleShip(F, now()); if (sd) { say(sd.vip ? `👑 ĐƠN VIP đã giao xong: +${fm(sd.gold)} xu, +${fm(sd.xp)} kinh nghiệm!` : `📦 Đơn của ${sd.who} đã giao xong: +${fm(sd.gold)} xu, +${fm(sd.xp)} kinh nghiệm! Có đơn mới rồi.${sd.seal ? ' 🏅 BẠN NHẬN ĐƯỢC ẤN THƯƠNG HỘI (vật phẩm đặc biệt cho đơn VIP)!' : ''}`); if (sd.seal) setTimeout(() => vipAnnounce([['seal', 1, 'khi giao xong một đơn hàng']]), 600); saveMine(); } } render(); }, 1000);
@@ -555,13 +555,16 @@ async function lottoGet(d) {   // kết quả XSMB thật: file tĩnh data/xsmb/
 /* 17/12/2026 (chủ web): KẾT QUẢ XỔ SỐ ĐĂNG LÊN BẢN TIN LÀNG. Khoá cố định theo ngày (0a_kqYYYY-MM-DD): luật máy chủ chỉ cho TẠO mới nên người đến sau bị từ chối, mỗi kỳ chỉ có một tin. */
 const LTPOSTED = new Set();
 /* 17/12/2026: AI TRÚNG GÌ CŨNG ĐĂNG LÊN BẢN TIN LÀNG. Máy của người trúng đăng khi chốt vé (khoá cố định theo kỳ + người chơi, luật chỉ cho tạo mới nên không đăng trùng). */
+function winNewsAs(who, key, x) {
+  try { if (!B || LTPOSTED.has(key) || (CH.news && CH.news[key])) return; LTPOSTED.add(key); B.update({ ['farm/chat/' + key]: { n: who.slice(0, 20), x: String(x).slice(0, 200), t: now() } }).catch(() => {}); } catch (e) {}
+}
 function winNews(key, x) {
   try { if (!B || !myName || LTPOSTED.has(key)) return; LTPOSTED.add(key); B.update({ ['farm/chat/' + key]: { n: myName.slice(0, 20), x: String(x).slice(0, 200), t: now() } }).catch(() => {}); } catch (e) {}
 }
 function lottoWinNews(rows) {   // đăng khi có người DÒ VÉ (chốt kỳ): trúng thì nêu trúng gì, không trúng thì nêu không trúng
   const by = {}; for (const r of rows) if (r) (by[r.d] = by[r.d] || []).push(r);
   for (const [d, all] of Object.entries(by)) {
-    const key = NEWS_PFX + 'kw' + R.lottoDateKey(+d) + '_' + pid, dt = R.lottoDateText(+d), rs = all.filter(r => !r.r && r.w > 0);
+    const key = NEWS_PFX + R.tb36(R.lottoDrawAt(+d)) + '_kw_' + pid, dt = R.lottoDateText(+d), rs = all.filter(r => !r.r && r.w > 0);
     if (rs.length) {
       const parts = rs.slice(0, 4).map(r => r.k === 'lo' ? `LÔ ${r.n} ×${fm(r.a)} điểm${r.h > 1 ? ` (về ${r.h} lần)` : ''}` : `ĐỀ ${r.n} (cược ${fm(r.a)} xu)`).join(', ') + (rs.length > 4 ? '…' : ''), tot = rs.reduce((s, r) => s + r.w, 0);
       winNews(key, `🔔 🎰 ${myName} dò vé kỳ xổ số ${dt}: trúng ${parts}, +${fm(tot)} xu! 🎉 Chúc mừng!`);
@@ -570,7 +573,7 @@ function lottoWinNews(rows) {   // đăng khi có người DÒ VÉ (chốt kỳ)
   }
 }
 function jumboWinNews(o) {
-  if (!o) return; const key = NEWS_PFX + 'jw' + o.y + '_' + pid;
+  if (!o) return; const key = NEWS_PFX + R.tb36(R.jbDrawAt(o.y)) + '_jw_' + pid;
   if (o.refund) return winNews(key, `🔔 🎍 ${myName} dò vé Jumbo cuối năm ${o.y}: kỳ này không có kết quả hợp lệ, vé được hoàn tiền.`);
   if (!(o.win > 0)) return winNews(key, `🔔 🎍 ${myName} vừa dò ${o.n} vé Jumbo cuối năm ${o.y}: không trúng giải nào 😢 Chúc may mắn năm sau!`);
   const parts = Object.entries(o.by || {}).map(([k, n]) => `${String(R.JB_NAMES[k] || k).replace(/\s*\(.*\)/, '')} ×${n}`).join(', ');
@@ -578,7 +581,7 @@ function jumboWinNews(o) {
 }
 function lottoNews(d, res) {
   try {
-    if (!res || !R.lottoValid(res) || !B || !myName) return; const key = NEWS_PFX + 'kq' + R.lottoDateKey(d); if (LTPOSTED.has(key) || (CH.news && CH.news[key])) return; LTPOSTED.add(key);
+    if (!res || !R.lottoValid(res) || !B || !myName) return; const key = NEWS_PFX + R.tb36(R.lottoDrawAt(d)) + '_kq'; if (LTPOSTED.has(key) || (CH.news && CH.news[key])) return; LTPOSTED.add(key);
     const g = k => R.lottoGroup(res, k), x = `🔔 🎰 Kết quả xổ số miền Bắc ${R.lottoDateText(d)}: Đặc biệt ${g('db')[0]} · Nhất ${g('g1')[0]} · Đề ${R.lottoDe(res)} · Lô: ${R.lottoLo(res).slice().sort().join(' ')}`.slice(0, 200);
     B.update({ ['farm/chat/' + key]: { n: 'Xổ số', x, t: now() } }).catch(() => {});
   } catch (e) {}
@@ -589,7 +592,7 @@ async function lottoSync() {
     const t = srvNow(), ds = new Set(Object.values((F.lt && F.lt.b) || {}).filter(x => x && t >= R.lottoDrawAt(x.d)).map(x => x.d)); ds.add(R.lottoLastDrawDay(t));
     const had = !!LTC[R.lottoLastDrawDay(t)]; const results = {}; for (const d of ds) { const r = await lottoGet(d); if (r) results[d] = r; }
     const out = R.lottoSettle(F, results, srvNow());
-    if (out.length) { const win = out.reduce((s, x) => s + x.w, 0), stake = out.reduce((s, x) => s + (x.r ? 0 : x.s), 0); say(out.some(x => x.r) ? '🎰 Kỳ sổ không có kết quả hợp lệ, vé đã được hoàn tiền.' : win > 0 ? `🎰 Kỳ sổ có kết quả! Vé của bạn trúng ${fm(win)} xu (cược ${fm(stake)} xu).` : `🎰 Kỳ sổ có kết quả, vé của bạn không trúng (mất ${fm(stake)} xu). Chúc may mắn lần sau!`, win <= 0); await saveMine(); lottoWinNews(out); }
+    if (out.length) { const win = out.reduce((s, x) => s + x.w, 0), stake = out.reduce((s, x) => s + (x.r ? 0 : x.s), 0); say(out.some(x => x.r) ? '🎰 Kỳ sổ không có kết quả hợp lệ, vé đã được hoàn tiền.' : win > 0 ? `🎰 Kỳ sổ có kết quả! Vé của bạn trúng ${fm(win)} xu (cược ${fm(stake)} xu).${out.some(x => x.sd) ? ' 🌱 Tặng kèm hạt giống: ' + out.filter(x => x.sd).map(x => CROPS[x.sd].e + ' ' + CROPS[x.sd].n).join(', ') + '.' : ''}` : `🎰 Kỳ sổ có kết quả, vé của bạn không trúng (mất ${fm(stake)} xu). Chúc may mắn lần sau!`, win <= 0); await saveMine(); lottoWinNews(out); }
     lottoNews(R.lottoLastDrawDay(t), results[R.lottoLastDrawDay(t)]);   // đăng kết quả lên bản tin làng (mỗi kỳ một tin); đăng SAU khi đã lưu vé của mình
     if (out.length || (!had && LTC[R.lottoLastDrawDay(t)])) render();
   } finally { ltBusy = false; }
@@ -634,6 +637,31 @@ function lottoCard() {
   const table = res ? `<h3 style="font-size:14px;margin:12px 0 4px">📜 Kết quả xổ số miền Bắc ngày ${R.lottoDateText(last)}</h3><table class="lt"><tbody>${R.LOTTO_PRIZES.map(([k, n]) => `<tr><td>${n}</td><td>${R.lottoGroup(res, k).map(s => `<b${k === 'db' ? ' style="color:#c0392b"' : ''}>${s}</b>`).join(' · ')}</td></tr>`).join('')}</tbody></table><p class="note" style="margin:4px 0"><b>Đề:</b> ${R.lottoDe(res)} · <b>Lô</b> (27 số, hai số cuối mỗi giải): ${R.lottoLo(res).slice().sort().map(s => (mine.has(s) ? `<u>${s}</u>` : s)).join(' ')}</p>` : `<p class="note" style="margin:8px 0 0">${t >= R.lottoDrawAt(last) ? 'Đang chờ kết quả xổ số miền Bắc ngày ' + R.lottoDateText(last) + ' (thường có sau 18:30 đến 19:30)…' : ''}</p>`;
   return `<div class="card" style="border:2px solid #c0392b"><h2>🎰 Cửa hàng Lô Đề</h2><div class="notice"><b>📢 Ghi rõ cho mọi người biết</b><ul><li><b>Kết quả là xổ số kiến thiết miền Bắc THẬT</b>, quay <b>18:15 mỗi ngày</b> (giờ Việt Nam). Game không tự quay số, không ai chỉnh được kết quả. Nguồn: xskt.com.vn, đối chiếu minhngoc.net.vn.</li><li><b>Chỉ chơi bằng xu ảo trong game</b>, không đổi ra tiền hay quà thật, không liên quan tiền thật.</li><li><b>Đóng cược 18:00</b>. Vé mua sau 18:00 tính cho kỳ ngày mai.</li><li>Kết quả lên game thường sau <b>18:30 đến 19:30</b>; mở game là vé tự dò và trả tiền. Quá 2 ngày không lấy được kết quả thì <b>hoàn tiền vé</b>.</li><li><b>Lô</b>: 1 điểm = ${R.LOTTO_LO_PRICE} xu, số về 1 lần ăn ${R.LOTTO_LO_WIN} xu (về 2 lần ăn gấp đôi); lô là hai số cuối của cả 27 giải. <b>Đề</b>: cược ${fm(R.LOTTO_DE_MIN)}–${fm(R.LOTTO_DE_MAX)} xu, trúng ăn ${R.LOTTO_DE_WIN} lần; đề là hai số cuối giải đặc biệt.</li><li>Tối đa ${fm(R.LOTTO_CAP)} xu cược mỗi kỳ, ${R.LOTTO_MAX_TICKETS} vé chờ sổ. Tiền trúng không tính vào "tổng xu đã kiếm".</li></ul></div><p style="margin:6px 0 0">Kỳ đang nhận cược: <b>${R.lottoDateText(tgt)}</b> · ${open > 0 ? 'đóng cược sau <b>' + fmt(open) + '</b>' : 'đã đóng cược'}</p>${form}<h3 style="font-size:14px;margin:10px 0 4px">🎫 Vé đang chờ sổ</h3><div class="list">${my}</div>${hist ? `<h3 style="font-size:14px;margin:10px 0 4px">🧾 Lịch sử gần đây</h3><div class="list">${hist}</div>` : ''}${table}</div>`;
 }
+/* ---- XE HẠT GIỐNG chạy ngang chợ mỗi giờ từ 8h tới 16h (mỗi chuyến 30 phút): mỗi loại cây mới 1 hạt mỗi lần cho người nhặt đầu tiên đủ cấp. Ai nhặt được thì ghi một tin dưới khoá cố định 0a_sd<chuyến>_<cây>: luật máy chủ chỉ cho TẠO mới nên chỉ một người thắng mỗi hạt (không cần luật mới). ---- */
+function truckClaims(ev) { const o = {}; for (const k of R.NEW_SEED_CROPS) { o[k] = []; for (let n = 1; n <= R.SEED_TRUCK_CRATES; n++) { const m = (CH.truck || {})[TRUCK_PFX + R.truckKey(ev, k, n)]; if (m) o[k].push(m.n || '?'); } } return o; }
+function truckCard() {
+  const t = srvNow(), ev = R.seedTruck(t), hrs = R.SEED_TRUCK_HOURS.map(x => x + 'h').join(', ');
+  if (!ev.open) return `<div class="card" style="padding:8px"><b>🚚 Xe hạt giống</b> <span class="note">chạy ngang chợ <b>mỗi giờ từ ${R.SEED_TRUCK_HOURS[0]}h tới ${R.SEED_TRUCK_HOURS[R.SEED_TRUCK_HOURS.length - 1]}h</b> (${R.SEED_TRUCK_HOURS.length} chuyến mỗi ngày), mỗi chuyến ${R.SEED_TRUCK_MS / 60000} phút, làm rơi hạt giống cây mới (mỗi loại ${R.SEED_TRUCK_CRATES} thùng, mỗi thùng 1 hạt, mỗi người nhặt 1 thùng, ai đủ cấp mới nhặt được). Chuyến tới sau <b>${fmt(Math.max(0, ev.next - t))}</b>.</span></div>`;
+  const cl = truckClaims(ev), mine = F.tk && F.tk.e === ev.id;
+  const rows = R.NEW_SEED_CROPS.map(k => { const C = CROPS[k], who = cl[k] || [], left = R.SEED_TRUCK_CRATES - who.length, low = F.lv < C.lv, can = left > 0 && !low && !mine;
+    const crates = '📦'.repeat(Math.max(0, left)) + '▫️'.repeat(who.length);
+    return `<div class="it"><span class="e2">${C.e}</span><span class="m"><b>Hạt ${C.n}</b> · cấp ${C.lv} · ${crates} <b>còn ${left}/${R.SEED_TRUCK_CRATES} thùng</b><br><span class="note">${low ? '🔒 cần cấp ' + C.lv + ' mới nhặt được' : who.length ? '🙌 ' + who.map(esc).join(', ') + ' đã nhặt' : 'mỗi thùng 1 hạt'}${mine ? ' · bạn đã nhặt 1 thùng chuyến này' : ''}</span></span><button class="primary" data-a="seedpick" data-k="${k}" ${can ? '' : 'disabled'}>Nhặt thùng</button></div>`; }).join('');
+  return `<div class="card" style="border:2px solid #e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))"><h2>🚚 Xe hạt giống đang chạy ngang chợ!</h2><p class="note" style="margin:0 0 6px">Còn <b>${fmt(ev.left)}</b>. Mỗi loại có <b>${R.SEED_TRUCK_CRATES} thùng</b>, mỗi thùng <b>1 hạt</b>; chỉ người đủ cấp trồng loại đó mới nhặt được. <b>Mỗi người nhặt 1 thùng duy nhất</b> mỗi chuyến. Hạt vào thẳng Kho, dùng để trồng ngay.</p><div class="list">${rows}</div></div>`;
+}
+async function seedPick(crop) {
+  const t = srvNow(), r0 = R.canPickSeed(F, crop, t); if (!r0.ok) { say(r0.m, true); return render(); }
+  const ev = r0.ev, C = CROPS[crop]; let got = false;
+  for (let n = 1; n <= R.SEED_TRUCK_CRATES && !got; n++) {   // thử lần lượt thùng 1, 2, 3 của loại này: luật máy chủ chỉ cho TẠO mới nên mỗi thùng chỉ một người lấy được
+    const key = TRUCK_PFX + R.truckKey(ev, crop, n);
+    try { if ((CH.truck || {})[key] || await B.get('farm/chat/' + key)) continue; } catch (e) {}
+    try { await B.update({ ['farm/chat/' + key]: { n: myName.slice(0, 20), x: `🔔 🚚 ${myName} nhặt được thùng hạt giống ${C.e} ${C.n} (thùng ${n}/${R.SEED_TRUCK_CRATES}) từ xe hạt giống!`, t: now() } }); got = true; } catch (e) {}
+  }
+  if (!got) { say('Các thùng hạt này đã có người nhặt hết rồi.', true); return render(); }
+  const r = R.pickSeed(F, crop, t); say(r.m, !r.ok); await saveMine(); render();
+}
+function truckNews() {   // báo lên bản tin khi xe tới (ai thấy trước đăng, mỗi chuyến một tin)
+  try { const ev = R.seedTruck(srvNow()); if (!ev.open || !F) return; winNewsAs('Xe hạt giống', NEWS_PFX + R.tb36(R.seedTruckDayStart(srvNow())) + '_sdxe', `🔔 🚚 Xe hạt giống chạy ngang chợ mỗi giờ từ ${R.SEED_TRUCK_HOURS[0]}h tới ${R.SEED_TRUCK_HOURS[R.SEED_TRUCK_HOURS.length - 1]}h, mỗi chuyến ${R.SEED_TRUCK_MS / 60000} phút! Ai đủ cấp ra Chợ nhặt thùng hạt giống cây mới (mỗi loại ${R.SEED_TRUCK_CRATES} thùng, mỗi người 1 thùng mỗi chuyến).`); } catch (e) {}
+}
 function mkView() {
   const allThingsSel = Object.entries(THING).filter(([, C]) => !C.hidden);
   const items = Object.entries(F.inv).filter(([c, n]) => THING[c] && n > 0), giftItems = items.filter(([c]) => !THING[c].vip);
@@ -658,7 +686,7 @@ function mkView() {
   const stall = STALLS.some(s => s[0] === mkStall) ? mkStall : 'cho';
   const bar = `<div class="stalls">${STALLS.map(([k, e, n, nw]) => `<button class="${stall === k ? 'on' : ''}" data-a="mkstall" data-k="${k}">${e} ${n}${nw ? ' <i class="nw">MỚI</i>' : ''}${k === 'cho' && dogGuide ? ' 🐕' : ''}</button>`).join('')}</div>`;
   const body = stall === 'cho' ? `${dogGuide}<div class="card"><h2>🏪 Chợ của làng</h2><h3 style="font-size:14px;margin:4px 0">Hàng của bạn</h3>${mine}<h3 style="font-size:14px;margin:12px 0 4px">Hàng của người khác</h3><div class="list">${others}</div></div>` : stall === 'mua' ? wantCard : stall === 'an' ? begCard : stall === 'qua' ? `<div class="card"><h2>🎁 Tặng quà</h2><p class="note">Gửi xu hoặc nông sản cho người chơi khác (họ nhận khi mở game).</p>${gift}</div>` : stall === 'lode' ? lottoCard() : jumboCard();
-  return `${topHtml()}<div class="card" style="padding:8px"><b>🏘️ Chợ làng</b> <span class="note">chia thành các gian hàng, bấm để vào</span>${bar}</div>${body}`;
+  return `${topHtml()}${truckCard()}<div class="card" style="padding:8px"><b>🏘️ Chợ làng</b> <span class="note">chia thành các gian hàng, bấm để vào</span>${bar}</div>${body}`;
 }
 const STALLS = [['cho', '🏪', 'Chợ chung'], ['mua', '📢', 'Rao mua'], ['an', '🥣', 'Xin ăn'], ['qua', '🎁', 'Tặng quà'], ['lode', '🎰', 'Lô đề', 1], ['jumbo', '🎍', 'Jumbo', 1]]; let mkStall = 'cho';   // gian hàng đang mở ở tab Chợ
 let qsOpen = false; const QS = {};   // các loại cây đang được tick ở nút Bán nhanh
@@ -921,7 +949,7 @@ function rulesView() {
   <h3>Chợ làng chia gian hàng 🏘️</h3><ul><li>Tab <b>Chợ</b> có 6 gian: <b>🏪 Chợ chung</b> (mua bán đồ), <b>📢 Rao mua</b>, <b>🥣 Xin ăn</b>, <b>🎁 Tặng quà</b>, <b>🎰 Lô đề</b> và <b>🎍 Jumbo</b>. Bấm tên gian ở đầu trang để vào.</li><li><b>🎰 Lô đề</b>: mỗi ngày dò theo <b>kết quả xổ số miền Bắc thật</b> (quay 18:15), đóng cược 18:00. <b>🎍 Jumbo</b>: mua vé tháng 12, sổ theo kết quả xổ số miền Bắc thật ngày 01/01 năm sau. Cả hai chỉ chơi bằng <b>xu ảo</b> trong game, không đổi ra tiền thật.</li><li>Hai trò này có nguy cơ mất xu, hãy cược vừa phải. Hai gian có thông báo luật và tỉ lệ ngay trong gian.</li></ul>
   <h3>Lên cấp</h3><p>Trồng trọt chỉ cho <b>rất ít</b> kinh nghiệm. Muốn lên cấp nhanh thì làm <b>đơn hàng thị trấn</b> 📋 mỗi ngày: đơn hàng <b>không giới hạn số lượng</b>: gửi một đơn mất <b>30 phút</b> để giao (mỗi lúc một đơn), giao xong nhận thưởng và có đơn mới. Mỗi đơn cho kinh nghiệm bằng khoảng <b>1/${R.ORDER_N} bậc cấp hiện tại</b>, nên cần đủ nguyên liệu mới gửi tiếp được. Cần nguyên liệu thì trồng cây để nhặt, hoặc mua của người chơi khác ở 🏪 Chợ. Dưới cấp ${R.SLOW_FROM} mỗi cấp cần ít kinh nghiệm; từ <b>cấp ${R.SLOW_FROM}</b> mỗi cấp cần ${fm(R.stepXp(R.SLOW_FROM))} kinh nghiệm để lên cấp ${R.SLOW_FROM + 1}, mỗi cấp sau tăng thêm khoảng 8%. Đầu trang có số kinh nghiệm hiện có và số cần để lên cấp tiếp theo.</p>
   <h3>Nguyên liệu và đơn hàng 📋</h3><p><b>Đơn thường chỉ đòi thứ vườn của bạn làm ra được</b>: cây đang trồng và các nguyên liệu mà những cây đó rơi ra khi thu hoạch (rơi nhiều hơn trước). Trồng <b>2 đến 3 loại cây khác nhau</b> để có đủ loại nguyên liệu, người chơi bình thường làm được khoảng <b>5 đến 6 đơn mỗi ngày</b>. Mỗi đơn kèm <b>1 đến 3 loại trái cây</b>; không làm được đơn nào thì bấm <b>🔄 Đổi đơn</b> (bỏ đơn đó, nhận đơn mới, tối đa ${R.REROLL_DAILY} lần mỗi ngày); khi bạn đã <b>mở chuồng</b> thì đơn còn có thể đòi thêm <b>trứng, thịt, sữa, nhung hươu, vảy rồng</b> (đủ cấp chuồng đó) và <b>hàng ở xưởng</b> (mứt, bánh, phô mai) nếu bạn có xưởng; <b>đơn càng nhiều đồ thì tiền và kinh nghiệm càng nhiều</b> (kinh nghiệm từ khoảng 0,7 đến 1,8 lần mức thường). <b>Đơn thường kèm cả hoa quả (cây trồng)</b>, nhưng chỉ cây mà <b>cấp của bạn trồng được</b> (không có cây vượt cấp); <b>đơn VIP</b> thì có thể kèm cả cây vượt cấp (phải mua ở Chợ). Thu hoạch cây có thể nhặt thêm <b>nguyên liệu</b> (🌿 thảo mộc, 🍄 nấm, 🐝 mật ong, 🫒 dầu ăn, 🌶️ ớt, 🌾 bột mì). Mỗi ngày có 3 <b>đơn hàng thị trấn</b> cần 3 loại nguyên liệu, giao đủ thì nhận xu và kinh nghiệm. Thiếu loại nào thì mua ở 🏪 Chợ hoặc nhờ người chơi khác. Mỗi người có sẵn <b>${R.MK_SLOTS_BASE} ô bán</b> trên Chợ; muốn thêm ô thì trả xu (${R.MK_SLOT_COSTS.map(fm).join(' / ')} xu cho ô thứ ${R.MK_SLOTS_BASE + 1}, ${R.MK_SLOTS_BASE + 2}…, tối đa ${R.MK_SLOTS_MAX} ô). Hết xu thì có thể 🙏 <b>quỳ xin ăn</b> ở Chợ (mỗi lần tối đa ${R.BEG_MAX} xu), ai đi chợ thấy thương thì cho.</p>
-  <h3>Làm vườn</h3><p><b>Giống chính là cây trong kho:</b> trồng 1 ô tốn <b>1 cây cùng loại</b>, cửa hàng <b>không bán giống</b>. Gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. <b>Trồng trước rồi mới bán</b>: bán hết cây thì hết giống, lỡ bán hết thì lên 🏪 <b>Chợ</b> mua lại của người khác. Mới vào hoặc mới có luật này được tặng một gói giống nhỏ, và <b>mỗi lần lên cấp mở cây mới thì được tặng giống cây mới</b> (bằng số ô đất). Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
+  <h3>Làm vườn</h3><p><b>Giống chính là cây trong kho:</b> trồng 1 ô tốn <b>1 cây cùng loại</b>, cửa hàng <b>không bán giống</b>. Gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. <b>Trồng trước rồi mới bán</b>: bán hết cây thì hết giống, lỡ bán hết thì lên 🏪 <b>Chợ</b> mua lại của người khác. Mới vào hoặc mới có luật này được tặng một gói giống nhỏ, và <b>mỗi lần lên cấp mở cây mới thì được tặng giống cây mới</b> (bằng số ô đất). <b>Trừ 7 cây hiếm</b> (🍆 cà tím, 🥔 khoai tây, 🥦 súp lơ, 🍇 nho, 🍊 cam, 🍍 dứa, 🍌 chuối): <b>không tặng khi lên cấp</b>, chỉ có hạt từ <b>hộp quà 5 giờ sáng</b>, <b>trúng lô đề</b>, hoặc <b>🚚 xe hạt giống</b> chạy ngang chợ (mỗi giờ từ 8h tới 16h, mỗi chuyến 30 phút, mỗi loại 3 thùng, mỗi thùng 1 hạt, mỗi người nhặt 1 thùng, chỉ người đủ cấp mới nhặt được). Hạt vào thẳng Kho và dùng để trồng ngay. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
   <h3>Chat và oẳn tù tì 💬✊</h3><p>Nút <b>💬</b> góc phải dưới: chat với cả làng (tin giữ 7 ngày) và chơi <b>oẳn tù tì với Bác Ba</b>: cược bao nhiêu xu cũng được miễn bạn đủ tiền (chọn mức có sẵn hoặc tự nhập số), thắng được tiền cược, thua mất tiền cược, hoà thì không sao. Có thể <b>thách người chơi thật</b> ở tab 🧑‍🤝‍🧑: lời thách hiện trên chat, người nhận kèo cũng phải đủ xu. tối đa 20 ván mỗi ngày, tiền thắng không tính vào mốc mở chuồng.</p>
   <h3>Dành cho người nhiều xu 💎</h3><ul><li><b>Khoe của</b> (Cửa hàng): nâng bảng tên vườn gỗ → đồng → bạc → vàng → kim cương, mua đồ trang trí (cây cảnh, đài phun nước, tượng đài, lâu đài) và danh hiệu (Địa chủ, Đại gia, Tỷ phú, Thiên hạ đệ nhất giàu) hiện cạnh tên bạn.</li><li><b>Loa làng</b> 📢 (nút trong khung chat, ${fm(R.LOA_COST)} xu): phát một câu cho cả làng thấy, nổi bật ở chat và đầu trang.</li><li><b>Treo thưởng</b> 💰 (Nhật ký): trả trước để treo thưởng lên đầu kẻ trộm, ai bắt quả tang hắn thì nhận hết tiền thưởng.</li><li><b>Phòng thủ cao cấp</b>: chó săn, tường rào kiên cố, camera an ninh 🎥, bẫy cỡ lớn. <b>Thuốc tiêu chảy</b> 💊 (thẻ tiêu chảy): uống thuốc là ỉa liền, không hồi chiêu và không tính vào 3 lần ỉa tự nhiên mỗi ngày (cách nhau 3 giờ), tối đa ${R.PILL_DAILY} viên mỗi ngày.</li><li><b>Xưởng chế biến</b> 🏭 (tab Chuồng): làm bánh, phô mai, mứt, bánh bí bán đắt hơn nguyên liệu.</li><li><b>Thuê người làm</b> 🧑‍🌾: tự bắt sâu, thu hoạch và gieo lại khi bạn đang bận.</li><li><b>Cây và vật nuôi huyền thoại</b>: Táo vàng (cấp 12), Xoài kim cương (cấp 16); chuồng hươu thần (tổng xu kiếm được 1 triệu) và chuồng rồng (10 triệu).</li><li><b>Chợ</b> 🏪: đăng bán nông sản, trứng, sữa cho người khác (mỗi người một mặt hàng), mua hàng của họ, hoặc tặng quà xu và nông sản.</li></ul>
   <h3>Bảng tên vườn ✏️</h3><p>Bấm ✏️ trên bảng gỗ để đổi tên vườn. <b>Lần đầu miễn phí</b>, từ lần thứ hai tốn 150 xu, rồi 600, 1.350, 2.400… (150 × số lần đã đổi²).</p>
@@ -973,6 +1001,7 @@ $app.addEventListener('click', e => {
   else if (a === 'buy') act(R.buyItem(F, d.k, t));
   else if (a === 'useitem') act(R.useItem(F, d.k, t));
   else if (a === 'rush') act(R.useRush(F, d.w, t));
+  else if (a === 'seedpick') seedPick(d.k);
   else if (a === 'unlock') act(R.unlockPlot(F));
   else if (a === 'visit') openVisit(d.id, d.n, d.npc === '1');
   else if (a === 'back') { closeVisit(); view = 'near'; render(); }
@@ -1050,13 +1079,14 @@ const embOn = () => { try { return parent !== window && parent.__fcOn === true; 
 function chatInit() {
   if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('scroll', ev => { const t = ev.target; if (t && t.id === 'chml' && t.scrollHeight - t.scrollTop - t.clientHeight < 40 && CH.nn) { CH.nn = 0; chNewBtn(); } }, true); d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); d.addEventListener('change', e => { if (e.target.id === 'pvto') { const id = e.target.value, r = rank && rank[id]; CH.target = id && r ? { id, name: r.n } : null; chDraw(); } }); d.addEventListener('input', e => { const v = Math.floor(+e.target.value); if (e.target.id === 'betin' && v > 0) CH.bet = v; if (e.target.id === 'pvbet' && v > 0) CH.pbet = v; }); }
   /* dọn tin > 7 ngày: lề 10 phút để luật máy chủ (chỉ cho xoá tin quá 7 ngày) không từ chối cả lô khi đồng hồ lệch */
+  if (CH.tun) CH.tun(); CH.tun = B.watchRange('farm/chat', TRUCK_PFX, TRUCK_PFX + '\uf8ff', 80, v => { CH.truck = v || {}; if (view === 'mk') render(); });
   if (CH.nun) CH.nun(); CH.nun = B.watchRange('farm/chat', NEWS_PFX, NEWS_PFX + '\uf8ff', NEWS_MAX, v => { CH.news = v || {}; const cut = now() - CH_KEEP - 600000, old = Object.entries(CH.news).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length && now() - (CH.nCleanAt || 0) > 600000) { CH.nCleanAt = now(); const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } if (view === 'home' || view === 'near') render(); else chDraw(); });
   let first = true; if (CH.un) CH.un(); CH.un = B.watchLast('farm/chat', 120, v => { CH.msgs = v || {}; if (first || now() - (CH.cleanAt || 0) > 600000) { first = false; CH.cleanAt = now(); const cut = now() - CH_KEEP - 600000; const old = Object.entries(CH.msgs).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length) { const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } } chDraw(); chSweep(); });   // tin (và bản tin làng) quá 7 ngày thì xoá
 }
 const chUnread = () => { const s = chSeen(); return Object.values(CH.msgs).filter(m => m && m.t > s && m.n !== myName).length; };
 const chId = () => now().toString(36).padStart(9, '0') + '_' + Math.random().toString(36).slice(2, 6);
 /* BẢN TIN LÀNG: thông báo 🔔, tin admin 📣 và loa làng ghi thêm dưới khoá bắt đầu bằng NEWS_PFX ('0a_' xếp TRƯỚC mọi khoá chat '0m…') nên khung chat (120 tin mới nhất) không bao giờ nuốt chúng, và bản tin đọc riêng dải khoá này, giữ 7 ngày dù chat đông đến đâu. */
-const NEWS_PFX = '0a_', NEWS_MAX = 80;
+const NEWS_PFX = '0a_', NEWS_MAX = 80, TRUCK_PFX = '0c_';   // 0c_ = ghi nhận nhặt thùng hạt (không hiện trên bản tin, nghe riêng để không chiếm chỗ tin làng)
 /* dọn tin quá 7 ngày NẰM NGOÀI cửa sổ 120 tin (chat đông thì tin cũ không còn trong cửa sổ nên trước đây không bao giờ bị dọn): mỗi 10 phút, mỗi máy xoá tối đa 40 tin CŨ NHẤT có khoá nhỏ hơn mốc 7 ngày. Luật máy chủ chỉ cho xoá tin quá 7 ngày nên máy chỉnh giờ sai cũng không xoá nhầm tin mới. */
 const chKeyAt = t => Math.max(0, t).toString(36).padStart(9, '0');
 async function chSweep() {
