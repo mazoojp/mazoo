@@ -109,7 +109,7 @@ export const NOTE_MAX = 40;
 export const cleanNote = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
 const hasLink = t => /(https?:|www\.|\.(com|net|org|vn|jp|xyz|io)\b)/i.test(t);
 export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 12 * HOUR, DUMP_DAILY = 2;
-const CATCHABLE = new Set(['steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
+const CATCHABLE = new Set(['dogsteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
 
 export const NPCS = [
@@ -480,6 +480,7 @@ export const GEAR = {
   scarf: { n: 'Khăn bịt mặt', e: '🧣', price: 120, d: 'Camera không phạt được; nhật ký chủ vườn ghi "Người lạ" (nếu bị bắt quả tang kịp vẫn phạt như cũ)' },
   cutter: { n: 'Kìm cắt rào', e: '✂️', price: 250, d: 'Chui qua rào tre thường' },
   steelcut: { n: 'Kìm thép', e: '🔩', price: 1500, d: 'Chui qua cả rào kiên cố' },
+  dogtool: { n: 'Lưới bắt chó', e: '🥅', price: 2 * ITEMS.dog.price, manual: true, d: 'DÙNG TAY: vào vườn người khác, chọn 🐕 Trộm chó để bắt chó của họ (chỉ chó chưa nâng cấp cao, từ cấp 0 đến 1). Mất 1 cái mỗi lần. Bạn đã có chó thì bán luôn con mới trộm lấy giá gốc.' },
 };
 export const GEAR_MAX = 5;
 export const gxn = (M, k) => (M.gx && M.gx[k]) || 0;
@@ -662,7 +663,7 @@ export function giftPay(F, now) {
 export function giftOpenBox(F, now, rnd = Math.random) {
   const g = gpOn(F, now); if (!g || F.g7 !== dayOf(now)) return no('Bạn chưa có hộp quà nào để mở.'); if (g.k) return no('Hộp quà hôm nay bạn đã mở rồi.');
   let k = giftPrize(rnd), extra = '';
-  if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.gx = F.gx || {}; F.gx[gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
+  if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => !GEAR[x].manual && gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.gx = F.gx || {}; F.gx[gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
   g.k = k;
   if (k === 'gold') { F.gold += GIFT_GOLD; clampGold(F); }
   else if (k === 'pill') g.dx = 2;
@@ -913,6 +914,31 @@ function logIt(V, M, myId, now, out, base, extra, rnd = Math.random) {
 }
 /* Chạy một lần trộm. Sửa M (người trộm) và V (vườn bị trộm) tại chỗ.
    Trả { ok, bitten, fled, trapped, take, c, log:{key, entry}, m }. rnd: hàm 0..1 (để test). */
+/* trộm chó: dùng 🥅 Lưới bắt chó (giá gấp đôi giá chó). Chỉ chó chưa nâng cấp cao (cấp 0-1, không có Chó săn). Nhà kẻ trộm đã có chó thì bán luôn con mới trộm lấy giá gốc (tránh 2 con cắn nhau), chưa có thì giữ làm chó nhà mình. */
+export const DOGSTEAL_MAX_LV = 1;
+export const dogStealable = V => { const st = dogState(V, Date.now()); return !!V && !V.dogAlways && (st.s === 'fed' || st.s === 'hungry') && glv(V, 'dog') <= DOGSTEAL_MAX_LV && upLv(V, 'dog') === 0; };
+export function canStealDog(V, M, myId, now) {
+  if (V.id === myId) return 'Không trộm chó nhà mình.'; if (V.dogAlways) return 'Chó của người máy không trộm được.';
+  if ((M.lv || 1) < TROLL_LV) return `Cần cấp ${TROLL_LV} mới trộm chó được.`;
+  const g = guardWhy(V, M, now); if (g) return g;
+  const st = dogState(V, now); if (st.s !== 'fed' && st.s !== 'hungry') return 'Nhà này không có chó để trộm.';
+  if (upLv(V, 'dog') > 0 || glv(V, 'dog') > DOGSTEAL_MAX_LV) return 'Chó nhà này đã nâng cấp từ cấp 2 trở lên, quá dữ, không trộm nổi!';
+  if (gxn(M, 'dogtool') <= 0) return 'Cần 🥅 Lưới bắt chó (mua ở Cửa hàng, mục Đồ nghề).';
+  if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
+  const ck = 'q_dogsteal_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa ra tay với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
+  return '';
+}
+export function stealDog(V, M, myId, rnd, now) {
+  const why = canStealDog(V, M, myId, now); if (why) return no(why);
+  const d = dayOf(now); if (!M.dp || M.dp.d !== d) M.dp = { d, n: 0 };
+  M.dp.n++; M.cd['q_dogsteal_' + V.id] = now + PRANK_CD; gearStart(V, M, now);
+  const out = defend(V, M, now, rnd, 'con chó', 'steal'); if (out) { M.gx = M.gx || {}; return logIt(V, M, myId, now, out, 'dogsteal', undefined, rnd); }
+  useGear(M, 'dogtool'); M._g = (M._g || []).filter(k => k !== 'dogtool'); const price = ITEMS.dog.price; V.dog = 0; addXp(M, 2); M.pk = (M.pk || 0) + 1;
+  const had = dogState(M, now).s === 'fed' || dogState(M, now).s === 'hungry'; let m;
+  if (had) { M.gold += price; clampGold(M); m = `🐕 Bạn trộm được chó nhà ${V.name}! Nhà bạn đã có chó rồi, để tránh 2 con cắn nhau bạn bán luôn con mới trộm, thu về ${price} xu (giá gốc).`; }
+  else { M.dog = now + DOG_FEED; m = `🐕 Bạn trộm được chó nhà ${V.name} và dắt về nuôi! Nhớ cho nó ăn nhé.`; }
+  const r = logIt(V, M, myId, now, { ok: true, take: 0, m, c: 'dog' }, 'dogsteal', undefined, rnd); r.sold = had ? price : 0; return r;
+}
 export function steal(V, M, i, myId, rnd, now) {
   const why = canSteal(V, M, i, myId, now); if (why) return no(why);
   const d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
