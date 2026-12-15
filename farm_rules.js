@@ -99,9 +99,10 @@ export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'ro
 export const GEM_RATE = 0.003;   // xác suất rơi MỖI GIỜ một ô cây lớn (0,1%): mỗi lần thu hoạch roll với xác suất GEM_RATE × số giờ cây đã lớn. Chủ web chốt 15/12 (lần 2): 24 ô luôn đang lớn thì ~3,5 ngày đủ 2 ngọc làm đơn VIP, 12 ô ~7 ngày
 export const NO_VIP_CROPS = ['carrot', 'strawberry'];   // 2 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
 /* 16/12/2026 (chủ web chốt lại): mọi cây (trừ 2 cây đầu) đều có thể rơi vật phẩm VIP khi THU HOẠCH, tỉ lệ KHÔNG phụ thuộc loại cây hay thời gian lớn, mà phụ thuộc từng LOẠI vật phẩm (hiếm hơn thì tỉ lệ thấp hơn). Mỗi lần thu hoạch một ô, mỗi loại roll riêng. Ấn Thương Hội chỉ rơi khi giao đơn. */
-export const CROP_VIP_RATE = { gem: 0.01, phoenix: 0.006, royal: 0.005, jade: 0.0035, heart: 0.0025 };
-export const cropVipChance = (C, k) => (!C || NO_VIP_CROPS.some(x => CROPS[x] === C) ? 0 : CROP_VIP_RATE[k] || 0);
-export function rollCropVip(F, C, rnd = Math.random) { const got = {}; for (const k of Object.keys(CROP_VIP_RATE)) if (rnd() < cropVipChance(C, k)) { got[k] = 1; F.inv[k] = (F.inv[k] || 0) + 1; } return got; }
+/* 16/12/2026 (chủ web: cây ngắn hạn phải rơi rất thấp): TỈ LỆ TÍNH THEO THỜI GIAN LỚN CỦA LOẠI CÂY: xác suất mỗi ô thu = CROP_VIP_RATE[loại] × số giờ cây cần để chín (tối đa VIP_MAX_H giờ; không tính thời gian bỏ quên). Ngô 45 phút gần như không rơi, cây 24 giờ trở lên rơi nhiều nhất. Mỗi giờ-ô-đất cho cùng cơ hội. */
+export const CROP_VIP_RATE = { gem: 0.0013, phoenix: 0.0008, royal: 0.00065, jade: 0.00045, heart: 0.00033 }, VIP_MAX_H = 24;   // mỗi GIỜ cây lớn
+export const cropVipChance = (C, k, hours) => (!C || NO_VIP_CROPS.some(x => CROPS[x] === C) ? 0 : (CROP_VIP_RATE[k] || 0) * Math.min(VIP_MAX_H, Math.max(0, hours != null ? hours : C.grow / HOUR)));
+export function rollCropVip(F, C, rnd = Math.random, hours) { const got = {}; for (const k of Object.keys(CROP_VIP_RATE)) if (rnd() < cropVipChance(C, k, hours)) { got[k] = 1; F.inv[k] = (F.inv[k] || 0) + 1; } return got; }
 export const vipText = got => Object.entries(got || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${VIPS[k].e} ${VIPS[k].n.toUpperCase()}`).join(', ');
 export const gemChance = C => cropVipChance(C, 'gem');
 export const DK_MAX = 5;   // kho chó (F.dk = { khoá: { o: tên nhà cũ, oid, t, l: 1 nếu đang rao bán } })
