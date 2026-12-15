@@ -115,9 +115,15 @@ export const PENS = {
   deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 18, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { pumpkin: 3 * HOUR, melon: 90 * MIN } },
   dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 25, unlock: 10000000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { sunflower: 12 * HOUR, apple: 12 * HOUR } },
 };
-/* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25; 16/12/2026 giảm xu gà 10.000→7.000, vịt 20.000→14.000). Người chơi đã đạt mốc trước ngày này (F.ms) hoặc đang nuôi chuồng đó thì được giữ nguyên, không bị khoá lại. */
-export const penLevelOk = (F, kind) => (F.lv || 1) >= PENS[kind].lv || (F.ms || 0) > Object.keys(PENS).indexOf(kind) || ((F.an && F.an[kind] && F.an[kind].n > 0) || false);
-export const unlocked = (F, kind) => (F.earn || 0) >= PENS[kind].unlock && penLevelOk(F, kind);
+/* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25; giảm xu gà 10.000→7.000, vịt 20.000→14.000), VÀ người chơi phải BẤM "Mở chuồng" (openPen) mới được mở, không tự mở. F.po = { gà: 1, … } là các chuồng đã mở. Người chơi cũ: chuồng đã được mở theo luật cũ (F.ms) hoặc đang nuôi thì tự ghi vào F.po một lần khi tải (migrate trong norm). */
+export const canOpenPen = (F, kind) => !!PENS[kind] && (F.earn || 0) >= PENS[kind].unlock && (F.lv || 1) >= PENS[kind].lv;
+export const unlocked = (F, kind) => !!(F.po && F.po[kind]);
+export function openPen(F, kind) {
+  const D = PENS[kind]; if (!D) return no('Không có chuồng này.'); if (unlocked(F, kind)) return no(`${D.n} bạn đã mở rồi.`);
+  if ((F.earn || 0) < D.unlock) return no(`Chưa đủ tổng xu đã kiếm: cần ${fmtN(D.unlock)} xu (hiện ${fmtN(F.earn || 0)}).`); if ((F.lv || 1) < D.lv) return no(`Chưa đủ cấp: cần cấp ${D.lv} (bạn cấp ${F.lv || 1}).`);
+  F.po = F.po && typeof F.po === 'object' ? F.po : {}; F.po[kind] = 1; if (!F.av || PENS[F.av]) F.av = kind;   // không đè ảnh mặc định người chơi đã chọn
+  return ok(`🎉 Đã mở ${D.n} ${D.e}! Bạn nhận ảnh đại diện kỷ niệm ${D.e}. Vào tab Chuồng để mua con đầu tiên.`, { kind });
+}
 export const unlockedList = F => Object.keys(PENS).filter(k => unlocked(F, k));
 export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return Math.max(PENS[kind].buy, Math.round(PENS[kind].buy * Math.pow(n + 1, 1.5) / 10) * 10); };   // giá con thứ n+1 = giá gốc × (n+1)^1,5 (trước là ^2, quá đắt, không hoàn vốn)
 export const STARVE_MS = 24 * HOUR;   // hết thức ăn liền 24 giờ thì chết đói một con, rồi cứ 24 giờ nữa chết thêm
@@ -161,7 +167,9 @@ export function newFarm(name, now) {
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
   F.tl = F.tl && typeof F.tl === 'object' ? F.tl : {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.wl = F.wl || {}; F.fill = F.fill || {}; F.pn = F.pn || {}; F.dk = F.dk || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {};
+  if (!F.po || typeof F.po !== 'object') { F.po = {}; Object.keys(PENS).forEach((k, i) => { if ((F.ms || 0) > i || (F.an[k] && F.an[k].n > 0)) F.po[k] = 1; }); }   // người chơi cũ: giữ chuồng đã mở theo luật cũ
+  F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.wl = F.wl || {}; F.fill = F.fill || {}; F.pn = F.pn || {}; F.dk = F.dk || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ml = F.ml || {}; F.mslot = F.mslot || 0; if (F.mk) { if (!F.ml[0]) F.ml[0] = F.mk; F.mk = null; }   // chuyển mặt hàng cũ (một ô) sang kiểu nhiều ô
   if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'dog' && !(F.dk && F.dk[m.dk])) delete F.ml[k];   // tin rao chó mà chó đã mất khỏi kho (bị chủ giành lại, đã bán) thì gỡ
@@ -343,9 +351,14 @@ export function sell(F, c, k) {
   if (!C || k <= 0) return no('Không có gì để bán.');
   F.inv[c] = have - k; if (F.inv[c] <= 0) delete F.inv[c]; F.gold += C.price * k; F.earn = (F.earn || 0) + C.price * k; return ok(`Bán ${k} ${C.n}: +${C.price * k} xu.`, { gold: C.price * k });
 }
+/* NÚT BÁN NHANH (16/12/2026): chỉ bán NÔNG SẢN TRỒNG ĐƯỢC (các cây trong CROPS). Nguyên liệu làm đơn hàng, sản phẩm chuồng, vật phẩm VIP và mọi thứ khác KHÔNG bị bán, muốn bán thì vào Kho bán từng món. */
+export const quickSellable = F => Object.keys(F.inv || {}).filter(c => CROPS[c] && (F.inv[c] || 0) > 0);
+export const quickSellValue = F => quickSellable(F).reduce((a, c) => a + CROPS[c].price * F.inv[c], 0);
 export function sellAll(F) {
-  let g = 0; for (const c of Object.keys(F.inv)) { const r = sell(F, c); if (r.ok) g += r.gold; }
-  return g ? ok(`Bán hết: +${g} xu.`, { gold: g }) : no('Kho đang trống.');
+  let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c); if (r.ok) g += r.gold; }
+  if (g) return ok(`Bán nông sản: +${g} xu. (Nguyên liệu, sản phẩm chuồng và vật phẩm khác được giữ lại; muốn bán thì vào Kho.)`, { gold: g });
+  const other = Object.keys(F.inv || {}).filter(c => (F.inv[c] || 0) > 0).length;
+  return no(other ? 'Không có nông sản trồng được để bán nhanh. Nguyên liệu và vật phẩm khác thì vào Kho bán từng món.' : 'Kho đang trống.');
 }
 export function unlockPlot(F) {
   if (F.n >= MAX_PLOTS) return no('Đã mở hết ô.');
@@ -491,8 +504,8 @@ export function setAvatar(F, kind) {
   F.av = kind || ''; return ok(kind ? `Đã đặt ảnh đại diện ${(AVATARS[kind] || PENS[kind]).e}.` : 'Đã bỏ ảnh đại diện.');
 }
 /* gặp mốc mới thì báo và tặng ảnh đại diện kỷ niệm. Trả danh sách chuồng mới mở. */
-export function checkMilestones(F) {
-  const l = unlockedList(F), fresh = l.slice(F.ms || 0); F.ms = l.length; if (fresh.length && (!F.av || PENS[F.av])) F.av = fresh[fresh.length - 1]; return fresh;   // không đè ảnh mặc định người chơi đã chọn
+export function checkMilestones(F) {   // từ 16/12/2026 chuồng không tự mở nữa (xem openPen), hàm giữ lại cho tương thích
+  return [];
 
 }
 export const avOf = F => (F.av && (PENS[F.av] || AVATARS[F.av]) ? (PENS[F.av] || AVATARS[F.av]).e : '');
