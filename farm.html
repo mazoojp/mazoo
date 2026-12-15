@@ -178,7 +178,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=68';
+import * as R from './farm_rules.js?v=69';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -336,7 +336,7 @@ function vipAnnounce(list) {
   for (const [k, n, where] of list) { const V = R.VIPS[k]; if (!V || !(n > 0)) continue; chPost(`🔔 ${myName} vừa nhận được ${n > 1 ? n + ' ' : ''}${V.e} ${V.n}${where ? ' ' + where : ''}! ${V.tier === 2 ? '🎉 Vật phẩm CỰC HIẾM, cả làng chúc mừng!' : '🎉 Vật phẩm hiếm, chúc mừng!'}`); }
 }
 const vipFrom = r => { const l = []; for (const [k, q] of Object.entries(r.vips || {})) l.push([k, q, r.c ? `khi thu hoạch ${(CROPS[r.c] || { n: 'cây' }).n.toLowerCase()}` : 'khi thu hoạch']); if (r.vip && r.vipN) l.push([r.vip, r.vipN, `ở ${(PENS[Object.keys(R.PEN_VIP).find(k => R.PEN_VIP[k] === r.vip && PRODUCTS[PENS[k].prod] && r.prod === PENS[k].prod)] || { n: 'chuồng' }).n.toLowerCase()}`]); return l; };
-async function act(r, extra) { say(r.m, !r.ok); if (r.ok) { { const vl = vipFrom(r); if (vl.length) setTimeout(() => vipAnnounce(vl), 600); } const gone = R.pruneLog(F); R.pruneCd(F, now()); const e2 = { ...(extra || {}) }; gone.forEach(k => { e2[uPath(pid) + '/log/' + k] = null; }); await saveMine(e2); } else render(); return r; }
+async function act(r, extra) { say(r.m, !r.ok); if (r.ok) { { const vl = vipFrom(r); if (vl.length) setTimeout(() => vipAnnounce(vl), 600); } const gone = R.pruneLog(F); R.pruneCd(F, now()); const e2 = { ...(extra || {}) }; gone.forEach(k => { const lp = uPath(pid) + '/log/' + k; for (const q of Object.keys(e2)) if (q.startsWith(lp + '/')) delete e2[q]; e2[lp] = null; }); /* mục nhật ký bị dọn thì bỏ luôn các ghi con (/cl, /done): Firebase báo lỗi khi hai đường dẫn lồng nhau */ await saveMine(e2); } else render(); return r; }
 function tapPlot(i) {
   if (!F || F.p === undefined) return;
   const t = now(), s = R.plotState(F, i, t);
