@@ -340,11 +340,14 @@ export const CROP_MATS = {
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 3, strawberry: 4, corn: 2.2, tomato: 2.2, melon: 3.2, pumpkin: 4, sunflower: 4.5, apple: 6, mango: 8 };
-export function rollMats(F, n, rnd = Math.random, crop = '') {
+export const MATS_E = { carrot: 2, strawberry: 3, corn: 1.6, tomato: 1.6, melon: 3.2, pumpkin: 4, sunflower: 4.5, apple: 6, mango: 8 };
+/* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
+export const MATS_FULL_H = 4;
+export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
+export function rollMats(F, n, rnd = Math.random, crop = '', hours) {
   const a = matPerm(F.mp), got = {}, pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
   const w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0);
-  const e = MATS_E[crop] != null ? MATS_E[crop] : 1, tries = Math.floor(e) + (rnd() < e - Math.floor(e) ? 1 : 0);
+  const e = (MATS_E[crop] != null ? MATS_E[crop] : 1) * matsFactor(hours), tries = Math.floor(e) + (rnd() < e - Math.floor(e) ? 1 : 0);
   for (let t = 0; t < tries; t++) { let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
   for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
 }
@@ -354,7 +357,7 @@ export function harvest(F, i, now, rnd = Math.random) {
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
   F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXp(C)); delete F.p['p' + i]; delete F.st['p' + i];
-  const mats = rollMats(F, n, rnd, p.c), mt = matText(mats), vips = rollCropVip(F, C, rnd), gem = vips.gem || 0;
+  const mats = rollMats(F, n, rnd, p.c, (now - (+p.at || now)) / HOUR), mt = matText(mats), vips = rollCropVip(F, C, rnd), gem = vips.gem || 0;
   return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}${Object.keys(vips).length ? ' ✨ BẠN NHẶT ĐƯỢC ' + vipText(vips) + ' (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!' : ''}`, { n, c: p.c, lost, mats, gem, vips });
 }
 export function harvestAll(F, now, rnd = Math.random) {
