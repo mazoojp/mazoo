@@ -877,7 +877,21 @@ export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1
 /* 17/12/2026 (chủ web): ĐƠN VIP ĐI THEO THỨ TỰ 1, 2, 3, 4, 5, 6 (từ dễ đến khó), hết 6 thì quay lại 1. Số đơn đã giao = F.ob.vi, đơn thứ n+1 dùng bậc (n mod 6). Mỗi bậc cố định 2 loại vật phẩm VIP (nguyên liệu và cây vẫn ngẫu nhiên theo từng người). */
 export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
 export const vipTier = n => ((Math.floor(+n) || 0) % VIP_TIERS.length + VIP_TIERS.length) % VIP_TIERS.length;
+/* 17/12/2026 (chủ web): MỌI NGƯỜI CÙNG BẬC THÌ ĐƠN VIP GIỐNG HỆT NHAU (cùng vật phẩm VIP, cùng nguyên liệu, cùng cây, cùng số lượng), đồ nhỏ cho NHIỀU: cả 6 loại nguyên liệu mỗi loại q cái (17/12: tăng gấp đôi lên 20/25/30/36/44/52 = 120/150/180/216/264/312) + 2 loại cây. */
+export const VIP_FIXED = [
+  { mat: 20, crops: { carrot: 20, strawberry: 20 } },
+  { mat: 25, crops: { corn: 20, tomato: 20 } },
+  { mat: 30, crops: { melon: 15, pumpkin: 15 } },
+  { mat: 36, crops: { sunflower: 15, apple: 8 } },
+  { mat: 44, crops: { apple: 12, mango: 4 } },
+  { mat: 52, crops: { apple: 15, mango: 6 } },
+];
 export function vipOrder(d, tier) {
+  if (tier != null) {   // đơn cố định theo bậc: giống nhau với mọi người
+    const i = vipTier(tier), fx = VIP_FIXED[i], need = {};
+    for (const k of MAT_KEYS) need[k] = fx.mat; for (const k of VIP_TIERS[i]) need[k] = 1; for (const [k, q] of Object.entries(fx.crops)) need[k] = q;
+    const prem = VIP_TIERS[i].some(k => VIPS[k].tier === 2); return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem, tr: i + 1 };
+  }
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
   const need = {}; ks.slice(0, VIP_MATS).forEach(k => { need[k] = VIP_QTY; });
@@ -890,7 +904,7 @@ export function vipOrder(d, tier) {
 /* đơn VIP hiện tại của mỗi người (F.ob.vo) NẰM MÃI cho tới khi được gửi và giao xong, không đổi theo ngày hay tuần; giao xong (24 giờ) mới tạo đơn VIP mới (F.ob.vi đếm số đơn đã giao) */
 const vipSeed = (F, n) => hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11), n + 5) >>> 0;
 export const genVip = (F, n) => vipOrder(vipSeed(F, n), n);   // bậc theo số đơn VIP đã giao
-export function ensureVip(F) { const B = F.ob; if (B && !B.vo && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }
+export function ensureVip(F) { const B = F.ob; if (B && (!B.vo || !B.vo.tr) && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }   // đơn VIP kiểu cũ (ngẫu nhiên, chưa có bậc) đang chờ thì đổi một lần sang đơn cố định theo bậc
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function sendVip(F, now) {
   const B = ensureOrders(F); if (B.vs) return no(`Đơn VIP trước vẫn đang trên đường giao, còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ nữa shipper mới giao xong.`);
