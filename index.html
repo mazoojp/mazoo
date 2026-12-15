@@ -2811,7 +2811,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215m';
+const APP_V = '20261215n';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2834,27 +2834,97 @@ const fcShow = () => farmOn() && !!B && FC_PAGES.includes(game);
 const fcSeen = () => { try { return +(localStorage.getItem('farm_chat_seen') || 0); } catch (e) { return 0; } };
 const fcMarkSeen = () => { try { localStorage.setItem('farm_chat_seen', String(Date.now())); } catch (e) {} };
 function fcStart() { if (FC.un) return; FC.un = () => {}; FC.un = B.watchLast('farm/chat', 60, v => { FC.msgs = v || {}; fcDraw(); }); }
+
+/* ---- chat riêng 1-1 trong Nông Trại (bong bóng 💌 kế bên 💬 Chat). Tin lưu ở farm/u/<mình>/dm/<người kia>/<khoá> VÀ farm/u/<người kia>/dm/<mình>/<khoá> (mỗi bên một bản), giữ 60 tin mỗi cuộc ---- */
+const DM = { off: (() => { try { return localStorage.getItem('fc_dm_off') === '1'; } catch (e) { return false; } })(), open: false, cur: null, conv: {}, key: '', un: null, people: null, pat: 0, pick: false, q: '', err: '', last: 0, lastTxt: '' };
+const dmMe = () => (auth && auth.key) || '';
+const dmSeenK = o => 'fc_dm_seen_' + dmMe() + '_' + o;
+const dmSeen = o => { try { return +(localStorage.getItem(dmSeenK(o)) || 0); } catch (e) { return 0; } };
+const dmMark = o => { try { localStorage.setItem(dmSeenK(o), String(Date.now())); } catch (e) {} };
+const dmMsgs = o => Object.entries(DM.conv[o] || {}).filter(([, m]) => m && m.x).sort((a, b) => a[0] < b[0] ? -1 : 1);
+const dmName = o => { const ms = dmMsgs(o); for (let i = ms.length - 1; i >= 0; i--) { const m = ms[i][1]; if (m.f === o && m.n) return m.n; if (m.f !== o && m.to) return m.to; } return o; };
+const dmUnreadOf = o => { const ms = dmMsgs(o), s = dmSeen(o); return ms.filter(([, m]) => m.f !== dmMe() && m.t > s).length; };
+const dmUnread = () => Object.keys(DM.conv || {}).reduce((a, o) => a + (dmUnreadOf(o) ? 1 : 0), 0);
+function dmStart() {
+  const k = DM.off || !auth ? '' : dmMe();
+  if (k === DM.key) return; if (DM.un) { try { DM.un(); } catch (e) {} DM.un = null; } DM.key = k; DM.conv = {}; if (!k) return;
+  DM.un = B.watch('farm/u/' + k + '/dm', v => { DM.conv = v || {}; fcDraw(); });
+}
+async function dmLoadPeople() {
+  if (DM.people && Date.now() - DM.pat < 60000) return; DM.pat = Date.now();
+  const r = (await B.get('farm/rank')) || {}; DM.people = Object.entries(r).filter(([id, v]) => v && v.n && id !== dmMe()).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).slice(0, 200).map(([id, v]) => ({ id, n: v.n, s: v.s || 0 })); fcDraw();
+}
+function dmHtml(tm) {
+  const body0 = !auth ? `<div class="note" style="padding:12px">Đăng nhập (ở tab Cờ caro hoặc trong Nông Trại) để nhắn riêng cho người chơi khác.</div>` : null;
+  let inner;
+  const top = (t, extra) => `<div class="hd">${extra || ''}<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t}</b><button data-dm="off" title="Tắt chat riêng (bong bóng biến mất)">🔕 Tắt</button><button data-dm="close" title="Đóng">✕</button></div>`;
+  if (body0) inner = top('💌 Chat riêng') + body0;
+  else if (DM.cur) {
+    const o = DM.cur, ms = dmMsgs(o).map(([, m]) => `<div class="m ${m.f === dmMe() ? 'me' : ''}"><small>${tm(m.t)}</small> <b>${esc(m.f === dmMe() ? 'Bạn' : (m.n || '?'))}:</b> ${esc(m.x)}</div>`).join('') || '<div class="note">Chưa có tin nào. Nhắn câu đầu tiên đi!</div>';
+    inner = top('💌 ' + esc(DM.curName || dmName(o)), '<button data-dm="back" title="Về danh sách">←</button>') + `<div class="ml" id="dmml">${ms}</div>${DM.err ? `<div class="note" style="color:#EC4920">${esc(DM.err)}</div>` : ''}<div class="ft"><input id="dmin" maxlength="200" placeholder="Nhắn riêng cho ${esc(DM.curName || dmName(o))}…" autocomplete="off"><button data-dm="send" style="background:#1371E2;color:#fff;border-color:#1371E2">Gửi</button></div>`;
+  } else if (DM.pick) {
+    const q = DM.q.trim().toLowerCase(), ps = (DM.people || []).filter(p => !q || p.n.toLowerCase().includes(q)).slice(0, 40);
+    inner = top('💌 Chọn người để nhắn', '<button data-dm="back" title="Về danh sách">←</button>') + `<div class="ft"><input id="dmq" placeholder="Tìm tên…" value="${esc(DM.q)}" autocomplete="off"></div><div class="ml" style="gap:0">${DM.people ? (ps.map(p => `<button class="go" data-dm="open" data-o="${esc(p.id)}" data-n="${esc(p.n)}" style="text-align:left;margin:2px 0;width:100%">${Date.now() - p.s < 120000 ? '🟢 ' : ''}${esc(p.n)}</button>`).join('') || '<div class="note">Không thấy ai.</div>') : '<div class="note">Đang tải danh sách…</div>'}</div>`;
+  } else {
+    const cs = Object.keys(DM.conv || {}).map(o => ({ o, last: dmMsgs(o).slice(-1)[0] })).filter(c => c.last).sort((a, b) => (b.last[1].t || 0) - (a.last[1].t || 0));
+    inner = top('💌 Chat riêng') + `<div class="ml" style="gap:0">${cs.map(c => { const u = dmUnreadOf(c.o), m = c.last[1]; return `<button class="go" data-dm="open" data-o="${esc(c.o)}" data-n="${esc(dmName(c.o))}" style="text-align:left;margin:2px 0;width:100%;${u ? 'font-weight:700;border-color:#1371E2' : ''}">${u ? '🔵 ' : ''}${esc(dmName(c.o))} <small style="font-weight:400;color:var(--mute)">· ${tm(m.t)} · ${esc(String(m.x).slice(0, 30))}</small></button>`; }).join('') || '<div class="note">Chưa có cuộc trò chuyện nào.</div>'}</div><div class="ft"><button class="go" data-dm="pick" style="flex:1;background:#1371E2;color:#fff;border-color:#1371E2">➕ Nhắn cho người mới</button></div>`;
+  }
+  return `<div class="pn">${inner}</div>`;
+}
+async function dmSend() {
+  const inp = document.getElementById('dmin'); if (!inp || !auth || !DM.cur) return; const x = inp.value.replace(/\s+/g, ' ').trim().slice(0, 200); if (!x) return;
+  if (Date.now() - DM.last < 1200) { DM.err = 'Từ từ thôi, gửi nhanh quá!'; return fcDraw(); }
+  if (x === DM.lastTxt) { DM.err = 'Tin này vừa gửi rồi.'; return fcDraw(); }
+  const o = DM.cur, me = dmMe(); if (o === me) return;
+  DM.last = Date.now(); DM.lastTxt = x; DM.err = ''; inp.value = '';
+  try {
+    const exists = await B.get('farm/u/' + o + '/name'); if (!exists) { DM.err = 'Người này chưa chơi Nông Trại, chưa nhắn được.'; return fcDraw(); }
+    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: me, n: auth.name.slice(0, 16), to: String(DM.curName || dmName(o)).slice(0, 16), x, t: Date.now() }, u = {};
+    u['farm/u/' + me + '/dm/' + o + '/' + k] = rec; u['farm/u/' + o + '/dm/' + me + '/' + k] = rec;
+    const ks = dmMsgs(o).map(([id]) => id); if (ks.length >= 60) ks.slice(0, ks.length - 59).forEach(id => { u['farm/u/' + me + '/dm/' + o + '/' + id] = null; u['farm/u/' + o + '/dm/' + me + '/' + id] = null; });
+    await B.update(u); dmMark(o);
+  } catch (e) { DM.err = 'Chưa gửi được, thử lại sau.'; }
+  fcDraw();
+}
+function dmClick(b) {
+  const c = b.dataset.dm;
+  if (c === 'toggle') { DM.open = !DM.open; if (DM.open) { FC.open = false; DM.cur = null; DM.pick = false; } }
+  else if (c === 'close') { DM.open = false; DM.cur = null; DM.pick = false; }
+  else if (c === 'off') { DM.off = true; DM.open = false; DM.cur = null; DM.pick = false; try { localStorage.setItem('fc_dm_off', '1'); } catch (e) {} dmStart(); }
+  else if (c === 'on') { DM.off = false; try { localStorage.removeItem('fc_dm_off'); } catch (e) {} dmStart(); }
+  else if (c === 'back') { DM.cur = null; DM.pick = false; DM.err = ''; }
+  else if (c === 'pick') { DM.pick = true; DM.q = ''; dmLoadPeople(); }
+  else if (c === 'open') { DM.cur = b.dataset.o; DM.curName = b.dataset.n; DM.pick = false; DM.err = ''; dmMark(DM.cur); }
+  else if (c === 'send') return dmSend();
+  fcDraw(); if (c === 'open') { const i = document.getElementById('dmin'); if (i) i.focus(); }
+}
 function fcDraw() {
   let el = document.getElementById('fcw');
   if (!fcShow()) { if (el) el.remove(); window.__fcOn = false; return; }
   if (FC.farmOpen) { if (el) el.remove(); window.__fcOn = true; fcStart(); return; }   // khung chat/oẳn tù tì trong Nông Trại đang mở: ẩn bong bóng ngoài cho khỏi chồng nhau
-  if (!el) { el = document.createElement('div'); el.id = 'fcw'; document.body.appendChild(el); el.addEventListener('click', fcClick); el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fcin') fcSend(); }); }
-  window.__fcOn = true; fcStart(); el.className = game === 'farm' ? 'infarm' : '';
+  if (!el) { el = document.createElement('div'); el.id = 'fcw'; document.body.appendChild(el); el.addEventListener('click', fcClick); el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fcin') fcSend(); if (e.key === 'Enter' && e.target.id === 'dmin') dmSend(); });
+    el.addEventListener('input', e => { if (e.target.id === 'dmq') { DM.q = e.target.value; const p = e.target.selectionStart; fcDraw(); const i = document.getElementById('dmq'); if (i) { i.focus(); try { i.setSelectionRange(p, p); } catch (x) {} } } }); }
+  window.__fcOn = true; fcStart(); dmStart(); el.className = game === 'farm' ? 'infarm' : '';
   const keep = document.getElementById('fcin'), draft = keep ? keep.value : '', focus = keep && document.activeElement === keep;
+  const dk = document.getElementById('dmin'), ddraft = dk ? dk.value : '', dfocus = dk && document.activeElement === dk;
   const tm = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
   const myN = auth ? auth.name : '', un = FC.open ? 0 : Object.values(FC.msgs).filter(m => m && m.t > fcSeen() && m.n !== myN).length;
   if (FC.open && FC.tab === 'chat') fcMarkSeen();
+  if (DM.open && DM.cur) dmMark(DM.cur);
   let body = '';
   if (FC.open) {
-    const hd = `<div class="hd"><button class="${FC.tab === 'chat' ? 'on' : ''}" data-fc="tab" data-k="chat">💬 Chat</button><button class="${FC.tab === 'rps' ? 'on' : ''}" data-fc="tab" data-k="rps">✊ Oẳn tù tì</button><span class="sp"></span><button data-fc="close" title="Đóng">✕</button></div>`;
+    const hd = `<div class="hd"><button class="${FC.tab === 'chat' ? 'on' : ''}" data-fc="tab" data-k="chat">💬 Chat</button><button class="${FC.tab === 'rps' ? 'on' : ''}" data-fc="tab" data-k="rps">✊ Oẳn tù tì</button><span class="sp"></span>${DM.off ? '<button data-dm="on" title="Bật lại chat riêng">💌 Bật chat riêng</button>' : ''}<button data-fc="close" title="Đóng">✕</button></div>`;
     if (FC.tab === 'chat') {
       const ms = Object.entries(FC.msgs).filter(([, m]) => m && m.x).map(([k, m]) => { const mm = FC_TAG.exec(m.x), txt = mm ? m.x.replace(FC_TAG, '') : m.x, canAcc = mm && auth && m.n !== myN && Date.now() - m.t < 300000 && (!mm[4] || mm[4] === auth.key); if (typeof m.x === 'string' && m.x.startsWith('📢LOA ')) return `<div class="m" style="background:#ffe58a55;border-left:4px solid #e0a812;padding:4px 6px;border-radius:6px;font-weight:700"><small>${tm(m.t)}</small> 📢 <b>${esc(m.n || '?')}:</b> ${esc(m.x.slice(6))}</div>`; const pq = parseMsg(m.x), rpb = `<button data-fc="rp" data-n="${esc(m.n || '?')}" data-x="${esc(parseMsg(txt).b.slice(0, 40))}" title="Trả lời tin này" style="min-height:0;padding:0 4px;border:0;background:none;opacity:.6;cursor:pointer">↩</button>`, qt = pq.n ? `<div class="qt"><b>${esc(pq.n)}</b>${esc(pq.x)}</div>` : ''; return `<div class="m ${m.n === myN ? 'me' : ''}"><small>${tm(m.t)}</small> <b>${esc(m.n || '?')}:</b>${rpb}${qt}${esc(parseMsg(txt).b)}${canAcc ? ` <button data-fc="acc" data-a="${esc(mm[1])}" data-id="${esc(mm[2])}">⚔️ Nhận kèo ${esc(mm[3])} xu</button>` : ''}</div>`; }).join('') || '<div class="note">Chưa có tin nào. Chào cả làng đi nào! 👋</div>';
       body = `${hd}<div class="ml" id="fcml">${ms}</div>${FC.err ? `<div class="note" style="color:#EC4920">${esc(FC.err)}</div>` : ''}${auth && FC.reply ? `<div class="note" style="display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↩ Trả lời <b>${esc(FC.reply.n)}</b>: ${esc(FC.reply.x)}</span><button data-fc="rpx" style="min-height:26px;padding:0 8px;border:1px solid var(--bd);background:var(--surf2);color:var(--text);border-radius:8px;cursor:pointer">✕</button></div>` : ''}${auth ? `<div class="ft"><input id="fcin" maxlength="200" placeholder="Nhắn cho cả làng…" autocomplete="off"><button data-fc="send" style="background:#1371E2;color:#fff;border-color:#1371E2">Gửi</button></div>` : `<div class="ft"><button class="go" data-fc="login" style="flex:1">Đăng nhập (tab Cờ caro) để nhắn</button></div>`}`;
     } else body = `${hd}<div class="note" style="padding:12px">✊✋✌️ Oẳn tù tì cược xu (với Bác Ba hoặc thách người chơi thật) chơi trong <b>Nông Trại Vui</b>.<br><br><button class="go" data-fc="rps" style="background:#1371E2;color:#fff;border-color:#1371E2">Mở oẳn tù tì trong Nông Trại</button></div>`;
   }
-  el.innerHTML = (body ? `<div class="pn">${body}</div>` : '') + `<button class="fab" data-fc="toggle">${FC.open ? '⬇️ Thu gọn' : '💬 Chat'}${un ? `<b>${un}</b>` : ''}</button>`;
+  const dmun = DM.open ? 0 : dmUnread(), dmFab = DM.off ? '' : `<button class="fab" data-dm="toggle" title="Chat riêng 1-1" style="background:#7a4fd6">${DM.open ? '⬇️' : '💌 Riêng'}${dmun ? `<b>${dmun}</b>` : ''}</button>`;
+  el.innerHTML = (DM.open && !DM.off ? dmHtml(tm) : body ? `<div class="pn">${body}</div>` : '') + `<div style="display:flex;gap:8px;justify-content:flex-end">${dmFab}<button class="fab" data-fc="toggle">${FC.open ? '⬇️ Thu gọn' : '💬 Chat'}${un ? `<b>${un}</b>` : ''}</button></div>`;
   const inp = document.getElementById('fcin'); if (inp) { inp.value = draft; if (focus) inp.focus(); }
   const ml = document.getElementById('fcml'); if (ml) ml.scrollTop = ml.scrollHeight;
+  const dml = document.getElementById('dmml'); if (dml) dml.scrollTop = dml.scrollHeight;
+  const dn = document.getElementById('dmin'); if (dn) { dn.value = ddraft; if (dfocus) dn.focus(); }
 }
 function fcGoFarm(action) {   // sang tab Nông Trại rồi mở khung oẳn tù tì / nhận kèo bên trong
   if (game !== 'farm') { game = 'farm'; render(); }
@@ -2878,8 +2948,9 @@ async function fcSend() {
   const i2 = document.getElementById('fcin'); if (i2) i2.focus();
 }
 function fcClick(e) {
+  const bd = e.target.closest('[data-dm]'); if (bd) return dmClick(bd);
   const b = e.target.closest('[data-fc]'); if (!b) return; const c = b.dataset.fc;
-  if (c === 'toggle') { FC.open = !FC.open; if (FC.open) fcMarkSeen(); } else if (c === 'close') FC.open = false;
+  if (c === 'toggle') { FC.open = !FC.open; if (FC.open) { fcMarkSeen(); DM.open = false; } } else if (c === 'close') FC.open = false;
   else if (c === 'tab') { FC.tab = b.dataset.k; FC.err = ''; }
   else if (c === 'send') return fcSend();
   else if (c === 'rp') { FC.reply = { n: b.dataset.n, x: b.dataset.x }; fcDraw(); const i = document.getElementById('fcin'); if (i) i.focus(); return; }
