@@ -43,12 +43,12 @@ export const RECIPES = {
 export const FACTORY = [{ cost: 20000 }, { cost: 60000 }, { cost: 200000 }];   // cấp 1, 2, 3 = số chỗ làm cùng lúc
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
 export const MATS = {
-  herb: { n: 'Thảo mộc', e: '🌿', price: 8 },
-  mushroom: { n: 'Nấm', e: '🍄', price: 9 },
-  honey: { n: 'Mật ong', e: '🐝', price: 11 },
-  oil: { n: 'Dầu ăn', e: '🫒', price: 7 },
-  chili: { n: 'Ớt cay', e: '🌶️', price: 9 },
-  flour: { n: 'Bột mì', e: '🌾', price: 7 },
+  herb: { n: 'Gói thảo mộc', e: '🍵', price: 8 },
+  mushroom: { n: 'Nấm khô', e: '🥫', price: 9 },
+  honey: { n: 'Hũ mật ong', e: '🍯', price: 11 },
+  oil: { n: 'Chai dầu ăn', e: '🧴', price: 7 },
+  chili: { n: 'Ớt bột', e: '🧂', price: 9 },
+  flour: { n: 'Túi bột mì', e: '🛍️', price: 7 },
 };
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
