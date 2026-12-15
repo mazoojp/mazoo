@@ -21,18 +21,18 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   mango: { n: 'Xoài kim cương', e: '🥭', lv: 16, seed: 10000, grow: 48 * HOUR, y: 14, price: 2800, xp: 600 },
 };
 export const PRODUCTS = {   // sản phẩm chăn nuôi (nằm chung kho với nông sản)
-  egg: { n: 'Trứng gà', e: '🥚', price: 6 },
-  duckegg: { n: 'Trứng vịt', e: '🥚', price: 12 },
-  pork: { n: 'Thịt heo', e: '🥓', price: 75 },
-  milk: { n: 'Sữa', e: '🥛', price: 45 },
-  antler: { n: 'Nhung hươu', e: '🦴', price: 675 },
-  scale: { n: 'Vảy rồng', e: '🔮', price: 4800 },
+  egg: { n: 'Trứng gà', e: '🥚', price: 9 },
+  duckegg: { n: 'Trứng vịt', e: '🥚', price: 18 },
+  pork: { n: 'Thịt heo', e: '🥓', price: 110 },
+  milk: { n: 'Sữa', e: '🥛', price: 65 },
+  antler: { n: 'Nhung hươu', e: '🦴', price: 1000 },
+  scale: { n: 'Vảy rồng', e: '🔮', price: 7200 },
 };
 export const GOODS = {   // hàng chế biến ở xưởng
-  cake: { n: 'Bánh kem', e: '🍰', price: 145 },
-  cheese: { n: 'Phô mai', e: '🧀', price: 225 },
-  jam: { n: 'Mứt dâu', e: '🍯', price: 62 },
-  pie: { n: 'Bánh bí', e: '🥧', price: 165 },
+  cake: { n: 'Bánh kem', e: '🍰', price: 220 },
+  cheese: { n: 'Phô mai', e: '🧀', price: 330 },
+  jam: { n: 'Mứt dâu', e: '🍯', price: 75 },
+  pie: { n: 'Bánh bí', e: '🥧', price: 175 },
 };
 export const RECIPES = {
   jam: { need: { strawberry: 6 }, time: 15 * MIN },
@@ -337,7 +337,8 @@ export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
 export const orderXpOf = (lv, o) => { const base = orderXp(lv); if (lv <= 2 || !o || !Object.keys(o.need || {}).some(k => CROPS[k])) return base; const m = Math.min(1.8, Math.max(0.7, orderPoints(o) / ORDER_P0)); return Math.max(5, Math.round(base * m / 5) * 5); };
 export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : lv <= 12 ? 5 : Math.min(10, 5 + Math.floor((lv - 10) / 3)));   // càng lên cao càng cần nhiều đơn: cấp 13 → 6, 16 → 7, 19 → 8, 22 → 9, từ cấp 25 → 10
 /* KINH NGHIỆM THEO KÍCH CỠ ĐƠN (16/12/2026): đơn càng nhiều đồ (nguyên liệu + trái cây) thì kinh nghiệm càng nhiều, tiền thưởng cũng đã tính theo giá trị đồ. Điểm đơn = số nguyên liệu + số trái cây × trọng số theo giá (cây rẻ 1, vừa 1,5, đắt 2,5, rất đắt 4). Kinh nghiệm = orderXp(cấp) × (điểm đơn / ORDER_P0), kẹp 0,7–1,8 nên đơn trung bình vẫn cho đúng mức cũ. Cấp 1–2 và đơn cũ không có trái cây giữ nguyên mức cũ. */
-const cropW = k => { const p = (CROPS[k] || PRODUCTS[k] || GOODS[k]).price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
+const cropW = k => { if (!CROPS[k]) { const p = (PRODUCTS[k] || GOODS[k]).price; return p <= 20 ? 1 : p <= 150 ? 1.5 : 2; }   // đồ chăn nuôi/xưởng: trọng số nhẹ (giá đã tăng nhiều)
+  const p = CROPS[k].price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
 export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] || PRODUCTS[k] || GOODS[k] ? cropW(k) : 1) * (+q || 0), 0);
 export const ORDER_P0 = 15.5;
 export const orderXp = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
@@ -798,7 +799,7 @@ export function orderPools(F) {
   for (const [c, n] of Object.entries(cnt)) { const pool = (CROP_MATS[c] || []).filter(k => MATS[k]), w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0) || 1; pool.forEach((k, q) => { supply[k] = (supply[k] || 0) + n * (MATS_E[c] || 1) * w[q] / tot; }); }
   /* 16/12/2026 (chủ web): ĐƠN CÓ THÊM SẢN PHẨM CHĂN NUÔI VÀ HÀNG XƯỞNG. Đủ cấp mở chuồng (gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25) thì đơn có thể đòi sản phẩm chuồng đó (trứng gà, trứng vịt, thịt heo, sữa; nhung hươu và vảy rồng chỉ khi đã có chuồng/có sẵn). Đơn không làm được thì BỎ/ĐỔI đơn (rerollOrder). Hàng xưởng (mứt, bánh, phô mai, bánh bí) chỉ đòi khi đã có xưởng và làm được (đủ chuồng/cây cho công thức). owned = đã có nguồn tự làm ra. */
   const items = [];
-  for (const [kind, D] of Object.entries(PENS)) { if (lv < D.lv || !PRODUCTS[D.prod]) continue; const owned = !!(F.an && F.an[kind] && F.an[kind].n > 0); if (owned || (F.inv && F.inv[D.prod] > 0)) items.push({ k: D.prod, owned: true }); else if (PRODUCTS[D.prod].price <= 100) items.push({ k: D.prod, owned: false }); }   // đủ cấp là có đồ: đồ rẻ (trứng, thịt, sữa) chưa có chuồng vẫn bị đòi (mua ở Chợ, hoặc đổi/bỏ đơn); đồ đắt (nhung, vảy) chỉ khi đã có nguồn
+  for (const [kind, D] of Object.entries(PENS)) { if (lv < D.lv || !PRODUCTS[D.prod]) continue; const owned = !!(F.an && F.an[kind] && F.an[kind].n > 0); if (owned || (F.inv && F.inv[D.prod] > 0)) items.push({ k: D.prod, owned: true }); else if (PRODUCTS[D.prod].price <= 150) items.push({ k: D.prod, owned: false }); }   // đủ cấp là có đồ: đồ rẻ (trứng, thịt, sữa) chưa có chuồng vẫn bị đòi (mua ở Chợ, hoặc đổi/bỏ đơn); đồ đắt (nhung, vảy) chỉ khi đã có nguồn
   if (F.fa && F.fa.lv > 0) for (const [g, R_] of Object.entries(RECIPES)) if (GOODS[g] && Object.keys(R_.need).every(x => CROPS[x] ? CROPS[x].lv <= lv : items.some(i => i.k === x && i.owned))) items.push({ k: g, owned: true });
   return { crops: Object.keys(cnt), mats: Object.keys(supply), supply, items };
 }
@@ -819,7 +820,7 @@ export function genOrder(F, n) {
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 + (cropVal + itemVal) * 1.3) / 10) * 10, n };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
-const itemQty = (k, rnd) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 12 ? [3, 4] : p <= 100 ? [2, 3] : p <= 1000 ? [1, 2] : [1, 1]; return lo + Math.floor(rnd() * sp); };
+const itemQty = (k, rnd) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return lo + Math.floor(rnd() * sp); };
 /* số cây kèm trong đơn: cây rẻ nhiều, cây đắt ít (mul = 1 đơn thường, 2 đơn VIP) */
 export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [4, 3] : p <= 75 ? [3, 3] : p <= 400 ? [2, 2] : [1, 2]; return (lo + Math.floor(rnd() * sp)) * mul; };   // 16/12/2026: tăng số trái cây kèm theo
 export function ensureOrders(F) {
