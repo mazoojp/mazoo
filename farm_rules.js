@@ -748,23 +748,34 @@ export function begGive(M, b, toId, myId, now) {
 /* ---- rao mua ở Chợ: người cần đồ đăng tin (F.wl = { '0': {c,q,p,t}, ... }, tối đa WANT_SLOTS), tiền giữ sẵn (q·p trừ lúc đăng). Ai có hàng bấm bán: nhận xu ngay, hàng về người rao qua F.fill ---- */
 export const WANT_SLOTS = 3, WANT_MAX_Q = 999;
 export const wantsOf = X => (X && X.wl && typeof X.wl === 'object' ? Object.entries(X.wl).filter(([, v]) => v && v.q > 0 && THING[v.c]) : []);
-export function wantPost(F, c, q, p, now) {
+export function wantPost(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!THING[c]) return no('Chọn món cần mua.');
-  if (!(q >= 1) || !(p >= 1)) return no('Nhập số lượng và giá (ít nhất 1).'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`); if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`);
+  if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái đưa đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
   F.wl = F.wl || {}; let slot = -1; for (let k = 0; k < WANT_SLOTS; k++) if (!F.wl[k]) { slot = k; break; }
   if (slot < 0) return no(`Bạn đang rao mua đủ ${WANT_SLOTS} tin rồi. Gỡ bớt một tin trước nhé.`);
-  const cost = q * p; if (F.gold < cost) return no(`Rao mua ${q} ${THING[c].n} giá ${p} xu cần giữ sẵn ${fmN(cost)} xu, bạn chưa đủ.`);
+  if (x) {   // đổi ngang: giữ sẵn q·p món x trong kho
+    if (!THING[x] || x === c) return no('Chọn món đưa đổi (khác món cần mua).'); if (p > MK_MAX_X) return no(`Đưa đổi tối đa ${MK_MAX_X} cái mỗi món.`);
+    const need = q * p, have = F.inv[x] || 0; if (have < need) return no(`Rao đổi cần giữ sẵn ${need} ${THING[x].n}, bạn chỉ có ${have}.`);
+    F.inv[x] = have - need; if (F.inv[x] <= 0) delete F.inv[x]; F.wl[slot] = { c, q, p: 0, x, xq: p, t: now };
+    return ok(`📢 Đã rao mua ${q} ${THING[c].n}, trả ${p} ${THING[x].n}/cái (giữ sẵn ${need} ${THING[x].n}).`);
+  }
+  if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`);
+  const cost = q * p; if (F.gold < cost) return no(`Rao mua ${q} ${THING[c].n} giá ${p} xu/cái cần giữ sẵn ${fmN(cost)} xu, bạn chưa đủ.`);
   F.gold -= cost; F.wl[slot] = { c, q, p, t: now }; return ok(`📢 Đã rao mua ${q} ${THING[c].n}, giá ${p} xu/cái (giữ sẵn ${fmN(cost)} xu).`);
 }
 export function wantCancel(F, slot) {
-  const w = F.wl && F.wl[slot]; if (!w) return no('Tin này không còn.'); const back = Math.max(0, w.q) * w.p; F.gold += back; clampGold(F); delete F.wl[slot];
+  const w = F.wl && F.wl[slot]; if (!w) return no('Tin này không còn.'); const b = barterOf(w);
+  if (b) { const back = Math.max(0, w.q) * b.xq; F.inv[b.x] = (F.inv[b.x] || 0) + back; delete F.wl[slot]; return ok(`Đã gỡ tin rao mua, nhận lại ${back} ${THING[b.x].n}.`); }
+  const back = Math.max(0, w.q) * w.p; F.gold += back; clampGold(F); delete F.wl[slot];
   return ok(`Đã gỡ tin rao mua, nhận lại ${fmN(back)} xu.`);
 }
 export function wantFill(M, w, pending, q, buyerId, myId) {
   q = Math.floor(+q); if (!w || !THING[w.c]) return no('Tin rao mua này không còn.'); if (buyerId === myId) return no('Không tự bán cho tin của mình.');
   const avail = (w.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn bán.'); if (q > avail) return no(`Người ta chỉ còn cần ${Math.max(0, avail)} cái.`);
   const have = M.inv[w.c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[w.c].n}.`);
-  M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const g = q * w.p; M.gold += g; clampGold(M);
+  M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const b = barterOf(w);
+  if (b) { const n = q * b.xq; M.inv[b.x] = (M.inv[b.x] || 0) + n; return ok(`Đã đổi ${q} ${THING[w.c].n} lấy ${n} ${THING[b.x].n}.`, { q, g: 0, c: w.c, xc: b.x, xn: n }); }
+  const g = q * w.p; M.gold += g; clampGold(M);
   return ok(`Đã bán ${q} ${THING[w.c].n}, nhận ${fmN(g)} xu.`, { q, g, c: w.c });
 }
 export function settleFills(F) {
@@ -777,32 +788,45 @@ export function buySlot(F) {
   const c = slotCost(F); if (!c) return no(`Đã mở tối đa ${MK_SLOTS_MAX} ô bán.`); if (!spend(F, c)) return no(`Mở ô bán tiếp theo tốn ${fmN(c)} xu, bạn chưa đủ.`);
   F.mslot = (F.mslot || 0) + 1; return ok(`🏪 Đã mở thêm ô bán! Bạn có ${slotsOf(F)} ô.`);
 }
-export function listItem(F, c, q, p, now) {
+/* bán: giá bằng xu (p) hoặc ĐỔI NGANG lấy món khác (x = món muốn nhận, xq = số cái mỗi 1 cái bán; khi đó p = 0) */
+export const MK_MAX_X = 999;
+export const barterOf = m => (m && m.x && THING[m.x] && +m.xq >= 1 ? { x: m.x, xq: Math.floor(+m.xq) } : null);
+export const priceText = m => { const b = barterOf(m); return b ? `${b.xq} ${THING[b.x].e} ${THING[b.x].n}/cái (đổi ngang)` : `${fmN(m.p)} xu/cái`; };
+export function listItem(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!THING[c]) return no('Chọn món để bán.');
-  if (!(q >= 1) || !(p >= 1)) return no('Nhập số lượng và giá (ít nhất 1).'); if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`);
+  if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái muốn đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).');
+  let ent;
+  if (x) { if (!THING[x] || x === c) return no('Chọn món muốn đổi lấy (khác món đang bán).'); if (p > MK_MAX_X) return no(`Đổi tối đa ${MK_MAX_X} cái mỗi lần.`); ent = { c, q, p: 0, x, xq: p, t: now }; }
+  else { if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`); ent = { c, q, p, t: now }; }
   F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
   const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
-  F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = { c, q, p, t: now }; return ok(`Đã đăng bán ${q} ${THING[c].n} giá ${p} xu/cái (ô ${slot + 1}).`);
+  F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = ent;
+  return ok(`Đã đăng bán ${q} ${THING[c].n}, ${x ? `đổi lấy ${p} ${THING[x].n}/cái` : `giá ${p} xu/cái`} (ô ${slot + 1}).`);
 }
 export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
+  const b = barterOf(mk);
+  if (b) { const need = q * b.xq, have = M.inv[b.x] || 0; if (have < need) return no(`Cần ${need} ${THING[b.x].n} để đổi, bạn chỉ có ${have}.`);
+    M.inv[b.x] = have - need; if (M.inv[b.x] <= 0) delete M.inv[b.x]; M.inv[mk.c] = (M.inv[mk.c] || 0) + q;
+    return ok(`Đã đổi ${need} ${THING[b.x].n} lấy ${q} ${THING[mk.c].n}.`, { cost: 0, c: mk.c, q, xc: b.x, xn: need }); }
   const cost = q * mk.p; if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost; M.inv[mk.c] = (M.inv[mk.c] || 0) + q;
   return ok(`Đã mua ${q} ${THING[mk.c].n} với ${cost} xu.`, { cost, c: mk.c, q });
 }
 export function settleSales(F) {
-  let g = 0, q = 0; const per = {}; F.ml = F.ml || {};
+  let g = 0, q = 0, xi = 0; const per = {}; F.ml = F.ml || {};
   for (const x of Object.values(F.sale || {})) {
     const gg = Math.max(0, +(x && x.g) || 0), qq = Math.max(0, +(x && x.q) || 0); g += gg; q += qq;
+    if (x && x.xc && THING[x.xc]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x.xn) || 0)); if (xn) { F.inv[x.xc] = (F.inv[x.xc] || 0) + xn; xi += xn; } }
     const ks = Object.keys(F.ml), k = x && x.s != null && F.ml[x.s] ? String(x.s) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng
     if (k != null) per[k] = (per[k] || 0) + qq;
   }
-  F.sale = {}; if (!g && !q) return 0; F.gold += g; clampGold(F);
+  F.sale = {}; F._sx = 0; if (!g && !q && !xi) return 0; F.gold += g; clampGold(F);
   for (const [k, n] of Object.entries(per)) { F.ml[k].q -= n; if (F.ml[k].q <= 0) delete F.ml[k]; }
-  return g;
+  F._sx = xi; return g;
 }
 /* tặng quà: c = 'gold' hoặc mã món trong kho */
 export function sendGift(F, c, q) {
@@ -990,4 +1014,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
