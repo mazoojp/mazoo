@@ -1476,8 +1476,10 @@ function gameHTML() {
     else if (inPack(S, me.pid) && eventNow(S, 'blood')) out += '<div class="card">🩸 <b>Đêm Trăng Máu:</b> đêm nay Sói không được cắn. Chờ trời sáng…</div>';
     else if (inPack(S, me.pid)) {
       const cand = alive.filter(id => !inPack(S, id)), two = needTwo(S), w2 = n.wolf2 || {};
-      if (!wv[me.pid]) out += picker(cand, 'wolf', two ? '🐺 Đêm cắn đôi: chọn người thứ nhất để cắn' : 'Chọn người để cắn');
-      else if (two && !w2[me.pid]) out += `<div class="card">Người thứ nhất: <b>${esc(p[wv[me.pid]].name)}</b>.</div>` + picker(cand.filter(id => id !== wv[me.pid]), 'wolf2', '🐺 Chọn thêm người thứ hai để cắn');
+      const wolfLate = !!n.target || !!(S.deadline && tnow() >= S.deadline);   // hết 30 giây (hoặc bầy Sói đã được chốt mục tiêu) thì không còn bảng bỏ phiếu cắn
+      const lateCard = `<div class="card"><div class="sec">⏰ Hết giờ cắn</div><div class="note">${n.target && n.target !== 'none' && p[n.target] ? 'Hết thời gian, bầy Sói đã chốt mục tiêu: <b>' + esc(p[n.target].name) + '</b>.' : n.target === 'none' ? 'Hết thời gian, đêm nay bầy Sói không cắn ai.' : 'Hết thời gian bỏ phiếu cắn, phiếu bây giờ không còn tính. Chờ trời sáng…'}</div></div>`;
+      if (!wv[me.pid]) out += wolfLate ? lateCard : picker(cand, 'wolf', two ? '🐺 Đêm cắn đôi: chọn người thứ nhất để cắn' : 'Chọn người để cắn');
+      else if (two && !w2[me.pid]) out += `<div class="card">Người thứ nhất: <b>${esc(p[wv[me.pid]].name)}</b>.</div>` + (wolfLate ? lateCard : picker(cand.filter(id => id !== wv[me.pid]), 'wolf2', '🐺 Chọn thêm người thứ hai để cắn'));
       else {
         out += `<div class="card">${eventNow(S, 'fog') ? 'Sương mù đã chọn ngẫu nhiên, bạn sẽ cắn' : 'Bạn đã chọn cắn'} <b>${esc(p[wv[me.pid]].name)}</b>${two && w2[me.pid] ? ' và <b>' + esc(p[w2[me.pid]].name) + '</b>' : ''}. Chờ mọi người xong…</div>`;
         if (myRole === 'cursed' && curseLeft(S) && !eventNow(S, 'blood')) out += n.cu ? `<div class="card">🌑 ${n.cu === 'no' ? 'Bạn không nguyền ai đêm nay (lời nguyền vẫn còn, dùng được những đêm sau).' : 'Bạn đã nguyền <b>' + esc((p[n.target] || {}).name || 'nạn nhân') + '</b>. Sáng mai người đó hóa Sói nếu không được Bảo vệ hoặc Phù thủy cứu.'}</div>`
@@ -2433,6 +2435,7 @@ function caroRoomHTML() {
 /* ============ Sự kiện ============ */
 async function submit(kind) {
   if (!pick) return; const t = pick, b = base();
+  if ((kind === 'wolf' || kind === 'wolf2') && S && S.phase === 'night' && ((S.night || {}).target || (S.deadline && tnow() >= S.deadline))) { pick = null; flash('⏰ Hết giờ cắn rồi, phiếu không còn tính.'); return; }   // quá 30 giây (hoặc đã chốt mục tiêu): không nhận phiếu cắn
   if (kind === 'wolf') await B.set(b + 'night/wolf/' + me.pid, t);
   else if (kind === 'seer') await B.set(b + 'night/seer', t);
   else if (kind === 'guard') { if (t === S.lastGuard) return; await B.set(b + 'night/guard', t); }
@@ -2830,7 +2833,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261217l';
+const APP_V = '20261217m';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
