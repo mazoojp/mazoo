@@ -680,7 +680,7 @@ function enter(m) {
     if (me && S.kicked && S.kicked[me.pid] && !(S.players || {})[me.pid] && !me.spec) { leaveLocal(); homeErr = 'Bạn đã bị chủ phòng mời ra khỏi phòng.'; render(); return; }
     if (me && !me.spec && S.spectators && S.spectators[me.pid] && !(S.players || {})[me.pid]) { me = { pid: me.pid, name: me.name, code: me.code, spec: true, why: 'self' }; store().setItem('masoi_me', JSON.stringify(me)); }   // luật đã chuyển mình xuống khán đài
     else if (me && me.spec && (S.players || {})[me.pid]) { me = { pid: me.pid, name: me.name, code: me.code }; store().setItem('masoi_me', JSON.stringify(me)); beatSent = false; }   // lên chơi
-    if (!beatSent) { beatSent = true; beat(); }
+    if (!beatSent) { beatSent = true; beat(true); }
     if (!leavingNow && !me.spec && S.phase === 'lobby' && S.players && !S.players[me.pid] && me.name && Date.now() - lastReadd > 4000) {   // bị dọn nhầm (tab nền lâu): tự vào lại phòng chờ (tối đa 1 lần/4 giây để không thành vòng lặp xoá-vào-xoá)
       lastReadd = Date.now();
       B.update({ ['rooms/' + me.code + '/players/' + me.pid]: { name: me.name, alive: true, t: tnow() }, ['rooms/' + me.code + '/seen/' + me.pid]: tnow() });
@@ -714,9 +714,12 @@ function chatPatch() {   // thay riêng nội dung các khung chat, giữ nguyê
   });
   chatArrows();
 }
-const beat = () => { if (me && S) B.set(base() + 'seen/' + me.pid, tnow()); };   // cả người chơi lẫn khán giả đều báo còn online   // nhịp tim: báo mình còn online
+let lastBeatAt = 0;
+/* 16/12/2026 giảm tải Firebase: giữa ván (đêm/ngày/bỏ phiếu) nhịp tim chỉ ghi 10 giây một lần (mỗi nhịp phải gửi tới MỌI người đang xem phòng và trang chủ nên tốn tăng theo bình phương số người); phòng chờ và hết ván vẫn 3 giây vì luật dọn người ở phòng chờ chỉ chờ 10 giây. Ngưỡng online 30 giây vẫn còn dư 3 nhịp */
+const SLOW_BEAT_PH = ['night', 'day', 'vote', 'hunter', 'tie'], BEAT_SLOW_MS = 10000;
+const beat = force => { if (!me || !S) return; const t = Date.now(); if (!force && SLOW_BEAT_PH.includes(S.phase) && t - lastBeatAt < BEAT_SLOW_MS - 500) return; lastBeatAt = t; B.set(base() + 'seen/' + me.pid, tnow()); };   // cả người chơi lẫn khán giả đều báo còn online   // nhịp tim: báo mình còn online
 setInterval(beat, 3000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });   // quay lại tab: báo online ngay
+document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(true); });   // quay lại tab: báo online ngay
 function leaveLocal() { chatHid.clear(); if (unwatch) unwatch(); unwatch = null; S = null; me = null; store().removeItem('masoi_me'); }
 async function addBot() {
   if (!S || S.phase !== 'lobby' || S.host !== me.pid) return;
@@ -2827,7 +2830,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261216a';
+const APP_V = '20261216b';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
