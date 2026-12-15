@@ -228,8 +228,15 @@ export function plant(F, i, c, now) {
   if (F.p['p' + i]) return no('Ô đã có cây.');
   const ban = dumpBan(F, i, now); if (ban > 0) return no(`Ô ${i + 1} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`);
   if (F.lv < C.lv) return no(`Cần cấp ${C.lv} mới trồng được ${C.n}.`);
-  if (F.gold < C.seed) return no('Không đủ xu mua hạt.');
-  F.gold -= C.seed; F.p['p' + i] = { c, at: now, w: 0, k: 0 }; return ok(`Đã gieo ${C.n}.`);
+  if ((F.inv[c] || 0) < 1) return no(`Hết giống ${C.n}: giống chính là cây ${C.n} trong kho. Hết thì lên Chợ mua lại, cửa hàng không bán giống.`);
+  F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; F.p['p' + i] = { c, at: now, w: 0, k: 0 }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống).`);
+}
+/* GIỐNG (16/12/2026, chủ web chốt): trồng 1 ô tốn 1 CÂY cùng loại trong kho, KHÔNG còn mua hạt bằng xu ở cửa hàng. Bán hết cây thì hết giống: muốn trồng phải trồng trước rồi mới bán, lỡ bán hết thì lên Chợ mua lại của người chơi khác. Người chơi mới và người chơi cũ được tặng một gói giống nhỏ MỘT lần (F.sv). KHÔNG có nút xin giống cứu đói (chủ web không muốn): hết giống thì chỉ còn cách mua ở Chợ. */
+export const STARTER_SEEDS = 6, STARTER_MAX_PRICE = 13;
+export function giveStarterSeeds(F) {   // một lần: bù cho đủ STARTER_SEEDS cây của các loại rẻ (cà rốt, dâu, ngô, cà chua) mà cấp trồng được
+  if (F.sv) return false; F.sv = 1;
+  for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1) && C.price <= STARTER_MAX_PRICE && (F.inv[k] || 0) < STARTER_SEEDS) F.inv[k] = STARTER_SEEDS;
+  return true;
 }
 export function water(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
@@ -354,6 +361,18 @@ export function sell(F, c, k) {
 /* NÚT BÁN NHANH (16/12/2026): chỉ bán NÔNG SẢN TRỒNG ĐƯỢC (các cây trong CROPS). Nguyên liệu làm đơn hàng, sản phẩm chuồng, vật phẩm VIP và mọi thứ khác KHÔNG bị bán, muốn bán thì vào Kho bán từng món. */
 export const quickSellable = F => Object.keys(F.inv || {}).filter(c => CROPS[c] && (F.inv[c] || 0) > 0);
 export const quickSellValue = F => quickSellable(F).reduce((a, c) => a + CROPS[c].price * F.inv[c], 0);
+/* NÚT BÁN NHANH CHỌN LOẠI VÀ SỐ LƯỢNG (16/12/2026): sel = { loại_cây: số_lượng_muốn_bán } (hoặc mảng loại = bán hết số cây của các loại đó). Chỉ bán cây trồng được; số lượng bị kẹp trong khoảng 1..số đang có; loại không chọn, nguyên liệu, sản phẩm chuồng, VIP giữ nguyên. */
+export function normSel(F, sel) {
+  const m = Array.isArray(sel) ? Object.fromEntries(sel.map(c => [c, Infinity])) : (sel && typeof sel === 'object' ? sel : {}), out = {};
+  for (const [c, q0] of Object.entries(m)) { const have = F.inv[c] || 0; if (!CROPS[c] || have <= 0) continue; const q = Math.min(have, q0 === Infinity ? have : Math.floor(+q0)); if (q >= 1) out[c] = q; }
+  return out;
+}
+export const selValue = (F, sel) => Object.entries(normSel(F, sel)).reduce((a, [c, q]) => a + CROPS[c].price * q, 0);
+export function sellSelected(F, sel) {
+  const s = normSel(F, sel), keys = Object.keys(s); if (!keys.length) return no('Chưa chọn cây và số lượng muốn bán. Nhập số lượng ở loại cây muốn bán trước.');
+  let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c]); if (r.ok) { g += r.gold; n += s[c]; } }
+  return ok(`Bán ${keys.map(c => `${s[c]} ${CROPS[c].e}${CROPS[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
+}
 export function sellAll(F) {
   let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c); if (r.ok) g += r.gold; }
   if (g) return ok(`Bán nông sản: +${g} xu. (Nguyên liệu, sản phẩm chuồng và vật phẩm khác được giữ lại; muốn bán thì vào Kho.)`, { gold: g });
@@ -579,7 +598,7 @@ export function canHelpPlant(V, M, i, c, now) {
   const C = CROPS[c]; if (!C) return 'Chọn loại hạt để trồng giúp.'; if (!(i >= 0 && i < V.n)) return 'Ô này chưa mở.';
   if (V.p['p' + i]) return 'Ô này đã có cây rồi.'; if (Object.values(V.hp || {}).some(e => e && e.i === i)) return 'Ô này đã có người trồng giúp rồi, chờ chủ vườn vào.';
   const ban = dumpBan(V, i, now); if (ban > 0) return `Ô này đang ô nhiễm, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`;
-  if (M.lv < C.lv) return `Cần cấp ${C.lv} mới trồng được ${C.n}.`; if (M.gold < C.seed) return `Cần ${C.seed} xu mua hạt ${C.n}.`;
+  if (M.lv < C.lv) return `Cần cấp ${C.lv} mới trồng được ${C.n}.`; if ((M.inv[c] || 0) < 1) return `Bạn cần có 1 ${C.n} trong kho để làm giống trồng giúp.`;
   const d = dayOf(now), hd = M.hd && M.hd.d === d ? M.hd : { n: 0, o: {} };
   if (hd.n >= HELP_DAILY) return `Hôm nay đã trồng giúp đủ ${HELP_DAILY} ô rồi.`; if (((hd.o || {})[V.id] || 0) >= HELP_PER_OWNER) return `Hôm nay bạn đã trồng giúp ${V.name} ${HELP_PER_OWNER} ô rồi, để người khác giúp nữa.`;
   return '';
@@ -587,16 +606,16 @@ export function canHelpPlant(V, M, i, c, now) {
 /* Khách trồng giúp: trừ tiền hạt ở ví khách. Trả hp (yêu cầu ghi vào vườn chủ, chủ vườn tự gieo khi online) và nhật ký. */
 export function helpPlant(V, M, i, c, myId, now) {
   const why = canHelpPlant(V, M, i, c, now); if (why) return no(why); const C = CROPS[c], d = dayOf(now);
-  if (!M.hd || M.hd.d !== d) M.hd = { d, n: 0, o: {} }; M.hd.n++; M.hd.o[V.id] = (M.hd.o[V.id] || 0) + 1; M.gold -= C.seed; addXp(M, 1);
-  const key = 'h' + now.toString(36) + myId.slice(-3), entry = { k: 'help', by: myId, bn: M.name, c, i, n: C.seed, t: now };
-  return ok(`🌱 Bạn trồng giúp ${C.n} ${C.e} ở ô ${i + 1} của ${V.name}, trừ ${C.seed} xu của bạn.`, { hp: { c, i, by: myId, bn: M.name, p: C.seed, t: now }, log: { key, entry } });
+  if (!M.hd || M.hd.d !== d) M.hd = { d, n: 0, o: {} }; M.hd.n++; M.hd.o[V.id] = (M.hd.o[V.id] || 0) + 1; M.inv[c] -= 1; if (M.inv[c] <= 0) delete M.inv[c]; addXp(M, 1);
+  const key = 'h' + now.toString(36) + myId.slice(-3), entry = { k: 'help', by: myId, bn: M.name, c, i, n: 1, u: 1, t: now };
+  return ok(`🌱 Bạn trồng giúp ${C.n} ${C.e} ở ô ${i + 1} của ${V.name}, trừ 1 ${C.n} trong kho của bạn.`, { hp: { c, i, by: myId, bn: M.name, p: 0, u: 1, t: now }, log: { key, entry } });
 }
 /* Chủ vườn áp dụng các yêu cầu trồng giúp: ô còn trống thì gieo (tính giờ lớn từ lúc khách trồng), ô đã có cây thì hoàn tiền hạt cho khách. */
 export function applyHelp(F, now) {
   const planted = [], refunds = [], keys = Object.keys(F.hp || {});
   for (const k of keys) { const e = F.hp[k]; if (!e || !CROPS[e.c]) continue; const i = e.i;
     if (i >= 0 && i < F.n && !F.p['p' + i] && dumpBan(F, i, now) <= 0) { F.p['p' + i] = { c: e.c, at: Math.min(now, Math.max(e.t || now, now - 6 * HOUR)), w: 0, k: 0 }; planted.push({ i, c: e.c, bn: e.bn }); }
-    else if (e.by) refunds.push({ to: e.by, g: Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), c: e.c, k });
+    else if (e.by) refunds.push({ to: e.by, g: e.u ? 0 : Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), item: e.u ? 1 : 0, c: e.c, k });   // trồng giúp kiểu mới (u:1) hoàn lại 1 cây giống; kiểu cũ hoàn xu
   }
   F.hp = {}; return { planted, refunds, n: keys.length };
 }
@@ -885,7 +904,7 @@ export function workerTick(F, now) {
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now); if (s.s === 'empty' || s.s === 'dead') continue;
     for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
-    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); if (F.lv >= CROPS[c].lv && F.gold >= CROPS[c].seed) plant(F, i, c, now); } }
+    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); if (F.lv >= CROPS[c].lv) plant(F, i, c, now); } }
   }
   return r;
 }
