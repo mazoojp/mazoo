@@ -726,8 +726,8 @@ export const lvStep = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20);
 /* thưởng theo ĐỘ HIẾM của các vật phẩm đặc biệt trong đơn: hệ số = tổng độ hiếm / 2,5 (cặp Ngọc + Trứng Phượng Hoàng ≈ ×1; Ấn + Hoàng Gia ≈ ×2,7; Tim Rồng + Ấn ≈ ×5). need có thể là đơn (need) hoặc số hệ số. */
 export const vipMult = need => Math.round(Object.keys(need || {}).reduce((s, k) => s + (VIPS[k] ? VIPS[k].w : 0), 0) / 2.5 * 100) / 100 || 1;
 /* 15/12/2026 (chốt lại): tiền = (30.000 + 1.500×cấp) × hệ số hiếm: luôn ≥ 1,5 lần giá tham khảo của các vật phẩm trong đơn nên làm đơn VIP có lời hơn bán vật phẩm; kinh nghiệm = 3 bậc cấp hiện tại cho đơn dễ nhất (×1), tăng chậm hơn theo độ hiếm (đơn ×5 ≈ 9 bậc cấp) để người có Tim Rồng không nhảy cấp quá mạnh */
-export const VIP_XP = 15000;   // kinh nghiệm đơn VIP: CỐ ĐỊNH mọi cấp (người mới may mắn có thể lên cấp rất nhanh); đơn càng hiếm thì nhân thêm
-export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: Math.round((30000 + 1500 * L) * m / 100) * 100, xp: Math.round(VIP_XP * (1 + 0.5 * (m - 1)) / 5) * 5, m }; };
+export const VIP_XP = 3000;   // kinh nghiệm đơn VIP: CỐ ĐỊNH mọi cấp (người mới may mắn có thể lên cấp rất nhanh); đơn càng hiếm thì nhân thêm
+export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: Math.round((7500 + 400 * L) * m / 100) * 100, xp: Math.round(VIP_XP * (1 + 0.5 * (m - 1)) / 5) * 5, m }; };
 export function vipOrder(d) {
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
