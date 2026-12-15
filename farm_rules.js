@@ -19,13 +19,22 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   eggplant: { n: 'Cà tím', e: '🍆', lv: 7, seed: 128, grow: 3 * HOUR, y: 10, price: 32, xp: 16 },
   sunflower: { n: 'Hướng dương', e: '🌻', lv: 8, seed: 156, grow: 4 * HOUR, y: 12, price: 39, xp: 20 },
   potato: { n: 'Khoai tây', e: '🥔', lv: 9, seed: 208, grow: 5 * HOUR, y: 12, price: 52, xp: 26 },
-  broccoli: { n: 'Súp lơ', e: '🥦', lv: 10, seed: 272, grow: 6 * HOUR, y: 12, price: 68, xp: 34 },
+  broccoli: { n: 'Cà phê', e: '☕', lv: 10, seed: 272, grow: 6 * HOUR, y: 12, price: 68, xp: 34 },
   grape: { n: 'Nho tím', e: '🍇', lv: 11, seed: 340, grow: 7 * HOUR, y: 12, price: 85, xp: 43 },
   apple: { n: 'Táo vàng', e: '🍎', lv: 12, seed: 420, grow: 8 * HOUR, y: 12, price: 105, xp: 53 },
   orange: { n: 'Cam sành', e: '🍊', lv: 13, seed: 472, grow: 9 * HOUR, y: 13, price: 118, xp: 59 },
   pineapple: { n: 'Dứa mật', e: '🍍', lv: 14, seed: 568, grow: 10 * HOUR, y: 13, price: 142, xp: 71 },
   banana: { n: 'Chuối ngự', e: '🍌', lv: 15, seed: 628, grow: 11 * HOUR, y: 14, price: 157, xp: 79 },
   mango: { n: 'Xoài kim cương', e: '🥭', lv: 16, seed: 744, grow: 12 * HOUR, y: 14, price: 186, xp: 93 },
+  coconut: { n: 'Dừa xiêm', e: '🥥', lv: 17, seed: 796, grow: 13 * HOUR, y: 15, price: 199, xp: 100 },
+  peach: { n: 'Đào tiên', e: '🍑', lv: 18, seed: 912, grow: 14 * HOUR, y: 15, price: 228, xp: 114 },
+  pear: { n: 'Lê ngọc', e: '🍐', lv: 19, seed: 1036, grow: 15 * HOUR, y: 15, price: 259, xp: 130 },
+  kiwi: { n: 'Kiwi vàng', e: '🥝', lv: 20, seed: 1096, grow: 16 * HOUR, y: 16, price: 274, xp: 137 },
+  cherry: { n: 'Anh đào', e: '🍒', lv: 21, seed: 1236, grow: 17 * HOUR, y: 16, price: 309, xp: 154 },
+  lemon: { n: 'Chanh vàng', e: '🍋', lv: 22, seed: 1388, grow: 18 * HOUR, y: 16, price: 347, xp: 174 },
+  honeydew: { n: 'Dưa lê', e: '🍈', lv: 23, seed: 1460, grow: 19 * HOUR, y: 17, price: 365, xp: 182 },
+  avocado: { n: 'Bơ sáp', e: '🥑', lv: 24, seed: 1628, grow: 20 * HOUR, y: 17, price: 407, xp: 204 },
+  greenapple: { n: 'Táo ngọc', e: '🍏', lv: 25, seed: 1812, grow: 21 * HOUR, y: 17, price: 453, xp: 226 },
 };
 /* 17/12/2026 (chủ web): THÊM CÂY CHO MỌI CẤP TỪ 7 ĐẾN 16 (trước đây thiếu cấp 7, 9, 10, 11, 13, 14, 15). Lãi mỗi giờ mỗi ô tăng đều theo cấp (cà tím ~73 xu/giờ … chuối ~572 xu/giờ). NEW_CROPS_1217 = cây mới để tặng giống bù một lần cho người đã qua cấp đó. */
 export const NEW_CROPS_1217 = ['eggplant', 'potato', 'broccoli', 'grape', 'orange', 'pineapple', 'banana'];
@@ -92,7 +101,8 @@ export function buyGuard(F, k) {
   if (!c) return no('Món này đã nâng tối đa.'); if (F.gold < c) return no(`Cần ${c} xu để nâng cấp ${ITEMS[k].n}.`);
   F.up = F.up || {}; F.gold -= c; F.up['g_' + k] = glv(F, k) + 1; return ok(`Đã nâng ${ITEMS[k].n} lên cấp ${glv(F, k)}!`);
 }
-THING.dog = { n: 'Chó', e: '🐕', price: ITEMS.dog.price, hidden: true };   // chỉ để hiện trong chợ (chó trộm được rao bán); không nằm trong kho nông sản
+THING.dog = { n: 'Chó', e: '🐕', price: ITEMS.dog.price, hidden: true };
+THING.statue = { n: 'Tượng Thần Nông', e: '🗿', price: 1000, hidden: true, noNpc: true };   // chỉ để hiện trong chợ (chó trộm được rao bán); không nằm trong kho nông sản
 /* VẬT PHẨM VIP (quý hiếm), mỗi loại có nguồn rơi riêng. KHÔNG bán cho thị trấn (NPC), không tặng; RAO BÁN / mua / đổi ở Chợ được. price chỉ là GIÁ THAM KHẢO.
    Rơi theo thời gian: xác suất GEM_RATE mỗi GIỜ (ô cây lớn, hoặc mỗi giờ sinh sản của một sản phẩm chuồng). tier 2 = cực hiếm, chỉ người có chuồng hươu/rồng. */
 export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để có 1 cái so với Ngọc Thần Nông = 1); thưởng đơn VIP tăng theo tổng độ hiếm; giá tham khảo = 10.000 × w
@@ -154,7 +164,7 @@ export const NOTE_MAX = 40;
 export const cleanNote = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
 const hasLink = t => /(https?:|www\.|\.(com|net|org|vn|jp|xyz|io)\b)/i.test(t);
 export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 3 * HOUR, DUMP_DAILY = 3, PILL_DAILY = 5;   // 16/12/2026 (chốt lại): ỉa TỰ NHIÊN 3 lần/ngày, mỗi lần cách nhau 3 giờ; thuốc tiêu chảy: uống là ỉa liền, không hồi chiêu, không tính vào lượt tự nhiên; hết lượt ngày hoặc đang hồi chiêu thì UỐNG 💊 thuốc tiêu chảy để ỉa tiếp (không cần đợi hồi chiêu), tối đa PILL_DAILY viên mỗi ngày
-const CATCHABLE = new Set(['dogsteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
+const CATCHABLE = new Set(['dogsteal', 'stasteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
 
 export const NPCS = [
@@ -186,6 +196,9 @@ export function norm(F) {
   if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'dog' && !(F.dk && F.dk[m.dk])) delete F.ml[k];   // tin rao chó mà chó đã mất khỏi kho (bị chủ giành lại, đã bán) thì gỡ
   for (const [k, d] of Object.entries(F.dk)) if (d && d.l && !Object.values(F.ml).some(m => m && m.c === 'dog' && m.dk === k)) d.l = 0;
+  F.tg = F.tg && typeof F.tg === 'object' ? F.tg : {}; if (!F.ts || typeof F.ts !== 'object' || !(F.ts.l >= 1)) F.ts = null;
+  for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'statue' && !(F.tg[m.tg])) delete F.ml[k];   // tin rao tượng mà tượng không còn trong kho thì bỏ
+  for (const [k, d] of Object.entries(F.tg)) if (d && d.s && !Object.values(F.ml).some(m => m && m.c === 'statue' && m.tg === k)) d.s = 0;
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
   F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
@@ -213,7 +226,7 @@ export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < N
 export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
-export const growMs = p => CROPS[p.c].grow * (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1);
+export const growMs = p => CROPS[p.c].grow * (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sm || 1);   // p.sm = hệ số giảm thời gian do TƯỢNG THẦN NÔNG đang chưng ở vườn lúc gieo
 export const ripeAt = p => p.at + growMs(p);
 export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
@@ -243,7 +256,7 @@ export function plant(F, i, c, now) {
   const ban = dumpBan(F, i, now); if (ban > 0) return no(`Ô ${i + 1} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`);
   if (F.lv < C.lv) return no(`Cần cấp ${C.lv} mới trồng được ${C.n}.`);
   if ((F.inv[c] || 0) < 1) return no(`Hết giống ${C.n}: giống chính là cây ${C.n} trong kho. Hết thì lên Chợ mua lại, cửa hàng không bán giống.`);
-  F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; F.p['p' + i] = { c, at: now, w: 0, k: 0 }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống).`);
+  F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; const sm = statueMul(F, c); F.p['p' + i] = { c, at: now, w: 0, k: 0, ...(sm < 1 ? { sm } : {}) }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống)${sm < 1 ? `, 🗿 tượng giúp chín nhanh hơn ${Math.round((1 - sm) * 100)}%` : ''}.`);
 }
 /* GIỐNG (16/12/2026, chủ web chốt): trồng 1 ô tốn 1 CÂY cùng loại trong kho, KHÔNG còn mua hạt bằng xu ở cửa hàng. Bán hết cây thì hết giống: muốn trồng phải trồng trước rồi mới bán, lỡ bán hết thì lên Chợ mua lại của người chơi khác. Người chơi mới và người chơi cũ được tặng một gói giống nhỏ MỘT lần (F.sv). KHÔNG có nút xin giống cứu đói (chủ web không muốn): hết giống thì chỉ còn cách mua ở Chợ. */
 /* PHÁT GIỐNG MỘT LẦN (16/12/2026, chủ web chốt): mỗi tài khoản (người mới và người cũ, kể cả người lỡ bán hết trước khi có luật giống) được tặng, cho MỖI loại cây mà cấp của mình trồng được, đúng bằng SỐ Ô ĐẤT đang có. Ví dụ cấp 6 có 8 ô thì nhận 8 cây mỗi loại (cà rốt, dâu tây, ngô, cà chua, dưa hấu, bí ngô). Đánh dấu F.sv2 nên chỉ nhận một lần. */
@@ -265,7 +278,8 @@ export function giveLevelSeeds(F) {
   F.sl = lv; return fin();
 }
 /* 17/12/2026 (chủ web): 7 CÂY MỚI (cấp 7, 9, 10, 11, 13, 14, 15) KHÔNG được tặng giống khi lên cấp. Hạt giống chỉ có từ: (1) HỘP QUÀ 5 giờ sáng (5 người đầu), (2) TRÚNG LÔ ĐỀ, (3) XE HẠT GIỐNG chạy ngang chợ 3 lần mỗi ngày. Mỗi lần được 1 hạt (1 cây dùng làm giống) của loại MÀ MÌNH ĐỦ CẤP trồng. */
-export const NEW_SEED_CROPS = NEW_CROPS_1217;
+export const NEW_CROPS_1217B = ['coconut', 'peach', 'pear', 'kiwi', 'cherry', 'lemon', 'honeydew', 'avocado', 'greenapple'];   // 17/12: cây cấp 17–25 (giờ chín 13–21 giờ, nới trần 12 giờ theo chủ web)
+export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B];
 export const seedables = F => NEW_SEED_CROPS.filter(k => CROPS[k] && CROPS[k].lv <= ((F && F.lv) || 1));
 export function giveRareSeed(F, rnd = Math.random) { const ks = seedables(F); if (!ks.length) return ''; const k = ks[Math.floor(rnd() * ks.length)]; F.inv[k] = (F.inv[k] || 0) + 1; return k; }
 /* XE HẠT GIỐNG (chủ web chốt 17/12): chạy MỖI GIỜ từ 8h tới 16h (giờ Việt Nam), mỗi lần mở SEED_TRUCK_MS; MỖI LOẠI cây mới có SEED_TRUCK_CRATES (3) THÙNG, mỗi thùng 1 hạt, chỉ người ĐỦ CẤP trồng loại đó mới nhặt được; mỗi người nhặt 1 THÙNG DUY NHẤT mỗi lần xe. Hạt vào thẳng Kho (là 1 cây cùng loại, dùng để trồng). */
@@ -380,11 +394,12 @@ export const CROP_MATS = {
   carrot: ['herb', 'mushroom'], strawberry: ['honey', 'herb'], corn: ['flour', 'oil'], tomato: ['chili', 'herb'],
   melon: ['honey', 'mushroom'], pumpkin: ['mushroom', 'flour', 'oil'], sunflower: ['oil', 'honey'], apple: ['honey', 'herb'], mango: ['honey', 'chili'],
   eggplant: ['mushroom', 'herb'], potato: ['flour', 'oil'], broccoli: ['herb', 'mushroom'], grape: ['honey', 'chili'], orange: ['honey', 'herb'], pineapple: ['honey', 'chili'], banana: ['honey', 'flour'],
+  coconut: ['oil', 'flour'], peach: ['honey', 'herb'], pear: ['honey', 'mushroom'], kiwi: ['herb', 'chili'], cherry: ['honey', 'chili'], lemon: ['herb', 'oil'], honeydew: ['honey', 'flour'], avocado: ['oil', 'mushroom'], greenapple: ['honey', 'herb'],
 };
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
-export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1, eggplant: 0.8, potato: 0.9, broccoli: 0.95, grape: 1, orange: 1, pineapple: 1, banana: 1 };
+export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1, eggplant: 0.8, potato: 0.9, broccoli: 0.95, grape: 1, orange: 1, pineapple: 1, banana: 1, coconut: 1, peach: 1, pear: 1, kiwi: 1, cherry: 1, lemon: 1, honeydew: 1, avocado: 1, greenapple: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 0.9, strawberry: 1.35, corn: 0.65, tomato: 0.65, melon: 1.2, pumpkin: 1.05, sunflower: 1.15, apple: 1.4, mango: 1.65, eggplant: 1.15, potato: 1.3, broccoli: 1.35, grape: 1.4, orange: 1.5, pineapple: 1.55, banana: 1.6 };   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
+export const MATS_E = { carrot: 0.9, strawberry: 1.35, corn: 0.65, tomato: 0.65, melon: 1.2, pumpkin: 1.05, sunflower: 1.15, apple: 1.4, mango: 1.65, eggplant: 1.15, potato: 1.3, broccoli: 1.35, grape: 1.4, orange: 1.5, pineapple: 1.55, banana: 1.6, coconut: 1.7, peach: 1.75, pear: 1.8, kiwi: 1.85, cherry: 1.9, lemon: 1.95, honeydew: 2, avocado: 2.05, greenapple: 2.1 };   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
@@ -413,6 +428,7 @@ export function harvestAll(F, now, rnd = Math.random) {
 export function sell(F, c, k) {
   const C = THING[c]; const have = F.inv[c] || 0; k = k == null ? have : Math.min(k, have);
   if (C && C.vip) return no('Vật phẩm đặc biệt quý giá, thị trấn không mua. Hãy dùng cho đơn VIP hoặc rao bán ở Chợ.');
+  if (c === 'statue') return no('🗿 Tượng không bán cho hệ thống (thị trấn) được. Chỉ có thể rao bán ở 🏪 Chợ hoặc trả lại cho người bị trộm.');
   if (C && C.noNpc) return no(`${C.n} không bán cho thị trấn, chỉ rao bán ở 🏪 Chợ hoặc dùng.`);
   if (!C || k <= 0) return no('Không có gì để bán.');
   F.inv[c] = have - k; if (F.inv[c] <= 0) delete F.inv[c]; F.gold += C.price * k; F.earn = (F.earn || 0) + C.price * k; return ok(`Bán ${k} ${C.n}: +${C.price * k} xu.`, { gold: C.price * k });
@@ -908,7 +924,7 @@ export const vipReward = (lv, need) => { const n = need && Object.keys(need).len
 export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
 export const vipTier = n => ((Math.floor(+n) || 0) % VIP_TIERS.length + VIP_TIERS.length) % VIP_TIERS.length;
 /* 17/12/2026 (chủ web): MỌI NGƯỜI CÙNG BẬC THÌ ĐƠN VIP GIỐNG HỆT NHAU (cùng vật phẩm VIP, cùng nguyên liệu, cùng cây, cùng số lượng), đồ nhỏ cho NHIỀU: cả 6 loại nguyên liệu mỗi loại q cái (17/12: tăng gấp đôi lên 20/25/30/36/44/52 = 120/150/180/216/264/312) + 2 loại cây. */
-export const VIP_FIXED = [   // 17/12/2026: đơn VIP dùng 2 loại CÂY MỚI (cà tím, khoai tây, súp lơ, nho, cam, dứa, chuối), số lượng tăng dần theo bậc
+export const VIP_FIXED = [   // 17/12/2026: đơn VIP dùng 2 loại CÂY MỚI (cà tím, khoai tây, cà phê (khoá broccoli), nho, cam, dứa, chuối), số lượng tăng dần theo bậc
   { mat: 20, crops: { eggplant: 20, orange: 10 } },
   { mat: 25, crops: { potato: 18, pineapple: 8 } },
   { mat: 30, crops: { broccoli: 16, banana: 8 } },
@@ -1147,11 +1163,18 @@ export function listItem(F, c, q, p, now, x) {
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = ent;
   return ok(`Đã đăng bán ${q} ${THING[c].n}, ${x ? `đổi lấy ${p} ${THING[x].n}/cái` : `giá ${p} xu/cái`} (ô ${slot + 1}).`);
 }
-export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
+export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } if (m.c === 'statue') { if (F.tg && F.tg[m.tg]) F.tg[m.tg].s = 0; delete F.ml[slot]; return ok('Đã gỡ tượng khỏi chợ, tượng về Kho.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
+  if (!barterOf(mk) && !(Number.isFinite(+mk.p) && +mk.p >= 1)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
+  if (mk.c === 'statue') {   // tượng: mua về cất vào Kho (ghi rõ tượng nhà ai, cấp mấy)
+    M.tg = M.tg || {}; if (Object.keys(M.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`);
+    const cost = Math.max(1, Math.floor(+mk.p) || 0); if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost;
+    const nk = 's' + (Date.now() % 1e9).toString(36) + Math.random().toString(36).slice(2, 5); M.tg[nk] = { l: Math.max(1, Math.min(STATUE_MAX, +mk.sl || 1)), o: String(mk.so || '?').slice(0, 24), oid: String(mk.sv || ''), t: Date.now() };
+    return ok(`Đã mua ${THING.statue.e} Tượng Thần Nông nhà ${mk.so || '?'} (cấp ${mk.sl || 1}, giảm ${Math.round(statueCut(+mk.sl || 1) * 100)}% thời gian trồng) với ${cost} xu. Vào Kho để chưng vào vườn!`, { cost, c: 'statue', q: 1, srcTg: mk.tg });
+  }
   if (mk.c === 'dog') {   // chó trộm được: mua về cất vào kho chó của mình (ghi rõ chó nhà ai)
     M.dk = M.dk || {}; if (Object.keys(M.dk).length >= DK_MAX) return no(`Kho chó đã đầy (${DK_MAX} con), nuôi hoặc rao bán bớt đã.`);
     const cost = Math.max(1, Math.floor(+mk.p) || 0); if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost;
@@ -1175,14 +1198,14 @@ export function settleSales(F) {
     if (k != null) per[k] = (per[k] || 0) + qq;
   }
   F.sale = {}; F._sx = 0; if (!g && !q && !xi) return 0; F.gold += g; clampGold(F);
-  for (const [k, n] of Object.entries(per)) { F.ml[k].q -= n; if (F.ml[k].q <= 0) { if (F.ml[k].c === 'dog' && F.dk) delete F.dk[F.ml[k].dk]; delete F.ml[k]; } }
+  for (const [k, n] of Object.entries(per)) { F.ml[k].q -= n; if (F.ml[k].q <= 0) { if (F.ml[k].c === 'dog' && F.dk) delete F.dk[F.ml[k].dk]; if (F.ml[k].c === 'statue' && F.tg) delete F.tg[F.ml[k].tg]; delete F.ml[k]; } }
   F._sx = xi; return g;
 }
 /* tặng quà: c = 'gold' hoặc mã món trong kho */
 export function sendGift(F, c, q) {
   q = Math.floor(+q); if (!(q >= 1)) return no('Nhập số lượng.');
   if (c === 'gold') { if (!spend(F, q)) return no('Không đủ xu để tặng.'); return ok(`Đã gửi ${q} xu.`, { c, q }); }
-  if (!THING[c]) return no('Chọn món để tặng.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
+  if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; return ok(`Đã gửi ${q} ${THING[c].n}.`, { c, q });
 }
 export function takeGifts(F) {
@@ -1200,6 +1223,7 @@ const DOG = {
   pen: ['🐕 Đang rình {c} thì chó nhà {v} sủa vang, bạn ngã ngửa, rớt {f} xu.', '🐕 Chó nhà {v} cắn mông bạn đang ôm {c}, ví rớt mất {f} xu.'],
   bug: ['🐕 Đang thả sâu thì chó nhà {v} táp tay, sâu bò ngược lên áo, rớt {f} xu.'],
   poo: ['🐕 Đang ném phân thì chó nhà {v} rượt, phân dính đầy người, rớt {f} xu.'],
+  stasteal: ['🐕 Đang định khiêng tượng nhà {v} thì chó nhà nó sủa vang, cắn ống quần, bạn bỏ chạy rớt {f} xu.', '🐕 Chó nhà {v} lao ra cắn mông kẻ ôm tượng, ví rơi mất {f} xu.'],
   dogsteal: ['🐕 Đang định bắt chó nhà {v} thì nó quay lại gầm gừ, cắn bạn một phát, rớt {f} xu.', '🐕 Bắt chó không thành, chó nhà {v} cắn lại ống quần, bạn chạy té khói, rớt {f} xu.'],
   dump: ['🐕 Đang ngồi xổm ỉa bậy thì chó nhà {v} cắn mông! Quần tụt, ví rớt mất {f} xu.', '🐕 Ỉa dở thì chó nhà {v} lao tới, bạn chạy nửa quần, rớt {f} xu.'],
   fright: ['🐕 Định hù thú nhà {v} thì chó hù lại, bạn nhảy dựng, rớt {f} xu.'],
@@ -1277,6 +1301,89 @@ export function listDog(F, key, price, now) {
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
   F.ml[slot] = { c: 'dog', q: 1, p: price, dk: key, o: d.o, vo: d.oid || '', lv: d.lv || 0, gl: d.gl || 0, ul: d.ul || 0, t: now }; d.l = 1;
   return ok(`Đã rao bán chó nhà ${d.o}${(d.lv || 0) >= 2 ? ` (cấp ${d.lv})` : ''} giá ${fmN(price)} xu (ô ${slot + 1}).`);
+}
+/* ================= TƯỢNG THẦN NÔNG (chủ web 17/12/2026) =================
+   Đạt cấp 10 nhận 1 tượng cấp 1 (cất trong Kho). CHƯNG vào vườn thì từ lúc đó cây GIEO MỚI chín nhanh hơn: cấp 1 giảm 25% thời gian, mỗi cấp nâng thêm 5% (cấp 6 giảm 50%). Cây đang trồng dở giữ nguyên hệ số lúc gieo.
+   Tượng có thể bị TRỘM (khi chưng ở vườn) và RAO BÁN ở Chợ; tượng luôn ghi rõ là tượng nhà ai (chủ gốc) và cấp mấy. F.tg = Kho tượng { khoá: { l: cấp, o: tên nhà gốc, oid, t, s: 1 nếu đang rao } }, F.ts = tượng đang chưng { l, o, oid, t }. */
+/* TỈ LỆ KHIÊNG ĐƯỢC tượng sau khi qua phòng thủ: người thường STATUE_STEAL_RATE; CHÍNH CHỦ (người có tên nhà gốc trên tượng) giành lại tượng nhà mình thì STATUE_OWNER_RATE cao hơn. */
+export const STATUE_STEAL_RATE = 0.5, STATUE_OWNER_RATE = 0.85;
+export const statueRate = (st, myId) => (st && st.oid && st.oid === myId ? STATUE_OWNER_RATE : STATUE_STEAL_RATE);
+export const STATUE_LV = 10, STATUE_MAX = 6, STATUE_CUT = [0, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5], STATUE_UP = [0, 0, 4000, 12000, 30000, 80000, 200000], TG_MAX = 6;
+export const statueCut = l => STATUE_CUT[Math.max(0, Math.min(STATUE_MAX, Math.floor(+l) || 0))] || 0;
+/* 17/12/2026: người ĐÃ NHẬN tượng của mình (F.tgv, cấp lúc nhận F.tgl) thì tượng chỉ có tác dụng với cây từ cấp F.tgl trở lên (cây nhỏ hơn không có tác dụng). Người dưới cấp nhận tượng (chưa nhận, mua tượng ở Chợ) thì tác dụng với MỌI cây mình trồng. */
+export const statueMinLv = F => (F && F.tgv ? Math.max(1, F.tgl || STATUE_LV) : 1);
+/* cây 5 phút (cà rốt) không bao giờ được tượng giảm */
+export const STATUE_SKIP = 'carrot';
+export const statueApplies = (F, c) => !c || !CROPS[c] || (c !== STATUE_SKIP && CROPS[c].lv >= statueMinLv(F));
+export const statueMul = (F, c) => (F && F.ts && F.ts.l >= 1 && statueApplies(F, c) ? 1 - statueCut(F.ts.l) : 1);
+export const statueUpCost = l => (l >= STATUE_MAX ? 0 : STATUE_UP[l + 1]);
+const stKey = (now, rnd = Math.random) => 's' + now.toString(36) + Math.floor(rnd() * 46656).toString(36);
+export function giveStatue(F, now) {   // một lần khi đạt cấp 10
+  if (F.tgv || (F.lv || 1) < STATUE_LV) return null; F.tgv = 1; F.tgl = STATUE_LV; F.tg = F.tg || {}; const k = stKey(now);
+  F.tg[k] = { l: 1, o: String(F.name || '?').slice(0, 24), oid: F.id || '', t: now }; return { key: k };
+}
+/* 17/12/2026 (chủ web): TƯỢNG TRỘM ĐƯỢC (d.x = 1) KHÔNG chưng được ở vườn kẻ trộm, không nâng cấp được, chỉ có thể RAO BÁN ở Chợ hoặc TRẢ LẠI cho người bị trộm. Chính chủ giành lại tượng nhà mình thì không bị đánh dấu. Người MUA tượng ở Chợ nhận tượng "sạch" (chưng được). */
+export const isStolenStatue = d => !!(d && d.x);
+export function placeStatue(F, key, now) {
+  const d = F.tg && F.tg[key]; if (!d) return no('Tượng này không còn trong Kho.'); if (d.s) return no('Tượng đang rao bán ở Chợ, gỡ xuống rồi hãy chưng.');
+  if (d.x) return no(`🚫 Tượng nhà ${d.o} là tượng TRỘM, không chưng được ở vườn bạn. Chỉ có thể rao bán ở Chợ hoặc trả lại cho người bị trộm.`);
+  if (F.ts) { const nk = stKey(now); F.tg[nk] = { l: F.ts.l, o: F.ts.o, oid: F.ts.oid || '', t: F.ts.t || now }; }   // tượng cũ về Kho
+  F.ts = { l: d.l, o: d.o, oid: d.oid || '', t: d.t || now }; delete F.tg[key];
+  return ok(`🗿 Đã chưng Tượng Thần Nông nhà ${d.o} (cấp ${d.l}) ở vườn: cây gieo từ giờ chín nhanh hơn ${Math.round(statueCut(d.l) * 100)}%.`);
+}
+export function takeStatue(F, now) {
+  if (!F.ts) return no('Vườn chưa chưng tượng nào.'); F.tg = F.tg || {}; if (Object.keys(F.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng).`);
+  const k = stKey(now); F.tg[k] = { l: F.ts.l, o: F.ts.o, oid: F.ts.oid || '', t: F.ts.t || now }; F.ts = null; return ok('Đã gỡ tượng khỏi vườn, tượng về Kho (không còn giảm thời gian trồng).');
+}
+export function upgradeStatue(F, where) {   // where = 'ts' (đang chưng) hoặc khoá trong Kho
+  const d = where === 'ts' ? F.ts : F.tg && F.tg[where]; if (!d) return no('Không có tượng này.'); if (d.s) return no('Tượng đang rao bán, gỡ xuống rồi hãy nâng cấp.'); if (d.x) return no('Tượng trộm không nâng cấp được (chỉ rao bán hoặc trả lại).');
+  if (d.l >= STATUE_MAX) return no('Tượng đã đạt cấp tối đa.'); const cost = statueUpCost(d.l); if (F.gold < cost) return no(`Cần ${fmN(cost)} xu để nâng tượng lên cấp ${d.l + 1}.`);
+  F.gold -= cost; d.l++; return ok(`🗿 Tượng lên cấp ${d.l}: giảm ${Math.round(statueCut(d.l) * 100)}% thời gian trồng (−${fmN(cost)} xu).`, { cost });
+}
+export function listStatue(F, key, price, now) {
+  const d = F.tg && F.tg[key]; if (!d) return no('Tượng này không còn trong Kho.'); if (d.s) return no('Tượng này đang rao bán rồi.');
+  price = Math.floor(+price); if (!(price >= 1)) return no('Nhập giá bán (ít nhất 1 xu).'); if (price > MK_MAX_PRICE) return no(`Giá tối đa ${MK_MAX_PRICE} xu.`);
+  F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
+  if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
+  F.ml[slot] = { c: 'statue', q: 1, p: price, tg: key, so: d.o, sv: d.oid || '', sl: d.l, t: now }; d.s = 1;
+  return ok(`Đã rao bán Tượng Thần Nông nhà ${d.o} (cấp ${d.l}) giá ${fmN(price)} xu (ô ${slot + 1}).`);
+}
+/* TRỘM TƯỢNG: chỉ trộm được tượng đang chưng ở vườn người khác. Cùng luật phòng thủ với trộm chó (bẫy, chó, bù nhìn, rào…), cùng giới hạn lượt quậy mỗi ngày và hồi chiêu. Trộm được thì tượng (giữ nguyên cấp, ghi tượng nhà ai) vào Kho của kẻ trộm. */
+export function canStealStatue(V, M, myId, now) {
+  if (V.id === myId) return 'Không trộm tượng nhà mình.'; if (V.dogAlways) return 'Người máy không có tượng.';
+  if ((M.lv || 1) < TROLL_LV) return `Cần cấp ${TROLL_LV} mới trộm tượng được.`;
+  const g = guardWhy(V, M, now); if (g) return g;
+  if (!V.ts) return 'Vườn này không chưng tượng nào.';
+  if (Object.keys(M.tg || {}).length >= TG_MAX) return `Kho tượng của bạn đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`;
+  if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
+  const ck = 'q_stasteal_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa ra tay với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
+  return '';
+}
+/* TRẢ TƯỢNG: kẻ trộm đặt tượng (tượng NHÀ của chủ vườn đó, ghi oid) trở lại vườn người đã bị trộm, nếu vườn đó đang chưa chưng tượng nào. Chủ vườn thấy nhật ký "đã trả lại". */
+export const returnableStatues = (V, M) => Object.entries(M.tg || {}).filter(([, d]) => d && !d.s && V && V.id && d.oid === V.id);
+export function canReturnStatue(V, M, myId, key) {
+  if (!V || V.id === myId) return 'Không trả tượng cho chính mình.'; if (V.dogAlways) return 'Người máy không nhận tượng.';
+  const d = M.tg && M.tg[key]; if (!d) return 'Tượng này không còn trong Kho của bạn.'; if (d.s) return 'Tượng đang rao bán ở Chợ, gỡ xuống rồi hãy trả.';
+  if (d.oid !== V.id) return `Đây không phải tượng nhà ${V.name}, chỉ trả được tượng của đúng nhà đó.`;
+  if (V.ts) return `Vườn ${V.name} đang chưng tượng rồi, chưa trả thêm được.`; return '';
+}
+export function returnStatue(V, M, myId, key, now) {
+  const why = canReturnStatue(V, M, myId, key); if (why) return no(why); const d = M.tg[key];
+  V.ts = { l: d.l, o: d.o, oid: d.oid || V.id, t: d.t || now }; delete M.tg[key]; V.log = V.log || {};
+  const lk = 'l' + now.toString(36) + String(myId).slice(-3) + 'r'; const entry = { k: 'staret', by: myId, bn: M.name, c: 'statue', n: 0, t: now, live: 0, sl: d.l }; V.log[lk] = entry; V.tsl = 0;
+  return ok(`🗿↩️ Bạn đã trả Tượng Thần Nông (cấp ${d.l}) về vườn ${V.name}, tượng được chưng lại ở đó.`, { log: { key: lk, entry } });
+}
+export function stealStatue(V, M, myId, rnd, now) {
+  const why = canStealStatue(V, M, myId, now); if (why) return no(why);
+  const d = dayOf(now); if (!M.dp || M.dp.d !== d) M.dp = { d, n: 0 };
+  M.dp.n++; M.cd['q_stasteal_' + V.id] = now + PRANK_CD; gearStart(V, M, now);
+  const out = defend(V, M, now, rnd, 'statue', 'stasteal'); if (out) return logIt(V, M, myId, now, out, 'stasteal', undefined, rnd);
+  const st = V.ts, own = !!(st.oid && st.oid === myId);
+  if (rnd() >= statueRate(st, myId)) return ok(`🗿 Tượng nhà ${st.o} nặng quá, bạn khiêng không nổi! Thử lại sau ${Math.ceil(PRANK_CD / MIN)} phút (tỉ lệ khiêng được ${Math.round(statueRate(st, myId) * 100)}%).`, { heavy: true });   // hụt: tốn lượt quậy và hồi chiêu nhưng chủ vườn không bị mất tượng, không có nhật ký
+  V.ts = null; V.tsl = now; addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
+  M.tg[k] = { l: st.l, o: st.o, oid: st.oid || '', t: st.t || now, ...(own ? {} : { x: 1 }) };   // tượng cướp bị đánh dấu (không chưng được); chính chủ giành lại thì không
+  const m = own ? `🗿 Bạn GIÀNH LẠI được Tượng Thần Nông nhà mình (cấp ${st.l}) từ vườn ${V.name}! Tượng về Kho của bạn.` : `🗿 Bạn khiêng được Tượng Thần Nông nhà ${st.o} (cấp ${st.l}) của ${V.name}! Tượng được cất vào Kho (vẫn ghi là tượng nhà ${st.o}) nhưng là tượng TRỘM: không chưng được ở vườn bạn, chỉ rao bán ở Chợ hoặc trả lại người bị trộm.`;
+  return logIt(V, M, myId, now, { ok: true, take: 0, m, c: 'statue' }, 'stasteal', { sl: st.l, sk: k }, rnd);
 }
 /* chủ bắt kịp trong 3 giây: chó về nhà (hạn no ≥ 2 giờ) nếu nhà chưa có chó khác */
 export function restoreDog(V, e, now) { const st = dogState(V, now); if ((st.s === 'fed' || st.s === 'hungry') || !((+e.dg) > 0)) return false; V.dog = Math.max(+e.dg, now + 2 * HOUR); V.dgl = 0; V.dgr = ''; V.dn = e.on || V.dn || ''; V.up = V.up || {}; V.up.g_dog = Math.max(+V.up.g_dog || 0, +e.gl || 0); V.up.dog = Math.max(+V.up.dog || 0, +e.ul || 0); return true; }
@@ -1547,4 +1654,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0 } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
