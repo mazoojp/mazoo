@@ -867,25 +867,29 @@ export const lvStep = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20);
 /* thưởng theo ĐỘ HIẾM của các vật phẩm đặc biệt trong đơn: hệ số = tổng độ hiếm / 2,5 (cặp Ngọc + Trứng Phượng Hoàng ≈ ×1; Ấn + Hoàng Gia ≈ ×2,7; Tim Rồng + Ấn ≈ ×5). need có thể là đơn (need) hoặc số hệ số. */
 export const vipMult = need => Math.round(Object.keys(need || {}).reduce((s, k) => s + (VIPS[k] ? VIPS[k].w : 0), 0) / 2.5 * 100) / 100 || 1;
 /* 15/12/2026 (chốt lại): tiền = (30.000 + 1.500×cấp) × hệ số hiếm: luôn ≥ 1,5 lần giá tham khảo của các vật phẩm trong đơn nên làm đơn VIP có lời hơn bán vật phẩm; kinh nghiệm = 3 bậc cấp hiện tại cho đơn dễ nhất (×1), tăng chậm hơn theo độ hiếm (đơn ×5 ≈ 9 bậc cấp) để người có Tim Rồng không nhảy cấp quá mạnh */
-/* 16/12/2026: kinh nghiệm đơn VIP TÍNH THEO CẤP: đơn dễ (×1) = VIP_XP_LV (4, đã tăng 17/12 vì đồ cần nhiều) lần số kinh nghiệm cần để lên cấp hiện tại, tối thiểu VIP_XP_MIN (người mới vẫn nhảy được 1–3 cấp); đơn hiếm nhân thêm (×5 → ~3,1 lần). */
-export const VIP_XP_LV = 4, VIP_XP_MIN = 300;
+/* 17/12/2026 (chủ web chốt): KINH NGHIỆM ĐƠN VIP CỐ ĐỊNH THEO BẬC, KHÔNG ĐỔI THEO CẤP (cấp nào cũng nhận như nhau): bậc 1 = 8.000, 2 = 10.000, 3 = 13.000, 4 = 15.000, 5 = 19.000, 6 = 24.000. Đơn không rơi đúng bậc (đơn cũ, kiểu cũ) tính theo độ hiếm: 8.000 × (1 + 0,5 × (độ hiếm − 1)). */
+export const VIP_XP_BASE = 8000, VIP_XP_TIERS = [8000, 10000, 13000, 15000, 19000, 24000];
+export const vipXp = need => { const ks = Object.keys(need || {}).filter(k => VIPS[k]).sort().join('+'); const i = VIP_TIERS.findIndex(t => t.slice().sort().join('+') === ks); if (i >= 0) return VIP_XP_TIERS[i]; return Math.round(VIP_XP_BASE * (1 + 0.5 * (vipMult(need) - 1)) / 5) * 5; };
 /* 17/12/2026 (chủ web chốt lại): TIỀN ĐƠN VIP = NGANG GIÁ TRỊ CÁC VẬT PHẨM VIP trong đơn (hệ số 1, không cộng nguyên liệu/cây), phần thưởng CHÍNH là KINH NGHIỆM (VIP_XP_LV). Đơn dễ (Ngọc + Phượng Hoàng) = 12.500 xu, đơn khó (Tim Rồng + Ấn) = 62.500 xu. Không truyền need thì tính cho đơn dễ nhất (để hiện 'thưởng từ'). */
 export const VIP_GOLD_X = 1, VIP_NEED_DEFAULT = { gem: 1, phoenix: 1 };
 export const vipGold = need => { const n = need && Object.keys(need).length ? need : VIP_NEED_DEFAULT; let g = 0; for (const [k, q] of Object.entries(n)) { const v = +q || 0; if (VIPS[k]) g += VIP_GOLD_X * VIPS[k].price * v; } return Math.round(g / 100) * 100; };
-export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: vipGold(need), xp: Math.max(VIP_XP_MIN, Math.round(lvStep(L) * VIP_XP_LV * (1 + 0.5 * (m - 1)) / 5) * 5), m }; };
-export function vipOrder(d) {
+export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: vipGold(need), xp: vipXp(need), m }; };
+/* 17/12/2026 (chủ web): ĐƠN VIP ĐI THEO THỨ TỰ 1, 2, 3, 4, 5, 6 (từ dễ đến khó), hết 6 thì quay lại 1. Số đơn đã giao = F.ob.vi, đơn thứ n+1 dùng bậc (n mod 6). Mỗi bậc cố định 2 loại vật phẩm VIP (nguyên liệu và cây vẫn ngẫu nhiên theo từng người). */
+export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
+export const vipTier = n => ((Math.floor(+n) || 0) % VIP_TIERS.length + VIP_TIERS.length) % VIP_TIERS.length;
+export function vipOrder(d, tier) {
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
   const need = {}; ks.slice(0, VIP_MATS).forEach(k => { need[k] = VIP_QTY; });
   const bs = VIP_BASIC.slice(); for (let j = bs.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [bs[j], bs[k]] = [bs[k], bs[j]]; }
-  const prem = rnd() < 0.25; need[bs[0]] = 1; need[prem ? VIP_PREM[Math.floor(rnd() * VIP_PREM.length)] : bs[1]] = 1;   // mỗi ngày cần 2 LOẠI vật phẩm đặc biệt (mỗi loại 1); 25% là đơn đặc biệt có 1 loại cực hiếm (hươu/rồng) nên thưởng cao hơn nhiều
+  let prem = rnd() < 0.25; if (tier != null) { const t = VIP_TIERS[vipTier(tier)]; t.forEach(k => { need[k] = 1; }); prem = t.some(k => VIPS[k].tier === 2); } else { need[bs[0]] = 1; need[prem ? VIP_PREM[Math.floor(rnd() * VIP_PREM.length)] : bs[1]] = 1; }   // mỗi ngày cần 2 LOẠI vật phẩm đặc biệt (mỗi loại 1); 25% là đơn đặc biệt có 1 loại cực hiếm (hươu/rồng) nên thưởng cao hơn nhiều
   const cs = Object.keys(CROPS); for (let j = cs.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [cs[j], cs[k]] = [cs[k], cs[j]]; }
   cs.slice(0, 2).forEach(k => { need[k] = cropQty(k, rnd, 2); });   // đơn VIP kèm 2 loại cây, KỂ CẢ cây vượt cấp (phải mua ở Chợ)
   return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem };
 }
 /* đơn VIP hiện tại của mỗi người (F.ob.vo) NẰM MÃI cho tới khi được gửi và giao xong, không đổi theo ngày hay tuần; giao xong (24 giờ) mới tạo đơn VIP mới (F.ob.vi đếm số đơn đã giao) */
 const vipSeed = (F, n) => hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11), n + 5) >>> 0;
-export const genVip = (F, n) => vipOrder(vipSeed(F, n));
+export const genVip = (F, n) => vipOrder(vipSeed(F, n), n);   // bậc theo số đơn VIP đã giao
 export function ensureVip(F) { const B = F.ob; if (B && !B.vo && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function sendVip(F, now) {
