@@ -3,7 +3,7 @@
    Bản 2 (12/2026): phân bón, chuồng gà/chuồng bò (trứng, sữa), troll nâng cấp (nẫng trứng sữa, thả sâu, ném phân, dọa gà bò, dán giấy, bẫy kẹp). */
 export const MIN_STEAL_LV = 2;      // từ cấp này mới được đi trộm
 export const PROTECT_LV = 3;        // dưới cấp này vườn chưa bị trộm
-export const DAILY_STEALS = 10;     // số lần trộm mỗi ngày
+export const DAILY_STEALS = Infinity;     // 17/12/2026 (chủ web): BỎ giới hạn số lần trộm mỗi ngày (vẫn còn thời gian chờ mỗi vườn + bị chó/bẫy/bắt quả tang)
 export const COOLDOWN = 30 * 60 * 1000;   // chờ 30 phút mới trộm lại cùng một vườn
 export const MAX_PLOTS = 24, START_PLOTS = 6;
 export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% thời gian lớn
@@ -163,7 +163,7 @@ export const NOTE_MAX = 40;
 /* làm sạch nội dung giấy dán: gộp khoảng trắng, bỏ ký tự điều khiển, cắt 40 ký tự; trả '' nếu rỗng */
 export const cleanNote = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
 const hasLink = t => /(https?:|www\.|\.(com|net|org|vn|jp|xyz|io)\b)/i.test(t);
-export const DAILY_PRANKS = 15, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 3 * HOUR, DUMP_DAILY = 3, PILL_DAILY = 5;   // 16/12/2026 (chốt lại): ỉa TỰ NHIÊN 3 lần/ngày, mỗi lần cách nhau 3 giờ; thuốc tiêu chảy: uống là ỉa liền, không hồi chiêu, không tính vào lượt tự nhiên; hết lượt ngày hoặc đang hồi chiêu thì UỐNG 💊 thuốc tiêu chảy để ỉa tiếp (không cần đợi hồi chiêu), tối đa PILL_DAILY viên mỗi ngày
+export const DAILY_PRANKS = Infinity, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 3 * HOUR, DUMP_DAILY = 3, PILL_DAILY = 5;   // 16/12/2026 (chốt lại): ỉa TỰ NHIÊN 3 lần/ngày, mỗi lần cách nhau 3 giờ; thuốc tiêu chảy: uống là ỉa liền, không hồi chiêu, không tính vào lượt tự nhiên; hết lượt ngày hoặc đang hồi chiêu thì UỐNG 💊 thuốc tiêu chảy để ỉa tiếp (không cần đợi hồi chiêu), tối đa PILL_DAILY viên mỗi ngày
 const CATCHABLE = new Set(['dogsteal', 'stasteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
 
@@ -689,7 +689,6 @@ const stealQuota = (M, now) => (M.ds && M.ds.d === dayOf(now) ? M.ds.n : 0);
 export function canSteal(V, M, i, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   const s = plotState(V, i, now); if (s.s !== 'ripe') return 'Ô này chưa chín.';
-  if (stealQuota(M, now) >= DAILY_STEALS) return `Hôm nay đã trộm đủ ${DAILY_STEALS} lần.`;
   if ((M.cd[V.id] || 0) > now) return `Vừa trộm vườn này, đợi ${Math.ceil((M.cd[V.id] - now) / MIN)} phút nữa.`;
   const by = baseYield(V, i, now), mine = (V.st['p' + i] || {});
   if (mine[myId]) return 'Bạn đã trộm ô này rồi.';
@@ -1131,10 +1130,12 @@ export function wantFill(M, w, pending, q, buyerId, myId) {
   return ok(`Đã bán ${q} ${THING[w.c].n}, nhận ${fmN(g)} xu.`, { q, g, c: w.c });
 }
 /* LỊCH SỬ MUA BÁN (F.tl, giữ 60 mục mới nhất): k = 'buy' bạn mua của người khác, 'sold' người khác mua của bạn, 'wsell' bạn bán cho tin rao mua của ai đó, 'wbuy' ai đó bán cho tin rao mua của bạn. Khoá cố định theo gốc giao dịch nên nạp lại hai lần không bị ghi đôi */
-export const TL_MAX = 60;
+export const TL_MAX = 60, SOLD_MAX = 150;   // 17/12/2026: lịch sử BÁN ở Chợ giữ riêng tới 150 dòng (không bị mua/quà đẩy mất); các loại khác 60
 export function tlAdd(F, key, e) {
   F.tl = F.tl && typeof F.tl === 'object' ? F.tl : {}; F.tl[key] = e;
-  const ks = Object.keys(F.tl).sort((a, b) => ((F.tl[a] || {}).t || 0) - ((F.tl[b] || {}).t || 0)); while (ks.length > TL_MAX) delete F.tl[ks.shift()];
+  const ks = Object.keys(F.tl).sort((a, b) => ((F.tl[a] || {}).t || 0) - ((F.tl[b] || {}).t || 0));
+  const sold = ks.filter(k => (F.tl[k] || {}).k === 'sold'), rest = ks.filter(k => (F.tl[k] || {}).k !== 'sold');
+  while (sold.length > SOLD_MAX) delete F.tl[sold.shift()]; while (rest.length > TL_MAX) delete F.tl[rest.shift()];
 }
 const keyTime = k => { const t = parseInt(String(k).slice(0, -6), 36); return t > 1e12 && t < 4e12 ? t : 0; };   // khoá đơn cũ = giờ (base36) + 6 ký tự ngẫu nhiên
 export function settleFills(F) {
@@ -1189,14 +1190,16 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
   return ok(`Đã mua ${q} ${THING[mk.c].n} với ${cost} xu.`, { cost, c: mk.c, q });
 }
 export function settleSales(F) {
-  let g = 0, q = 0, xi = 0; const per = {}; F.ml = F.ml || {};
+  let g = 0, q = 0, xi = 0; const per = {}; F.ml = F.ml || {}; const agg = {};   // agg: gộp theo người mua + món để báo buổi sáng
   for (const [sk, x] of Object.entries(F.sale || {})) {
     const gg = Math.max(0, +(x && x.g) || 0), qq = Math.max(0, +(x && x.q) || 0); g += gg; q += qq;
+    if (x && THING[x.c]) { const ak = String(x.bn || '?') + '|' + x.c + '|' + (x.xc || ''); const o = agg[ak] || (agg[ak] = { n: String(x.bn || '?').slice(0, 24), c: x.c, q: 0, g: 0, xc: x.xc || '', xn: 0 }); o.q += qq; o.g += gg; o.xn += Math.floor(+x.xn) || 0; }
     if (x && THING[x.c]) tlAdd(F, 's' + sk, { t: +x.t || keyTime(sk) || Date.now(), k: 'sold', n: String(x.bn || '?').slice(0, 24), c: x.c, q: qq, g: gg, ...(x.xc && THING[x.xc] ? { xc: x.xc, xn: Math.floor(+x.xn) || 0 } : {}) });
     if (x && x.xc && THING[x.xc]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x.xn) || 0)); if (xn) { F.inv[x.xc] = (F.inv[x.xc] || 0) + xn; xi += xn; } }
     const ks = Object.keys(F.ml), k = x && x.s != null && F.ml[x.s] ? String(x.s) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng
     if (k != null) per[k] = (per[k] || 0) + qq;
   }
+  F._sd = Object.values(agg).sort((a, b) => b.g - a.g);   // chi tiết lần bán vừa nhận (không lưu)
   F.sale = {}; F._sx = 0; if (!g && !q && !xi) return 0; F.gold += g; clampGold(F);
   for (const [k, n] of Object.entries(per)) { F.ml[k].q -= n; if (F.ml[k].q <= 0) { if (F.ml[k].c === 'dog' && F.dk) delete F.dk[F.ml[k].dk]; if (F.ml[k].c === 'statue' && F.tg) delete F.tg[F.ml[k].tg]; delete F.ml[k]; } }
   F._sx = xi; return g;
@@ -1269,7 +1272,6 @@ export function canStealDog(V, M, myId, now) {
   const st = dogState(V, now); if (st.s !== 'fed' && st.s !== 'hungry') return 'Nhà này không có chó để trộm.';
   if (Object.keys(M.dk || {}).length >= DK_MAX) return `Kho chó của bạn đã đầy (${DK_MAX} con), nuôi hoặc rao bán bớt đã.`;
   const tier = dogTier(V); if (!dogToolFor(M, tier)) { const nk = dogToolKey(tier), G = GEAR[nk]; return `Chó nhà này là chó cấp ${tier}${tier >= 6 ? ' (Chó săn)' : ''}, cần ${G.e} ${G.n} (${fmN(G.price)} xu, mua ở Cửa hàng, mục Đồ nghề) hoặc lưới cao hơn.`; }
-  if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
   const ck = 'q_dogsteal_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa ra tay với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   return '';
 }
@@ -1357,7 +1359,6 @@ export function canStealStatue(V, M, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   if (!V.ts) return 'Vườn này không chưng tượng nào.';
   if (Object.keys(M.tg || {}).length >= TG_MAX) return `Kho tượng của bạn đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`;
-  if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
   const ck = 'q_stasteal_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa ra tay với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   return '';
 }
@@ -1408,7 +1409,6 @@ export function canStealPen(V, M, kind, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   const v = penView(V, kind, now); if (!v || v.n <= 0) return `Vườn này chưa nuôi ${D.a.toLowerCase()}.`;
   if (v.held < 3) return `Chuồng chưa có đủ ${PRODUCTS[D.prod].n.toLowerCase()} để nẫng.`;
-  if (stealQuota(M, now) >= DAILY_STEALS) return `Hôm nay đã trộm đủ ${DAILY_STEALS} lần.`;
   const ck = 'a_' + kind + '_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa nẫng chuồng này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   if (((V.ps && V.ps[kind]) || {})[myId]) return 'Bạn đã nẫng chuồng này rồi.';
   if (v.stolen >= capSteal(v.held)) return 'Chuồng này đã bị nẫng hết phần được phép.';
@@ -1441,7 +1441,6 @@ export function canPrank(V, M, kind, tgt, myId, now, z = 0) {
   if ((M.lv || 1) < TROLL_LV) return `Cần cấp ${TROLL_LV} mới chơi được chiêu troll ${Pk.n}.`;
   const g = guardWhy(V, M, now); if (g) return g;
   if (M.gold < cost) return `Cần ${cost} xu để chơi chiêu ${Pk.n}.`;
-  if ((M.dp && M.dp.d === dayOf(now) ? M.dp.n : 0) >= DAILY_PRANKS) return `Hôm nay đã quậy đủ ${DAILY_PRANKS} lần rồi.`;
   if (kind === 'dump') {
     const pill = (gpOn(M, now) || {}).dx || 0;
     const need = dumpNeedsPill(M, now);   // hết lượt ỉa trong ngày hoặc đang hồi chiêu → phải uống 1 viên thuốc tiêu chảy
