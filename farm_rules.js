@@ -89,13 +89,13 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
   gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 5000, tier: 1, how: 'Rơi khi THU HOẠCH cây (tỉ lệ cao nhất trong các vật phẩm VIP; 2 cây đầu là cà rốt, dâu tây không ra)' },
   phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 7500, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt, hoặc hiếm hơn khi THU HOẠCH cây' },
   royal: { n: 'Tinh Hoàng Gia', e: '🏺', w: 2.2, price: 11000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
-  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 22500, tier: 1, how: 'Hiếm rơi (1%) mỗi lần GIAO XONG một đơn hàng thường' },
+  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 22500, tier: 1, how: 'Rất hiếm rơi (0,5%) mỗi lần GIAO XONG một đơn hàng thường' },
   jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 30000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần, hoặc cực hiếm khi THU HOẠCH cây' },
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 40000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
-export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.01;
+export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.005;
 export const GEM_RATE = 0.003;   // xác suất rơi MỖI GIỜ một ô cây lớn (0,1%): mỗi lần thu hoạch roll với xác suất GEM_RATE × số giờ cây đã lớn. Chủ web chốt 15/12 (lần 2): 24 ô luôn đang lớn thì ~3,5 ngày đủ 2 ngọc làm đơn VIP, 12 ô ~7 ngày
 export const NO_VIP_CROPS = ['carrot', 'strawberry'];   // 2 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
 /* 16/12/2026 (chủ web chốt lại): mọi cây (trừ 2 cây đầu) đều có thể rơi vật phẩm VIP khi THU HOẠCH, tỉ lệ KHÔNG phụ thuộc loại cây hay thời gian lớn, mà phụ thuộc từng LOẠI vật phẩm (hiếm hơn thì tỉ lệ thấp hơn). Mỗi lần thu hoạch một ô, mỗi loại roll riêng. Ấn Thương Hội chỉ rơi khi giao đơn. */
@@ -1102,7 +1102,8 @@ export function sendGift(F, c, q) {
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; return ok(`Đã gửi ${q} ${THING[c].n}.`, { c, q });
 }
 export function takeGifts(F) {
-  const out = []; for (const g of Object.values(F.gift || {})) { const q = Math.min(1e7, Math.max(0, Math.floor(+(g && g.q) || 0))); if (!q) continue;
+  const out = []; for (const [gk, g] of Object.entries(F.gift || {})) { const q = Math.min(1e7, Math.max(0, Math.floor(+(g && g.q) || 0))); if (!q) continue;
+    if (g && (g.c === 'gold' || THING[g.c])) tlAdd(F, 'r' + gk, { t: +g.t || keyTime(gk) || Date.now(), k: g.b ? 'begr' : /^Hoàn/.test(String(g.bn || '')) ? 'refr' : 'giftr', n: String(g.bn || '?').slice(0, 24), c: g.c, q, ...(g.c === 'gold' ? { g: q } : {}) });   // 16/12/2026: ghi lịch sử mọi quà/xin ăn nhận được
     if (g.c === 'gold') { F.gold += q; if (g.b) F.bgx = (F.bgx || 0) + q; out.push(`${q} xu từ ${g.bn || '?'}`); } else if (THING[g.c]) { F.inv[g.c] = (F.inv[g.c] || 0) + q; out.push(`${q} ${THING[g.c].n} từ ${g.bn || '?'}`); } }
   F.gift = {}; clampGold(F); return out;
 }
