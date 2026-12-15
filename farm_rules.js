@@ -293,7 +293,7 @@ export function buyFert(F, k, q) {
 export const CROP_XP_RATE = 0.2;
 export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
 /* 15/12/2026: số đơn thường cần để lên MỘT cấp: cấp 1–5 ≈ 2 đơn; cấp 6–7 ≈ 3; cấp 8–10 ≈ 4; cấp 11 trở đi ≈ 5. Kinh nghiệm mỗi đơn = bậc cấp hiện tại / số đơn đó (đơn không giới hạn nên chắc chắn lên tới cấp 10) */
-export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : 5);
+export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : lv <= 12 ? 5 : Math.min(10, 5 + Math.floor((lv - 10) / 3)));   // càng lên cao càng cần nhiều đơn: cấp 13 → 6, 16 → 7, 19 → 8, 22 → 9, từ cấp 25 → 10
 export const orderXp = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
 const MAT_KEYS = Object.keys(MATS), MAT_W = [36, 36, 10, 10, 4, 4], MAT_DROP = 0.7;
 const matPerm = seed => { const a = MAT_KEYS.slice(); let x = (Math.floor(+seed) >>> 0) || 1; for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
