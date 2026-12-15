@@ -10,22 +10,22 @@ export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% t
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 
 export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi cây: cây ngắn hợp người chơi nhiều, cây dài hợp người ít vào (cây dài lãi nhỉnh hơn một chút)
-  carrot: { n: 'Cà rốt', e: '🥕', lv: 1, seed: 6, grow: 5 * MIN, y: 3, price: 3, xp: 1 },
-  strawberry: { n: 'Dâu tây', e: '🍓', lv: 2, seed: 15, grow: 15 * MIN, y: 4, price: 6, xp: 2 },
-  corn: { n: 'Ngô', e: '🌽', lv: 3, seed: 30, grow: 45 * MIN, y: 7, price: 8, xp: 4 },
-  tomato: { n: 'Cà chua', e: '🍅', lv: 4, seed: 50, grow: 90 * MIN, y: 8, price: 13, xp: 7 },
-  melon: { n: 'Dưa hấu', e: '🍉', lv: 5, seed: 100, grow: 3 * HOUR, y: 8, price: 26, xp: 12 },
-  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 6, seed: 200, grow: 6 * HOUR, y: 10, price: 43, xp: 24 },
-  eggplant: { n: 'Cà tím', e: '🍆', lv: 7, seed: 260, grow: 9 * HOUR, y: 10, price: 66, xp: 38 },
-  sunflower: { n: 'Hướng dương', e: '🌻', lv: 8, seed: 400, grow: 12 * HOUR, y: 12, price: 75, xp: 51 },
-  potato: { n: 'Khoai tây', e: '🥔', lv: 9, seed: 450, grow: 14 * HOUR, y: 12, price: 112, xp: 75 },
-  broccoli: { n: 'Súp lơ', e: '🥦', lv: 10, seed: 740, grow: 18 * HOUR, y: 12, price: 185, xp: 100 },
-  grape: { n: 'Nho tím', e: '🍇', lv: 11, seed: 1100, grow: 21 * HOUR, y: 12, price: 275, xp: 125 },
-  apple: { n: 'Táo vàng', e: '🍎', lv: 12, seed: 1500, grow: 24 * HOUR, y: 12, price: 400, xp: 150 },
-  orange: { n: 'Cam sành', e: '🍊', lv: 13, seed: 2600, grow: 30 * HOUR, y: 13, price: 655, xp: 250 },
-  pineapple: { n: 'Dứa mật', e: '🍍', lv: 14, seed: 4400, grow: 36 * HOUR, y: 13, price: 1100, xp: 360 },
-  banana: { n: 'Chuối ngự', e: '🍌', lv: 15, seed: 6800, grow: 42 * HOUR, y: 14, price: 1700, xp: 470 },
-  mango: { n: 'Xoài kim cương', e: '🥭', lv: 16, seed: 10000, grow: 48 * HOUR, y: 14, price: 2800, xp: 600 },
+  carrot: { n: 'Cà rốt', e: '🥕', lv: 1, seed: 12, grow: 5 * MIN, y: 3, price: 3, xp: 1 },
+  strawberry: { n: 'Dâu tây', e: '🍓', lv: 2, seed: 24, grow: 15 * MIN, y: 4, price: 6, xp: 2 },
+  corn: { n: 'Ngô', e: '🌽', lv: 3, seed: 28, grow: 30 * MIN, y: 7, price: 7, xp: 4 },
+  tomato: { n: 'Cà chua', e: '🍅', lv: 4, seed: 36, grow: 45 * MIN, y: 8, price: 9, xp: 5 },
+  melon: { n: 'Dưa hấu', e: '🍉', lv: 5, seed: 48, grow: 1 * HOUR, y: 8, price: 12, xp: 6 },
+  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 6, seed: 80, grow: 2 * HOUR, y: 10, price: 20, xp: 10 },
+  eggplant: { n: 'Cà tím', e: '🍆', lv: 7, seed: 128, grow: 3 * HOUR, y: 10, price: 32, xp: 16 },
+  sunflower: { n: 'Hướng dương', e: '🌻', lv: 8, seed: 156, grow: 4 * HOUR, y: 12, price: 39, xp: 20 },
+  potato: { n: 'Khoai tây', e: '🥔', lv: 9, seed: 208, grow: 5 * HOUR, y: 12, price: 52, xp: 26 },
+  broccoli: { n: 'Súp lơ', e: '🥦', lv: 10, seed: 272, grow: 6 * HOUR, y: 12, price: 68, xp: 34 },
+  grape: { n: 'Nho tím', e: '🍇', lv: 11, seed: 340, grow: 7 * HOUR, y: 12, price: 85, xp: 43 },
+  apple: { n: 'Táo vàng', e: '🍎', lv: 12, seed: 420, grow: 8 * HOUR, y: 12, price: 105, xp: 53 },
+  orange: { n: 'Cam sành', e: '🍊', lv: 13, seed: 472, grow: 9 * HOUR, y: 13, price: 118, xp: 59 },
+  pineapple: { n: 'Dứa mật', e: '🍍', lv: 14, seed: 568, grow: 10 * HOUR, y: 13, price: 142, xp: 71 },
+  banana: { n: 'Chuối ngự', e: '🍌', lv: 15, seed: 628, grow: 11 * HOUR, y: 14, price: 157, xp: 79 },
+  mango: { n: 'Xoài kim cương', e: '🥭', lv: 16, seed: 744, grow: 12 * HOUR, y: 14, price: 186, xp: 93 },
 };
 /* 17/12/2026 (chủ web): THÊM CÂY CHO MỌI CẤP TỪ 7 ĐẾN 16 (trước đây thiếu cấp 7, 9, 10, 11, 13, 14, 15). Lãi mỗi giờ mỗi ô tăng đều theo cấp (cà tím ~73 xu/giờ … chuối ~572 xu/giờ). NEW_CROPS_1217 = cây mới để tặng giống bù một lần cho người đã qua cấp đó. */
 export const NEW_CROPS_1217 = ['eggplant', 'potato', 'broccoli', 'grape', 'orange', 'pineapple', 'banana'];
@@ -384,7 +384,7 @@ export const CROP_MATS = {
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1, eggplant: 0.8, potato: 0.9, broccoli: 0.95, grape: 1, orange: 1, pineapple: 1, banana: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 2, strawberry: 3, corn: 1.6, tomato: 1.6, melon: 3.2, pumpkin: 4, sunflower: 4.5, apple: 6, mango: 8, eggplant: 4.2, potato: 4.8, broccoli: 5.2, grape: 5.6, orange: 6.5, pineapple: 7, banana: 7.5 };
+export const MATS_E = { carrot: 0.9, strawberry: 1.35, corn: 0.65, tomato: 0.65, melon: 1.2, pumpkin: 1.05, sunflower: 1.15, apple: 1.4, mango: 1.65, eggplant: 1.15, potato: 1.3, broccoli: 1.35, grape: 1.4, orange: 1.5, pineapple: 1.55, banana: 1.6 };   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
