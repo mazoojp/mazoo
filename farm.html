@@ -63,6 +63,8 @@
   .sign .bd::before,.sign .bd::after{content:"";position:absolute;top:50%;width:5px;height:5px;margin-top:-3px;border-radius:50%;background:#6a5439} .sign .bd::before{left:7px} .sign .bd::after{right:7px}
   .sign .bd small{display:block;font-weight:400;font-size:11px;opacity:.8}
   .sign .bd button{position:absolute;right:-4px;top:-10px;min-height:26px;padding:0 6px;font-size:12px;border-radius:999px}
+  .psign{display:inline-block;background:linear-gradient(180deg,#b79a73,#a38660);border:1px solid #7d6648;border-radius:5px;padding:0 7px;font-size:12px;font-weight:700;color:#2f2416;margin-right:4px}
+  html[data-mode=dark] .psign{background:#5c4b35;border-color:#3f3223;color:#f1e6d3}
   .sign .po{width:8px;height:10px;background:#7d6648;border-radius:0 0 3px 3px}
   html[data-mode=dark] .sign .bd{background:linear-gradient(180deg,#6d5a40,#5c4b35);border-color:#3f3223;color:#f1e6d3;box-shadow:0 2px 0 #3f3223}
   .plot .fz{position:absolute;top:22px;left:6px;font-size:11px}
@@ -147,7 +149,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=23';
+import * as R from './farm_rules.js?v=24';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -202,7 +204,7 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'mslot', 'bg', 'bgt', 'bgx'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'mslot', 'bg', 'bgt', 'bgx'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -265,6 +267,7 @@ async function boot2() {
   if (Object.keys(F.sale).length) { const g = R.settleSales(F); if (g > 0 || F._sx > 0) say(`🏪 Bán được hàng lúc vắng mặt, nhận ${[g > 0 ? fm(g) + ' xu' : '', F._sx > 0 ? F._sx + ' món đổi' : ''].filter(Boolean).join(' và ')}.`); }
   if (Object.keys(F.gift).length) { const l = R.takeGifts(F); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); }
   if (Object.keys(F.fill).length) { const l = R.settleFills(F); if (l.length) say('🛒 Có người bán hàng bạn rao mua: ' + l.join(', ') + '.'); }
+  if (R.dogTick(F, now())) say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Mua chó mới ở Cửa hàng nhé.', true);
   const pen = applyPen() ? 1 : 0;
   F.seen = now(); await saveMine(Object.assign({ [uPath(pid) + '/rd']: null, [uPath(pid) + '/sale']: null, [uPath(pid) + '/gift']: null, [uPath(pid) + '/fill']: null, [uPath(pid) + '/hp']: null }, pen ? { [uPath(pid) + '/pen']: null, [uPath(pid) + '/pnx']: null } : {})); ready = true;
   B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
@@ -275,7 +278,7 @@ async function boot2() {
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
   B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
-  setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); render(); }, 1000);
+  setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); if (R.dogTick(F, now())) { say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Mua chó mới ở Cửa hàng nhé.', true); saveMine(); } render(); }, 1000);
 }
 
 /* ---------- hành động ---------- */
@@ -423,8 +426,9 @@ function farmView() {
   const t = now(), seeds = Object.entries(CROPS).map(([k, C]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < C.lv ? 'disabled' : ''}><span>${C.e}</span><span>${C.n}</span><span class="note">${F.lv < C.lv ? 'Cấp ' + C.lv : C.seed + ' xu · ' + fmt(C.grow)}</span></button>`).join('');
   const ripeN = Array.from({ length: F.n }, (_, i) => R.plotState(F, i, t).s === 'ripe').filter(Boolean).length;
   const fz = Object.entries(FERT).map(([k, X]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < X.lv ? 'disabled' : ''}><span>${X.e}</span><span>${X.n}</span><span class="note">${F.lv < X.lv ? 'Cấp ' + X.lv : 'còn ' + (F.fz[k] || 0)}</span></button>`).join('');
+  const dsT = R.dogState(F, t), dogNote = dsT.s === 'hungry' ? `<div class="fmsg bad" style="cursor:pointer" data-a="tab" data-k="shop">🐕 Chó nhà bạn đang ĐÓI, còn ${fmt(dsT.left)} nữa là chết! Vào Cửa hàng cho ăn.</div>` : '';
   const prot = F.lv < R.PROTECT_LV ? `<p class="note">🛡️ Vườn cấp dưới ${R.PROTECT_LV} chưa bị ai trộm. Lên cấp ${R.PROTECT_LV} thì phải coi chừng nhé!</p>` : '';
-  return `${topHtml()}${prot}
+  return `${topHtml()}${dogNote}${prot}
   <div class="card">${Object.keys(F.inv).length ? `<div class="inv">${Object.entries(F.inv).map(([c, n]) => `<span class="chip">${(THING[c] || { e: '?' }).e} ${n}</span>`).join('')}</div>` : ''}<h2>🌱 Chọn hạt để gieo</h2><div class="seeds">${seeds}</div><h2 style="margin-top:10px">🧰 Đồ dùng của bạn</h2><div class="seeds">${fz}</div>${FERT[sel] ? `<p class="note"><b>${FERT[sel].e} ${FERT[sel].n}</b> (đang chọn, còn ${F.fz[sel] || 0}): ${FERT[sel].d}</p>` : '<p class="note">Chọn một món rồi chạm vào ô trên vườn để dùng. Mua thêm ở Cửa hàng.</p>'}
   ${signHtml(F, true)}<div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
   <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="sellall">💰 Bán hết kho</button></div>
@@ -452,7 +456,8 @@ function richHtml() {
 const gdRow = k => { const G = R.GUARD[k], l = R.glv(F, k), c = R.guardCost(F, k), now0 = G.rate ? Math.round(G.rate[l] * 100) + '%' : G.hours[l] + ' giờ'; return `<div class="gd"><span class="chip">⭐ Cấp ${l}/${R.GUARD_MAX} · ${k === 'fence' ? 'giữ ' + now0 : k === 'dog' ? 'cắn ' + now0 : k === 'scare' ? 'dọa ' + now0 : 'sập ' + now0}</span>${c ? `<button data-a="buyguard" data-k="${k}" ${F.gold < c ? 'disabled' : ''}>⬆ Nâng cấp ${fm(c)} xu</button>` : '<span class="chip">✔ tối đa</span>'}</div>`; };
 function shopView() {
   const t = now();
-  const items = Object.entries(ITEMS).map(([k, I]) => `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${I.price} xu${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${I.cnt ? ' · <b>đang đặt ' + (F[k] || 0) + '/' + I.max + '</b>' : R.active(F, k, t) ? ' · <b>đang có, còn ' + fmt(F[k] - t) + '</b>' : ''}</span></span><button data-a="buy" data-k="${k}" ${F.gold < I.price || F.lv < (I.lv || 1) || (I.cnt && (F[k] || 0) >= I.max) ? 'disabled' : ''}>Mua</button>${gdRow(k)}</div>`).join('');
+  const dogSt = R.dogState(F, t), dogTxt = { none: '', fed: ` · <b>🐕 đang no, canh nhà thêm ${fmt(dogSt.left || 0)}</b>`, hungry: ` · <b style="color:#c0392b">🐕 ĐÓI! ${fmt(dogSt.left || 0)} nữa là chết, cho ăn ngay</b>`, dead: '' }[dogSt.s];
+  const items = Object.entries(ITEMS).map(([k, I]) => k === 'dog' ? `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${dogSt.s === 'fed' || dogSt.s === 'hungry' ? 'đã có' : I.price + ' xu (mua một lần)'}${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${dogTxt}</span></span>${dogSt.s === 'fed' || dogSt.s === 'hungry' ? `<button data-a="feeddog" ${F.gold < R.DOG_FOOD ? 'disabled' : ''}>🍖 Cho ăn · ${R.DOG_FOOD} xu</button>` : `<button data-a="buy" data-k="dog" ${F.gold < I.price || F.lv < (I.lv || 1) ? 'disabled' : ''}>Mua</button>`}${gdRow(k)}</div>` : `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${I.price} xu${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${I.cnt ? ' · <b>đang đặt ' + (F[k] || 0) + '/' + I.max + '</b>' : R.active(F, k, t) ? ' · <b>đang có, còn ' + fmt(F[k] - t) + '</b>' : ''}</span></span><button data-a="buy" data-k="${k}" ${F.gold < I.price || F.lv < (I.lv || 1) || (I.cnt && (F[k] || 0) >= I.max) ? 'disabled' : ''}>Mua</button>${gdRow(k)}</div>`).join('');
   const fzs = Object.entries(FERT).map(([k, X]) => `<div class="it"><span class="e2">${X.e}</span><span class="m"><b>${X.n}</b> · ${X.price} xu${F.lv < X.lv ? ' · <b>cần cấp ' + X.lv + '</b>' : ''}<br><span class="note">${X.d} · đang có <b>${F.fz[k] || 0}</b>/${R.FERT_MAX}</span></span><button data-a="buyfz" data-k="${k}" data-q="1" ${F.gold < X.price || F.lv < X.lv ? 'disabled' : ''}>Mua 1</button><button data-a="buyfz" data-k="${k}" data-q="5" ${F.gold < X.price * 5 || F.lv < X.lv ? 'disabled' : ''}>Mua 5</button></div>`).join('');
   return `${topHtml()}${avatarCard()}<div class="card"><h2>🌿 Phân bón</h2><div class="list">${fzs}</div><p class="note">Bón cho cây đắt tiền, lâu lớn (dưa, bí, hướng dương) mới lời. Cà rốt thì khỏi bón. Chọn phân ở tab Vườn rồi chạm vào ô cây đang lớn.</p></div>
   <div class="card"><h2>🛡️ Phòng thủ chống trộm và phá</h2><div class="list">${items}</div></div>
@@ -466,7 +471,7 @@ function penCard(kind) {
   const eat = Object.entries(D.feed).map(([c, d]) => `${CROPS[c].e} ${CROPS[c].n} nuôi 1 con ${fmt(d)}`).join(', ');
   const st = v.n === 0 && v.dead ? `🪦 Chết hết rồi. Chôn cất rồi mua con mới.` : v.starveIn != null && v.starveIn < 12 * 3600e3 ? `⚠️ Đói lả! Còn ${fmt(v.starveIn)} nữa là có con chết đói, cho ăn gấp!` : v.scared > 0 ? `😱 Đang hoảng sợ vì bị dọa, còn ${fmt(v.scared)}` : !v.n ? 'Chưa có con nào, mua về nuôi nào.' : v.fedLeft > 0 ? `🍽️ Còn thức ăn ${fmt(v.fedLeft)}${v.full ? ' · kho chuồng đầy, thu đi!' : v.nextIn != null ? ' · đợt sau ' + fmt(v.nextIn) : ''}` : '⚠️ Hết thức ăn, nghỉ đẻ. Cho ăn đi!';
   const ac = R.animalCost(F, kind);
-  return `<div class="card pen"><h2>${D.e} ${D.n} · ${v.n}/${v.cap} ${D.a.toLowerCase()}${v.dead ? ' · 🪦 ' + v.dead + ' chết' : ''}</h2>
+  return `<div class="card pen"><div class="sign sk${F.sk || 0}"><div class="bd">${D.e} ${esc(R.penNameOf(F, kind))}<small>${v.n}/${v.cap} ${D.a.toLowerCase()}${v.dead ? ' · 🪦 ' + v.dead + ' chết' : ''}${R.penNameOf(F, kind) !== D.n ? ' · ' + D.n : ''}</small><button data-a="renamepen" data-k="${kind}" title="Đặt tên chuồng (lần đầu miễn phí)">✏️</button></div><div class="po"></div></div>
   <div class="anis">${(D.e + ' ').repeat(v.n).trim().split(' ').filter(Boolean).map(x => '<span>' + x + '</span>').join('')}${Array.from({ length: v.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div>
   <div class="row"><span class="big">${PR.e}</span><div style="flex:1"><div><b>${v.net}</b> ${PR.n.toLowerCase()} đang chờ thu${v.stolen ? ` <span class="note">(đã bị nẫng ${v.stolen})</span>` : ''} <span class="note">/ chứa tối đa ${v.max}</span></div><div class="bar2"><i style="width:${v.max ? Math.round(v.held / v.max * 100) : 0}%"></i></div><div class="note">${st}</div></div></div>
   <div class="btns"><button class="primary" data-a="collect" data-k="${kind}" ${v.net ? '' : 'disabled'}>${PR.e} Thu ${v.net} (${v.net * PR.price} xu)</button><button data-a="buyan" data-k="${kind}" ${v.n + v.dead >= v.cap || F.gold < ac || R.penBan(F, kind, t) > 0 ? 'disabled' : ''}>➕ Mua ${D.a.toLowerCase()} ${v.n + v.dead >= v.cap ? '(đầy)' : '(' + ac + ' xu)'}</button>${v.dead ? `<button class="danger" data-a="bury" data-k="${kind}">🪦 Chôn ${v.dead} con chết</button>` : ''}</div>
@@ -637,7 +642,7 @@ function visitView() {
   const V = visit && visit.V; if (!V) return `<div class="card">Đang mở vườn…</div>`;
   const t = now(), guard = [R.active(V, 'dog', t) || V.dogAlways ? '🐕 có chó' : '', R.active(V, 'scare', t) ? '🧑‍🌾 có bù nhìn' : '', R.active(V, 'fence', t) ? '🎋 có rào tre' : ''].filter(Boolean).join(' · ');
   const real = !visit.npc, mo = [['steal', '🤫 Trộm', 0], ['help', '🌱 Trồng giúp', 0]].concat(Object.entries(PRANKS).map(([k, X]) => [k, X.e + ' ' + X.n, X.cost])).map(([k, n, c]) => `<button class="${vmode === k ? 'on' : ''}" data-a="mode" data-k="${k}" ${k !== 'steal' && !real ? 'disabled' : ''}>${PRANKS[k] && F.lv < R.TROLL_LV ? '🔒 ' : ''}${n}${c ? ' · ' + c : ''}</button>`).join('');
-  const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !(pv.n || pv.dead)) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}<div class="anis">${Array.from({ length: pv.n }, () => '<span>' + D.e + '</span>').join('')}${Array.from({ length: pv.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div></span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}${vmode === 'dump' && pv.n ? `<button data-a="prankgo" data-k="dump" data-t="${k}">🚽 Ỉa</button>` : ''}</div>`; }).join('');
+  const penBox = Object.entries(PENS).map(([k, D]) => { const pv = R.penView(V, k, t); if (!pv || !(pv.n || pv.dead)) return ''; const why = R.canStealPen(V, F, k, pid, t); return `<div class="it"><span class="e2">${D.e}</span><span class="m"><span class="psign">${esc(R.penNameOf(V, k))}</span> <b>${pv.n} ${D.a.toLowerCase()}</b> · ${PRODUCTS[D.prod].e} ${pv.net} ${PRODUCTS[D.prod].n.toLowerCase()} trong chuồng${pv.scared > 0 ? ' · 😱 đang hoảng' : ''}<div class="anis">${Array.from({ length: pv.n }, () => '<span>' + D.e + '</span>').join('')}${Array.from({ length: pv.dead }, () => '<span class="x">' + D.e + '</span><span>🪦</span>').join('')}</div></span><button data-a="penst" data-k="${k}" ${why ? 'class="note"' : 'class="primary"'}>${why ? '🚫' : '🤫 Nẫng'}</button>${vmode === 'fright' ? `<button data-a="prankgo" data-k="fright" data-t="${k}">👻 Dọa</button>` : ''}${vmode === 'dump' && pv.n ? `<button data-a="prankgo" data-k="dump" data-t="${k}">🚽 Ỉa</button>` : ''}</div>`; }).join('');
   const pooPick = vmode === 'poo' ? `<div class="row" style="margin-bottom:6px"><span class="note">Cỡ phân:</span>${R.POO_SZ.map((Z, k) => `<button class="${pz === k ? 'on' : ''}" data-a="pz" data-k="${k}" ${F.gold < Z.cost ? 'style="opacity:.5"' : ''}>💩${k >= 2 ? '💩' : ''}${k >= 3 ? '💩' : ''} ${Z.n} · ${Z.cost} xu</button>`).join('')}</div><p class="note" style="margin:0 0 6px">Càng to càng đắt, chủ vườn dọn tốn nửa tiền. Cỡ Khổng lồ che luôn cây trong ô!</p>` : '';
   const sub = pooPick + (vmode === 'note' ? `<div class="row" style="margin-bottom:6px"><input id="notein" maxlength="${R.NOTE_MAX}" placeholder="Viết gì đó lên tờ giấy (tối đa ${R.NOTE_MAX} chữ)" value="${esc(noteDraft)}" style="flex:1;min-width:180px"><button class="primary" data-a="notego">📝 Dán (${PRANKS.note.cost} xu)</button></div><div class="modes">${STICKERS.map((x, i) => `<button data-a="notepick" data-t="${i}" style="font-size:11px">${esc(x)}</button>`).join('')}</div>` : '');
   const helpPick = vmode === 'help' ? `<div class="seeds">${Object.entries(CROPS).filter(([k, C]) => F.lv >= C.lv).map(([k, C]) => `<button class="${hsel === k ? 'on' : ''}" data-a="hsel" data-k="${k}"><span>${C.e}</span><span>${C.n}</span><span class="note">${C.seed} xu của bạn</span></button>`).join('')}</div>` : '';
@@ -732,6 +737,7 @@ $app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (b && b.dataset.a === 'auth') return doAuth(); if (b && b.dataset.a === 'authmode') { authMode = authMode === 'reg' ? 'login' : 'reg'; authErr = ''; authName = (document.getElementById('an') || {}).value || ''; return authView(); }
   if (!b || !F) return; const a = b.dataset.a, d = b.dataset, t = now();
   if (a === 'logout') logout();
+  else if (a === 'renamepen') { const k = d.k, cur = !!(F.pn && F.pn[k]), n = prompt(`Tên ${PENS[k].n.toLowerCase()} (tối đa ${R.PEN_NAME_MAX} ký tự, để trống = tên mặc định).\n${cur ? 'Phí đổi tên: ' + R.PEN_RENAME + ' xu (bạn có ' + F.gold + ').' : 'Lần đầu miễn phí!'}`, R.penNameOf(F, k)); if (n !== null) act(R.renamePen(F, k, n)); }
   else if (a === 'rename') { const c = R.renameCost(F), n = prompt(`Tên vườn mới (tối đa 24 ký tự).\n${c ? 'Phí đổi tên: ' + c + ' xu (bạn có ' + F.gold + ').' : 'Lần đầu miễn phí! Từ lần sau tốn xu, càng đổi càng đắt.'}`, R.gnameOf(F)); if (n !== null) act(R.renameFarm(F, n)); }
   else if (a === 'tab') { if (view === 'visit' && d.k !== 'near') closeVisit(); view = d.k; render(); }
   else if (a === 'seed') { sel = d.k; render(); }
@@ -759,6 +765,7 @@ $app.addEventListener('click', e => {
   else if (a === 'buytitle') act(R.buyTitle(F));
   else if (a === 'buyup') act(R.buyUp(F, d.k));
   else if (a === 'buyguard') act(R.buyGuard(F, d.k));
+  else if (a === 'feeddog') act(R.feedDog(F, t));
   else if (a === 'buycard') act(R.buyCard(F));
   else if (a === 'hire') act(R.hireWorker(F, +d.k, t));
   else if (a === 'buildfa') act(R.buildFactory(F));

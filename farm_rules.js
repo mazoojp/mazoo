@@ -58,7 +58,7 @@ export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đa
 };
 export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35;
 export const ITEMS = {
-  dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu (24 giờ). Nâng cấp để cắn trúng nhiều hơn.' },
+  dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Nâng cấp để cắn trúng nhiều hơn.' },
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
   fence: { n: 'Rào tre', e: '🎋', lv: 6, price: 120, dur: HOUR, d: 'Khoá vườn: không ai trộm hay phá được. Nâng cấp để rào giữ lâu hơn (cấp 0: 1 giờ, cấp 5: 6 giờ).' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
@@ -132,7 +132,7 @@ export function newFarm(name, now) {
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
-  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.wl = F.wl || {}; F.fill = F.fill || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
+  F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.wl = F.wl || {}; F.fill = F.fill || {}; F.pn = F.pn || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ml = F.ml || {}; F.mslot = F.mslot || 0; if (F.mk) { if (!F.ml[0]) F.ml[0] = F.mk; F.mk = null; }   // chuyển mặt hàng cũ (một ô) sang kiểu nhiều ô
   if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
@@ -308,10 +308,21 @@ export function unlockPlot(F) {
   const c = plotCost(F.n); if (F.gold < c) return no(`Cần ${c} xu để mở ô mới.`);
   F.gold -= c; F.n++; return ok('Đã mở thêm một ô đất.');
 }
+/* chó giữ nhà: mua MỘT lần, sống mãi nếu được cho ăn. F.dog = thời điểm hết no. Còn no thì canh nhà; đói thì không canh; đói quá DOG_STARVE thì chết (phải mua lại, cấp nâng cấp vẫn giữ). */
+export const DOG_FEED = 24 * HOUR, DOG_FOOD = 20, DOG_CAP = 72 * HOUR, DOG_STARVE = 24 * HOUR;
+export const dogState = (F, now) => { const d = +(F && F.dog) || 0; if (d <= 0) return { s: 'none' }; if (d > now) return { s: 'fed', left: d - now }; if (now - d < DOG_STARVE) return { s: 'hungry', left: DOG_STARVE - (now - d) }; return { s: 'dead' }; };
+export function dogTick(F, now) { if (dogState(F, now).s === 'dead') { F.dog = 0; return true; } return false; }
+export function feedDog(F, now) {
+  const st = dogState(F, now); if (st.s === 'none' || st.s === 'dead') return no('Bạn chưa có chó để cho ăn.');
+  if (st.s === 'fed' && st.left > DOG_CAP - DOG_FEED) return no('Chó đang no căng bụng rồi, lát nữa hãy cho ăn.');
+  if (F.gold < DOG_FOOD) return no(`Thức ăn cho chó ${DOG_FOOD} xu, bạn chưa đủ.`);
+  F.gold -= DOG_FOOD; F.dog = Math.max(F.dog, now) + DOG_FEED; return ok(st.s === 'hungry' ? '🍖 Chó đói ngấu nghiến bữa ăn, lại canh nhà rồi!' : '🍖 Chó ăn no, vẫy đuôi rối rít!');
+}
 export function buyItem(F, k, now) {
   const I = ITEMS[k]; if (!I) return no('Không có món này.');
   if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới mua được ${I.n}.`);
   if (F.gold < I.price) return no('Không đủ xu.');
+  if (k === 'dog') { const st = dogState(F, now); if (st.s === 'fed' || st.s === 'hungry') return no('Bạn đã có chó rồi, chỉ cần cho ăn thôi.'); F.gold -= I.price; F.dog = now + DOG_FEED; return ok('Đã đón chó về nhà 🐕 Nhớ cho ăn mỗi ngày nhé!'); }
   if (I.cnt) { if ((F[k] || 0) >= I.max) return no(`Chỉ giữ tối đa ${I.max} ${I.n}.`); F.gold -= I.price; F[k] = (F[k] || 0) + 1; return ok(`Đã đặt ${I.n}.`); }
   const dur = k === 'fence' ? fenceHours(F) * HOUR * (upLv(F, 'tough') ? 3 : 1) : I.dur;   // tường rào kiên cố: rào tre giữ 6 giờ
   F.gold -= I.price; F[k] = Math.max(F[k] || 0, now) + dur; if (F[k] > now + 3 * dur) F[k] = now + 3 * dur;
@@ -377,6 +388,17 @@ export function renameFarm(F, name) {
   const c = renameCost(F); if (F.gold < c) return no(`Cần ${c} xu để đổi tên vườn.`);
   F.gold -= c; F.rn = (F.rn || 0) + 1; F.gn = n === 'Vườn của ' + F.name ? '' : n;
   return ok(c ? `Đã đổi tên vườn thành "${n}" (-${c} xu). Lần sau tốn ${renameCost(F)} xu.` : `Đã đổi tên vườn thành "${n}" (lần đầu miễn phí). Lần sau tốn ${renameCost(F)} xu.`, { cost: c });
+}
+/* đặt tên chuồng (bảng gỗ ở mỗi chuồng, người đến thăm cũng thấy): lần đầu của mỗi chuồng miễn phí, đổi tiếp tốn PEN_RENAME xu; để trống = về tên mặc định */
+export const PEN_RENAME = 100, PEN_NAME_MAX = 20;
+export const penNameOf = (F, kind) => { const n = F && F.pn && F.pn[kind]; return (n && String(n).trim()) || (PENS[kind] || {}).n || kind; };
+export function renamePen(F, kind, name) {
+  const D = PENS[kind]; if (!D) return no('Không có chuồng này.'); if (!unlocked(F, kind)) return no('Chuồng này chưa mở khoá.');
+  F.pn = F.pn || {}; const cur = F.pn[kind] || '', n = String(name == null ? '' : name).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, PEN_NAME_MAX);
+  if (!n || n === D.n) { if (!cur) return no('Chuồng đang dùng tên mặc định rồi.'); delete F.pn[kind]; return ok(`Đã trả tên chuồng về "${D.n}".`); }
+  if (n === cur) return no('Tên mới trùng tên cũ, không đổi gì cả.');
+  const c = cur ? PEN_RENAME : 0; if (F.gold < c) return no(`Cần ${c} xu để đổi tên chuồng.`);
+  F.gold -= c; F.pn[kind] = n; return ok(c ? `Đã đổi tên chuồng thành "${n}" (-${c} xu).` : `Đã đặt tên chuồng là "${n}" (lần đầu miễn phí, lần sau ${PEN_RENAME} xu).`, { cost: c });
 }
 /* ---- oẳn tù tì với Bác Ba (người máy): thắng +cược, thua −cược, hoà không đổi. Không tính vào tổng xu kiếm được (earn). ---- */
 export const RPS_BETS = [10, 20, 50, 100, 200], RPS_MIN = 1, RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
