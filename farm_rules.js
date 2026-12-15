@@ -63,6 +63,7 @@ export const ITEMS = {
   dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi, nhưng cửa hàng chỉ bán 1 con mỗi tuần. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Chó bị trộm thì phải lên Chợ mua lại. Nâng cấp để cắn trúng nhiều hơn.' },
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
   fence: { n: 'Rào tre', e: '🎋', lv: 6, price: 120, dur: HOUR, d: 'Khoá vườn: không ai trộm hay phá được. Nâng cấp để rào giữ lâu hơn (cấp 0: 1 giờ, cấp 5: 6 giờ).' },
+  rush: { n: 'Phiếu hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Giao NGAY đơn thường đang trên đường (khỏi đợi 30 phút), hoặc rút ngắn 6 giờ cho đơn VIP đang giao. Mua cất trong Kho, dùng ở tab Đơn hàng.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
 /* cấp độ món phòng thủ (F.up['g_'+k], 0..5): bắt đầu tỉ lệ thấp, nâng dần. fence: số giờ giữ vườn. */
@@ -447,8 +448,18 @@ export function buyItem(F, k, now) {
   return ok(`Đã mua ${I.n}.`);
 }
 /* DÙNG vật phẩm chống trộm lấy từ Kho: bẫy kẹp (đặt vào vườn, tối đa 3 cái đang đặt), bù nhìn và rào tre (bật theo thời gian, cộng dồn tối đa 3 lần). */
+/* 17/12/2026: PHIẾU HỎA TỐC: dùng cho đơn đang giao. which='order' (đơn thường: giao ngay) hoặc 'vip' (rút ngắn VIP_RUSH_MS). Chốt thưởng ở vòng settleShip/settleVip bình thường. */
+export const VIP_RUSH_MS = 6 * HOUR;
+export function useRush(F, which, now) {
+  const I = ITEMS.rush, key = ITEM_PFX + 'rush'; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < I.lv) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
+  const B = ensureOrders(F);
+  if (which === 'vip') { const vs = B.vs; if (!vs || now >= (+vs.t || 0) + VIP_SHIP_MS) return no('Không có đơn VIP nào đang giao.'); vs.t = (+vs.t || 0) - VIP_RUSH_MS; F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; return ok(`🚀 Đã dùng ${I.n}: đơn VIP được rút ngắn 6 giờ (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ).`); }
+  const sh = B.sh; if (!sh || now >= (+sh.t || 0) + ORDER_SHIP_MS) return no('Không có đơn thường nào đang giao.');
+  sh.t = now - ORDER_SHIP_MS; F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; return ok(`🚀 Đã dùng ${I.n}: đơn của ${(sh.o || {}).who || 'khách'} được giao ngay!`);
+}
 export function useItem(F, k, now) {
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
+  if (k === 'rush') return no('🚀 Phiếu hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
   if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
   if (I.cnt) { if ((F[k] || 0) >= I.max) return no(`Vườn đã đặt đủ ${I.max} ${I.n} rồi.`); F[k] = (F[k] || 0) + 1; }
   else { const dur = k === 'fence' ? fenceHours(F) * HOUR * (upLv(F, 'tough') ? 3 : 1) : I.dur; F[k] = Math.max(F[k] || 0, now) + dur; if (F[k] > now + 3 * dur) F[k] = now + 3 * dur; }
@@ -607,9 +618,9 @@ export const DOG_VALUE = [150, 250, 550, 1350, 3350, 8350, 28350, 128350, 628350
 const DOGTOOLS = [[2, 'Lưới thép', 'cấp 2'], [3, 'Rọ sắt', 'cấp 3'], [4, 'Rọ thép', 'cấp 4'], [5, 'Rọ hợp kim', 'cấp 5'], [6, 'Rọ chó săn I', 'Chó săn cấp 6'], [7, 'Rọ chó săn II', 'Chó săn cấp 7'], [8, 'Rọ chó săn III', 'Chó săn cấp 8']];
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
-export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence'];
+export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush'], GUARD_STOCK = ['trap', 'scare', 'fence'];
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
-for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, stock: k, hint: 'bấm Dùng để đặt vào vườn' };
+for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
 export const dogToolKey = tier => (tier <= 1 ? 'dogtool' : 'dogtool' + Math.min(8, tier));
 export const dogToolFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8; t++) { const k = dogToolKey(t); if (gxn(M, k) > 0) return k; } return ''; };   // dùng lưới thấp nhất đủ mạnh

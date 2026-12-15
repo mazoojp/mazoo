@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=56';
+import * as R from './farm_rules.js?v=57';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -510,7 +510,7 @@ const gdRow = k => { const G = R.GUARD[k], l = R.glv(F, k), c = R.guardCost(F, k
 function shopView() {
   const t = now();
   const dogSt = R.dogState(F, t), dogTxt = { none: '', fed: ` · <b>🐕 đang no, canh nhà thêm ${fmt(dogSt.left || 0)}</b>`, hungry: ` · <b style="color:#c0392b">🐕 ĐÓI! ${fmt(dogSt.left || 0)} nữa là chết, cho ăn ngay</b>`, dead: '' }[dogSt.s];
-  const items = Object.entries(ITEMS).map(([k, I]) => k === 'dog' ? `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${dogSt.s === 'fed' || dogSt.s === 'hungry' ? 'đã có' : I.price + ' xu (mua một lần)'}${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${dogTxt}${dogSt.s === 'fed' || dogSt.s === 'hungry' || !R.dogShopBlock(F, t) ? '' : ` · <b style="color:#c0392b">${R.dogShopBlock(F, t)}</b>`}</span></span>${dogSt.s === 'fed' || dogSt.s === 'hungry' ? `<button data-a="feeddog" ${F.gold < R.DOG_FOOD ? 'disabled' : ''}>🍖 Cho ăn · ${R.DOG_FOOD} xu</button>` : `<button data-a="buy" data-k="dog" ${F.gold < I.price || F.lv < (I.lv || 1) ? 'disabled' : ''}>Mua</button>${R.dogShopBlock(F, t) && F.dgl && t - F.dgl < R.DOG_WEEK ? '<button class="primary" data-a="tab" data-k="mk">🏪 Sang Chợ tìm chó</button>' : ''}`}${gdRow(k)}</div>` : `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${I.price} xu${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${I.cnt ? ' · <b>đang đặt ' + (F[k] || 0) + '/' + I.max + '</b>' : R.active(F, k, t) ? ' · <b>đang có, còn ' + fmt(F[k] - t) + '</b>' : ''}</span></span><button data-a="buy" data-k="${k}" ${F.gold < I.price || F.lv < (I.lv || 1) || (I.cnt && (F[k] || 0) >= I.max) ? 'disabled' : ''}>Mua</button>${gdRow(k)}</div>`).join('');
+  const items = Object.entries(ITEMS).map(([k, I]) => k === 'dog' ? `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${dogSt.s === 'fed' || dogSt.s === 'hungry' ? 'đã có' : I.price + ' xu (mua một lần)'}${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${dogTxt}${dogSt.s === 'fed' || dogSt.s === 'hungry' || !R.dogShopBlock(F, t) ? '' : ` · <b style="color:#c0392b">${R.dogShopBlock(F, t)}</b>`}</span></span>${dogSt.s === 'fed' || dogSt.s === 'hungry' ? `<button data-a="feeddog" ${F.gold < R.DOG_FOOD ? 'disabled' : ''}>🍖 Cho ăn · ${R.DOG_FOOD} xu</button>` : `<button data-a="buy" data-k="dog" ${F.gold < I.price || F.lv < (I.lv || 1) ? 'disabled' : ''}>Mua</button>${R.dogShopBlock(F, t) && F.dgl && t - F.dgl < R.DOG_WEEK ? '<button class="primary" data-a="tab" data-k="mk">🏪 Sang Chợ tìm chó</button>' : ''}`}${gdRow(k)}</div>` : `<div class="it"><span class="e2">${I.e}</span><span class="m"><b>${I.n}</b> · ${I.price} xu${F.lv < (I.lv || 1) ? ' · <b>cần cấp ' + I.lv + '</b>' : ''}<br><span class="note">${I.d}${I.cnt ? ' · <b>đang đặt ' + (F[k] || 0) + '/' + I.max + '</b>' : R.active(F, k, t) ? ' · <b>đang có, còn ' + fmt(F[k] - t) + '</b>' : ''}</span></span><button data-a="buy" data-k="${k}" ${F.gold < I.price || F.lv < (I.lv || 1) || (I.cnt && (F[k] || 0) >= I.max) ? 'disabled' : ''}>Mua</button>${I.rush ? '' : gdRow(k)}</div>`).join('');
   const fzs = Object.entries(FERT).map(([k, X]) => `<div class="it"><span class="e2">${X.e}</span><span class="m"><b>${X.n}</b> · ${X.price} xu${F.lv < X.lv ? ' · <b>cần cấp ' + X.lv + '</b>' : ''}<br><span class="note">${X.d} · đang có <b>${F.fz[k] || 0}</b>/${R.FERT_MAX}</span></span><button data-a="buyfz" data-k="${k}" data-q="1" ${F.gold < X.price || F.lv < X.lv ? 'disabled' : ''}>Mua 1</button><button data-a="buyfz" data-k="${k}" data-q="5" ${F.gold < X.price * 5 || F.lv < X.lv ? 'disabled' : ''}>Mua 5</button></div>`).join('');
   return `${topHtml()}${avatarCard()}<div class="card"><h2>🌿 Phân bón</h2><div class="list">${fzs}</div><p class="note">Bón cho cây đắt tiền, lâu lớn (dưa, bí, hướng dương) mới lời. Cà rốt thì khỏi bón. Chọn phân ở tab Vườn rồi chạm vào ô cây đang lớn.</p></div>
   <div class="card"><h2>🛡️ Phòng thủ chống trộm và phá</h2><div class="list">${items}</div></div>
@@ -552,13 +552,45 @@ async function lottoGet(d) {   // kết quả XSMB thật: file tĩnh data/xsmb/
   try { const r = await fetch(`data/xsmb/${R.lottoDateKey(d)}.json?t=${Math.floor(srvNow() / 60000)}`, { cache: 'no-store' }); if (r.ok) { const res = R.lottoFromXsmb(d, await r.json()); if (res) LTC[d] = res; } } catch (e) {}
   return LTC[d] || null;
 }
+/* 17/12/2026 (chủ web): KẾT QUẢ XỔ SỐ ĐĂNG LÊN BẢN TIN LÀNG. Khoá cố định theo ngày (0a_kqYYYY-MM-DD): luật máy chủ chỉ cho TẠO mới nên người đến sau bị từ chối, mỗi kỳ chỉ có một tin. */
+const LTPOSTED = new Set();
+/* 17/12/2026: AI TRÚNG GÌ CŨNG ĐĂNG LÊN BẢN TIN LÀNG. Máy của người trúng đăng khi chốt vé (khoá cố định theo kỳ + người chơi, luật chỉ cho tạo mới nên không đăng trùng). */
+function winNews(key, x) {
+  try { if (!B || !myName || LTPOSTED.has(key)) return; LTPOSTED.add(key); B.update({ ['farm/chat/' + key]: { n: myName.slice(0, 20), x: String(x).slice(0, 200), t: now() } }).catch(() => {}); } catch (e) {}
+}
+function lottoWinNews(rows) {   // đăng khi có người DÒ VÉ (chốt kỳ): trúng thì nêu trúng gì, không trúng thì nêu không trúng
+  const by = {}; for (const r of rows) if (r) (by[r.d] = by[r.d] || []).push(r);
+  for (const [d, all] of Object.entries(by)) {
+    const key = NEWS_PFX + 'kw' + R.lottoDateKey(+d) + '_' + pid, dt = R.lottoDateText(+d), rs = all.filter(r => !r.r && r.w > 0);
+    if (rs.length) {
+      const parts = rs.slice(0, 4).map(r => r.k === 'lo' ? `LÔ ${r.n} ×${fm(r.a)} điểm${r.h > 1 ? ` (về ${r.h} lần)` : ''}` : `ĐỀ ${r.n} (cược ${fm(r.a)} xu)`).join(', ') + (rs.length > 4 ? '…' : ''), tot = rs.reduce((s, r) => s + r.w, 0);
+      winNews(key, `🔔 🎰 ${myName} dò vé kỳ xổ số ${dt}: trúng ${parts}, +${fm(tot)} xu! 🎉 Chúc mừng!`);
+    } else if (all.some(r => r.r)) winNews(key, `🔔 🎰 ${myName} dò vé kỳ xổ số ${dt}: kỳ này không có kết quả hợp lệ, vé được hoàn tiền.`);
+    else winNews(key, `🔔 🎰 ${myName} vừa dò ${all.length} vé kỳ xổ số ${dt}: không trúng, mất ${fm(all.reduce((s, r) => s + (+r.s || 0), 0))} xu 😢 Chúc may mắn lần sau!`);
+  }
+}
+function jumboWinNews(o) {
+  if (!o) return; const key = NEWS_PFX + 'jw' + o.y + '_' + pid;
+  if (o.refund) return winNews(key, `🔔 🎍 ${myName} dò vé Jumbo cuối năm ${o.y}: kỳ này không có kết quả hợp lệ, vé được hoàn tiền.`);
+  if (!(o.win > 0)) return winNews(key, `🔔 🎍 ${myName} vừa dò ${o.n} vé Jumbo cuối năm ${o.y}: không trúng giải nào 😢 Chúc may mắn năm sau!`);
+  const parts = Object.entries(o.by || {}).map(([k, n]) => `${String(R.JB_NAMES[k] || k).replace(/\s*\(.*\)/, '')} ×${n}`).join(', ');
+  winNews(key, `🔔 🎍 ${myName} dò vé Jumbo cuối năm ${o.y}: trúng ${parts}, tổng +${fm(o.win)} xu! 🎉 Chúc mừng!`);
+}
+function lottoNews(d, res) {
+  try {
+    if (!res || !R.lottoValid(res) || !B || !myName) return; const key = NEWS_PFX + 'kq' + R.lottoDateKey(d); if (LTPOSTED.has(key) || (CH.news && CH.news[key])) return; LTPOSTED.add(key);
+    const g = k => R.lottoGroup(res, k), x = `🔔 🎰 Kết quả xổ số miền Bắc ${R.lottoDateText(d)}: Đặc biệt ${g('db')[0]} · Nhất ${g('g1')[0]} · Đề ${R.lottoDe(res)} · Lô: ${R.lottoLo(res).slice().sort().join(' ')}`.slice(0, 200);
+    B.update({ ['farm/chat/' + key]: { n: 'Xổ số', x, t: now() } }).catch(() => {});
+  } catch (e) {}
+}
 async function lottoSync() {
   if (!F || ltBusy) return; ltBusy = true;
   try {
     const t = srvNow(), ds = new Set(Object.values((F.lt && F.lt.b) || {}).filter(x => x && t >= R.lottoDrawAt(x.d)).map(x => x.d)); ds.add(R.lottoLastDrawDay(t));
     const had = !!LTC[R.lottoLastDrawDay(t)]; const results = {}; for (const d of ds) { const r = await lottoGet(d); if (r) results[d] = r; }
     const out = R.lottoSettle(F, results, srvNow());
-    if (out.length) { const win = out.reduce((s, x) => s + x.w, 0), stake = out.reduce((s, x) => s + (x.r ? 0 : x.s), 0); say(out.some(x => x.r) ? '🎰 Kỳ sổ không có kết quả hợp lệ, vé đã được hoàn tiền.' : win > 0 ? `🎰 Kỳ sổ có kết quả! Vé của bạn trúng ${fm(win)} xu (cược ${fm(stake)} xu).` : `🎰 Kỳ sổ có kết quả, vé của bạn không trúng (mất ${fm(stake)} xu). Chúc may mắn lần sau!`, win <= 0); await saveMine(); }
+    if (out.length) { const win = out.reduce((s, x) => s + x.w, 0), stake = out.reduce((s, x) => s + (x.r ? 0 : x.s), 0); say(out.some(x => x.r) ? '🎰 Kỳ sổ không có kết quả hợp lệ, vé đã được hoàn tiền.' : win > 0 ? `🎰 Kỳ sổ có kết quả! Vé của bạn trúng ${fm(win)} xu (cược ${fm(stake)} xu).` : `🎰 Kỳ sổ có kết quả, vé của bạn không trúng (mất ${fm(stake)} xu). Chúc may mắn lần sau!`, win <= 0); await saveMine(); lottoWinNews(out); }
+    lottoNews(R.lottoLastDrawDay(t), results[R.lottoLastDrawDay(t)]);   // đăng kết quả lên bản tin làng (mỗi kỳ một tin); đăng SAU khi đã lưu vé của mình
     if (out.length || (!had && LTC[R.lottoLastDrawDay(t)])) render();
   } finally { ltBusy = false; }
 }
@@ -577,7 +609,7 @@ async function jumboGet(Y) {   // kết quả = XSMB thật ngày 01/01 năm sau
 async function jumboSync() {
   if (!F) return; const t = srvNow(), Y = F.jb && F.jb.s ? F.jb.y : R.jbYear(t); if (!(t >= R.jbDrawAt(Y))) return;
   const had = !!JBC[Y], res = await jumboGet(Y), o = res || (F.jb && F.jb.s) ? R.jbSettle(F, res, srvNow()) : null;
-  if (o) { say(o.refund ? '🎍 Kỳ sổ Jumbo không có kết quả hợp lệ, vé đã được hoàn tiền.' : o.win > 0 ? `🎍 Jumbo cuối năm ${o.y} đã sổ! ${o.n} vé của bạn trúng tổng cộng ${fm(o.win)} xu!` : `🎍 Jumbo cuối năm ${o.y} đã sổ, ${o.n} vé của bạn không trúng giải nào. Chúc may mắn năm sau!`, !o.refund && o.win <= 0); await saveMine(); render(); }
+  if (o) { say(o.refund ? '🎍 Kỳ sổ Jumbo không có kết quả hợp lệ, vé đã được hoàn tiền.' : o.win > 0 ? `🎍 Jumbo cuối năm ${o.y} đã sổ! ${o.n} vé của bạn trúng tổng cộng ${fm(o.win)} xu!` : `🎍 Jumbo cuối năm ${o.y} đã sổ, ${o.n} vé của bạn không trúng giải nào. Chúc may mắn năm sau!`, !o.refund && o.win <= 0); await saveMine(); jumboWinNews(o); render(); }
   else if (!had && JBC[Y]) render();
 }
 function jumboCard() {
@@ -633,7 +665,7 @@ let qsOpen = false; const QS = {};   // các loại cây đang được tick ở
 /* Đồ nghề kẻ trộm và đồ chống trộm: nằm trong Kho NHƯNG vẫn hiện ở tab Vườn (cạnh đồ dùng) để dùng ngay */
 function defenseBar() {
   const t = now(), gear = Object.keys(R.GEAR).filter(k => R.gxn(F, k) > 0).map(k => `<span class="chip" title="${esc(R.GEAR[k].d)}">${R.GEAR[k].e} ${R.GEAR[k].n} ×${R.gxn(F, k)}</span>`).join('');
-  const stock = R.STOCK_ITEMS.filter(k => (F.inv[R.ITEM_PFX + k] || 0) > 0).map(k => `<button data-a="useitem" data-k="${k}" title="Dùng 1 ${R.ITEMS[k].n}">${R.ITEMS[k].e} ${R.ITEMS[k].n} ×${F.inv[R.ITEM_PFX + k]} · Dùng</button>`).join('');
+  const stock = R.GUARD_STOCK.filter(k => (F.inv[R.ITEM_PFX + k] || 0) > 0).map(k => `<button data-a="useitem" data-k="${k}" title="Dùng 1 ${R.ITEMS[k].n}">${R.ITEMS[k].e} ${R.ITEMS[k].n} ×${F.inv[R.ITEM_PFX + k]} · Dùng</button>`).join('');
   const placed = [F.trap > 0 ? `🪤 bẫy đã đặt ${F.trap}/${R.ITEMS.trap.max}` : '', R.active(F, 'scare', t) ? `🧑‍🌾 bù nhìn còn ${fmt(F.scare - t)}` : '', R.active(F, 'fence', t) ? `🎋 rào còn ${fmt(F.fence - t)}` : ''].filter(Boolean).join(' · ');
   if (!gear && !stock && !placed) return '';
   return `<h2 style="margin-top:10px">🎒 Đồ nghề & chống trộm <span class="note" style="font-weight:400">(cũng nằm trong Kho, rao bán được ở Chợ)</span></h2>${placed ? `<p class="note" style="margin:0 0 4px">Đang bảo vệ vườn: ${placed}</p>` : ''}${gear ? `<div class="inv" style="margin-bottom:4px">${gear}</div>` : ''}${stock ? `<div class="seeds">${stock}</div>` : ''}`;
@@ -850,10 +882,10 @@ function odView() {
   const vo = B.vo, vsh = B.vs, vleft = R.vipLeft(F, t), vHave = vo ? R.vipHave(F, vo) : false, vr = vo ? R.vipReward(F.lv, vo.need) : null;
   const vNeeds = vo ? Object.entries(vo.need).map(([k, q]) => { const hv = F.inv[k] || 0, okk = hv >= q, X = R.THING[k], V = R.VIPS[k]; return `<div class="it"><span class="e2">${X.e}</span><span class="m"><b>${X.n}</b>${V ? ` <span class="chip" style="background:#ffe58a">${V.tier === 2 ? 'cực hiếm' : 'đặc biệt'}</span>` : ''} ${CROPS[k] ? (F.lv < CROPS[k].lv ? ' <span class="chip" style="background:#fde2e2">🌱 cây vượt cấp ' + CROPS[k].lv + '</span>' : ' <span class="chip">🌱 cây trồng</span>') : ''} · bạn có ${hv}/${q}${okk ? ' ✅' : ''}${V && !okk ? `<br><span class="note">${V.how}. Quý giá: không bán cho thị trấn, nhưng rao bán / mua được ở 🏪 Chợ, nhớ cân nhắc giá.</span>` : ''}</span></div>`; }).join('') : '';
   const myVips = R.VIP_KEYS.filter(k => (F.inv[k] || 0) > 0).map(k => `${R.VIPS[k].e} ${R.VIPS[k].n} ×${F.inv[k]}`).join(' · ') || 'chưa có';
-  const vShip = vsh ? `<div class="bar2" style="margin-top:8px"><i style="width:${Math.round((1 - vleft / R.VIP_SHIP_MS) * 100)}%"></i></div><p style="margin:4px 0 0">🚚 Shipper đang giao đơn VIP của bạn, còn <b>${fmt(vleft)}</b> nữa là giao xong và nhận <b>+${fm((vsh.o || {}).gold || 0)} xu</b>, <b>+${fm((vsh.o || {}).xp || 0)} kinh nghiệm</b>. Giao xong sẽ có đơn VIP mới. Đơn thường vẫn gửi được bình thường.</p>` : '';
+  const vShip = vsh ? `<div class="bar2" style="margin-top:8px"><i style="width:${Math.round((1 - vleft / R.VIP_SHIP_MS) * 100)}%"></i></div><p style="margin:4px 0 0">🚚 Shipper đang giao đơn VIP của bạn, còn <b>${fmt(vleft)}</b> nữa là giao xong và nhận <b>+${fm((vsh.o || {}).gold || 0)} xu</b>, <b>+${fm((vsh.o || {}).xp || 0)} kinh nghiệm</b>. Giao xong sẽ có đơn VIP mới. Đơn thường vẫn gửi được bình thường.</p><button data-a="rush" data-w="vip" ${(F.inv[R.ITEM_PFX + 'rush'] || 0) > 0 ? '' : 'disabled'}>🚀 Hỏa tốc: rút ngắn 6 giờ (có ${F.inv[R.ITEM_PFX + 'rush'] || 0} phiếu)</button>` : '';
   const vNote = `<p class="note" style="margin:6px 0 0">Đơn VIP <b>nằm đó cho tới khi bạn gửi</b>, không bị đổi theo ngày hay theo tuần. Gửi đi thì shipper cần <b>24 giờ</b> để giao xong (không chặn đơn thường), giao xong mới có đơn VIP mới. Mỗi đơn cần <b>2 loại</b> vật phẩm đặc biệt khác nhau; <b>vật phẩm càng hiếm thì tiền và kinh nghiệm nhận về càng cao</b> (có đơn cực hiếm với hươu hoặc rồng). Vật phẩm bạn đang có: <b>${myVips}</b>.</p>`;
   const vipCard = vo ? `<div class="card" style="border:2px solid #e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))"><h2>👑 Đơn VIP · ${esc(vo.who)}${vo.prem ? ' ⭐ CỰC HIẾM' : ''}</h2><div class="list">${vNeeds}</div><div class="row" style="margin-top:8px;justify-content:space-between"><span>Thưởng: <b>${fm(vr.gold)} xu</b> + <b>${fm(vr.xp)} kinh nghiệm</b> <span class="chip" style="background:#ffe58a" title="Vật phẩm càng hiếm thì thưởng càng cao">độ hiếm ×${String(vr.m).replace('.', ',')}</span></span><button class="primary" data-a="sendvip" ${!vHave || vsh ? 'disabled' : ''}>${vsh ? '⏳ Shipper đang giao' : vHave ? '👑 Gửi đơn VIP (giao trong 24 giờ)' : 'Chưa đủ hàng'}</button></div>${vShip}${vNote}</div>` : `<div class="card" style="border:2px solid #e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))"><h2>👑 Đơn VIP</h2>${vShip || '<p class="note" style="margin:0">Đang chuẩn bị đơn VIP mới…</p>'}${vNote}</div>`;
-  const lane = sh ? `<div class="card" style="border-color:#4c9a5a"><h2>📦 Đang giao đơn của ${esc((sh.o || {}).who || 'khách')}</h2><div class="bar2"><i style="width:${Math.round((1 - left / R.ORDER_SHIP_MS) * 100)}%"></i></div><p style="margin:4px 0">Còn <b>${fmt(left)}</b> nữa là giao xong: <b>+${fm((sh.o || {}).gold || 0)} xu</b> và <b>+${fm((sh.o || {}).xp != null ? sh.o.xp : R.orderXp(F.lv))} kinh nghiệm</b>, rồi có đơn mới.</p></div>` : `<div class="card"><h2>📦 Ống giao hàng</h2><p class="note" style="margin:0">Đang rảnh. Gửi một đơn đủ hàng bên dưới: 30 phút sau đơn được giao, bạn nhận thưởng và có đơn mới. Mỗi lúc chỉ giao được một đơn.</p></div>`;
+  const lane = sh ? `<div class="card" style="border-color:#4c9a5a"><h2>📦 Đang giao đơn của ${esc((sh.o || {}).who || 'khách')}</h2><div class="bar2"><i style="width:${Math.round((1 - left / R.ORDER_SHIP_MS) * 100)}%"></i></div><p style="margin:4px 0">Còn <b>${fmt(left)}</b> nữa là giao xong: <b>+${fm((sh.o || {}).gold || 0)} xu</b> và <b>+${fm((sh.o || {}).xp != null ? sh.o.xp : R.orderXp(F.lv))} kinh nghiệm</b>, rồi có đơn mới.</p><button class="primary" data-a="rush" data-w="order" ${(F.inv[R.ITEM_PFX + 'rush'] || 0) > 0 ? '' : 'disabled'}>🚀 Hỏa tốc: giao ngay (có ${F.inv[R.ITEM_PFX + 'rush'] || 0} phiếu)</button>${(F.inv[R.ITEM_PFX + 'rush'] || 0) > 0 ? '' : ' <span class="note">Mua ở Cửa hàng, ' + R.ITEMS.rush.price + ' xu một phiếu.</span>'}</div>` : `<div class="card"><h2>📦 Ống giao hàng</h2><p class="note" style="margin:0">Đang rảnh. Gửi một đơn đủ hàng bên dưới: 30 phút sau đơn được giao, bạn nhận thưởng và có đơn mới. Mỗi lúc chỉ giao được một đơn.</p></div>`;
   const have = Object.entries(R.MATS).map(([k, X]) => `<span class="chip">${X.e} ${X.n}: <b>${F.inv[k] || 0}</b></span>`).join(' ');
   const prof = `<div class="card"><h2>🧺 Nguyên liệu bạn đang có</h2><div class="row" style="flex-wrap:wrap;gap:6px">${have}</div><p class="note">Thu hoạch cây là có thể nhặt được nguyên liệu. Thiếu loại nào thì mua ở 🏪 Chợ hoặc nhờ người chơi khác.</p><div class="row"><button data-a="tab" data-k="mk">🏪 Sang Chợ mua bán</button></div></div>`;
   return `${topHtml()}${vipCard}<div class="card"><h2>📋 Đơn hàng thị trấn</h2><p class="note">Đơn hàng <b>không giới hạn số lượng</b>: gửi một đơn thì chạy 30 phút, giao xong nhận thưởng và có đơn mới. Đủ nguyên liệu là gửi tiếp được, mỗi lúc một đơn. Đã giao tổng cộng <b>${B.d || 0}</b> đơn.</p></div>${lane}${orders}${prof}`;
@@ -934,6 +966,7 @@ $app.addEventListener('click', e => {
   else if (a === 'sell') { if (CROPS[d.k] && R.seedsAfterSale(F, { [d.k]: F.inv[d.k] || 0 }).none && !confirm('⚠️ XIN CHÚ Ý: bán xong bạn sẽ KHÔNG CÒN CÂY NÀO để trồng (trong kho và ngoài bãi đều hết). Cửa hàng không bán giống, lỡ hết phải lên Chợ mua lại của người khác.\n\nNên để lại vài cây hoặc trồng trước rồi mới bán.\n\nVẫn bán?')) return; act(R.sell(F, d.k)); }
   else if (a === 'buy') act(R.buyItem(F, d.k, t));
   else if (a === 'useitem') act(R.useItem(F, d.k, t));
+  else if (a === 'rush') act(R.useRush(F, d.w, t));
   else if (a === 'unlock') act(R.unlockPlot(F));
   else if (a === 'visit') openVisit(d.id, d.n, d.npc === '1');
   else if (a === 'back') { closeVisit(); view = 'near'; render(); }
