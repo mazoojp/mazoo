@@ -238,9 +238,22 @@ export function plant(F, i, c, now) {
 /* GIỐNG (16/12/2026, chủ web chốt): trồng 1 ô tốn 1 CÂY cùng loại trong kho, KHÔNG còn mua hạt bằng xu ở cửa hàng. Bán hết cây thì hết giống: muốn trồng phải trồng trước rồi mới bán, lỡ bán hết thì lên Chợ mua lại của người chơi khác. Người chơi mới và người chơi cũ được tặng một gói giống nhỏ MỘT lần (F.sv). KHÔNG có nút xin giống cứu đói (chủ web không muốn): hết giống thì chỉ còn cách mua ở Chợ. */
 /* PHÁT GIỐNG MỘT LẦN (16/12/2026, chủ web chốt): mỗi tài khoản (người mới và người cũ, kể cả người lỡ bán hết trước khi có luật giống) được tặng, cho MỖI loại cây mà cấp của mình trồng được, đúng bằng SỐ Ô ĐẤT đang có. Ví dụ cấp 6 có 8 ô thì nhận 8 cây mỗi loại (cà rốt, dâu tây, ngô, cà chua, dưa hấu, bí ngô). Đánh dấu F.sv2 nên chỉ nhận một lần. */
 export function giveSeedPack(F) {
-  if (F.sv2) return null; F.sv2 = 1; const n = Math.max(1, F.n || START_PLOTS), list = [];
+  if (F.sv2) return null; F.sv2 = 1; F.sl = F.lv || 1; const n = Math.max(1, F.n || START_PLOTS), list = [];
   for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
   return { n, list };
+}
+/* 16/12/2026 (chủ web): MỞ CÂY MỚI THÌ ĐƯỢC TẶNG GIỐNG CÂY MỚI: mỗi lần lên cấp, với mỗi loại cây vừa mở khoá (cấp cây trong khoảng (cấp trước, cấp mới]) nhận đúng bằng SỐ Ô ĐẤT. F.sl = cấp đã phát giống tới đâu. Người nhận gói giống cũ (F.sv2) mà chưa có F.sl: bù MỘT LẦN cho cây mở khoá trong 2 cấp gần nhất mà họ không có và không đang trồng. */
+export function giveLevelSeeds(F) {
+  const lv = F.lv || 1, n = Math.max(1, F.n || START_PLOTS), list = [];
+  if (!F.sv2) return null;   // chưa nhận gói giống đầu: gói đầu đã gồm mọi cây ≤ cấp
+  if (F.sl == null) {   // bù một lần cho người đã nhận gói trước khi có luật này
+    const planted = new Set(Object.values(F.p || {}).filter(Boolean).map(p => p.c));
+    for (const [k, C] of Object.entries(CROPS)) if (C.lv <= lv && C.lv > lv - 3 && !(F.inv[k] > 0) && !planted.has(k)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
+    F.sl = lv; return list.length ? { n, list } : null;
+  }
+  if (lv <= F.sl) return null;
+  for (const [k, C] of Object.entries(CROPS)) if (C.lv > F.sl && C.lv <= lv) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
+  F.sl = lv; return list.length ? { n, list } : null;
 }
 export function water(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
