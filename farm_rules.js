@@ -867,9 +867,12 @@ export const lvStep = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20);
 /* thưởng theo ĐỘ HIẾM của các vật phẩm đặc biệt trong đơn: hệ số = tổng độ hiếm / 2,5 (cặp Ngọc + Trứng Phượng Hoàng ≈ ×1; Ấn + Hoàng Gia ≈ ×2,7; Tim Rồng + Ấn ≈ ×5). need có thể là đơn (need) hoặc số hệ số. */
 export const vipMult = need => Math.round(Object.keys(need || {}).reduce((s, k) => s + (VIPS[k] ? VIPS[k].w : 0), 0) / 2.5 * 100) / 100 || 1;
 /* 15/12/2026 (chốt lại): tiền = (30.000 + 1.500×cấp) × hệ số hiếm: luôn ≥ 1,5 lần giá tham khảo của các vật phẩm trong đơn nên làm đơn VIP có lời hơn bán vật phẩm; kinh nghiệm = 3 bậc cấp hiện tại cho đơn dễ nhất (×1), tăng chậm hơn theo độ hiếm (đơn ×5 ≈ 9 bậc cấp) để người có Tim Rồng không nhảy cấp quá mạnh */
-/* 16/12/2026: kinh nghiệm đơn VIP TÍNH THEO CẤP: đơn dễ (×1) = VIP_XP_LV (1,5) lần số kinh nghiệm cần để lên cấp hiện tại, tối thiểu VIP_XP_MIN (người mới vẫn nhảy được 1–3 cấp); đơn hiếm nhân thêm (×5 → ~3,1 lần). Mỗi tuần 1 đơn ≈ thêm ~15% so với kinh nghiệm đơn thường. */
-export const VIP_XP_LV = 1.5, VIP_XP_MIN = 150;
-export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: Math.round((3750 + 200 * L) * m / 100) * 100, xp: Math.max(VIP_XP_MIN, Math.round(lvStep(L) * VIP_XP_LV * (1 + 0.5 * (m - 1)) / 5) * 5), m }; };
+/* 16/12/2026: kinh nghiệm đơn VIP TÍNH THEO CẤP: đơn dễ (×1) = VIP_XP_LV (4, đã tăng 17/12 vì đồ cần nhiều) lần số kinh nghiệm cần để lên cấp hiện tại, tối thiểu VIP_XP_MIN (người mới vẫn nhảy được 1–3 cấp); đơn hiếm nhân thêm (×5 → ~3,1 lần). */
+export const VIP_XP_LV = 4, VIP_XP_MIN = 300;
+/* 17/12/2026 (chủ web chốt lại): TIỀN ĐƠN VIP = NGANG GIÁ TRỊ CÁC VẬT PHẨM VIP trong đơn (hệ số 1, không cộng nguyên liệu/cây), phần thưởng CHÍNH là KINH NGHIỆM (VIP_XP_LV). Đơn dễ (Ngọc + Phượng Hoàng) = 12.500 xu, đơn khó (Tim Rồng + Ấn) = 62.500 xu. Không truyền need thì tính cho đơn dễ nhất (để hiện 'thưởng từ'). */
+export const VIP_GOLD_X = 1, VIP_NEED_DEFAULT = { gem: 1, phoenix: 1 };
+export const vipGold = need => { const n = need && Object.keys(need).length ? need : VIP_NEED_DEFAULT; let g = 0; for (const [k, q] of Object.entries(n)) { const v = +q || 0; if (VIPS[k]) g += VIP_GOLD_X * VIPS[k].price * v; } return Math.round(g / 100) * 100; };
+export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: vipGold(need), xp: Math.max(VIP_XP_MIN, Math.round(lvStep(L) * VIP_XP_LV * (1 + 0.5 * (m - 1)) / 5) * 5), m }; };
 export function vipOrder(d) {
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
