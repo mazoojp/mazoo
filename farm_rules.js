@@ -399,7 +399,7 @@ export const CROP_MATS = {
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1, eggplant: 0.8, potato: 0.9, broccoli: 0.95, grape: 1, orange: 1, pineapple: 1, banana: 1, coconut: 1, peach: 1, pear: 1, kiwi: 1, cherry: 1, lemon: 1, honeydew: 1, avocado: 1, greenapple: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 0.9, strawberry: 1.35, corn: 0.65, tomato: 0.65, melon: 1.2, pumpkin: 1.05, sunflower: 1.15, apple: 1.4, mango: 1.65, eggplant: 1.15, potato: 1.3, broccoli: 1.35, grape: 1.4, orange: 1.5, pineapple: 1.55, banana: 1.6, coconut: 1.7, peach: 1.75, pear: 1.8, kiwi: 1.85, cherry: 1.9, lemon: 1.95, honeydew: 2, avocado: 2.05, greenapple: 2.1 };   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
+export const MATS_E = { carrot: 1.8, strawberry: 2.7, corn: 1.3, tomato: 1.3, melon: 2.4, pumpkin: 2.1, sunflower: 2.3, apple: 2.8, mango: 3.3, eggplant: 2.3, potato: 2.6, broccoli: 2.7, grape: 2.8, orange: 3, pineapple: 3.1, banana: 3.2, coconut: 3.4, peach: 3.5, pear: 3.6, kiwi: 3.7, cherry: 3.8, lemon: 3.9, honeydew: 4, avocado: 4.1, greenapple: 4.2 };   // 17/12/2026 (chủ web): TRẢ TỈ LỆ RƠI NGUYÊN LIỆU VỀ BÌNH THƯỜNG (đã nhân đôi lại bản giảm 50%); trước bản giảm 50% là các giá trị này   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
@@ -1308,7 +1308,8 @@ export function listDog(F, key, price, now) {
    Đạt cấp 10 nhận 1 tượng cấp 1 (cất trong Kho). CHƯNG vào vườn thì từ lúc đó cây GIEO MỚI chín nhanh hơn: cấp 1 giảm 25% thời gian, mỗi cấp nâng thêm 5% (cấp 6 giảm 50%). Cây đang trồng dở giữ nguyên hệ số lúc gieo.
    Tượng có thể bị TRỘM (khi chưng ở vườn) và RAO BÁN ở Chợ; tượng luôn ghi rõ là tượng nhà ai (chủ gốc) và cấp mấy. F.tg = Kho tượng { khoá: { l: cấp, o: tên nhà gốc, oid, t, s: 1 nếu đang rao } }, F.ts = tượng đang chưng { l, o, oid, t }. */
 /* TỈ LỆ KHIÊNG ĐƯỢC tượng sau khi qua phòng thủ: người thường STATUE_STEAL_RATE; CHÍNH CHỦ (người có tên nhà gốc trên tượng) giành lại tượng nhà mình thì STATUE_OWNER_RATE cao hơn. */
-export const STATUE_STEAL_RATE = 0.5, STATUE_OWNER_RATE = 0.85;
+export const STATUE_STEAL_RATE = 0.25,   // 17/12/2026 (chủ web): người thường khiêng tượng chỉ 25%; khiêng HỤT thì sang ngày sau mới khiêng lại tượng đó
+   STATUE_OWNER_RATE = 0.85;
 export const statueRate = (st, myId) => (st && st.oid && st.oid === myId ? STATUE_OWNER_RATE : STATUE_STEAL_RATE);
 export const STATUE_LV = 10, STATUE_MAX = 6, STATUE_CUT = [0, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5], STATUE_UP = [0, 0, 4000, 12000, 30000, 80000, 200000], TG_MAX = 6;
 export const statueCut = l => STATUE_CUT[Math.max(0, Math.min(STATUE_MAX, Math.floor(+l) || 0))] || 0;
@@ -1359,6 +1360,7 @@ export function canStealStatue(V, M, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   if (!V.ts) return 'Vườn này không chưng tượng nào.';
   if (Object.keys(M.tg || {}).length >= TG_MAX) return `Kho tượng của bạn đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`;
+  if ((M.cd['h_stasteal_' + V.id] || 0) > now) return `Hôm nay bạn đã khiêng hụt tượng nhà ${V.name} rồi, sang ngày mai mới khiêng lại được.`;
   const ck = 'q_stasteal_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa ra tay với vườn này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   return '';
 }
@@ -1382,7 +1384,7 @@ export function stealStatue(V, M, myId, rnd, now) {
   M.dp.n++; M.cd['q_stasteal_' + V.id] = now + PRANK_CD; gearStart(V, M, now);
   const out = defend(V, M, now, rnd, 'statue', 'stasteal'); if (out) return logIt(V, M, myId, now, out, 'stasteal', undefined, rnd);
   const st = V.ts, own = !!(st.oid && st.oid === myId);
-  if (rnd() >= statueRate(st, myId)) return ok(`🗿 Tượng nhà ${st.o} nặng quá, bạn khiêng không nổi! Thử lại sau ${Math.ceil(PRANK_CD / MIN)} phút (tỉ lệ khiêng được ${Math.round(statueRate(st, myId) * 100)}%).`, { heavy: true });   // hụt: tốn lượt quậy và hồi chiêu nhưng chủ vườn không bị mất tượng, không có nhật ký
+  if (rnd() >= statueRate(st, myId)) { M.cd['h_stasteal_' + V.id] = (dayOf(now) + 1) * 24 * HOUR - 7 * HOUR; return ok(`🗿 Tượng nhà ${st.o} nặng quá, bạn khiêng không nổi! Hụt rồi nên phải sang ngày mai mới khiêng lại được (tỉ lệ khiêng được ${Math.round(statueRate(st, myId) * 100)}%).`, { heavy: true }); }   // hụt: tốn lượt quậy và hồi chiêu nhưng chủ vườn không bị mất tượng, không có nhật ký
   V.ts = null; stripSm(V); V.tsl = now; addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
   M.tg[k] = { l: st.l, o: st.o, oid: st.oid || '', t: st.t || now, ...(own ? {} : { x: 1 }) };   // tượng cướp bị đánh dấu (không chưng được); chính chủ giành lại thì không
   const m = own ? `🗿 Bạn GIÀNH LẠI được Tượng Thần Nông nhà mình (cấp ${st.l}) từ vườn ${V.name}! Tượng về Kho của bạn.` : `🗿 Bạn khiêng được Tượng Thần Nông nhà ${st.o} (cấp ${st.l}) của ${V.name}! Tượng được cất vào Kho (vẫn ghi là tượng nhà ${st.o}) nhưng là tượng TRỘM: không chưng được ở vườn bạn, chỉ rao bán ở Chợ hoặc trả lại người bị trộm.`;
