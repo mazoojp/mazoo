@@ -196,7 +196,7 @@ export function norm(F) {
   if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'dog' && !(F.dk && F.dk[m.dk])) delete F.ml[k];   // tin rao chó mà chó đã mất khỏi kho (bị chủ giành lại, đã bán) thì gỡ
   for (const [k, d] of Object.entries(F.dk)) if (d && d.l && !Object.values(F.ml).some(m => m && m.c === 'dog' && m.dk === k)) d.l = 0;
-  F.tg = F.tg && typeof F.tg === 'object' ? F.tg : {}; if (!F.ts || typeof F.ts !== 'object' || !(F.ts.l >= 1)) F.ts = null;
+  F.tg = F.tg && typeof F.tg === 'object' ? F.tg : {}; if (!F.ts || typeof F.ts !== 'object' || !(F.ts.l >= 1)) F.ts = null; if (!F.ts) stripSm(F);
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'statue' && !(F.tg[m.tg])) delete F.ml[k];   // tin rao tượng mà tượng không còn trong kho thì bỏ
   for (const [k, d] of Object.entries(F.tg)) if (d && d.s && !Object.values(F.ml).some(m => m && m.c === 'statue' && m.tg === k)) d.s = 0;
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
@@ -1331,9 +1331,11 @@ export function placeStatue(F, key, now) {
   F.ts = { l: d.l, o: d.o, oid: d.oid || '', t: d.t || now }; delete F.tg[key];
   return ok(`🗿 Đã chưng Tượng Thần Nông nhà ${d.o} (cấp ${d.l}) ở vườn: cây gieo từ giờ chín nhanh hơn ${Math.round(statueCut(d.l) * 100)}%.`);
 }
+/* 17/12/2026: gỡ/mất tượng khỏi vườn thì cây ĐANG TRỒNG cũng mất hệ số giảm thời gian (thời gian chín về như cũ) */
+export function stripSm(F) { for (const p of Object.values(F.p || {})) if (p && p.sm != null) delete p.sm; }
 export function takeStatue(F, now) {
   if (!F.ts) return no('Vườn chưa chưng tượng nào.'); F.tg = F.tg || {}; if (Object.keys(F.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng).`);
-  const k = stKey(now); F.tg[k] = { l: F.ts.l, o: F.ts.o, oid: F.ts.oid || '', t: F.ts.t || now }; F.ts = null; return ok('Đã gỡ tượng khỏi vườn, tượng về Kho (không còn giảm thời gian trồng).');
+  const k = stKey(now); F.tg[k] = { l: F.ts.l, o: F.ts.o, oid: F.ts.oid || '', t: F.ts.t || now }; F.ts = null; stripSm(F); return ok('Đã gỡ tượng khỏi vườn, tượng về Kho. Thời gian chín của cây đang trồng về như cũ (không còn giảm).');
 }
 export function upgradeStatue(F, where) {   // where = 'ts' (đang chưng) hoặc khoá trong Kho
   const d = where === 'ts' ? F.ts : F.tg && F.tg[where]; if (!d) return no('Không có tượng này.'); if (d.s) return no('Tượng đang rao bán, gỡ xuống rồi hãy nâng cấp.'); if (d.x) return no('Tượng trộm không nâng cấp được (chỉ rao bán hoặc trả lại).');
@@ -1380,7 +1382,7 @@ export function stealStatue(V, M, myId, rnd, now) {
   const out = defend(V, M, now, rnd, 'statue', 'stasteal'); if (out) return logIt(V, M, myId, now, out, 'stasteal', undefined, rnd);
   const st = V.ts, own = !!(st.oid && st.oid === myId);
   if (rnd() >= statueRate(st, myId)) return ok(`🗿 Tượng nhà ${st.o} nặng quá, bạn khiêng không nổi! Thử lại sau ${Math.ceil(PRANK_CD / MIN)} phút (tỉ lệ khiêng được ${Math.round(statueRate(st, myId) * 100)}%).`, { heavy: true });   // hụt: tốn lượt quậy và hồi chiêu nhưng chủ vườn không bị mất tượng, không có nhật ký
-  V.ts = null; V.tsl = now; addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
+  V.ts = null; stripSm(V); V.tsl = now; addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
   M.tg[k] = { l: st.l, o: st.o, oid: st.oid || '', t: st.t || now, ...(own ? {} : { x: 1 }) };   // tượng cướp bị đánh dấu (không chưng được); chính chủ giành lại thì không
   const m = own ? `🗿 Bạn GIÀNH LẠI được Tượng Thần Nông nhà mình (cấp ${st.l}) từ vườn ${V.name}! Tượng về Kho của bạn.` : `🗿 Bạn khiêng được Tượng Thần Nông nhà ${st.o} (cấp ${st.l}) của ${V.name}! Tượng được cất vào Kho (vẫn ghi là tượng nhà ${st.o}) nhưng là tượng TRỘM: không chưng được ở vườn bạn, chỉ rao bán ở Chợ hoặc trả lại người bị trộm.`;
   return logIt(V, M, myId, now, { ok: true, take: 0, m, c: 'statue' }, 'stasteal', { sl: st.l, sk: k }, rnd);
