@@ -52,11 +52,13 @@ export const MATS = {
 };
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
-  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần.' },
-  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần.' },
+  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần. Phí dùng thêm = 10% giá hạt của cây đó (cây rẻ gần như miễn phí).' },
+  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Phí dùng thêm = 15% giá hạt của cây đó.' },
   wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
 export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35;
+export const FERT_FEE = { fert: 0.10, boost: 0.15 };   // phí dùng phân tính theo giá hạt của cây (cây đắt thì phân đắt, tránh phân 25 xu mà lời hàng nghìn xu ở cây xoài)
+export const fertFee = (k, c) => Math.floor(((CROPS[c] || {}).seed || 0) * (FERT_FEE[k] || 0));
 export const ITEMS = {
   dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Nâng cấp để cắn trúng nhiều hơn.' },
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
@@ -91,7 +93,7 @@ export const PENS = {
 };
 export const unlocked = (F, kind) => (F.earn || 0) >= PENS[kind].unlock;
 export const unlockedList = F => Object.keys(PENS).filter(k => unlocked(F, k));
-export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return PENS[kind].buy * (n + 1) * (n + 1); };
+export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return Math.max(PENS[kind].buy, Math.round(PENS[kind].buy * Math.pow(n + 1, 1.5) / 10) * 10); };   // giá con thứ n+1 = giá gốc × (n+1)^1,5 (trước là ^2, quá đắt, không hoàn vốn)
 export const STARVE_MS = 24 * HOUR;   // hết thức ăn liền 24 giờ thì chết đói một con, rồi cứ 24 giờ nữa chết thêm
 export const MAXFED = 4 * HOUR;       // máng ăn đầy tối đa 4 giờ
 export const SCARE_MS = 10 * MIN;     // bị dọa thì nghỉ đẻ/cho sữa 10 phút
@@ -246,6 +248,7 @@ export function useShovel(F, i, now) {
 }
 export function applyFert(F, i, k, now) {
   const X = FERT[k]; if (!X) return no('Không có loại phân này.');
+  if (k === 'wash') return no('🪏 Xẻng chỉ dùng cho ô bị ỉa bậy hoặc cây chết, không bón cây được.');
   const p = F.p['p' + i], s = plotState(F, i, now);
   if (F.lv < X.lv) return no(`Cần cấp ${X.lv} mới dùng được ${X.n}.`);
   if (s.s === 'empty') return no('Ô trống, gieo hạt trước đã.');
@@ -254,8 +257,9 @@ export function applyFert(F, i, k, now) {
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const flag = k === 'fert' ? 'f' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
   if ((F.fz[k] || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
-  F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = 1; addXp(F, 1);
-  return ok(k === 'fert' ? 'Đã bón phân: cây sẽ cho nhiều quả hơn 🌿' : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡');
+  const fee = fertFee(k, p.c); if (F.gold < fee) return no(`Phí dùng ${X.n} cho ${CROPS[p.c].n.toLowerCase()} là ${fee} xu, bạn chưa đủ.`);
+  F.gold -= fee; F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = 1; addXp(F, 1);
+  return ok((k === 'fert' ? 'Đã bón phân: cây sẽ cho nhiều quả hơn 🌿' : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡') + (fee ? ` (phí −${fee} xu)` : ''), { fee });
 }
 export function buyFert(F, k, q) {
   const X = FERT[k]; if (!X) return no('Không có loại phân này.');
@@ -679,13 +683,13 @@ export const SKINS = [{ n: 'Gỗ', e: '🪵', cost: 0 }, { n: 'Đồng', e: '�
 export const DECOR = { tree: { n: 'Cây cảnh', e: '🌳', cost: 5000 }, fountain: { n: 'Đài phun nước', e: '⛲', cost: 50000 }, statue: { n: 'Tượng đài', e: '🗿', cost: 500000 }, castle: { n: 'Lâu đài', e: '🏰', cost: 5000000 } };
 export const TITLES = [{ n: 'Địa chủ', e: '🌾', cost: 20000 }, { n: 'Đại gia', e: '💰', cost: 200000 }, { n: 'Tỷ phú', e: '🤑', cost: 2000000 }, { n: 'Thiên hạ đệ nhất giàu', e: '👑', cost: 20000000 }];
 export const UPS = {
-  dog: { n: 'Chó săn', e: '🐕‍🦺', d: 'Chó cắn dữ hơn: tỉ lệ cắn và tiền phạt kẻ trộm tăng theo cấp (60%/70%/85%, phạt ×1,5/×2/×3)', lv: [{ cost: 20000, bite: 0.6, fine: 1.5 }, { cost: 100000, bite: 0.7, fine: 2 }, { cost: 500000, bite: 0.85, fine: 3 }] },
+  dog: { n: 'Chó săn', e: '🐕‍🦺', d: 'Nâng chó vượt cấp 5 thường (tối đa 70%): tỉ lệ cắn 75%/82%/90% và tiền phạt kẻ trộm ×1,5/×2/×3. Chó săn không bị trộm được.', lv: [{ cost: 20000, bite: 0.75, fine: 1.5 }, { cost: 100000, bite: 0.82, fine: 2 }, { cost: 500000, bite: 0.9, fine: 3 }] },
   tough: { n: 'Tường rào kiên cố', e: '🧱', cost: 50000, d: 'Rào tre mua về giữ vườn 6 giờ (thay vì 2 giờ)' },
   cam: { n: 'Camera an ninh', e: '🎥', cost: 200000, d: 'Mọi kẻ trộm/phá vườn bạn đều bị chụp mặt và phạt thêm ngay, không cần bắt quả tang' },
   trapx: { n: 'Bẫy cỡ lớn', e: '🪤', cost: 30000, d: 'Bẫy kẹp sập 80% (thay vì 60%) và phạt gấp đôi' },
 };
 export const upLv = (F, k) => (F.up && F.up[k]) || 0;
-export const CARD_PRICE = 50000, CARD_MAX = 5;
+export const CARD_PRICE = 2000, CARD_MAX = 5;
 export const LOA_COST = 2000, LOA_MAX = 80, LOA_GAP = 30000, BOUNTY_MIN = 100, WORKER_DAY = 3000, WORKER_MAX_DAYS = 7, MK_MAX_PRICE = 1000000;
 const cleanText = (t, max) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true; };
