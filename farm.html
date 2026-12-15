@@ -661,7 +661,9 @@ async function mkBuy(sid, slot) {
   if (!rr.ok) { await B.txn(uPath(sid) + '/sale', cur => { if (cur && cur[key]) { cur = { ...cur }; delete cur[key]; return Object.keys(cur).length ? cur : null; } return cur; }); say(rr.m, true); return render(); }
   say(rr.m); r.srcKey = rr.srcKey; R.tlAdd(F, 'b' + key, { t, k: 'buy', n: sellerName(sid), c: r.c, q: r.q, g: r.cost, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) });
   const ex = {}; if (r.srcKey) ex[uPath(sid) + '/dk/' + r.srcKey] = null;
-  await saveMine(ex);
+  await saveMine(ex);   // lưu phần của người mua TRƯỚC (không chờ mạng giữa lúc đã trừ tiền và lúc lưu)
+  /* 16/12/2026: hàng người bán đăng trên chợ PHẢI giảm/biến mất ngay khi có người mua, kể cả lúc người bán đang offline (trước đây tin rao ở bảng chợ vẫn nguyên cho tới khi người bán mở game). Chỉ sửa bản hiển thị (rank/ml); số liệu thật do người bán chốt khi vào game. */
+  try { await B.txn('farm/rank/' + sid + '/ml/' + slot, cur => { if (!cur || cur.c !== mk.c || (+cur.p || 0) !== (+mk.p || 0)) return undefined; const nq = (+cur.q || 0) - r.q; return nq > 0 ? { ...cur, q: nq } : null; }); } catch (e) {}
 }
 async function wantSell(bid, slot) {
   slot = String(slot == null ? '0' : slot); const w = await B.get(uPath(bid) + '/wl/' + slot); if (!w) return say('Tin rao mua này vừa bị gỡ.', true);
