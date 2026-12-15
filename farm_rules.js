@@ -108,14 +108,16 @@ export const DK_MAX = 5;   // kho chó (F.dk = { khoá: { o: tên nhà cũ, oid,
 const sellable = c => !!THING[c] && !THING[c].hidden;
 /* chuồng trại: mở khoá theo TỔNG XU ĐÃ KIẾM (F.earn). Con thứ n+1 giá buy·(n+1)² như mua đất. */
 export const PENS = {
-  hen: { n: 'Chuồng gà', a: 'Gà', e: '🐔', unlock: 10000, buy: 50, capMax: 8, prod: 'egg', every: 15 * MIN, store: 8, feed: { carrot: 30 * MIN, corn: 90 * MIN } },
-  duck: { n: 'Chuồng vịt', a: 'Vịt', e: '🦆', unlock: 20000, buy: 120, capMax: 8, prod: 'duckegg', every: 25 * MIN, store: 6, feed: { strawberry: 40 * MIN, corn: 100 * MIN } },
-  pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { tomato: 60 * MIN, melon: 2 * HOUR } },
-  cow: { n: 'Chuồng bò', a: 'Bò', e: '🐄', unlock: 100000, buy: 600, capMax: 5, prod: 'milk', every: 30 * MIN, store: 4, feed: { corn: 60 * MIN, pumpkin: 3 * HOUR } },
-  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { pumpkin: 3 * HOUR, melon: 90 * MIN } },
-  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', unlock: 10000000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { sunflower: 12 * HOUR, apple: 12 * HOUR } },
+  hen: { n: 'Chuồng gà', a: 'Gà', e: '🐔', lv: 6, unlock: 10000, buy: 50, capMax: 8, prod: 'egg', every: 15 * MIN, store: 8, feed: { carrot: 30 * MIN, corn: 90 * MIN } },
+  duck: { n: 'Chuồng vịt', a: 'Vịt', e: '🦆', lv: 8, unlock: 20000, buy: 120, capMax: 8, prod: 'duckegg', every: 25 * MIN, store: 6, feed: { strawberry: 40 * MIN, corn: 100 * MIN } },
+  pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', lv: 10, unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { tomato: 60 * MIN, melon: 2 * HOUR } },
+  cow: { n: 'Chuồng bò', a: 'Bò', e: '🐄', lv: 12, unlock: 100000, buy: 600, capMax: 5, prod: 'milk', every: 30 * MIN, store: 4, feed: { corn: 60 * MIN, pumpkin: 3 * HOUR } },
+  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 18, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { pumpkin: 3 * HOUR, melon: 90 * MIN } },
+  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 25, unlock: 10000000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { sunflower: 12 * HOUR, apple: 12 * HOUR } },
 };
-export const unlocked = (F, kind) => (F.earn || 0) >= PENS[kind].unlock;
+/* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25). Người chơi đã đạt mốc trước ngày này (F.ms) hoặc đang nuôi chuồng đó thì được giữ nguyên, không bị khoá lại. */
+export const penLevelOk = (F, kind) => (F.lv || 1) >= PENS[kind].lv || (F.ms || 0) > Object.keys(PENS).indexOf(kind) || ((F.an && F.an[kind] && F.an[kind].n > 0) || false);
+export const unlocked = (F, kind) => (F.earn || 0) >= PENS[kind].unlock && penLevelOk(F, kind);
 export const unlockedList = F => Object.keys(PENS).filter(k => unlocked(F, k));
 export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return Math.max(PENS[kind].buy, Math.round(PENS[kind].buy * Math.pow(n + 1, 1.5) / 10) * 10); };   // giá con thứ n+1 = giá gốc × (n+1)^1,5 (trước là ^2, quá đắt, không hoàn vốn)
 export const STARVE_MS = 24 * HOUR;   // hết thức ăn liền 24 giờ thì chết đói một con, rồi cứ 24 giờ nữa chết thêm
@@ -412,7 +414,7 @@ export function penView(F, kind, now) {
 }
 export function buyAnimal(F, kind, now) {
   const D = PENS[kind]; if (!D) return no('Không có chuồng này.');
-  if (!unlocked(F, kind)) return no(`Cần kiếm tổng cộng ${D.unlock} xu để mở ${D.n.toLowerCase()}.`);
+  if (!unlocked(F, kind)) return no((F.earn || 0) < D.unlock ? `Cần kiếm tổng cộng ${D.unlock} xu để mở ${D.n.toLowerCase()}.` : `Cần đạt cấp ${D.lv} để mở ${D.n.toLowerCase()} (bạn cấp ${F.lv || 1}).`);
   const pb = penBan(F, kind, now); if (pb > 0) return no(`${D.n} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(pb / HOUR)} giờ nữa mới mua con mới được.`);
   if (!F.an[kind]) F.an[kind] = { n: 0, cap: D.capMax, held: 0, at: now, fed: 0 };
   const P = F.an[kind]; P.cap = D.capMax; penTick(F, kind, now);
@@ -442,7 +444,7 @@ export function renameFarm(F, name) {
 export const PEN_RENAME = 100, PEN_NAME_MAX = 20;
 export const penNameOf = (F, kind) => { const n = F && F.pn && F.pn[kind]; return (n && String(n).trim()) || (PENS[kind] || {}).n || kind; };
 export function renamePen(F, kind, name) {
-  const D = PENS[kind]; if (!D) return no('Không có chuồng này.'); if (!unlocked(F, kind)) return no('Chuồng này chưa mở khoá.');
+  const D = PENS[kind]; if (!D) return no('Không có chuồng này.'); if (!unlocked(F, kind)) return no((F.earn || 0) >= D.unlock ? `Chuồng này cần đạt cấp ${D.lv} mới mở được.` : 'Chuồng này chưa mở khoá.');
   F.pn = F.pn || {}; const cur = F.pn[kind] || '', n = String(name == null ? '' : name).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, PEN_NAME_MAX);
   if (!n || n === D.n) { if (!cur) return no('Chuồng đang dùng tên mặc định rồi.'); delete F.pn[kind]; return ok(`Đã trả tên chuồng về "${D.n}".`); }
   if (n === cur) return no('Tên mới trùng tên cũ, không đổi gì cả.');
