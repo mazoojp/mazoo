@@ -320,7 +320,12 @@ export function buyFert(F, k, q) {
 export const CROP_XP_RATE = 0.2;
 export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
 /* 15/12/2026: số đơn thường cần để lên MỘT cấp: cấp 1–5 ≈ 2 đơn; cấp 6–7 ≈ 3; cấp 8–10 ≈ 4; cấp 11 trở đi ≈ 5. Kinh nghiệm mỗi đơn = bậc cấp hiện tại / số đơn đó (đơn không giới hạn nên chắc chắn lên tới cấp 10) */
+export const orderXpOf = (lv, o) => { const base = orderXp(lv); if (lv <= 2 || !o || !Object.keys(o.need || {}).some(k => CROPS[k])) return base; const m = Math.min(1.8, Math.max(0.7, orderPoints(o) / ORDER_P0)); return Math.max(5, Math.round(base * m / 5) * 5); };
 export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : lv <= 12 ? 5 : Math.min(10, 5 + Math.floor((lv - 10) / 3)));   // càng lên cao càng cần nhiều đơn: cấp 13 → 6, 16 → 7, 19 → 8, 22 → 9, từ cấp 25 → 10
+/* KINH NGHIỆM THEO KÍCH CỠ ĐƠN (16/12/2026): đơn càng nhiều đồ (nguyên liệu + trái cây) thì kinh nghiệm càng nhiều, tiền thưởng cũng đã tính theo giá trị đồ. Điểm đơn = số nguyên liệu + số trái cây × trọng số theo giá (cây rẻ 1, vừa 1,5, đắt 2,5, rất đắt 4). Kinh nghiệm = orderXp(cấp) × (điểm đơn / ORDER_P0), kẹp 0,7–1,8 nên đơn trung bình vẫn cho đúng mức cũ. Cấp 1–2 và đơn cũ không có trái cây giữ nguyên mức cũ. */
+const cropW = k => { const p = CROPS[k].price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
+export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] ? cropW(k) : 1) * (+q || 0), 0);
+export const ORDER_P0 = 15.5;
 export const orderXp = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
 const MAT_KEYS = Object.keys(MATS), MAT_W = [36, 36, 10, 10, 4, 4], MAT_DROP = 0.7;
 const matPerm = seed => { const a = MAT_KEYS.slice(); let x = (Math.floor(+seed) >>> 0) || 1; for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -334,7 +339,7 @@ export const CROP_MATS = {
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 4, strawberry: 5.5, corn: 2.7, tomato: 2.6, melon: 4.2, pumpkin: 6.5, sunflower: 7, apple: 11, mango: 17 };
+export const MATS_E = { carrot: 3, strawberry: 4, corn: 2.2, tomato: 2.2, melon: 3.2, pumpkin: 4, sunflower: 4.5, apple: 6, mango: 8 };
 export function rollMats(F, n, rnd = Math.random, crop = '') {
   const a = matPerm(F.mp), got = {}, pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
   const w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0);
@@ -780,14 +785,15 @@ export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
   /* chọn tối đa 3 loại nguyên liệu theo ĐÚNG tỉ lệ vườn này làm ra được (loại hay rơi thì hay được hỏi, loại hiếm rơi thì ít khi bị hỏi), để thứ đơn đòi khớp với thứ vườn làm ra */
   while (ks.length < 3 && left.length) { const w = left.map(k => pools.supply[k] || 0.1), tot = w.reduce((x, y) => x + y, 0); let r = rnd() * tot, i = 0; for (; i < left.length - 1; i++) { if ((r -= w[i]) < 0) break; } ks.push(left.splice(i, 1)[0]); }
-  const need = {}; let val = 0; ks.forEach(k => { const q = 2 + Math.floor(rnd() * 4); need[k] = q; val += q * MATS[k].price; });
+  const need = {}; let val = 0; ks.forEach(k => { const q = 1 + Math.floor(rnd() * 3); need[k] = q; val += q * MATS[k].price; });   // 1–3 mỗi loại (giảm từ 2–5 khi giảm tỉ lệ rơi)
   /* 16/12/2026: đơn thường có KÈM hoa quả (cây trồng), CHỈ gồm cây mà người chơi trồng được (cấp ≤ cấp mình, không vượt cấp). Thưởng cộng thêm 1,3 lần giá trị cây. Đơn VIP thì được kèm cả cây vượt cấp. */
   const pool = pools.crops.slice(); for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [pool[j], pool[k]] = [pool[k], pool[j]]; }
-  let cropVal = 0; pool.slice(0, pool.length >= 3 && rnd() < 0.5 ? 2 : 1).forEach(k => { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; });
-  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 4 + cropVal * 1.3) / 10) * 10, n };
+  const nCrop = 1 + (pool.length >= 3 && rnd() < 0.6 ? 1 : 0) + (pool.length >= 4 && rnd() < 0.25 ? 1 : 0);   // 1–3 loại trái cây (ít loại cây thì chỉ 1)
+  let cropVal = 0; pool.slice(0, nCrop).forEach(k => { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; });
+  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 + cropVal * 1.3) / 10) * 10, n };
 }
 /* số cây kèm trong đơn: cây rẻ nhiều, cây đắt ít (mul = 1 đơn thường, 2 đơn VIP) */
-export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [3, 4] : p <= 75 ? [2, 3] : p <= 400 ? [1, 2] : [1, 1]; return (lo + Math.floor(rnd() * sp)) * mul; };
+export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [4, 3] : p <= 75 ? [3, 3] : p <= 400 ? [2, 2] : [1, 2]; return (lo + Math.floor(rnd() * sp)) * mul; };   // 16/12/2026: tăng số trái cây kèm theo
 export function ensureOrders(F) {
   F.ob = F.ob && typeof F.ob === 'object' ? F.ob : {}; F.ob.s = Math.max(0, Math.floor(+F.ob.s) || 0); F.ob.o = F.ob.o && typeof F.ob.o === 'object' ? F.ob.o : {};
   for (let i = 0; i < ORDER_SLOTS; i++) if (!F.ob.o[i] && !(F.ob.sh && F.ob.sh.slot === i)) F.ob.o[i] = genOrder(F, F.ob.s++);
@@ -802,8 +808,8 @@ export function sendOrder(F, slot, now) {
   const o = B.o[slot]; if (!o) return no('Đơn này không có.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${(THING[k] || MATS[k] || { n: k }).n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
-  B.sh = { slot: +slot, t: now, o }; delete B.o[slot];
-  return ok(`📦 Đã gửi đơn của ${o.who}, 30 phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(orderXp(F.lv))} kinh nghiệm).`);
+  o.xp = orderXpOf(F.lv, o); B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
+  return ok(`📦 Đã gửi đơn của ${o.who}, 30 phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm).`);
 }
 /* ---- ĐƠN VIP mỗi ngày (giờ Việt Nam, giống nhau cho mọi người): cần NHIỀU nguyên liệu (4 loại × 6) + VIP_GEMS 💠 Ngọc Thần Nông (rơi cực hiếm), thưởng RẤT LỚN. Mỗi ngày chỉ gửi được một lần, cũng đi qua ống 30 phút. Ngọc giữ qua các ngày nên phải tích rất lâu. ---- */
 export const VIP_MATS = 5, VIP_QTY = 10, VIP_SHIP_MS = 24 * HOUR;   // 15/12/2026: tăng nguyên liệu thường từ 4 loại × 6 (24 món) lên 5 loại × 10 (50 món)   // đơn VIP có ống giao riêng 24 giờ (không chặn ống 30 phút của đơn thường)
@@ -841,7 +847,7 @@ export function sendVip(F, now) {
 /* gọi liên tục (khi mở game, mỗi giây): hết 30 phút thì giao hàng, trả thưởng và tạo đơn mới. Trả { gold, xp, who } hoặc null */
 export function settleShip(F, now, rnd = Math.random) {
   if (!F.ob || !F.ob.sh) return null; const sh = F.ob.sh; if (now < (+sh.t || 0) + ORDER_SHIP_MS) return null;
-  const o = sh.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = orderXp(F.lv);
+  const o = sh.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = o.xp != null ? Math.max(0, Math.floor(+o.xp) || 0) : orderXp(F.lv);
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.sh = null; F.ob.o = F.ob.o || {};
   F.ob.o[sh.slot] = genOrder(F, F.ob.s++); F.ob.d = (F.ob.d || 0) + 1;
   const seal = rnd() < SEAL_RATE; if (seal) F.inv.seal = (F.inv.seal || 0) + 1;
