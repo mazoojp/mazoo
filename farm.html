@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=42';
+import * as R from './farm_rules.js?v=43';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -191,7 +191,9 @@ function localBackend() {
     update: async u => { const db = load(); for (const [p, v] of Object.entries(u)) setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
     txn: async (p, fn) => { const db = load(), cur = getP(db, p) ?? null, nv = fn(cur === null ? null : JSON.parse(JSON.stringify(cur))); if (nv === undefined) return false; setP(db, p, nv === null ? null : nv); save(db); return true; },   // giao dịch nguyên tử: fn(giá trị cũ) trả giá trị mới, hoặc undefined để huỷ
     watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); },
-    watchLast: (p, n, cb) => { const w = { p, cb: v => cb(v ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-n)) : null) }; W.push(w); w.cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
+    watchLast: (p, n, cb) => { const w = { p, cb: v => cb(v ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-n)) : null) }; W.push(w); w.cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); },
+    watchRange: (p, from, to, n, cb) => { const w = { p, cb: v => cb(v ? Object.fromEntries(Object.entries(v).filter(([k]) => k >= from && k <= to).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-n)) : null) }; W.push(w); w.cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); },
+    getFirst: async (p, n, from, to) => { const v = getP(load(), p); return v ? Object.fromEntries(Object.entries(v).filter(([k]) => k >= from && k <= to).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, n)) : null; } };
 }
 async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
@@ -208,7 +210,9 @@ async function makeBackend() {
       serverOffset: (() => { const o = { v: 0 }; try { M.onValue(M.ref(db, '.info/serverTimeOffset'), s => { o.v = +s.val() || 0; }); } catch (e) {} return o; })(),   // lệch giữa đồng hồ máy và máy chủ Firebase (để vé số không bị gian lận bằng cách chỉnh đồng hồ)
       txn: async (p, fn) => (await M.runTransaction(M.ref(db, p), fn)).committed,   // hai người bấm cùng lúc: máy chủ chạy lại fn với dữ liệu mới nhất cho người đến sau
       watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())),
-      watchLast: (p, n, cb) => M.onValue(M.query(M.ref(db, p), M.orderByKey(), M.limitToLast(n)), s => cb(s.val())) };
+      watchLast: (p, n, cb) => M.onValue(M.query(M.ref(db, p), M.orderByKey(), M.limitToLast(n)), s => cb(s.val())),
+      watchRange: (p, from, to, n, cb) => M.onValue(M.query(M.ref(db, p), M.orderByKey(), M.startAt(from), M.endAt(to), M.limitToLast(n)), s => cb(s.val())),
+      getFirst: async (p, n, from, to) => (await M.get(M.query(M.ref(db, p), M.orderByKey(), M.startAt(from), M.endAt(to), M.limitToFirst(n)))).val() };   // n mục CŨ NHẤT trong dải khoá [from, to] (dọn tin quá hạn)   // đọc riêng một dải khoá (bản tin làng)
   }
   return localBackend();
 }
@@ -749,7 +753,7 @@ async function doLike(k, v) {
   render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
 function newsHtml() {
-  const all = Object.entries(CH.msgs || {}).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
+  const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
   const items = [...all.filter(m => m._adm).slice(0, 5), ...all.filter(m => !m._adm).slice(0, 10)];   // tin admin luôn nằm trên đầu (mới nhất trước), rồi tới loa làng và sự kiện
   const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
   const adm = isAdmin() ? `<div class="frm"><input id="newsin" maxlength="190" placeholder="Thông báo chung gửi cả làng (chỉ admin)…" value="${esc(MKD.news || '')}" style="flex:1;min-width:180px"><button class="primary" data-a="newspost">📣 Đăng</button></div>` : '';
@@ -873,7 +877,7 @@ function rulesView() {
   <h3>Home và quà 5 giờ sáng 🏠🎁</h3><p>Tab <b>Home</b> là trang chủ: các ô Vườn, Chuồng &amp; Xưởng, Nhà kho, Cửa hàng, Chợ, Hàng xóm, Nhật ký, Xếp hạng, Luật chơi, kèm <b>bản tin chung của làng</b> (thông báo admin, loa làng, người lên cấp, mở khoá chuồng). Mỗi ngày <b>5 giờ sáng giờ Việt Nam</b> (7 giờ sáng giờ Nhật) có <b>${R.GIFT_SLOTS} hộp quà bí ẩn</b> (bấm mở mới biết: 100 xu, 💊 thuốc sổ thêm 2 lần ỉa, 🧻 dọn phân miễn phí, 💩 phiếu ném phân, 🍌 vỏ chuối, 🎒 đồ nghề, 🤡 mũi hề…, hiệu lực trong ngày) cho ba tài khoản bấm nhận sớm nhất. Mỗi tài khoản chỉ bấm được một lần mỗi ngày.</p>
   <h3>Chợ làng chia gian hàng 🏘️</h3><ul><li>Tab <b>Chợ</b> có 6 gian: <b>🏪 Chợ chung</b> (mua bán đồ), <b>📢 Rao mua</b>, <b>🥣 Xin ăn</b>, <b>🎁 Tặng quà</b>, <b>🎰 Lô đề</b> và <b>🎍 Jumbo</b>. Bấm tên gian ở đầu trang để vào.</li><li><b>🎰 Lô đề</b>: mỗi ngày dò theo <b>kết quả xổ số miền Bắc thật</b> (quay 18:15), đóng cược 18:00. <b>🎍 Jumbo</b>: mua vé tháng 12, sổ theo kết quả xổ số miền Bắc thật ngày 01/01 năm sau. Cả hai chỉ chơi bằng <b>xu ảo</b> trong game, không đổi ra tiền thật.</li><li>Hai trò này có nguy cơ mất xu, hãy cược vừa phải. Hai gian có thông báo luật và tỉ lệ ngay trong gian.</li></ul>
   <h3>Lên cấp</h3><p>Trồng trọt chỉ cho <b>rất ít</b> kinh nghiệm. Muốn lên cấp nhanh thì làm <b>đơn hàng thị trấn</b> 📋 mỗi ngày: đơn hàng <b>không giới hạn số lượng</b>: gửi một đơn mất <b>30 phút</b> để giao (mỗi lúc một đơn), giao xong nhận thưởng và có đơn mới. Mỗi đơn cho kinh nghiệm bằng khoảng <b>1/${R.ORDER_N} bậc cấp hiện tại</b>, nên cần đủ nguyên liệu mới gửi tiếp được. Cần nguyên liệu thì trồng cây để nhặt, hoặc mua của người chơi khác ở 🏪 Chợ. Dưới cấp ${R.SLOW_FROM} mỗi cấp cần ít kinh nghiệm; từ <b>cấp ${R.SLOW_FROM}</b> mỗi cấp cần ${fm(R.stepXp(R.SLOW_FROM))} kinh nghiệm để lên cấp ${R.SLOW_FROM + 1}, mỗi cấp sau tăng thêm khoảng 8%. Đầu trang có số kinh nghiệm hiện có và số cần để lên cấp tiếp theo.</p>
-  <h3>Nguyên liệu và đơn hàng 📋</h3><p><b>Đơn thường kèm cả hoa quả (cây trồng)</b>, nhưng chỉ cây mà <b>cấp của bạn trồng được</b> (không có cây vượt cấp); <b>đơn VIP</b> thì có thể kèm cả cây vượt cấp (phải mua ở Chợ). Thu hoạch cây có thể nhặt thêm <b>nguyên liệu</b> (🌿 thảo mộc, 🍄 nấm, 🐝 mật ong, 🫒 dầu ăn, 🌶️ ớt, 🌾 bột mì). Mỗi ngày có 3 <b>đơn hàng thị trấn</b> cần 3 loại nguyên liệu, giao đủ thì nhận xu và kinh nghiệm. Thiếu loại nào thì mua ở 🏪 Chợ hoặc nhờ người chơi khác. Mỗi người có sẵn <b>${R.MK_SLOTS_BASE} ô bán</b> trên Chợ; muốn thêm ô thì trả xu (${R.MK_SLOT_COSTS.map(fm).join(' / ')} xu cho ô thứ ${R.MK_SLOTS_BASE + 1}, ${R.MK_SLOTS_BASE + 2}…, tối đa ${R.MK_SLOTS_MAX} ô). Hết xu thì có thể 🙏 <b>quỳ xin ăn</b> ở Chợ (mỗi lần tối đa ${R.BEG_MAX} xu), ai đi chợ thấy thương thì cho.</p>
+  <h3>Nguyên liệu và đơn hàng 📋</h3><p><b>Đơn thường chỉ đòi thứ vườn của bạn làm ra được</b>: cây đang trồng và các nguyên liệu mà những cây đó rơi ra khi thu hoạch (rơi nhiều hơn trước). Trồng <b>2 đến 3 loại cây khác nhau</b> để có đủ loại nguyên liệu, người chơi bình thường làm được khoảng <b>5 đến 6 đơn mỗi ngày</b>. <b>Đơn thường kèm cả hoa quả (cây trồng)</b>, nhưng chỉ cây mà <b>cấp của bạn trồng được</b> (không có cây vượt cấp); <b>đơn VIP</b> thì có thể kèm cả cây vượt cấp (phải mua ở Chợ). Thu hoạch cây có thể nhặt thêm <b>nguyên liệu</b> (🌿 thảo mộc, 🍄 nấm, 🐝 mật ong, 🫒 dầu ăn, 🌶️ ớt, 🌾 bột mì). Mỗi ngày có 3 <b>đơn hàng thị trấn</b> cần 3 loại nguyên liệu, giao đủ thì nhận xu và kinh nghiệm. Thiếu loại nào thì mua ở 🏪 Chợ hoặc nhờ người chơi khác. Mỗi người có sẵn <b>${R.MK_SLOTS_BASE} ô bán</b> trên Chợ; muốn thêm ô thì trả xu (${R.MK_SLOT_COSTS.map(fm).join(' / ')} xu cho ô thứ ${R.MK_SLOTS_BASE + 1}, ${R.MK_SLOTS_BASE + 2}…, tối đa ${R.MK_SLOTS_MAX} ô). Hết xu thì có thể 🙏 <b>quỳ xin ăn</b> ở Chợ (mỗi lần tối đa ${R.BEG_MAX} xu), ai đi chợ thấy thương thì cho.</p>
   <h3>Làm vườn</h3><p><b>Giống chính là cây trong kho:</b> trồng 1 ô tốn <b>1 cây cùng loại</b>, cửa hàng <b>không bán giống</b>. Gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. <b>Trồng trước rồi mới bán</b>: bán hết cây thì hết giống, lỡ bán hết thì lên 🏪 <b>Chợ</b> mua lại của người khác. Mới vào hoặc mới có luật này được tặng một gói giống nhỏ. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
   <h3>Chat và oẳn tù tì 💬✊</h3><p>Nút <b>💬</b> góc phải dưới: chat với cả làng (tin giữ 7 ngày) và chơi <b>oẳn tù tì với Bác Ba</b>: cược bao nhiêu xu cũng được miễn bạn đủ tiền (chọn mức có sẵn hoặc tự nhập số), thắng được tiền cược, thua mất tiền cược, hoà thì không sao. Có thể <b>thách người chơi thật</b> ở tab 🧑‍🤝‍🧑: lời thách hiện trên chat, người nhận kèo cũng phải đủ xu. tối đa 20 ván mỗi ngày, tiền thắng không tính vào mốc mở chuồng.</p>
   <h3>Dành cho người nhiều xu 💎</h3><ul><li><b>Khoe của</b> (Cửa hàng): nâng bảng tên vườn gỗ → đồng → bạc → vàng → kim cương, mua đồ trang trí (cây cảnh, đài phun nước, tượng đài, lâu đài) và danh hiệu (Địa chủ, Đại gia, Tỷ phú, Thiên hạ đệ nhất giàu) hiện cạnh tên bạn.</li><li><b>Loa làng</b> 📢 (nút trong khung chat, ${fm(R.LOA_COST)} xu): phát một câu cho cả làng thấy, nổi bật ở chat và đầu trang.</li><li><b>Treo thưởng</b> 💰 (Nhật ký): trả trước để treo thưởng lên đầu kẻ trộm, ai bắt quả tang hắn thì nhận hết tiền thưởng.</li><li><b>Phòng thủ cao cấp</b>: chó săn, tường rào kiên cố, camera an ninh 🎥, bẫy cỡ lớn. <b>Thuốc tiêu chảy</b> 💊 (thẻ tiêu chảy): uống thuốc là ỉa liền, không hồi chiêu và không tính vào 3 lần ỉa tự nhiên mỗi ngày (cách nhau 3 giờ), tối đa ${R.PILL_DAILY} viên mỗi ngày.</li><li><b>Xưởng chế biến</b> 🏭 (tab Chuồng): làm bánh, phô mai, mứt, bánh bí bán đắt hơn nguyên liệu.</li><li><b>Thuê người làm</b> 🧑‍🌾: tự bắt sâu, thu hoạch và gieo lại khi bạn đang bận.</li><li><b>Cây và vật nuôi huyền thoại</b>: Táo vàng (cấp 12), Xoài kim cương (cấp 16); chuồng hươu thần (tổng xu kiếm được 1 triệu) và chuồng rồng (10 triệu).</li><li><b>Chợ</b> 🏪: đăng bán nông sản, trứng, sữa cho người khác (mỗi người một mặt hàng), mua hàng của họ, hoặc tặng quà xu và nông sản.</li></ul>
@@ -901,7 +905,7 @@ function render() {
   const tabs = [['home', '🏠', 'Home'], ['farm', '🌱', 'Vườn'], ['pen', '🐔', 'Chuồng'], ['inv', '📦', 'Kho'], ['shop', '🛒', 'Cửa hàng'], ['od', '📋', 'Đơn hàng'], ['mk', '🏪', 'Chợ'], ['near', '🏘️', 'Hàng xóm']].map(([k, ic, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') || (k === 'home' && SUBVIEWS.includes(view) && view !== 'mk' && view !== 'od') ? 'on' : ''}" data-a="tab" data-k="${k}"><span class="ti">${ic}</span><span>${n}${k === 'home' && Object.values(F.log).some(e => (e.k === 'steal' || e.k === 'dogsteal') && now() - e.t < 3600e3) ? ' 🔴' : ''}</span></button>`).join('');
   const body = { home: homeView, farm: farmView, pen: penView, inv: invView, shop: shopView, near: nearView, mk: mkView, od: odView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
   const scr = document.scrollingElement.scrollTop;
-  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const lb = Object.values(CH.msgs || {}).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
+  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const lb = Object.values({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
   document.scrollingElement.scrollTop = scr;
 }
 $app.addEventListener('click', e => {
@@ -990,7 +994,7 @@ $app.addEventListener('click', e => {
   else if (a === 'collect') { const r = R.collectPen(F, d.k, t); act(r, { [uPath(pid) + '/ps/' + d.k]: null }); }
 });
 /* ---------- cửa sổ chat + oẳn tù tì ---------- */
-const CH = { share: '', pshare: '', pshareCid: '', reply: null, target: null, open: false, tab: 'chat', rt: 'bot', msgs: {}, un: null, bet: 20, pbet: 100, res: '', pres: '', pvmsg: '', last: 0, lastTxt: '', draft: '', err: '' };
+const CH = { share: '', pshare: '', pshareCid: '', reply: null, target: null, open: false, tab: 'chat', rt: 'bot', msgs: {}, news: {}, un: null, nun: null, bet: 20, pbet: 100, res: '', pres: '', pvmsg: '', last: 0, lastTxt: '', draft: '', err: '' };
 const CH_KEEP = 7 * 86400000, chSeen = () => +(ls.get('farm_chat_seen') || 0);
 const chTime = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const RQ = '\u2063';   // cùng cách mã hoá trích dẫn với chat Ma sói / bong bóng: RQ + tên + RQ + đoạn trích + RQ + nội dung
@@ -1001,11 +1005,22 @@ const embOn = () => { try { return parent !== window && parent.__fcOn === true; 
 function chatInit() {
   if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('scroll', ev => { const t = ev.target; if (t && t.id === 'chml' && t.scrollHeight - t.scrollTop - t.clientHeight < 40 && CH.nn) { CH.nn = 0; chNewBtn(); } }, true); d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); d.addEventListener('change', e => { if (e.target.id === 'pvto') { const id = e.target.value, r = rank && rank[id]; CH.target = id && r ? { id, name: r.n } : null; chDraw(); } }); d.addEventListener('input', e => { const v = Math.floor(+e.target.value); if (e.target.id === 'betin' && v > 0) CH.bet = v; if (e.target.id === 'pvbet' && v > 0) CH.pbet = v; }); }
   /* dọn tin > 7 ngày: lề 10 phút để luật máy chủ (chỉ cho xoá tin quá 7 ngày) không từ chối cả lô khi đồng hồ lệch */
-  let first = true; if (CH.un) CH.un(); CH.un = B.watchLast('farm/chat', 120, v => { CH.msgs = v || {}; if (first || now() - (CH.cleanAt || 0) > 600000) { first = false; CH.cleanAt = now(); const cut = now() - CH_KEEP - 600000; const old = Object.entries(CH.msgs).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length) { const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } } chDraw(); });   // tin (và bản tin làng) quá 7 ngày thì xoá
+  if (CH.nun) CH.nun(); CH.nun = B.watchRange('farm/chat', NEWS_PFX, NEWS_PFX + '\uf8ff', NEWS_MAX, v => { CH.news = v || {}; const cut = now() - CH_KEEP - 600000, old = Object.entries(CH.news).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length && now() - (CH.nCleanAt || 0) > 600000) { CH.nCleanAt = now(); const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } if (view === 'home' || view === 'near') render(); else chDraw(); });
+  let first = true; if (CH.un) CH.un(); CH.un = B.watchLast('farm/chat', 120, v => { CH.msgs = v || {}; if (first || now() - (CH.cleanAt || 0) > 600000) { first = false; CH.cleanAt = now(); const cut = now() - CH_KEEP - 600000; const old = Object.entries(CH.msgs).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length) { const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } } chDraw(); chSweep(); });   // tin (và bản tin làng) quá 7 ngày thì xoá
 }
 const chUnread = () => { const s = chSeen(); return Object.values(CH.msgs).filter(m => m && m.t > s && m.n !== myName).length; };
 const chId = () => now().toString(36).padStart(9, '0') + '_' + Math.random().toString(36).slice(2, 6);
-const chPost = x => B.update({ ['farm/chat/' + chId()]: { n: myName, x: String(x).slice(0, 200), t: now() } }).catch(() => {});
+/* BẢN TIN LÀNG: thông báo 🔔, tin admin 📣 và loa làng ghi thêm dưới khoá bắt đầu bằng NEWS_PFX ('0a_' xếp TRƯỚC mọi khoá chat '0m…') nên khung chat (120 tin mới nhất) không bao giờ nuốt chúng, và bản tin đọc riêng dải khoá này, giữ 7 ngày dù chat đông đến đâu. */
+const NEWS_PFX = '0a_', NEWS_MAX = 80;
+/* dọn tin quá 7 ngày NẰM NGOÀI cửa sổ 120 tin (chat đông thì tin cũ không còn trong cửa sổ nên trước đây không bao giờ bị dọn): mỗi 10 phút, mỗi máy xoá tối đa 40 tin CŨ NHẤT có khoá nhỏ hơn mốc 7 ngày. Luật máy chủ chỉ cho xoá tin quá 7 ngày nên máy chỉnh giờ sai cũng không xoá nhầm tin mới. */
+const chKeyAt = t => Math.max(0, t).toString(36).padStart(9, '0');
+async function chSweep() {
+  if (!B || now() - (CH.sweepAt || 0) < 600000) return; CH.sweepAt = now();
+  try { const to = chKeyAt(now() - CH_KEEP - 600000) + '~', old = await B.getFirst('farm/chat', 40, '0b', to);   // từ '0b' để bỏ qua các khoá bản tin '0a_' (bản tin tự dọn riêng)
+     const ks = Object.entries(old || {}).filter(([k, m]) => m && m.t < now() - CH_KEEP - 600000).map(([k]) => k); if (ks.length) { const u = {}; ks.forEach(k => { u['farm/chat/' + k] = null; }); await B.update(u); } } catch (e) {}
+}
+const isNewsText = (x, name) => typeof x === 'string' && (x.startsWith('🔔 ') || R.isLoa(x) || (x.startsWith('📣 ') && name === ADMIN_NAME));
+const chPost = x => { const s = String(x).slice(0, 200), isN = s.startsWith('🔔 ') || (s.startsWith('📣 ') && myName === ADMIN_NAME); return B.update({ ['farm/chat/' + (isN ? NEWS_PFX : '') + chId()]: { n: myName, x: s, t: now() } }).catch(() => {}); };   // 🔔 và 📣 chỉ vào bản tin (khỏi làm chat loãng)
 
 /* ---- oẳn tù tì cược xu giữa hai người chơi thật ----
    Kèo nằm ở farm/u/<người thách>/mt. Hai bên giấu lựa chọn bằng băm SHA-256 (cam kết) rồi mới lật; ai không lật trong 30 giây là xử thua.
@@ -1140,7 +1155,7 @@ async function chSend() {
   if (x === CH.lastTxt) { CH.err = 'Tin này vừa gửi rồi.'; return chDraw(); }
   CH.last = now(); CH.lastTxt = x; CH.err = ''; inp.value = ''; CH.draft = '';
   let xs = x; if (CH.reply) { const q = RQ + CH.reply.n.slice(0, 20) + RQ + CH.reply.x.slice(0, 40) + RQ; xs = q + x.slice(0, Math.max(1, 200 - q.length)); CH.reply = null; }
-  try { await B.update({ ['farm/chat/' + chId()]: { n: myName, x: xs, t: now() } }); } catch (e) { CH.err = 'Chưa gửi được (chủ trang cần dán luật "farm/chat" vào Firebase).'; chDraw(); }
+  try { const k0 = chId(), msg = { n: myName, x: xs, t: now() }, u0 = { ['farm/chat/' + k0]: msg }; if (R.isLoa(xs)) u0['farm/chat/' + NEWS_PFX + k0] = msg; await B.update(u0); } catch (e) { CH.err = 'Chưa gửi được (chủ trang cần dán luật "farm/chat" vào Firebase).'; chDraw(); }
   const i2 = document.getElementById('chin'); if (i2) i2.focus();
 }
 async function chClick(e) {

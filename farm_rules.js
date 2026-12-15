@@ -333,11 +333,13 @@ export const CROP_MATS = {
 };
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1 };
+/* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
+export const MATS_E = { carrot: 4, strawberry: 5.5, corn: 2.7, tomato: 2.6, melon: 4.2, pumpkin: 6.5, sunflower: 7, apple: 11, mango: 17 };
 export function rollMats(F, n, rnd = Math.random, crop = '') {
-  const a = matPerm(F.mp), got = {}, tries = 1 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0), pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
+  const a = matPerm(F.mp), got = {}, pool = (CROP_MATS[crop] || MAT_KEYS).filter(k => MATS[k]);
   const w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0);
-  const rate = CROP_DROP[crop] != null ? CROP_DROP[crop] : MAT_DROP;
-  for (let t = 0; t < tries; t++) { if (rnd() >= rate) continue; let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
+  const e = MATS_E[crop] != null ? MATS_E[crop] : 1, tries = Math.floor(e) + (rnd() < e - Math.floor(e) ? 1 : 0);
+  for (let t = 0; t < tries; t++) { let r = rnd() * tot, k = pool[pool.length - 1]; for (let q = 0; q < pool.length; q++) { if ((r -= w[q]) < 0) { k = pool[q]; break; } } got[k] = (got[k] || 0) + 1; }
   for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
 }
 export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${MATS[k].e} ${MATS[k].n}`).join(', ');
@@ -765,11 +767,22 @@ export function deliverOrder(F, i, now) {
 /* ---- ĐƠN HÀNG KIỂU MỚI (15/12/2026): số đơn KHÔNG giới hạn. Mỗi người có ORDER_SLOTS đơn đang mở (F.ob.o); bấm Gửi hàng thì trừ nguyên liệu và chạy "ống thời gian" ORDER_SHIP_MS (30 phút, F.ob.sh); xong thì nhận thưởng, đơn đó biến mất và một đơn MỚI được tạo ra, rồi gửi tiếp nếu đủ nguyên liệu. Mỗi lúc chỉ một đơn đang giao. ---- */
 export const ORDER_SLOTS = 3, ORDER_SHIP_MS = 30 * MIN;
 const orderRnd = (F, n) => { let x = (Math.imul(hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n + 1), 2654435761) >>> 0) || 1; return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296; };
+/* 16/12/2026: đơn thường chỉ đòi thứ NGƯỜI CHƠI LÀM RA ĐƯỢC: cây = các cây đang trồng ngoài vườn (không có thì cây trong kho, không có nữa thì mọi cây đã đủ cấp); nguyên liệu = các loại mà các cây đó rơi ra (thiếu thì bù bằng các loại của cây đủ cấp). Nhờ vậy người chơi trồng đủ 2–3 loại cây thì đơn nào cũng làm được từ chính vườn của mình. */
+export function orderPools(F) {
+  const lv = F.lv || 1, ok = c => CROPS[c] && CROPS[c].lv <= lv, all = Object.keys(CROPS).filter(ok), cnt = {};
+  for (const p of Object.values(F.p || {})) if (p && ok(p.c)) cnt[p.c] = (cnt[p.c] || 0) + 1;
+  if (!Object.keys(cnt).length) { const stock = Object.keys(F.inv || {}).filter(c => ok(c) && F.inv[c] > 0); for (const c of (stock.length ? stock : all)) cnt[c] = 1; }
+  const a = matPerm(F.mp), supply = {};   // kỳ vọng mỗi loại nguyên liệu vườn này làm ra: số ô × nguyên liệu mỗi lần thu × phần của loại đó trong nhóm rơi của cây
+  for (const [c, n] of Object.entries(cnt)) { const pool = (CROP_MATS[c] || []).filter(k => MATS[k]), w = pool.map(k => MAT_W[a.indexOf(k)] || 4), tot = w.reduce((x, y) => x + y, 0) || 1; pool.forEach((k, q) => { supply[k] = (supply[k] || 0) + n * (MATS_E[c] || 1) * w[q] / tot; }); }
+  return { crops: Object.keys(cnt), mats: Object.keys(supply), supply };
+}
 export function genOrder(F, n) {
-  const rnd = orderRnd(F, n), ks = MAT_KEYS.slice(); for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
-  const need = {}; let val = 0; ks.slice(0, 3).forEach(k => { const q = 2 + Math.floor(rnd() * 4); need[k] = q; val += q * MATS[k].price; });
+  const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
+  /* chọn tối đa 3 loại nguyên liệu theo ĐÚNG tỉ lệ vườn này làm ra được (loại hay rơi thì hay được hỏi, loại hiếm rơi thì ít khi bị hỏi), để thứ đơn đòi khớp với thứ vườn làm ra */
+  while (ks.length < 3 && left.length) { const w = left.map(k => pools.supply[k] || 0.1), tot = w.reduce((x, y) => x + y, 0); let r = rnd() * tot, i = 0; for (; i < left.length - 1; i++) { if ((r -= w[i]) < 0) break; } ks.push(left.splice(i, 1)[0]); }
+  const need = {}; let val = 0; ks.forEach(k => { const q = 2 + Math.floor(rnd() * 4); need[k] = q; val += q * MATS[k].price; });
   /* 16/12/2026: đơn thường có KÈM hoa quả (cây trồng), CHỈ gồm cây mà người chơi trồng được (cấp ≤ cấp mình, không vượt cấp). Thưởng cộng thêm 1,3 lần giá trị cây. Đơn VIP thì được kèm cả cây vượt cấp. */
-  const pool = Object.keys(CROPS).filter(k => CROPS[k].lv <= (F.lv || 1)); for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [pool[j], pool[k]] = [pool[k], pool[j]]; }
+  const pool = pools.crops.slice(); for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [pool[j], pool[k]] = [pool[k], pool[j]]; }
   let cropVal = 0; pool.slice(0, pool.length >= 3 && rnd() < 0.5 ? 2 : 1).forEach(k => { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; });
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 4 + cropVal * 1.3) / 10) * 10, n };
 }
