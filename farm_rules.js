@@ -86,19 +86,24 @@ THING.dog = { n: 'Chó', e: '🐕', price: ITEMS.dog.price, hidden: true };   //
 /* VẬT PHẨM VIP (quý hiếm), mỗi loại có nguồn rơi riêng. KHÔNG bán cho thị trấn (NPC), không tặng; RAO BÁN / mua / đổi ở Chợ được. price chỉ là GIÁ THAM KHẢO.
    Rơi theo thời gian: xác suất GEM_RATE mỗi GIỜ (ô cây lớn, hoặc mỗi giờ sinh sản của một sản phẩm chuồng). tier 2 = cực hiếm, chỉ người có chuồng hươu/rồng. */
 export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để có 1 cái so với Ngọc Thần Nông = 1); thưởng đơn VIP tăng theo tổng độ hiếm; giá tham khảo = 10.000 × w
-  gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 10000, tier: 1, how: 'Rơi khi THU HOẠCH cây: cây càng lâu chín càng dễ ra, cà rốt thì không bao giờ ra' },
-  phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 15000, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt' },
-  royal: { n: 'Tinh Hoàng Gia', e: '🏺', w: 2.2, price: 22000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò' },
+  gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 10000, tier: 1, how: 'Rơi khi THU HOẠCH cây (tỉ lệ cao nhất trong các vật phẩm VIP; 2 cây đầu là cà rốt, dâu tây không ra)' },
+  phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 15000, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt, hoặc hiếm hơn khi THU HOẠCH cây' },
+  royal: { n: 'Tinh Hoàng Gia', e: '🏺', w: 2.2, price: 22000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
   seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 45000, tier: 1, how: 'Có thể rơi (3%) mỗi lần GIAO XONG một đơn hàng thường' },
-  jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 60000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần (cực hiếm)' },
-  heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 80000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng (cực hiếm)' },
+  jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 60000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần, hoặc cực hiếm khi THU HOẠCH cây' },
+  heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 80000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
 export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.03;
 export const GEM_RATE = 0.001;   // xác suất rơi MỖI GIỜ một ô cây lớn (0,1%): mỗi lần thu hoạch roll với xác suất GEM_RATE × số giờ cây đã lớn. Chủ web chốt 15/12 (lần 2): 24 ô luôn đang lớn thì ~3,5 ngày đủ 2 ngọc làm đơn VIP, 12 ô ~7 ngày
-export const NO_VIP_CROPS = ['carrot', 'strawberry', 'corn'];   // 3 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
-export const gemChance = C => (!C || C === CROPS.carrot || C === CROPS.strawberry || C === CROPS.corn ? 0 : GEM_RATE * (C.grow || 0) / HOUR);   // tỉ lệ tăng theo thời gian cây lớn (cây lâu chín càng dễ ra); CÀ RỐT KHÔNG BAO GIỜ ra vật phẩm VIP (vẫn rơi nguyên liệu thường)
+export const NO_VIP_CROPS = ['carrot', 'strawberry'];   // 2 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
+/* 16/12/2026 (chủ web chốt lại): mọi cây (trừ 2 cây đầu) đều có thể rơi vật phẩm VIP khi THU HOẠCH, tỉ lệ KHÔNG phụ thuộc loại cây hay thời gian lớn, mà phụ thuộc từng LOẠI vật phẩm (hiếm hơn thì tỉ lệ thấp hơn). Mỗi lần thu hoạch một ô, mỗi loại roll riêng. Ấn Thương Hội chỉ rơi khi giao đơn. */
+export const CROP_VIP_RATE = { gem: 0.003, phoenix: 0.002, royal: 0.0013, jade: 0.0005, heart: 0.0003 };
+export const cropVipChance = (C, k) => (!C || NO_VIP_CROPS.some(x => CROPS[x] === C) ? 0 : CROP_VIP_RATE[k] || 0);
+export function rollCropVip(F, C, rnd = Math.random) { const got = {}; for (const k of Object.keys(CROP_VIP_RATE)) if (rnd() < cropVipChance(C, k)) { got[k] = 1; F.inv[k] = (F.inv[k] || 0) + 1; } return got; }
+export const vipText = got => Object.entries(got || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${VIPS[k].e} ${VIPS[k].n.toUpperCase()}`).join(', ');
+export const gemChance = C => cropVipChance(C, 'gem');
 export const DK_MAX = 5;   // kho chó (F.dk = { khoá: { o: tên nhà cũ, oid, t, l: 1 nếu đang rao bán } })
 const sellable = c => !!THING[c] && !THING[c].hidden;
 /* chuồng trại: mở khoá theo TỔNG XU ĐÃ KIẾM (F.earn). Con thứ n+1 giá buy·(n+1)² như mua đất. */
@@ -321,13 +326,13 @@ export function harvest(F, i, now, rnd = Math.random) {
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
   F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXp(C)); delete F.p['p' + i]; delete F.st['p' + i];
-  const mats = rollMats(F, n, rnd, p.c), mt = matText(mats), gem = rnd() < gemChance(C) ? 1 : 0; if (gem) F.inv.gem = (F.inv.gem || 0) + 1;
-  return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}${gem ? ' 💠 BẠN NHẶT ĐƯỢC NGỌC THẦN NÔNG (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!' : ''}`, { n, c: p.c, lost, mats, gem });
+  const mats = rollMats(F, n, rnd, p.c), mt = matText(mats), vips = rollCropVip(F, C, rnd), gem = vips.gem || 0;
+  return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}${Object.keys(vips).length ? ' ✨ BẠN NHẶT ĐƯỢC ' + vipText(vips) + ' (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!' : ''}`, { n, c: p.c, lost, mats, gem, vips });
 }
 export function harvestAll(F, now, rnd = Math.random) {
-  let n = 0, dirty = 0, gems = 0; const mats = {};
-  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now, rnd); if (r.ok) { n += r.n; gems += r.gem || 0; for (const [k, q] of Object.entries(r.mats || {})) mats[k] = (mats[k] || 0) + q; } }
-  if (n) return ok(`Thu hoạch ${n} nông sản.${Object.keys(mats).length ? ' Nhặt thêm ' + matText(mats) + '.' : ''}${gems ? ` 💠 BẠN NHẶT ĐƯỢC ${gems} NGỌC THẦN NÔNG (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n, gems });
+  let n = 0, dirty = 0, gems = 0; const mats = {}, vips = {};
+  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now, rnd); if (r.ok) { n += r.n; gems += r.gem || 0; for (const [k, q] of Object.entries(r.vips || {})) vips[k] = (vips[k] || 0) + q; for (const [k, q] of Object.entries(r.mats || {})) mats[k] = (mats[k] || 0) + q; } }
+  if (n) return ok(`Thu hoạch ${n} nông sản.${Object.keys(mats).length ? ' Nhặt thêm ' + matText(mats) + '.' : ''}${Object.keys(vips).length ? ` ✨ BẠN NHẶT ĐƯỢC ${vipText(vips)} (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n, gems, vips });
   return no(dirty ? `${dirty} ô chín đang bị ném phân, dọn trước đã!` : 'Chưa có ô nào chín.');
 }
 export function sell(F, c, k) {
@@ -861,11 +866,11 @@ export function hireWorker(F, days, now) {
   if (!spend(F, days * WORKER_DAY)) return no(`Cần ${days * WORKER_DAY} xu để thuê ${days} ngày.`); F.wk = cur + days * 24 * HOUR; return ok(`Đã thuê nhân công ${days} ngày.`);
 }
 export function workerTick(F, now) {
-  const r = { n: 0, idx: [], keys: [], gems: 0 }; if ((F.wk || 0) <= now) return r;
+  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {} }; if ((F.wk || 0) <= now) return r;
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now); if (s.s === 'empty' || s.s === 'dead') continue;
     for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
-    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; r.idx.push(i); if (F.lv >= CROPS[c].lv && F.gold >= CROPS[c].seed) plant(F, i, c, now); } }
+    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); if (F.lv >= CROPS[c].lv && F.gold >= CROPS[c].seed) plant(F, i, c, now); } }
   }
   return r;
 }

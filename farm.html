@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=35';
+import * as R from './farm_rules.js?v=36';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -308,7 +308,7 @@ const doneKeys = ks => Object.fromEntries((ks || []).map(k => [uPath(pid) + '/lo
 function vipAnnounce(list) {
   for (const [k, n, where] of list) { const V = R.VIPS[k]; if (!V || !(n > 0)) continue; chPost(`🔔 ${myName} vừa nhận được ${n > 1 ? n + ' ' : ''}${V.e} ${V.n}${where ? ' ' + where : ''}! ${V.tier === 2 ? '🎉 Vật phẩm CỰC HIẾM, cả làng chúc mừng!' : '🎉 Vật phẩm hiếm, chúc mừng!'}`); }
 }
-const vipFrom = r => { const l = []; if (r.gem) l.push(['gem', r.gem, `khi thu hoạch ${(CROPS[r.c] || { n: 'cây' }).n.toLowerCase()}`]); if (r.gems) l.push(['gem', r.gems, 'khi thu hoạch']); if (r.vip && r.vipN) l.push([r.vip, r.vipN, `ở ${(PENS[Object.keys(R.PEN_VIP).find(k => R.PEN_VIP[k] === r.vip && PRODUCTS[PENS[k].prod] && r.prod === PENS[k].prod)] || { n: 'chuồng' }).n.toLowerCase()}`]); return l; };
+const vipFrom = r => { const l = []; for (const [k, q] of Object.entries(r.vips || {})) l.push([k, q, r.c ? `khi thu hoạch ${(CROPS[r.c] || { n: 'cây' }).n.toLowerCase()}` : 'khi thu hoạch']); if (r.vip && r.vipN) l.push([r.vip, r.vipN, `ở ${(PENS[Object.keys(R.PEN_VIP).find(k => R.PEN_VIP[k] === r.vip && PRODUCTS[PENS[k].prod] && r.prod === PENS[k].prod)] || { n: 'chuồng' }).n.toLowerCase()}`]); return l; };
 async function act(r, extra) { say(r.m, !r.ok); if (r.ok) { { const vl = vipFrom(r); if (vl.length) setTimeout(() => vipAnnounce(vl), 600); } const gone = R.pruneLog(F); R.pruneCd(F, now()); const e2 = { ...(extra || {}) }; gone.forEach(k => { e2[uPath(pid) + '/log/' + k] = null; }); await saveMine(e2); } else render(); return r; }
 function tapPlot(i) {
   if (!F || F.p === undefined) return;
@@ -685,7 +685,7 @@ let wkBusy = false;
 function workerLoop() {
   if (wkBusy || !F || !(F.wk > now())) return; const w = R.workerTick(F, now()); if (!w.idx.length && !w.keys.length) return;
   wkBusy = true; const ex = {}; w.idx.forEach(i => { ex[uPath(pid) + '/st/p' + i] = null; }); w.keys.forEach(k => { ex[uPath(pid) + '/log/' + k + '/done'] = 1; });
-  say(`🧑‍🌾 Nhân công vừa ${w.n ? 'thu ' + w.n + ' nông sản và gieo lại' : 'bắt sâu giúp bạn'}.${w.gems ? ' 💠 Nhân công nhặt được ' + w.gems + ' Ngọc Thần Nông cho bạn!' : ''}`); if (w.gems) setTimeout(() => vipAnnounce([['gem', w.gems, 'nhờ nhân công thu hoạch']]), 600); saveMine(ex).finally(() => { wkBusy = false; });
+  say(`🧑‍🌾 Nhân công vừa ${w.n ? 'thu ' + w.n + ' nông sản và gieo lại' : 'bắt sâu giúp bạn'}.${Object.keys(w.vips || {}).length ? ' ✨ Nhân công nhặt được ' + R.vipText(w.vips) + ' cho bạn!' : ''}`); if (Object.keys(w.vips || {}).length) setTimeout(() => vipAnnounce(Object.entries(w.vips).map(([k, q]) => [k, q, 'nhờ nhân công thu hoạch'])), 600); saveMine(ex).finally(() => { wkBusy = false; });
 }
 const SUBVIEWS = ['mk', 'od', 'log', 'rank', 'rules'], ADMIN_NAME = 'Cánh Hồng Phai', isAdmin = () => pid === nameKey(ADMIN_NAME);
 function giftHtml() {
