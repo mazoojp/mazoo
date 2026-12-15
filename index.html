@@ -2653,9 +2653,13 @@ function wgCardHTML() {
     <div class="note" style="margin-top:8px">Xếp theo số ván thắng; bằng nhau thì ai chơi nhiều ván hơn xếp trên. Người máy và ván chỉ có 1 người thật không tính. Tên được nhận bằng tên bạn nhập khi vào phòng.</div></div>`;
 }
 const scoreKeyOf = n => String(n || '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_').replace(/[.$#\[\]\/]/g, '_').slice(0, 40);
-function syncWg() {   // chỉ theo dõi khi đang ở trang chủ Ma sói
+let wgAt = 0, wgBusy = false;
+// 15/12/2026: bảng thành tích (meta/wg ~240 KB) không còn nghe liên tục: tải một lần rồi dùng lại 10 phút (mỗi lượt về trang chủ trước đây tải lại cả 240 KB, và mỗi ván kết thúc lại đẩy thêm cho mọi người đang ở trang chủ)
+function wgApply() { const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); const hc = document.getElementById('hofcard'); if (hc) hc.outerHTML = hofCardHTML(); }   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
+async function wgLoad() { if (wgBusy) return; if (wgRaw && Date.now() - wgAt < 600000) { wgApply(); return; } wgBusy = true; try { wgRaw = await B.get('meta/wg'); wgAt = Date.now(); } catch (e) {} wgBusy = false; wgApply(); }
+function syncWg() {   // chỉ tải khi đang ở trang chủ Ma sói
   const want = game === 'masoi' && !me;
-  if (want && !wgUnwatch) wgUnwatch = B.watch('meta/wg', v => { wgRaw = v; const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); const hc = document.getElementById('hofcard'); if (hc) hc.outerHTML = hofCardHTML(); });   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
+  if (want && !wgUnwatch) { wgLoad(); const iv = setInterval(wgLoad, 600000); wgUnwatch = () => clearInterval(iv); }
   else if (!want && wgUnwatch) { wgUnwatch(); wgUnwatch = null; }
   if (want && !gamesUnwatch) { B.pruneOld('meta/games', Date.now() - 7 * 86400000).catch(() => {}); gamesUnwatch = B.watchLast('meta/games', GAMES_N, v => { gamesRaw = v; const el = document.getElementById('gamescard'); if (el && !el.querySelector('details[open]')) el.outerHTML = gamesCardHTML(); }); }   // đang mở xem một ván thì không vẽ lại để khỏi bị đóng
   else if (!want && gamesUnwatch) { gamesUnwatch(); gamesUnwatch = null; }
@@ -2821,7 +2825,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215q';
+const APP_V = '20261215r';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
