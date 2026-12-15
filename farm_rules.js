@@ -232,11 +232,11 @@ export function plant(F, i, c, now) {
   F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; F.p['p' + i] = { c, at: now, w: 0, k: 0 }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống).`);
 }
 /* GIỐNG (16/12/2026, chủ web chốt): trồng 1 ô tốn 1 CÂY cùng loại trong kho, KHÔNG còn mua hạt bằng xu ở cửa hàng. Bán hết cây thì hết giống: muốn trồng phải trồng trước rồi mới bán, lỡ bán hết thì lên Chợ mua lại của người chơi khác. Người chơi mới và người chơi cũ được tặng một gói giống nhỏ MỘT lần (F.sv). KHÔNG có nút xin giống cứu đói (chủ web không muốn): hết giống thì chỉ còn cách mua ở Chợ. */
-export const STARTER_SEEDS = 6, STARTER_MAX_PRICE = 13;
-export function giveStarterSeeds(F) {   // một lần: bù cho đủ STARTER_SEEDS cây của các loại rẻ (cà rốt, dâu, ngô, cà chua) mà cấp trồng được
-  if (F.sv) return false; F.sv = 1;
-  for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1) && C.price <= STARTER_MAX_PRICE && (F.inv[k] || 0) < STARTER_SEEDS) F.inv[k] = STARTER_SEEDS;
-  return true;
+/* PHÁT GIỐNG MỘT LẦN (16/12/2026, chủ web chốt): mỗi tài khoản (người mới và người cũ, kể cả người lỡ bán hết trước khi có luật giống) được tặng, cho MỖI loại cây mà cấp của mình trồng được, đúng bằng SỐ Ô ĐẤT đang có. Ví dụ cấp 6 có 8 ô thì nhận 8 cây mỗi loại (cà rốt, dâu tây, ngô, cà chua, dưa hấu, bí ngô). Đánh dấu F.sv2 nên chỉ nhận một lần. */
+export function giveSeedPack(F) {
+  if (F.sv2) return null; F.sv2 = 1; const n = Math.max(1, F.n || START_PLOTS), list = [];
+  for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
+  return { n, list };
 }
 export function water(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
@@ -368,6 +368,11 @@ export function normSel(F, sel) {
   return out;
 }
 export const selValue = (F, sel) => Object.entries(normSel(F, sel)).reduce((a, [c, q]) => a + CROPS[c].price * q, 0);
+/* Chỉ cảnh báo khi bán xong là HẾT SẠCH giống: không còn cây trồng được nào trong kho VÀ không có ô nào đang trồng. Còn không thì bán luôn, không hỏi. */
+export function seedsAfterSale(F, sel) {
+  const s = normSel(F, sel); const inv = Object.keys(CROPS).reduce((a, c) => a + Math.max(0, (F.inv[c] || 0) - (s[c] || 0)), 0), planted = Object.keys(F.p || {}).length;
+  return { inv, planted, none: inv <= 0 && planted <= 0 };
+}
 export function sellSelected(F, sel) {
   const s = normSel(F, sel), keys = Object.keys(s); if (!keys.length) return no('Chưa chọn cây và số lượng muốn bán. Nhập số lượng ở loại cây muốn bán trước.');
   let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c]); if (r.ok) { g += r.gold; n += s[c]; } }

@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=40';
+import * as R from './farm_rules.js?v=41';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -218,7 +218,7 @@ let down = false; addEventListener('pointerdown', () => { down = true; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv'];
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -276,7 +276,7 @@ async function boot() {
 }
 async function boot2() {
   const cur = await B.get(uPath(pid));
-  F = R.norm(cur || R.newFarm(myName, now())); F.id = pid; F.name = myName; const gaveSeeds = R.giveStarterSeeds(F); if (!cur) say('Chào mừng! Bạn có 60 xu, 6 ô đất và 6 cà rốt làm giống. Gieo cà rốt để bắt đầu!'); else if (gaveSeeds) say('🌱 LUẬT MỚI: trồng cây giờ tốn 1 cây cùng loại trong kho làm giống, cửa hàng không bán giống. Bạn được tặng gói giống nhỏ (các loại rẻ, tối đa 6 cây mỗi loại). Nhớ TRỒNG TRƯỚC rồi mới bán; hết giống thì lên Chợ mua lại.');
+  F = R.norm(cur || R.newFarm(myName, now())); F.id = pid; F.name = myName; const pack = R.giveSeedPack(F); if (!cur) say(`Chào mừng! Bạn có 60 xu, ${F.n} ô đất và ${pack ? pack.n : 6} cà rốt làm giống. Gieo cà rốt để bắt đầu!`); else if (pack) say(`🌱 PHÁT GIỐNG: trồng cây giờ tốn 1 cây cùng loại trong kho làm giống, cửa hàng không bán giống. Vì có người lỡ bán hết, bạn được TẶNG ${pack.n} cây mỗi loại (bằng số ô đất): ${pack.list.map(k => CROPS[k].e + ' ' + CROPS[k].n).join(', ')}. Nhớ TRỒNG TRƯỚC rồi mới bán nhé!`);
   if (Object.keys(F.rd).length) { const g = R.takeRd(F); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì lúc vắng mặt, mất ${g} xu.`, true); }
   if (Object.keys(F.hp).length) { const o = R.applyHelp(F, now()); o.refunds.forEach(x => { B.update({ [uPath(x.to) + '/gift/' + x.k]: x.item ? { c: x.c, q: 1, bn: 'Hoàn giống trồng giúp' } : { c: 'gold', q: x.g, bn: 'Hoàn tiền trồng giúp' } }).catch(() => {}); }); if (o.planted.length) say(`🤝 Có người đã trồng giúp ${o.planted.length} ô cho bạn lúc vắng mặt!`); }
   if (Object.keys(F.sale).length) { const g = R.settleSales(F); if (g > 0 || F._sx > 0) say(`🏪 Bán được hàng lúc vắng mặt, nhận ${[g > 0 ? fm(g) + ' xu' : '', F._sx > 0 ? F._sx + ' món đổi' : ''].filter(Boolean).join(' và ')}.`); }
@@ -629,7 +629,7 @@ function qsPanel() {
   if (!ks.length) return '<p class="note" style="margin:6px 0 0">Bạn chưa có nông sản trồng được nào để bán nhanh.</p>';
   const sel = R.normSel(F, QS), nSel = Object.keys(sel).length, val = R.selValue(F, QS);
   const rows = ks.map(k => { const have = F.inv[k], q = sel[k] || 0; return `<div class="it" style="align-items:center"><span class="e2">${CROPS[k].e}</span><span class="m"><b>${CROPS[k].n}</b> · có <b>${have}</b> · ${CROPS[k].price} xu/cây${q ? `<br><span class="note">Bán ${q}, còn lại <b>${have - q}</b> làm giống · +${fm(q * CROPS[k].price)} xu</span>` : ''}</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button data-a="qsdec" data-k="${k}" ${q ? '' : 'disabled'} style="min-width:34px">−</button><input id="qsq_${k}" type="number" min="0" max="${have}" inputmode="numeric" value="${QS[k] || ''}" placeholder="0" style="width:64px"><button data-a="qsinc" data-k="${k}" ${q >= have ? 'disabled' : ''} style="min-width:34px">+</button><button data-a="qsmax" data-k="${k}" ${q >= have ? 'disabled' : ''}>Hết</button></span></div>`; }).join('');
-  return `<div class="qs"><p style="margin:6px 0 4px"><b>💰 Bán nhanh: chọn cây và số lượng muốn bán</b></p><div class="list">${rows}</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="primary" data-a="qssell" ${nSel ? '' : 'disabled'}>💰 Bán ${nSel ? Object.values(sel).reduce((a, b) => a + b, 0) + ' cây (+' + fm(val) + ' xu)' : 'cây đã chọn'}</button><button data-a="qsall">Chọn hết tất cả</button><button data-a="qsnone">Bỏ chọn</button></div><p class="note" style="margin:4px 0 0">⚠️ <b>Xin chú ý:</b> bán hết một loại là <b>hết giống loại đó</b>, hãy trồng trước rồi mới bán (nên để lại vài cây làm giống). Nguyên liệu, sản phẩm chuồng và vật phẩm đặc biệt không bị bán.</p></div>`;
+  return `<div class="qs"><p style="margin:6px 0 4px"><b>💰 Bán nhanh: chọn cây và số lượng muốn bán</b></p><div class="list">${rows}</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="primary" data-a="qssell" ${nSel ? '' : 'disabled'}>💰 Bán ${nSel ? Object.values(sel).reduce((a, b) => a + b, 0) + ' cây (+' + fm(val) + ' xu)' : 'cây đã chọn'}</button><button data-a="qsall">Chọn hết tất cả</button><button data-a="qsnone">Bỏ chọn</button></div><p class="note" style="margin:4px 0 0">Nguyên liệu, sản phẩm chuồng và vật phẩm đặc biệt không bị bán ở đây.</p></div>`;
 }
 const snapF = () => JSON.parse(JSON.stringify(F));   // bản sao để kiểm tra trước; chỉ sửa F thật SAU khi giữ chỗ xong (giữa chừng có chờ mạng, dữ liệu mới từ máy chủ có thể đè lên F)
 const sellerName = id => String(((rank || {})[id] || {}).n || '?').slice(0, 24);
@@ -911,8 +911,8 @@ $app.addEventListener('click', e => {
   else if (a === 'qsmax') { QS[d.k] = F.inv[d.k] || 0; render(); }
   else if (a === 'qsall') { R.quickSellable(F).forEach(k => { QS[k] = F.inv[k]; }); render(); }
   else if (a === 'qsnone') { for (const k of Object.keys(QS)) delete QS[k]; render(); }
-  else if (a === 'qssell') { const s = R.normSel(F, QS), ks = Object.keys(s); if (!ks.length) return say('Chưa chọn cây và số lượng muốn bán.', true); const zero = ks.filter(k => s[k] >= (F.inv[k] || 0)); if (!confirm(`⚠️ XIN CHÚ Ý: bạn sắp bán:\n${ks.map(k => `${CROPS[k].e} ${CROPS[k].n}: bán ${s[k]}/${F.inv[k]} (còn lại ${F.inv[k] - s[k]})`).join('\n')}\n${zero.length ? `\nBán xong bạn sẽ KHÔNG CÒN CÂY GIỐNG: ${zero.map(k => CROPS[k].n).join(', ')} (cửa hàng không bán giống, lỡ hết phải lên Chợ mua lại của người khác).\nNên TRỒNG TRƯỚC vào ô rồi mới bán, hoặc để lại vài cây làm giống.\n` : ''}\nVẫn bán?`)) return; for (const k of Object.keys(QS)) delete QS[k]; act(R.sellSelected(F, s)); }
-  else if (a === 'sell') { if (CROPS[d.k] && (F.inv[d.k] || 0) > 0 && !confirm(`⚠️ XIN CHÚ Ý: bán hết ${CROPS[d.k].n} thì bạn sẽ KHÔNG CÒN CÂY GIỐNG ${CROPS[d.k].n} để trồng (cửa hàng không bán giống, lỡ hết phải lên Chợ mua lại của người khác).\n\nNên TRỒNG TRƯỚC vào ô rồi mới bán.\n\nVẫn bán hết?`)) return; act(R.sell(F, d.k)); }
+  else if (a === 'qssell') { const s = R.normSel(F, QS), ks = Object.keys(s); if (!ks.length) return say('Chưa chọn cây và số lượng muốn bán.', true); if (R.seedsAfterSale(F, s).none && !confirm('⚠️ XIN CHÚ Ý: bán xong bạn sẽ KHÔNG CÒN CÂY NÀO để trồng (trong kho và ngoài bãi đều hết). Cửa hàng không bán giống, lỡ hết phải lên Chợ mua lại của người khác.\n\nNên để lại vài cây hoặc trồng trước rồi mới bán.\n\nVẫn bán?')) return; for (const k of Object.keys(QS)) delete QS[k]; act(R.sellSelected(F, s)); }
+  else if (a === 'sell') { if (CROPS[d.k] && R.seedsAfterSale(F, { [d.k]: F.inv[d.k] || 0 }).none && !confirm('⚠️ XIN CHÚ Ý: bán xong bạn sẽ KHÔNG CÒN CÂY NÀO để trồng (trong kho và ngoài bãi đều hết). Cửa hàng không bán giống, lỡ hết phải lên Chợ mua lại của người khác.\n\nNên để lại vài cây hoặc trồng trước rồi mới bán.\n\nVẫn bán?')) return; act(R.sell(F, d.k)); }
   else if (a === 'buy') act(R.buyItem(F, d.k, t));
   else if (a === 'unlock') act(R.unlockPlot(F));
   else if (a === 'visit') openVisit(d.id, d.n, d.npc === '1');
