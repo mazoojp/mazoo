@@ -707,6 +707,7 @@ export function genOrder(F, n) {
 export function ensureOrders(F) {
   F.ob = F.ob && typeof F.ob === 'object' ? F.ob : {}; F.ob.s = Math.max(0, Math.floor(+F.ob.s) || 0); F.ob.o = F.ob.o && typeof F.ob.o === 'object' ? F.ob.o : {};
   for (let i = 0; i < ORDER_SLOTS; i++) if (!F.ob.o[i] && !(F.ob.sh && F.ob.sh.slot === i)) F.ob.o[i] = genOrder(F, F.ob.s++);
+  ensureVip(F);
   return F.ob;
 }
 export const shipLeft = (F, now) => (F.ob && F.ob.sh ? Math.max(0, (+F.ob.sh.t || 0) + ORDER_SHIP_MS - now) : 0);
@@ -719,12 +720,14 @@ export function sendOrder(F, slot, now) {
   return ok(`📦 Đã gửi đơn của ${o.who}, 30 phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(orderXp(F.lv))} kinh nghiệm).`);
 }
 /* ---- ĐƠN VIP mỗi ngày (giờ Việt Nam, giống nhau cho mọi người): cần NHIỀU nguyên liệu (4 loại × 6) + VIP_GEMS 💠 Ngọc Thần Nông (rơi cực hiếm), thưởng RẤT LỚN. Mỗi ngày chỉ gửi được một lần, cũng đi qua ống 30 phút. Ngọc giữ qua các ngày nên phải tích rất lâu. ---- */
-export const VIP_MATS = 4, VIP_QTY = 6, VIP_SHIP_MS = 24 * HOUR;   // đơn VIP có ống giao riêng 24 giờ (không chặn ống 30 phút của đơn thường)
+export const VIP_MATS = 5, VIP_QTY = 10, VIP_SHIP_MS = 24 * HOUR;   // 15/12/2026: tăng nguyên liệu thường từ 4 loại × 6 (24 món) lên 5 loại × 10 (50 món)   // đơn VIP có ống giao riêng 24 giờ (không chặn ống 30 phút của đơn thường)
 export const vipLeft = (F, now) => (F.ob && F.ob.vs ? Math.max(0, (+F.ob.vs.t || 0) + VIP_SHIP_MS - now) : 0);
 export const lvStep = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20);
 /* thưởng theo ĐỘ HIẾM của các vật phẩm đặc biệt trong đơn: hệ số = tổng độ hiếm / 2,5 (cặp Ngọc + Trứng Phượng Hoàng ≈ ×1; Ấn + Hoàng Gia ≈ ×2,7; Tim Rồng + Ấn ≈ ×5). need có thể là đơn (need) hoặc số hệ số. */
 export const vipMult = need => Math.round(Object.keys(need || {}).reduce((s, k) => s + (VIPS[k] ? VIPS[k].w : 0), 0) / 2.5 * 100) / 100 || 1;
-export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: Math.round((20000 + 1500 * L) * m / 100) * 100, xp: Math.round(lvStep(L) * 1.5 * m / 5) * 5, m }; };
+/* 15/12/2026 (chốt lại): tiền = (30.000 + 1.500×cấp) × hệ số hiếm: luôn ≥ 1,5 lần giá tham khảo của các vật phẩm trong đơn nên làm đơn VIP có lời hơn bán vật phẩm; kinh nghiệm = 3 bậc cấp hiện tại cho đơn dễ nhất (×1), tăng chậm hơn theo độ hiếm (đơn ×5 ≈ 9 bậc cấp) để người có Tim Rồng không nhảy cấp quá mạnh */
+export const VIP_XP = 15000;   // kinh nghiệm đơn VIP: CỐ ĐỊNH mọi cấp (người mới may mắn có thể lên cấp rất nhanh); đơn càng hiếm thì nhân thêm
+export const vipReward = (lv, need) => { const m = vipMult(need), L = Math.max(1, lv | 0); return { gold: Math.round((30000 + 1500 * L) * m / 100) * 100, xp: Math.round(VIP_XP * (1 + 0.5 * (m - 1)) / 5) * 5, m }; };
 export function vipOrder(d) {
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
@@ -733,15 +736,18 @@ export function vipOrder(d) {
   const prem = rnd() < 0.25; need[bs[0]] = 1; need[prem ? VIP_PREM[Math.floor(rnd() * VIP_PREM.length)] : bs[1]] = 1;   // mỗi ngày cần 2 LOẠI vật phẩm đặc biệt (mỗi loại 1); 25% là đơn đặc biệt có 1 loại cực hiếm (hươu/rồng) nên thưởng cao hơn nhiều
   return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem };
 }
-export const vipDone = (F, now) => !!(F.ob && F.ob.vd === dayOf(now));
+/* đơn VIP hiện tại của mỗi người (F.ob.vo) NẰM MÃI cho tới khi được gửi và giao xong, không đổi theo ngày hay tuần; giao xong (24 giờ) mới tạo đơn VIP mới (F.ob.vi đếm số đơn đã giao) */
+const vipSeed = (F, n) => hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11), n + 5) >>> 0;
+export const genVip = (F, n) => vipOrder(vipSeed(F, n));
+export function ensureVip(F) { const B = F.ob; if (B && !B.vo && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function sendVip(F, now) {
   const B = ensureOrders(F); if (B.vs) return no(`Đơn VIP trước vẫn đang trên đường giao, còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ nữa shipper mới giao xong.`);
-  if (vipDone(F, now)) return no('Hôm nay bạn đã gửi đơn VIP rồi, mai có đơn VIP mới.');
-  const o = vipOrder(dayOf(now)), lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].n}`);
+  const o = B.vo; if (!o) return no('Chưa có đơn VIP nào.');
+  const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].n}`);
   if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
-  const r = vipReward(F.lv, o.need); B.vs = { t: now, o: { who: o.who, vip: 1, gold: r.gold, xp: r.xp } }; B.vd = dayOf(now);
+  const r = vipReward(F.lv, o.need); B.vs = { t: now, o: { who: o.who, vip: 1, gold: r.gold, xp: r.xp } }; B.vo = null;   // đơn đang giao; đơn VIP mới chỉ có sau khi giao xong
   return ok(`👑 Đã gửi ĐƠN VIP (độ hiếm ×${String(r.m).replace('.', ',')})! Shipper cần 24 giờ để giao xong: +${fmtN(r.gold)} xu, +${fmtN(r.xp)} kinh nghiệm.`);
 }
 /* gọi liên tục (khi mở game, mỗi giây): hết 30 phút thì giao hàng, trả thưởng và tạo đơn mới. Trả { gold, xp, who } hoặc null */
@@ -756,7 +762,7 @@ export function settleShip(F, now, rnd = Math.random) {
 export function settleVip(F, now) {
   if (!F.ob || !F.ob.vs) return null; const vs = F.ob.vs; if (now < (+vs.t || 0) + VIP_SHIP_MS) return null;
   const o = vs.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = Math.max(0, Math.floor(+o.xp) || 0);
-  F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.vs = null; F.ob.vn = (F.ob.vn || 0) + 1;
+  F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.vs = null; F.ob.vn = (F.ob.vn || 0) + 1; F.ob.vi = (Math.floor(+F.ob.vi) || 0) + 1; F.ob.vo = genVip(F, F.ob.vi);
   return { gold, xp, who: o.who || 'Thương gia', vip: true };
 }
 export function giftPay(F, now) {
