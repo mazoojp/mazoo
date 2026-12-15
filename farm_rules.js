@@ -142,7 +142,13 @@ export function norm(F) {
 
 /* ---- hiệu ứng troll suy ra từ nhật ký (chỉ chủ vườn sửa 'done') ---- */
 const fxOn = (F, k, pred) => Object.entries(F.log || {}).filter(([key, e]) => e && e.k === k && !e.done && pred(e));
-export const forcedBug = (F, i, p) => !!F && fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).length > 0;
+const bugEntries = (F, i, p) => (F ? fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)) : []);
+export const forcedBug = (F, i, p) => bugEntries(F, i, p).length > 0;
+const natBug = (i, p, now) => !p.k && hash(i + 1, p.at % 100003) % 3 === 0 && now >= p.at + 0.45 * growMs(p);
+/* mỗi người thả TỐI ĐA MỘT con sâu mỗi ô; nhiều người thả thì ô có nhiều con (cộng thêm sâu tự nhiên nếu có). Bắt từng con một. */
+export const bugCount = (i, p, now, F) => bugEntries(F, i, p).length + (natBug(i, p, now) ? 1 : 0);
+export const pooEntries = (F, i, p) => (F ? fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).sort((a, b) => (pooZ(b[1].z) - pooZ(a[1].z)) || ((a[1].t || 0) - (b[1].t || 0))) : []);
+export const pooCount = (F, i, p) => pooEntries(F, i, p).length;
 export const fxDead = (F, kind) => (F && F.log ? fxOn(F, 'dump', e => e.p === kind).length : 0);
 export const DUMP_BAN_PLOT = HOUR, DUMP_BAN_PEN = 12 * HOUR, POO_CUT = 0.25;
 /* thời gian còn lại ô/chuồng bị ô nhiễm sau vụ ỉa bậy (vẫn tính sau khi chủ đã dọn xác; bắt quả tang kịp thì không bị) */
@@ -158,17 +164,17 @@ export const NOTE_CAP = 40;
 /* ---- trạng thái một ô ---- */
 export const growMs = p => CROPS[p.c].grow * (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1);
 export const ripeAt = p => p.at + growMs(p);
-export const hasBug = (i, p, now, F) => (!p.k && hash(i + 1, p.at % 100003) % 3 === 0 && now >= p.at + 0.45 * growMs(p)) || forcedBug(F, i, p);
+export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
   const p = F.p['p' + i];
   if (!p || !CROPS[p.c]) return { s: 'empty', ban: Math.max(0, dumpBan(F, i, now)) };
   if (dead(F, i, p)) return { s: 'dead', c: p.c };
   const g = growMs(p), t = now - p.at, ripe = t >= g, bug = hasBug(i, p, now, F);
-  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, soil: soiled(F, i, p) };
+  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, nb: bugCount(i, p, now, F), np: pooCount(F, i, p), w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, soil: soiled(F, i, p) };
 }
 export const stolenOn = (F, i) => Object.values(F.st['p' + i] || {}).reduce((a, b) => a + (+b || 0), 0);
 export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f ? Math.max(1, Math.round(y * FERT_YIELD)) : 0); };
-export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return 0; const y0 = fullYield(p), y = pooHit(F, i, p) ? Math.max(1, Math.floor(y0 * (1 - POO_CUT))) : y0; return Math.max(1, y - (hasBug(i, p, now, F) ? 1 : 0)); };
+export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return 0; const y0 = fullYield(p), y = pooHit(F, i, p) ? Math.max(1, Math.floor(y0 * (1 - POO_CUT))) : y0; return Math.max(1, y - bugCount(i, p, now, F)); };
 export const capSteal = y => Math.max(1, Math.floor(y * 0.4));
 export const takeOne = y => Math.max(1, Math.floor(y * 0.2));
 export const addXp = (F, x) => { F.xp += x; F.lv = Math.max(F.lv || 1, lvOf(F.xp)); };
@@ -197,8 +203,9 @@ export function killBug(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
   if (!p || !(s.bug || s.bugLate)) return no('Không có sâu.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
-  const keys = fxOn(F, 'bug', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
-  p.k = 1; addXp(F, 2); return ok('Đã bắt sâu.', { keys });
+  const es = bugEntries(F, i, p); let keys = [];
+  if (es.length) { keys = [es[0][0]]; F.log[keys[0]].done = 1; } else p.k = 1;   // hết sâu do người thả thì mới đến sâu tự nhiên
+  addXp(F, 2); const left = bugCount(i, p, now, F); return ok(left ? `Đã bắt 1 con sâu, còn ${left} con nữa!` : 'Đã bắt hết sâu.', { keys });
 }
 export function clearDead(F, i, now) {
   const p = F.p['p' + i]; if (!p || !dead(F, i, p)) return no('Ô này không có cây chết.');
@@ -216,9 +223,10 @@ export const pooSize = (F, i, p) => !!F && !!p ? fxOn(F, 'poo', e => e.i === i &
 export const clearCost = () => Math.floor(PRANKS.dump.cost / 2);   // dọn xác cây (ỉa bậy) = nửa tiền ỉa
 export function cleanSoil(F, i, now) {
   const p = F.p['p' + i]; if (!p || !soiled(F, i, p)) return no('Ô này sạch rồi.');
-  const gp = gpOn(F, now), freeTp = !!(gp && gp.tp > 0), cc = freeTp ? 0 : cleanCost(F, i, p); if (F.gold < cc) return no(`Dọn cục phân ${POO_SZ[pooSize(F, i, p)].n.toLowerCase()} tốn ${cc} xu, bạn chưa đủ. Chưa dọn thì ô này không làm gì được!`); F.gold -= cc; if (freeTp) gp.tp--;
-  const keys = fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k); keys.forEach(k => { F.log[k].done = 1; });
-  addXp(F, 1); return ok(freeTp ? '🧻 Đã dọn sạch phân miễn phí nhờ giấy vệ sinh thần thánh!' : `Đã dọn sạch phân (−${cc} xu), hứ! 😤`, { keys });
+  const es = pooEntries(F, i, p), z = pooZ(es[0][1].z), gp = gpOn(F, now), freeTp = !!(gp && gp.tp > 0), cc = freeTp ? 0 : Math.floor(pooCost(z) / 2);
+  if (F.gold < cc) return no(`Dọn cục phân ${POO_SZ[z].n.toLowerCase()} tốn ${cc} xu, bạn chưa đủ. Chưa dọn hết phân thì ô này không làm gì được!`); F.gold -= cc; if (freeTp) gp.tp--;
+  const keys = [es[0][0]]; F.log[keys[0]].done = 1; const left = pooCount(F, i, p);
+  addXp(F, 1); return ok(freeTp ? `🧻 Đã dọn 1 cục phân miễn phí${left ? `, còn ${left} cục` : ''}!` : `Đã dọn 1 cục phân (−${cc} xu)${left ? `, còn ${left} cục nữa` : ', sạch rồi'}, hứ! 😤`, { keys });
 }
 export function tearNotes(F, now) {
   const a = activeNotes(F, now); if (!a.length) return no('Không có giấy nào để gỡ.');
@@ -742,7 +750,7 @@ export function workerTick(F, now) {
   const r = { n: 0, idx: [], keys: [] }; if ((F.wk || 0) <= now) return r;
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now); if (s.s === 'empty' || s.s === 'dead') continue;
-    if (s.bug || s.bugLate) { const k = killBug(F, i, now); if (k.ok) r.keys.push(...k.keys); s = plotState(F, i, now); }
+    for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
     if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.idx.push(i); if (F.lv >= CROPS[c].lv && F.gold >= CROPS[c].seed) plant(F, i, c, now); } }
   }
   return r;
@@ -963,8 +971,8 @@ export function canPrank(V, M, kind, tgt, myId, now, z = 0) {
   } else if (kind === 'bug' || kind === 'poo' || kind === 'dump') {
     const p = V.p['p' + tgt]; if (!p) return 'Ô này trống, chọn ô có cây.';
     const s = plotState(V, tgt, now); if (s.s === 'dead') return 'Cây ở ô này chết rồi.';
-    if (kind === 'bug') { if (s.s !== 'grow') return 'Chỉ thả sâu vào cây đang lớn.'; if (s.bug) return 'Ô này đã có sâu rồi.'; }
-    else if (kind === 'poo' && s.soil) return 'Ô này bị ném phân rồi.';
+    if (kind === 'bug') { if (s.s !== 'grow') return 'Chỉ thả sâu vào cây đang lớn.'; if (bugEntries(V, tgt, p).some(([, e]) => e.by === myId)) return 'Bạn đã thả sâu vào ô này rồi, mỗi người chỉ một con thôi.'; }
+    else if (kind === 'poo' && pooEntries(V, tgt, p).some(([, e]) => e.by === myId)) return 'Bạn đã ném phân vào ô này rồi, mỗi người chỉ một cục thôi.';
   } else if (kind === 'fright') {
     const D = PENS[tgt]; if (!D) return 'Chọn gà hoặc bò.';
     const v = penView(V, tgt, now); if (!v || v.n <= 0) return `Vườn này chưa nuôi ${D.a.toLowerCase()}.`;

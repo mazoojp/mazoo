@@ -44,7 +44,8 @@
   .plot.locked{background:#6b7a6b;border-color:#4a584a;font-size:12px;border-style:dashed;opacity:.85}
   .plot .e{line-height:1} .plot .t{position:absolute;bottom:3px;left:0;right:0;font-size:11px;text-align:center;text-shadow:0 1px 2px #000a}
   .plot .bar{position:absolute;left:6px;right:6px;top:4px;height:5px;background:#0004;border-radius:3px;overflow:hidden} .plot .bar i{display:block;height:100%;background:#ffe45c}
-  .plot .bug{position:absolute;top:8px;right:6px;font-size:14px}
+  .plot .bug{position:absolute;top:8px;right:6px;font-size:14px;max-width:80%;text-align:right;line-height:1;word-break:break-all}
+  .plot .soil2{position:absolute;bottom:14px;left:4px;font-size:16px;line-height:1;z-index:2;max-width:60%;word-break:break-all}
   .plot .wd{position:absolute;top:10px;left:6px;font-size:11px;letter-spacing:-1px}
   .plot.ripe{border-color:#c9a23a;border-width:2px} .plot.steal{border-color:#b9715a}
   .plot.cap{opacity:.55}
@@ -149,7 +150,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=24';
+import * as R from './farm_rules.js?v=25';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -370,8 +371,8 @@ function plotHtml(Fm, i, mineView) {
   if (s.s === 'empty') return s.ban > 0 ? `<button class="plot dead" data-a="${mineView ? 'p' : 'v'}" data-i="${i}"><span class="e">🚫</span><span class="t">Ô nhiễm ${fmt(s.ban)}</span></button>` : `<button class="plot" data-a="${mineView ? 'p' : 'v'}" data-i="${i}"><span class="e" style="opacity:.35">＋</span></button>`;   // ở vườn người khác ô trống KHÔNG được chạy hành động của vườn mình
   if (s.s === 'dead') return `<button class="plot dead" data-a="${mineView ? 'p' : 'v'}" data-i="${i}"><span class="e">${(CROPS[s.c] || { e: '🌱' }).e}</span><span class="rip">💀</span><span class="t">${mineView ? '☠️ Cây chết · dọn xác' : '☠️ Cây đã chết'}</span></button>`;
   const C = CROPS[s.c], emo = s.s === 'ripe' ? C.e : s.prog < 0.35 ? '🌱' : '🌿';
-  const bug = s.bug || s.bugLate ? '<span class="bug">🐛</span>' : '', wd = '💧'.repeat(s.w) ? `<span class="wd">${'💧'.repeat(s.w)}</span>` : '', fz = s.f || s.b ? `<span class="fz">${s.f ? '🌿' : ''}${s.b ? '⚡' : ''}</span>` : '', soil = s.soil ? `<span class="soil z${R.pooSize(Fm, i, Fm.p['p' + i])}">💩</span>` : '';
-  if (mineView) { const stl = R.stolenOn(Fm, i); return `<button class="plot ${s.s === 'ripe' ? 'ripe' : ''}" data-a="p" data-i="${i}"><span class="bar"><i style="width:${Math.round(s.prog * 100)}%"></i></span>${wd}${fz}${bug}<span class="e">${emo}</span>${soil}<span class="t">${s.soil ? 'Dọn phân! −' + R.cleanCost(Fm, i, Fm.p['p' + i]) : s.s === 'ripe' ? (stl ? '⚠️ bị trộm ' + stl : 'Chín! Thu') : fmt(s.left)}</span></button>`; }
+  const bug = s.bug || s.bugLate ? `<span class="bug">${'🐛'.repeat(Math.min(6, s.nb || 1))}</span>` : '', wd = '💧'.repeat(s.w) ? `<span class="wd">${'💧'.repeat(s.w)}</span>` : '', fz = s.f || s.b ? `<span class="fz">${s.f ? '🌿' : ''}${s.b ? '⚡' : ''}</span>` : '', soil = s.soil ? `<span class="soil z${R.pooSize(Fm, i, Fm.p['p' + i])}">💩</span>${s.np > 1 ? `<span class="soil2">${'💩'.repeat(Math.min(5, s.np - 1))}</span>` : ''}` : '';
+  if (mineView) { const stl = R.stolenOn(Fm, i); return `<button class="plot ${s.s === 'ripe' ? 'ripe' : ''}" data-a="p" data-i="${i}"><span class="bar"><i style="width:${Math.round(s.prog * 100)}%"></i></span>${wd}${fz}${bug}<span class="e">${emo}</span>${soil}<span class="t">${s.soil ? 'Dọn phân' + (s.np > 1 ? ' ×' + s.np : '') + '! −' + R.cleanCost(Fm, i, Fm.p['p' + i]) : s.s === 'ripe' ? (stl ? '⚠️ bị trộm ' + stl : 'Chín! Thu') : fmt(s.left)}</span></button>`; }
   let why, lab; const m = vmode;
   if (m === 'steal') { why = s.s === 'ripe' ? R.canSteal(Fm, F, i, pid, t) : 'x'; lab = s.s === 'ripe' ? (why ? '🚫' : '🤫 Trộm') : fmt(s.left); }
   else if (m === 'help') { why = s.s === 'empty' ? R.canHelpPlant(Fm, F, i, hsel, now()) : 'x'; lab = s.s === 'empty' ? (why ? '' : '🌱 Trồng giúp') : s.s === 'ripe' ? 'Chín' : fmt(s.left); }

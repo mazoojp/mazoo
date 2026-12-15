@@ -829,7 +829,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=1" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=32" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=33" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=4" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=15" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=11" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -2662,8 +2662,11 @@ function syncWg() {   // chỉ theo dõi khi đang ở trang chủ Ma sói
 }
 
 /* ============ Số người online + danh sách phòng đang mở ============ */
-// Online: mỗi trang đang mở ghi meta/online/<mã> (giờ máy chủ) mỗi 25 giây và tự bị xoá khi ngắt kết nối; đếm các nút còn mới (< 80 giây).
-let onlineN = 0;
+// Online: mỗi trang đang mở ghi meta/online/<mã> (giờ máy chủ) mỗi 90 giây và tự bị xoá khi ngắt kết nối; đếm các nút còn mới (< 240 giây).
+// (15/12/2026: trước là 25 giây/80 giây, tốn băng thông Firebase vì mọi tab đều nghe nhóm này; nhóm còn bị tồn ~1.100 dòng cũ nên mỗi lượt mở trang tải thêm ~40 KB.)
+const ONLINE_PING_MS = 90000, ONLINE_FRESH_MS = 240000, ONLINE_STALE_MS = 900000;
+const staleOnlineKeys = (v, t, selfKey, cap = 600) => { const out = []; for (const [k, x] of Object.entries(v || {})) { if (out.length >= cap) break; if (k !== selfKey && typeof x === 'number' && t - x > ONLINE_STALE_MS) out.push(k); } return out; };
+let onlinePruned = false, onlineN = 0;
 const updateOnline = () => document.querySelectorAll('.onlinecnt').forEach(e => { e.textContent = onlineN; });
 // Đếm người thật (không trùng) + nước/thành phố: mỗi máy hỏi ipwho.is 1 lần/ngày, chỉ ghi mã băm 6 ký tự của IP (trộn với ngày, không dò ngược được, không nối giữa các ngày) và nước|thành phố. KHÔNG lưu IP.
 async function geoLog() {
@@ -2685,7 +2688,7 @@ function presenceStart() {
   geoLog();
   B.onDisc(path);
   const ping = () => B.set(path, tnow()).catch(() => {});
-  ping(); setInterval(ping, 25000);
+  ping(); setInterval(ping, ONLINE_PING_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
   // Tiết kiệm kết nối: tab ẩn quá 60 giây, hoặc 10 phút không thao tác, mà không ở trong phòng nào thì ngắt Firebase; thao tác lại thì nối lại
   if (B.goOff) {
@@ -2701,13 +2704,20 @@ function presenceStart() {
       if (idle) { off = true; B.goOff(); }
     }, 15000);
   }
-  B.watch('meta/online', v => { const t = tnow(); onlineN = Object.values(v || {}).filter(x => typeof x === 'number' && t - x < 80000).length; updateOnline(); });
+  B.watch('meta/online', v => {
+    const t = tnow(); onlineN = Object.values(v || {}).filter(x => typeof x === 'number' && t - x < ONLINE_FRESH_MS).length; updateOnline();
+    if (!onlinePruned && v) { onlinePruned = true; const ks = staleOnlineKeys(v, t, path.split('/').pop()); if (ks.length) { const u = {}; ks.forEach(k => { u['meta/online/' + k] = null; }); B.update(u).catch(() => {}); } }   // dọn các dòng online cũ (>15 phút) một lần mỗi lượt mở trang
+  });
 }
 // Danh sách phòng: chỉ theo dõi khi đang ở trang chủ Ma sói / Cờ caro; chỉ vẽ lại khung danh sách (không vẽ lại cả trang để không mất ô đang gõ)
 let rlKind = '', rlRaw = null, rlUnwatch = null, rlSig = '';
 const homeKind = () => B.mode !== 'firebase' ? '' : game === 'masoi' && !me ? 'rooms' : game === 'caro' && !cme ? 'caro' : '';
+const ROOM_STALE_MS = 3 * 3600e3;
+const staleRoomCodes = (raw, t, cap = 5) => { const out = []; for (const [code, r] of Object.entries(raw || {})) { if (out.length >= cap) break; if (!r || typeof r !== 'object') continue; const last = Math.max(+r.createdAt || 0, ...Object.values(r.seen || {}).map(x => +x || 0)); if (last > 0 && t - last > ROOM_STALE_MS) out.push(code); } return out; };
+let roomGcAt = 0;
 function roomListItems() {
   const t = tnow(), out = [];
+  if (B.mode === 'firebase' && rlRaw && Date.now() - roomGcAt > 60000) { roomGcAt = Date.now(); const cs = staleRoomCodes(rlRaw, t); if (cs.length) { const u = {}; cs.forEach(c => { u[rlKind + '/' + c] = null; }); B.update(u).catch(() => {}); } }   // dọn phòng bỏ hoang (>3 giờ không ai) cho nhóm nhẹ đi
   for (const [code, r] of Object.entries(rlRaw || {})) {
     if (!r || !r.players) continue;
     const pl = Object.entries(r.players), seen = r.seen || {}, spec = Object.keys(r.spectators || {}).filter(id => seen[id] && t - seen[id] < 45000).length;
@@ -2741,17 +2751,17 @@ function refreshRoomList() {
 setInterval(refreshRoomList, 2000);
 
 /* ============ Bạn bè + trạng thái online theo tài khoản (cờ caro) ============ */
-// pres/<khóa tên> = giờ máy chủ, ghi mỗi 25 giây khi đã đăng nhập (máy ngắt kết nối thì tự xoá). Online = nhịp mới hơn 80 giây.
+// pres/<khóa tên> = giờ máy chủ, ghi mỗi 90 giây khi đã đăng nhập (máy ngắt kết nối thì tự xoá). Online = nhịp mới hơn 240 giây.
 // fr/<mình>/<người kia> = { n: tên người kia, s: 'ok' bạn bè | 'out' mình đã gửi lời mời | 'in' người kia gửi lời mời cho mình, t }; luôn ghi cả hai phía.
 let frName = '', frErr = '', FR = null, PR = {}, frUn = null, frPrUn = {}, frKey = '', frSig = '';
-const FR_ONLINE_MS = 80000;
+const FR_ONLINE_MS = 240000;
 function acctPing() {
   if (!auth) return;
   const path = 'pres/' + auth.key;
   try { B.onDisc(path); } catch (e) {}
   B.set(path, tnow()).catch(() => {});
 }
-setInterval(acctPing, 25000);
+setInterval(acctPing, 90000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acctPing(); });
 const frOnline = k => { const t = PR[k]; return typeof t === 'number' && tnow() - t < FR_ONLINE_MS; };
 const frList = () => Object.entries(FR || {}).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => ({ k, n: x.n || k, s: x.s, t: x.t || 0 }));
@@ -2811,7 +2821,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261215n';
+const APP_V = '20261215o';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
