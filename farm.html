@@ -10,6 +10,9 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} button,.plot{touch-action:manipulation;user-select:none;-webkit-user-select:none}
   body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Hiragino Sans",sans-serif}
   .wrap{max-width:900px;margin:0 auto;padding:10px}
+  .stalls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.stalls button{min-height:34px;padding:0 10px;border-radius:18px;font-size:13px}.stalls button.on{background:var(--btn,#2f6f3e);color:#fff}.stalls .nw{font-style:normal;font-size:10px;background:#c0392b;color:#fff;border-radius:8px;padding:0 5px;margin-left:2px}
+  .notice{border:1px dashed #b8860b;background:#fffbea;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px}.notice ul{margin:4px 0 0 18px;padding:0}.notice li{margin:2px 0}
+  table.lt{width:100%;border-collapse:collapse;font-size:13px}table.lt td{border:1px solid var(--line);padding:4px 6px}table.lt td:first-child{width:34%;color:#666;white-space:nowrap}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
   h2{font-size:15px;margin:0 0 8px}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -156,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=33';
+import * as R from './farm_rules.js?v=35';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -186,6 +189,7 @@ function localBackend() {
   return { mode: 'local',
     get: async p => getP(load(), p) ?? null,
     update: async u => { const db = load(); for (const [p, v] of Object.entries(u)) setP(db, p, v == null ? null : JSON.parse(JSON.stringify(v))); save(db); },
+    txn: async (p, fn) => { const db = load(), cur = getP(db, p) ?? null, nv = fn(cur === null ? null : JSON.parse(JSON.stringify(cur))); if (nv === undefined) return false; setP(db, p, nv === null ? null : nv); save(db); return true; },   // giao dịch nguyên tử: fn(giá trị cũ) trả giá trị mới, hoặc undefined để huỷ
     watch: (p, cb) => { const w = { p, cb }; W.push(w); cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); },
     watchLast: (p, n, cb) => { const w = { p, cb: v => cb(v ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-n)) : null) }; W.push(w); w.cb(getP(load(), p) ?? null); return () => W.splice(W.indexOf(w), 1); } };
 }
@@ -201,6 +205,8 @@ async function makeBackend() {
     return { mode: 'firebase',
       update: u => M.update(M.ref(db), JSON.parse(JSON.stringify(u))),
       get: async p => (await M.get(M.ref(db, p))).val(),
+      serverOffset: (() => { const o = { v: 0 }; try { M.onValue(M.ref(db, '.info/serverTimeOffset'), s => { o.v = +s.val() || 0; }); } catch (e) {} return o; })(),   // lệch giữa đồng hồ máy và máy chủ Firebase (để vé số không bị gian lận bằng cách chỉnh đồng hồ)
+      txn: async (p, fn) => (await M.runTransaction(M.ref(db, p), fn)).committed,   // hai người bấm cùng lúc: máy chủ chạy lại fn với dữ liệu mới nhất cho người đến sau
       watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())),
       watchLast: (p, n, cb) => M.onValue(M.query(M.ref(db, p), M.orderByKey(), M.limitToLast(n)), s => cb(s.val())) };
   }
@@ -211,7 +217,8 @@ async function makeBackend() {
 let down = false; addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointercancel', () => { down = false; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
-const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx'];
+const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
+const MINE = ['gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -222,6 +229,7 @@ async function saveMine(extra) {
   try { await B.update(u); } catch (e) { say('Chưa lưu được (mạng hoặc luật cơ sở dữ liệu). Chủ trang cần dán luật "farm".', true); }
   anns.forEach(m => chPost('🔔 ' + m));   // đăng thông báo mốc SAU khi đã lưu (đăng trước có thể làm trang nạp lại dữ liệu cũ đè lên thay đổi chưa lưu)
 }
+const npcList = () => { const tp = R.npcTopLvs(rank); return R.NPCS.map((n, i) => R.npcScaled(n, i, tp)); };
 const npcSt = () => { try { return JSON.parse(ls.get('farm_npcst') || '{}'); } catch (e) { return {}; } };
 
 let authMode = 'login', authErr = '', authBusy = false, authName = '';
@@ -288,6 +296,7 @@ async function boot2() {
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
   B.watch('farm/rank', v => { rank = v || {}; if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
+  setInterval(() => { if (F) { lottoSync(); jumboSync(); } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > 7000 && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (embOn() !== !!CH.emb) chDraw(); if (R.dogTick(F, now())) { say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Cửa hàng sẽ không bán chó mới cho bạn trong 7 ngày, hãy lên Chợ tìm mua chó nhé.', true); saveMine(); }
     { const sv = R.settleVip(F, now()); if (sv) { say(`👑 ĐƠN VIP đã giao xong: +${fm(sv.gold)} xu, +${fm(sv.xp)} kinh nghiệm!`); saveMine(); } }
     { const sd = R.settleShip(F, now()); if (sd) { say(sd.vip ? `👑 ĐƠN VIP đã giao xong: +${fm(sd.gold)} xu, +${fm(sd.xp)} kinh nghiệm!` : `📦 Đơn của ${sd.who} đã giao xong: +${fm(sd.gold)} xu, +${fm(sd.xp)} kinh nghiệm! Có đơn mới rồi.${sd.seal ? ' 🏅 BẠN NHẬN ĐƯỢC ẤN THƯƠNG HỘI (vật phẩm đặc biệt cho đơn VIP)!' : ''}`); if (sd.seal) setTimeout(() => vipAnnounce([['seal', 1, 'khi giao xong một đơn hàng']]), 600); saveMine(); } } render(); }, 1000);
@@ -372,7 +381,7 @@ function openVisit(id, name, npc) {
   visit = { id, name, npc: false, V: null };
   visit.un = B.watch(uPath(id), v => { if (!visit || visit.id !== id) return; if (!v) { visit.V = null; say('Vườn này không còn nữa.', true); } else { visit.V = R.norm(v); visit.V.id = id; } render(); });
 }
-function refreshVisit() { if (visit && visit.npc) { const n = R.NPCS.find(x => x.id === visit.id); visit.V = R.npcFarm(n, now(), npcSt()); visit.V.id = n.id; } render(); }
+function refreshVisit() { if (visit && visit.npc) { const n = npcList().find(x => x.id === visit.id); visit.V = R.npcFarm(n, now(), npcSt()); visit.V.id = n.id; } render(); }
 function closeVisit() { if (visit && visit.un) try { visit.un(); } catch (e) {} visit = null; }
 async function catchIt(key) {
   const before = F.gold, r = R.catchThief(F, key, now(), LA[key] != null ? LA[key] : null); if (!r.ok) return say(r.m, true);
@@ -459,7 +468,7 @@ function alertsHtml() {
   return rows.join('');
 }
 function farmView() {
-  const t = now(), seeds = Object.entries(CROPS).map(([k, C]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < C.lv ? 'disabled' : ''}><span>${C.e}</span><span>${C.n}</span><span class="note">${F.lv < C.lv ? 'Cấp ' + C.lv : C.seed + ' xu · ' + fmt(C.grow)}</span></button>`).join('');
+  const t = now(), nextLv = Math.min(...Object.values(CROPS).map(C => C.lv).filter(l => l > F.lv), 9999), seeds = Object.entries(CROPS).filter(([k, C]) => C.lv <= F.lv || C.lv === nextLv).map(([k, C]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < C.lv ? 'disabled' : ''}><span>${C.e}</span><span>${C.n}</span><span class="note">${F.lv < C.lv ? 'Cấp ' + C.lv : C.seed + ' xu · ' + fmt(C.grow)}</span></button>`).join('');
   const ripeN = Array.from({ length: F.n }, (_, i) => R.plotState(F, i, t).s === 'ripe').filter(Boolean).length;
   const fz = Object.entries(FERT).map(([k, X]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < X.lv ? 'disabled' : ''}><span>${X.e}</span><span>${X.n}</span><span class="note">${F.lv < X.lv ? 'Cấp ' + X.lv : 'còn ' + (F.fz[k] || 0)}</span></button>`).join('');
   const dsT = R.dogState(F, t), dogNote = dsT.s === 'hungry' ? `<div class="fmsg bad" style="cursor:pointer" data-a="tab" data-k="shop">🐕 Chó nhà bạn đang ĐÓI, còn ${fmt(dsT.left)} nữa là chết! Vào Cửa hàng cho ăn.</div>` : '';
@@ -527,8 +536,65 @@ function factoryCard() {
   return `<div class="card pen"><h2>🏭 Xưởng chế biến${lv ? ' · cấp ' + lv + '/' + R.FACTORY.length : ''}</h2><p class="note">Biến trứng, sữa, nông sản thành hàng bán đắt hơn. Cấp ${lv || 1} làm được ${lv || 1} món cùng lúc.</p><div class="btns">${nx ? `<button class="${lv ? '' : 'primary'}" data-a="buildfa" ${F.gold < nx.cost ? 'disabled' : ''}>${lv ? '⬆️ Nâng xưởng' : '🔨 Xây xưởng'} · ${fm(nx.cost)} xu</button>` : ''}${anyReady ? '<button class="primary" data-a="collectfa">📦 Thu hàng xong</button>' : ''}</div>${jobs ? `<div class="list">${jobs}</div>` : ''}${lv ? `<div class="list">${recs}</div>` : ''}</div>`;
 }
 function penView() { return `${topHtml()}${avatarCard()}${Object.keys(PENS).map(penCard).join('')}${factoryCard()}<p class="note">⚠️ Kẻ trộm có thể nẫng trứng và sữa trong chuồng (tối đa 40%). Mua 🪤 bẫy kẹp, 🐕 chó ở Cửa hàng để phòng thủ. Có người dọa gà bò thì chúng nghỉ đẻ 10 phút.</p>`; }
-const MKD = { lx: '', wbx: '', wc: '', wq: '', wp: '', wx: '', ba: '', c: '', q: '', p: '', gt: '', gc: 'gold', gq: '', news: '' }, MKID = { wnc: 'wc', wnq: 'wq', wnp: 'wp', wxa: 'wx', bga: 'ba', mkc: 'c', mkq: 'q', mkp: 'p', mkx: 'lx', wnx: 'wbx', gto: 'gt', gitem: 'gc', gq: 'gq', newsin: 'news' };
+const MKD = { lx: '', wbx: '', wc: '', wq: '', wp: '', wx: '', ba: '', c: '', q: '', p: '', gt: '', gc: 'gold', gq: '', news: '', lk: 'lo', ln: '', la: '1' }, MKID = { ltn: 'ln', lta: 'la', wnc: 'wc', wnq: 'wq', wnp: 'wp', wxa: 'wx', bga: 'ba', mkc: 'c', mkq: 'q', mkp: 'p', mkx: 'lx', wnx: 'wbx', gto: 'gt', gitem: 'gc', gq: 'gq', newsin: 'news' };
 const mkVal = k => esc(MKD[k] == null ? '' : MKD[k]);
+/* ---- LÔ ĐỀ: dò theo kết quả xổ số miền Bắc THẬT (file data/xsmb/<ngày>.json) ---- */
+const LTC = {}; let ltBusy = false;
+const rndCrypto = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+async function lottoGet(d) {   // kết quả XSMB thật: file tĩnh data/xsmb/<ngày>.json (cùng nguồn gốc nên không vướng CORS); chưa có file thì chưa có kết quả
+  if (LTC[d]) return LTC[d];
+  try { const r = await fetch(`data/xsmb/${R.lottoDateKey(d)}.json?t=${Math.floor(srvNow() / 60000)}`, { cache: 'no-store' }); if (r.ok) { const res = R.lottoFromXsmb(d, await r.json()); if (res) LTC[d] = res; } } catch (e) {}
+  return LTC[d] || null;
+}
+async function lottoSync() {
+  if (!F || ltBusy) return; ltBusy = true;
+  try {
+    const t = srvNow(), ds = new Set(Object.values((F.lt && F.lt.b) || {}).filter(x => x && t >= R.lottoDrawAt(x.d)).map(x => x.d)); ds.add(R.lottoLastDrawDay(t));
+    const had = !!LTC[R.lottoLastDrawDay(t)]; const results = {}; for (const d of ds) { const r = await lottoGet(d); if (r) results[d] = r; }
+    const out = R.lottoSettle(F, results, srvNow());
+    if (out.length) { const win = out.reduce((s, x) => s + x.w, 0), stake = out.reduce((s, x) => s + (x.r ? 0 : x.s), 0); say(out.some(x => x.r) ? '🎰 Kỳ sổ không có kết quả hợp lệ, vé đã được hoàn tiền.' : win > 0 ? `🎰 Kỳ sổ có kết quả! Vé của bạn trúng ${fm(win)} xu (cược ${fm(stake)} xu).` : `🎰 Kỳ sổ có kết quả, vé của bạn không trúng (mất ${fm(stake)} xu). Chúc may mắn lần sau!`, win <= 0); await saveMine(); }
+    if (out.length || (!had && LTC[R.lottoLastDrawDay(t)])) render();
+  } finally { ltBusy = false; }
+}
+async function ltBuy() {
+  const r = R.lottoBet(F, MKD.lk, MKD.ln, MKD.la, srvNow()); if (!r.ok) { say(r.m, true); return render(); }
+  MKD.ln = ''; say(r.m); await saveMine(); render();
+}
+/* ---- JUMBO CUỐI NĂM: mua vé 01/12 → 31/12, dò theo kết quả xổ số miền Bắc THẬT ngày 01/01 năm sau ---- */
+const JBC = {};
+async function jumboGet(Y) {   // kết quả = XSMB thật ngày 01/01 năm sau (file tĩnh data/xsmb/<năm+1>-01-01.json)
+  if (JBC[Y]) return JBC[Y];
+  if (srvNow() >= R.jbDrawAt(Y)) try { const r = await fetch(`data/xsmb/${Y + 1}-01-01.json?t=${Math.floor(srvNow() / 60000)}`, { cache: 'no-store' }); if (r.ok) { const res = R.jbFromXsmb(Y, await r.json()); if (res) JBC[Y] = res; } } catch (e) {}
+  return JBC[Y] || null;
+}
+async function jumboSync() {
+  if (!F) return; const t = srvNow(), Y = F.jb && F.jb.s ? F.jb.y : R.jbYear(t); if (!(t >= R.jbDrawAt(Y))) return;
+  const had = !!JBC[Y], res = await jumboGet(Y), o = res || (F.jb && F.jb.s) ? R.jbSettle(F, res, srvNow()) : null;
+  if (o) { say(o.refund ? '🎍 Kỳ sổ Jumbo không có kết quả hợp lệ, vé đã được hoàn tiền.' : o.win > 0 ? `🎍 Jumbo cuối năm ${o.y} đã sổ! ${o.n} vé của bạn trúng tổng cộng ${fm(o.win)} xu!` : `🎍 Jumbo cuối năm ${o.y} đã sổ, ${o.n} vé của bạn không trúng giải nào. Chúc may mắn năm sau!`, !o.refund && o.win <= 0); await saveMine(); render(); }
+  else if (!had && JBC[Y]) render();
+}
+function jumboCard() {
+  const t = srvNow(), Y = R.jbYear(t), ph = R.jbPhase(Y, t), mine = F.jb && F.jb.y === Y ? R.jbTickets(F) : [], tks = (F.jb && F.jb.s) ? R.jbTickets(F) : [], res = JBC[Y];
+  const when = ph === 'soon' ? `Mở bán từ <b>01/12/${Y}</b>` : ph === 'sale' ? `Đang bán vé · đóng bán sau <b>${fmt(R.jbCloseAt(Y) - t)}</b> (hết ngày 31/12)` : ph === 'wait' ? `Đã đóng bán · sổ theo <b>kết quả xổ số miền Bắc ngày 01/01/${Y + 1}</b> (quay 18:15, còn ${fmt(R.jbDrawAt(Y) - t)}; kết quả lên game thường sau 18:30 đến 20:00)` : `Đã sổ theo xổ số miền Bắc ngày 01/01/${Y + 1}`;
+  const prizes = Object.entries(R.JB_PRIZES).map(([k, v]) => `<tr><td>${R.JB_NAMES[k]}</td><td style="text-align:right"><b>${fm(v)} xu</b></td></tr>`).join('');
+  const buy = ph === 'sale' ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="primary" data-a="jbbuy" data-m="one">🎫 Mua 1 vé · ${R.JB_PRICE} xu</button><button class="primary" data-a="jbbuy" data-m="bara">🎫×10 Mua 10 vé (バラ, rời) · ${fm(R.JB_PRICE * 10)} xu</button><button class="primary" data-a="jbbuy" data-m="renban">🔢 Mua 10 vé liền số (連番) · ${fm(R.JB_PRICE * 10)} xu</button></div><p class="note" style="margin:4px 0 0">Mỗi người tối đa ${R.JB_MAX} vé. Tổ và số được chọn ngẫu nhiên như mua ngoài quầy.</p>` : '';
+  const list = tks.length ? `<div class="note" style="margin:6px 0 0;word-break:break-all"><b>Vé của bạn (${tks.length}, tổ-số):</b> ${tks.slice(0, 40).map(x => { const e = res && F.jb && F.jb.y === Y ? R.jbEval(res, x) : { k: null }; return e.k ? `<b style="color:#c0392b">${x}</b>` : x; }).join(' · ')}${tks.length > 40 ? ` … và ${tks.length - 40} vé nữa` : ''}</div>` : '<p class="note" style="margin:6px 0 0">Bạn chưa có vé nào.</p>';
+  const jh = F.jh && F.jh.y === Y ? `<p style="margin:6px 0 0">${F.jh.r ? '↩️ Đã hoàn tiền vé' : F.jh.w > 0 ? `🎉 Vé của bạn đã trúng tổng cộng <b>${fm(F.jh.w)} xu</b>${Object.entries(F.jh.by || {}).map(([k, n]) => ` · ${R.JB_NAMES[k].replace(/^\S+ /, '')} ×${n}`).join('')}` : `❌ ${F.jh.n} vé của bạn không trúng giải nào`}</p>` : '';
+  const rs = res ? `<h3 style="font-size:14px;margin:10px 0 4px">📜 Kết quả Jumbo cuối năm ${Y}</h3><table class="lt"><tbody><tr><td>🥇 Giải nhất</td><td><b style="color:#c0392b">Tổ ${res.g1.slice(0, 2)} · số ${res.g1.slice(3)}</b></td></tr><tr><td>🥈 Liền kề</td><td>cùng tổ, số ${String((+res.g1.slice(3) + 99999) % 100000).padStart(5, '0')} và ${String((+res.g1.slice(3) + 1) % 100000).padStart(5, '0')}</td></tr><tr><td>🏅 Giải nhì (4 vé)</td><td>${[].concat(Object.values(res.g2)).map(x => `<b>${x}</b>`).join(' · ')}</td></tr><tr><td>🎌 Khác tổ</td><td>số ${res.g1.slice(3)} ở mọi tổ khác</td></tr><tr><td>Giải ba / tư / năm / sáu</td><td>4 số cuối <b>${res.s4}</b> · 3 số cuối <b>${res.s3}</b> · 2 số cuối <b>${res.s2}</b> · 1 số cuối <b>${res.s1}</b></td></tr></tbody></table>` : (ph === 'done' ? '<p class="note" style="margin:8px 0 0">Đang lấy kết quả…</p>' : '');
+  return `<div class="card" style="border:2px solid #b8860b;background:linear-gradient(180deg,#fff9e6,var(--card))"><h2>🎍 Quầy Jumbo cuối năm ${Y} · 年末ジャンボ</h2><div class="notice"><b>📢 Ghi rõ cho mọi người biết</b><ul><li>Kiểu <b>xổ số Jumbo cuối năm của Nhật</b>: <b>mua vé từ 01/12 đến hết 31/12</b>, <b>đầu năm mới mới sổ</b>.</li><li><b>Kết quả lấy từ xổ số kiến thiết miền Bắc THẬT của ngày 01/01 năm sau</b> (quay 18:15), không ai chỉnh được. Cách đổi ra số trúng ghi ở mục "Bảng giải thưởng" bên dưới.</li><li><b>Chỉ chơi bằng xu ảo trong game</b>, không đổi ra tiền hay quà thật.</li><li>Mỗi vé gồm <b>tổ (01–50) và số 5 chữ số</b>, giá ${R.JB_PRICE} xu, tối đa ${R.JB_MAX} vé mỗi người. Một vé chỉ nhận <b>giải cao nhất</b> trúng được. Hoàn vốn trung bình khoảng 40%.</li><li>Kết quả lên game thường sau <b>18:30 đến 20:00 ngày 01/01</b>; mở game là vé tự dò và trả tiền. Quá 3 ngày không lấy được kết quả thì <b>hoàn tiền vé</b>.</li></ul></div><p style="margin:6px 0 0">${when}</p>${buy}${list}${jh}${rs}<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Bảng giải thưởng</summary><table class="lt"><tbody>${prizes}</tbody></table><p class="note" style="margin:4px 0 0">Cách lấy số: giải nhất = giải đặc biệt XSMB; giải nhì = 2 số giải nhì và 2 số đầu giải ba; giải ba/tư/năm/sáu = số đầu tiên của giải tư (4 số), giải sáu (3 số), giải bảy (2 số) và chữ số cuối giải nhất. Tổ của một số = hai chữ số đầu chia 50 lấy dư, cộng 1. Liền kề: cùng tổ với giải nhất, số liền trước hoặc liền sau. Khác tổ: trùng đủ 5 số của giải nhất nhưng khác tổ. Giải ba đến sáu: trùng 4, 3, 2, 1 số cuối ở mọi tổ.</p></details></div>`;
+}
+function lottoCard() {
+  const t = srvNow(), tgt = R.lottoTargetDay(t), last = R.lottoLastDrawDay(t), res = LTC[last], open = t < R.lottoCloseAt(tgt) ? R.lottoCloseAt(tgt) - t : 0;
+  const kb = k => `<button class="${MKD.lk === k ? 'on' : ''}" data-a="ltkind" data-k="${k}">${k === 'lo' ? '🎯 Lô' : '🎲 Đề'}</button>`;
+  const unit = MKD.lk === 'lo' ? 'điểm' : 'xu', cost = R.lottoCost(MKD.lk, Math.max(0, Math.floor(+MKD.la) || 0));
+  const win = MKD.lk === 'lo' ? `Mỗi điểm lô = <b>${R.LOTTO_LO_PRICE} xu</b>, số về 1 lần ăn <b>${R.LOTTO_LO_WIN} xu</b> (về 2 lần ăn gấp đôi…).` : `Đề ${fm(R.LOTTO_DE_MIN)}–${fm(R.LOTTO_DE_MAX)} xu mỗi vé, trúng ăn <b>${R.LOTTO_DE_WIN} lần</b> tiền cược.`;
+  const form = `<div class="frm" style="margin-top:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${kb('lo')}${kb('de')}<input id="ltn" inputmode="numeric" maxlength="2" placeholder="Số 00–99" value="${mkVal('ln')}" style="width:96px"><input id="lta" type="number" min="1" placeholder="${unit}" value="${mkVal('la')}" style="width:96px"><button data-a="ltrand" title="Chọn số ngẫu nhiên">🍀</button><button class="primary" data-a="ltbuy">Mua vé · ${fm(cost)} xu</button></div><p class="note" style="margin:6px 0 0">${win} Cược tối đa ${fm(R.LOTTO_CAP)} xu mỗi kỳ.</p></div>`;
+  const my = Object.entries((F.lt && F.lt.b) || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, x]) => `<div class="it"><span class="e2">🎫</span><span class="m"><b>${x.k === 'lo' ? 'LÔ' : 'ĐỀ'} ${esc(x.n)}</b> × ${fm(x.a)} ${x.k === 'lo' ? 'điểm' : 'xu'} · ${fm(x.s)} xu<br><span class="note">Kỳ sổ ${R.lottoDateText(x.d)} lúc 18:15 · mua ${clk(x.t || 0)}</span></span></div>`).join('') || '<p class="note" style="margin:4px 0">Bạn chưa có vé nào chờ sổ.</p>';
+  const hist = Object.values((F.lt && F.lt.h) || {}).sort((a, b) => (b.d - a.d) || ((b.t || 0) - (a.t || 0))).slice(0, 10).map(x => `<div class="it"><span class="m">${x.r ? '↩️' : x.w > 0 ? '🎉' : '❌'} ${x.k === 'lo' ? 'LÔ' : 'ĐỀ'} <b>${esc(x.n)}</b> × ${fm(x.a)} · kỳ ${R.lottoDateText(x.d)} · ${x.r ? 'hoàn ' + fm(x.s) + ' xu' : x.w > 0 ? 'trúng <b>+' + fm(x.w) + ' xu</b>' + (x.k === 'lo' && x.h > 1 ? ` (về ${x.h} lần)` : '') : 'trượt (−' + fm(x.s) + ' xu)'}</span></div>`).join('');
+  const mine = new Set(Object.values((F.lt && F.lt.h) || {}).filter(x => x.d === last).map(x => x.n));
+  const table = res ? `<h3 style="font-size:14px;margin:12px 0 4px">📜 Kết quả xổ số miền Bắc ngày ${R.lottoDateText(last)}</h3><table class="lt"><tbody>${R.LOTTO_PRIZES.map(([k, n]) => `<tr><td>${n}</td><td>${R.lottoGroup(res, k).map(s => `<b${k === 'db' ? ' style="color:#c0392b"' : ''}>${s}</b>`).join(' · ')}</td></tr>`).join('')}</tbody></table><p class="note" style="margin:4px 0"><b>Đề:</b> ${R.lottoDe(res)} · <b>Lô</b> (27 số, hai số cuối mỗi giải): ${R.lottoLo(res).slice().sort().map(s => (mine.has(s) ? `<u>${s}</u>` : s)).join(' ')}</p>` : `<p class="note" style="margin:8px 0 0">${t >= R.lottoDrawAt(last) ? 'Đang chờ kết quả xổ số miền Bắc ngày ' + R.lottoDateText(last) + ' (thường có sau 18:30 đến 19:30)…' : ''}</p>`;
+  return `<div class="card" style="border:2px solid #c0392b"><h2>🎰 Cửa hàng Lô Đề</h2><div class="notice"><b>📢 Ghi rõ cho mọi người biết</b><ul><li><b>Kết quả là xổ số kiến thiết miền Bắc THẬT</b>, quay <b>18:15 mỗi ngày</b> (giờ Việt Nam). Game không tự quay số, không ai chỉnh được kết quả. Nguồn: xskt.com.vn, đối chiếu minhngoc.net.vn.</li><li><b>Chỉ chơi bằng xu ảo trong game</b>, không đổi ra tiền hay quà thật, không liên quan tiền thật.</li><li><b>Đóng cược 18:00</b>. Vé mua sau 18:00 tính cho kỳ ngày mai.</li><li>Kết quả lên game thường sau <b>18:30 đến 19:30</b>; mở game là vé tự dò và trả tiền. Quá 2 ngày không lấy được kết quả thì <b>hoàn tiền vé</b>.</li><li><b>Lô</b>: 1 điểm = ${R.LOTTO_LO_PRICE} xu, số về 1 lần ăn ${R.LOTTO_LO_WIN} xu (về 2 lần ăn gấp đôi); lô là hai số cuối của cả 27 giải. <b>Đề</b>: cược ${fm(R.LOTTO_DE_MIN)}–${fm(R.LOTTO_DE_MAX)} xu, trúng ăn ${R.LOTTO_DE_WIN} lần; đề là hai số cuối giải đặc biệt.</li><li>Tối đa ${fm(R.LOTTO_CAP)} xu cược mỗi kỳ, ${R.LOTTO_MAX_TICKETS} vé chờ sổ. Tiền trúng không tính vào "tổng xu đã kiếm".</li></ul></div><p style="margin:6px 0 0">Kỳ đang nhận cược: <b>${R.lottoDateText(tgt)}</b> · ${open > 0 ? 'đóng cược sau <b>' + fmt(open) + '</b>' : 'đã đóng cược'}</p>${form}<h3 style="font-size:14px;margin:10px 0 4px">🎫 Vé đang chờ sổ</h3><div class="list">${my}</div>${hist ? `<h3 style="font-size:14px;margin:10px 0 4px">🧾 Lịch sử gần đây</h3><div class="list">${hist}</div>` : ''}${table}</div>`;
+}
 function mkView() {
   const allThingsSel = Object.entries(THING).filter(([, C]) => !C.hidden);
   const items = Object.entries(F.inv).filter(([c, n]) => THING[c] && n > 0), giftItems = items.filter(([c]) => !THING[c].vip);
@@ -542,7 +608,7 @@ function mkView() {
   const tb = now(), myBeg = rank && rank[pid] && R.begActive(rank[pid].beg, tb) ? rank[pid].beg : null;
   const bgAll = Object.entries({ ...(rank || {}), [pid]: { ...((rank || {})[pid] || {}), n: myName, lv: F.lv, beg: myBeg } }).filter(([, r]) => r && R.begActive(r.beg, tb)).sort((a, b) => b[1].beg.t - a[1].beg.t);
   const beggars = bgAll.map(([id, r]) => `<div class="it" style="align-items:center"><span class="e2">🧎</span><span class="m"><b>${ttl(r)}${esc(r.n || id)}${id === pid ? ' (bạn)' : ''}</b> đang quỳ gối, bưng bát xin ăn 🥣<br>Xin <b>${r.beg.a} xu</b> lẻ · <span class="note">cấp ${r.lv || 1} · còn ${fmt(R.BEG_MS - (tb - r.beg.t))}</span></span>${id === pid ? '<span class="chip">Của bạn</span>' : `<button class="primary" data-a="begive" data-id="${esc(id)}">Cho ${r.beg.a} xu</button>`}</div>`).join('');
-  const begCard = `<div class="card begcard"><h2>🥣 Xin ăn · Danh sách ăn mày của chợ</h2><h3 style="font-size:14px;margin:4px 0">Đang quỳ xin ăn (${bgAll.length} người)</h3><div class="list">${beggars || '<p class="note">Chưa có ai quỳ xin ăn.</p>'}</div><h3 style="font-size:14px;margin:12px 0 4px">Bạn muốn xin ăn?</h3>${myBeg ? `<p style="margin:2px 0">🧎 Bạn đang quỳ gối xin ăn <b>${myBeg.a}</b> xu. Chờ ai đi chợ thấy thương thì cho nhé!</p><button data-a="begstop">Đứng dậy, thôi không xin nữa</button>` : `<div class="frm"><input id="bga" type="number" min="1" max="${R.BEG_MAX}" placeholder="Xin bao nhiêu xu? (tối đa ${R.BEG_MAX})" value="${esc(MKD.ba)}" style="width:230px"><button class="primary" data-a="begstart">🧎 Quỳ gối xin ăn</button></div><p class="note">Mỗi lần xin tối đa ${R.BEG_MAX} xu, một ngày xin tối đa ${R.BEG_DAILY} lần. Lời xin hết hạn sau 30 phút.</p>`}</div>`;
+  const begCard = `<div class="card begcard"><h2>🥣 Xin ăn · Danh sách ăn mày của chợ</h2><h3 style="font-size:14px;margin:4px 0">Đang quỳ xin ăn (${bgAll.length} người)</h3><div class="list">${beggars || '<p class="note">Chưa có ai quỳ xin ăn.</p>'}</div><h3 style="font-size:14px;margin:12px 0 4px">Bạn muốn xin ăn?</h3>${myBeg ? `<p style="margin:2px 0">🧎 Bạn đang quỳ gối xin ăn <b>${myBeg.a}</b> xu. Chờ ai đi chợ thấy thương thì cho nhé!</p><button data-a="begstop">Đứng dậy, thôi không xin nữa</button>` : `<div class="frm"><input id="bga" type="number" min="1" max="${R.BEG_MAX}" placeholder="Xin bao nhiêu xu? (tối đa ${R.BEG_MAX})" value="${esc(MKD.ba)}" style="width:230px"><button class="primary" data-a="begstart">🧎 Quỳ gối xin ăn</button></div><p class="note">Mỗi lần xin tối đa ${R.BEG_MAX} xu, một ngày xin tối đa ${R.BEG_DAILY} lần. Lời xin hết hạn sau ${R.BEG_MS / 60000} phút.</p>`}</div>`;
   const myW = R.wantsOf(F), wFree = R.WANT_SLOTS - myW.length, allThings = Object.entries(THING).filter(([c, C]) => !['gold'].includes(c) && !C.hidden);
   const wMine = myW.map(([k, w]) => `<div class="it"><span class="e2">${THING[w.c].e}</span><span class="m"><b>${THING[w.c].n}</b> ×${w.q} · trả <b>${R.priceText(w)}</b><br><span class="note">Đã giữ sẵn ${R.barterOf(w) ? w.q * R.barterOf(w).xq + ' ' + THING[R.barterOf(w).x].n : fm(w.q * w.p) + ' xu'} · tin ${+k + 1}</span></span><button data-a="wantcancel" data-k="${esc(k)}">Gỡ tin, lấy lại xu</button></div>`).join('');
   const wForm = wFree > 0 ? `<div class="frm"><select id="wnc"><option value="">Cần mua món gì…</option>${allThings.map(([c, X]) => `<option value="${c}" ${MKD.wc === c ? 'selected' : ''}>${X.e} ${X.n}${X.price ? ' (thị giá ' + X.price + ')' : ''}</option>`).join('')}</select><input id="wnq" type="number" min="1" placeholder="Số lượng" value="${esc(MKD.wq)}" style="width:100px"><select id="wnx"><option value="">🪙 Trả bằng xu</option>${allThings.map(([c2, X]) => `<option value="${c2}" ${MKD.wbx === c2 ? 'selected' : ''}>🔁 Trả bằng ${X.e} ${X.n}${F.inv[c2] ? ' (có ' + F.inv[c2] + ')' : ''}</option>`).join('')}</select><input id="wnp" type="number" min="1" placeholder="${MKD.wbx ? 'Đưa mấy cái/1 cái mua' : 'Giá xu/cái'}" value="${esc(MKD.wp)}" style="width:130px"><button class="primary" data-a="wantpost">📢 Đăng tin rao mua</button></div><p class="note">Tiền (số lượng × giá) hoặc hàng đưa đổi được giữ sẵn khi đăng, gỡ tin thì nhận lại phần chưa mua. Giá tối đa ${fm(R.MK_MAX_PRICE)} xu/cái. Tối đa ${R.WANT_SLOTS} tin.</p>` : `<p class="note">Bạn đang rao đủ ${R.WANT_SLOTS} tin. Gỡ bớt một tin để đăng tin mới.</p>`;
@@ -550,22 +616,42 @@ function mkView() {
   const wantCard = `<div class="card"><h2>📢 Rao mua · ai cần đồ gì</h2><h3 style="font-size:14px;margin:4px 0">Tin rao mua của bạn (${myW.length}/${R.WANT_SLOTS})</h3>${wMine ? `<div class="list">${wMine}</div>` : ''}${wForm}<h3 style="font-size:14px;margin:12px 0 4px">Người khác đang cần mua</h3><div class="list">${wOthers}</div></div>`;
   const lostDog = !!(F.dgl && now() - F.dgl < R.DOG_WEEK) && !['fed', 'hungry'].includes(R.dogState(F, now()).s), starved = F.dgr === 'hu', myDogAds = Object.entries(rank || {}).flatMap(([id, r]) => id === pid ? [] : R.listingsOf(r).filter(([, m]) => m.c === 'dog' && (starved || (m.vo ? m.vo === pid : m.o === F.name))).map(([, m]) => ({ n: r.n, p: m.p, o: m.o })));
   const dogGuide = lostDog || myDogAds.length ? `<div class="card" style="border-color:#e0a812;background:#fff8dc"><h2>${starved ? '🐕 Tìm chó mới ở chợ' : '🐕 Tìm lại chó nhà bạn'}</h2>${myDogAds.length ? `<p style="margin:2px 0">Đang có <b>${myDogAds.length}</b> tin rao bán ${starved ? '<b>chó</b>' : `<b>chó nhà ${esc((myDogAds[0] || {}).o || F.dn || F.name)}</b>`}: ${myDogAds.map(a => `${esc(a.n)} (${starved ? 'chó nhà ' + esc(a.o || '?') + ', ' : ''}${fm(a.p)} xu)`).join(', ')}. Kéo xuống mục <b>"Hàng của người khác"</b>, tìm dòng 🐕 rồi bấm <b>Mua</b>.</p>` : starved ? '<p style="margin:2px 0">Chưa ai rao bán chó ở chợ. Chó ở chợ là chó trộm được từ nhà khác nên có thể phải chờ; sau 7 ngày cửa hàng bán chó lại.</p>' : '<p style="margin:2px 0">Chưa ai rao bán chó nhà bạn. Chó bị trộm nằm trong kho chó của kẻ trộm cho tới khi họ rao bán, bạn quay lại xem sau nhé.</p>'}<ol class="note" style="margin:6px 0 0 18px;padding:0"><li>Tìm tin <b>${starved ? '🐕 "Chó nhà …"' : `"Chó nhà ${esc((myDogAds[0] || {}).o || F.dn || F.name)}"`}</b> ở mục Hàng của người khác bên dưới, bấm Mua.</li><li>Chó về <b>Kho chó</b> của bạn (tab Kho), bấm <b>🏠 Nuôi</b> để đón về nhà.</li><li>Nhớ cho chó ăn mỗi ngày nhé!</li></ol></div>` : '';
-  return `${topHtml()}${dogGuide}${begCard}<div class="card"><h2>🏪 Chợ của làng</h2><h3 style="font-size:14px;margin:4px 0">Hàng của bạn</h3>${mine}<h3 style="font-size:14px;margin:12px 0 4px">Hàng của người khác</h3><div class="list">${others}</div></div>${wantCard}<div class="card"><h2>🎁 Tặng quà</h2><p class="note">Gửi xu hoặc nông sản cho người chơi khác (họ nhận khi mở game).</p>${gift}</div>`;
+  const stall = STALLS.some(s => s[0] === mkStall) ? mkStall : 'cho';
+  const bar = `<div class="stalls">${STALLS.map(([k, e, n, nw]) => `<button class="${stall === k ? 'on' : ''}" data-a="mkstall" data-k="${k}">${e} ${n}${nw ? ' <i class="nw">MỚI</i>' : ''}${k === 'cho' && dogGuide ? ' 🐕' : ''}</button>`).join('')}</div>`;
+  const body = stall === 'cho' ? `${dogGuide}<div class="card"><h2>🏪 Chợ của làng</h2><h3 style="font-size:14px;margin:4px 0">Hàng của bạn</h3>${mine}<h3 style="font-size:14px;margin:12px 0 4px">Hàng của người khác</h3><div class="list">${others}</div></div>` : stall === 'mua' ? wantCard : stall === 'an' ? begCard : stall === 'qua' ? `<div class="card"><h2>🎁 Tặng quà</h2><p class="note">Gửi xu hoặc nông sản cho người chơi khác (họ nhận khi mở game).</p>${gift}</div>` : stall === 'lode' ? lottoCard() : jumboCard();
+  return `${topHtml()}<div class="card" style="padding:8px"><b>🏘️ Chợ làng</b> <span class="note">chia thành các gian hàng, bấm để vào</span>${bar}</div>${body}`;
 }
+const STALLS = [['cho', '🏪', 'Chợ chung'], ['mua', '📢', 'Rao mua'], ['an', '🥣', 'Xin ăn'], ['qua', '🎁', 'Tặng quà'], ['lode', '🎰', 'Lô đề', 1], ['jumbo', '🎍', 'Jumbo', 1]]; let mkStall = 'cho';   // gian hàng đang mở ở tab Chợ
+const snapF = () => JSON.parse(JSON.stringify(F));   // bản sao để kiểm tra trước; chỉ sửa F thật SAU khi giữ chỗ xong (giữa chừng có chờ mạng, dữ liệu mới từ máy chủ có thể đè lên F)
+const sellerName = id => String(((rank || {})[id] || {}).n || '?').slice(0, 24);
 async function mkBuy(sid, slot) {
   slot = String(slot == null ? '0' : slot);
   let mk = await B.get(uPath(sid) + '/ml/' + slot); if (!mk && slot === '0') mk = await B.get(uPath(sid) + '/mk'); if (!mk) return say('Hàng này vừa bị gỡ.', true);
   const sales = await B.get(uPath(sid) + '/sale'), pend = Object.values(sales || {}).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === slot : x.c === mk.c)) ? (+(x && x.q) || 0) : 0), 0);
   if (mk.c === 'dog') { const dk = mk.dk ? await B.get(uPath(sid) + '/dk/' + mk.dk) : null; if (!dk) return say('Con chó này không còn nữa (chủ nhà đã giành lại hoặc người khác mua rồi).', true); }
-  const r = R.marketBuy(F, mk, pend, MKD['mkb_' + sid + '_' + slot] || 1, sid, pid); say(r.m, !r.ok); if (!r.ok) return render();
-  const ex = { [uPath(sid) + '/sale/' + now().toString(36) + rid6()]: { q: r.q, g: r.cost, bn: myName, c: r.c, s: slot, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) } }; if (r.srcKey) ex[uPath(sid) + '/dk/' + r.srcKey] = null;
+  const qty = MKD['mkb_' + sid + '_' + slot] || 1, r0 = R.marketBuy(snapF(), mk, pend, qty, sid, pid); if (!r0.ok) { say(r0.m, true); return render(); }
+  const r = r0;
+  // hai người bấm mua cùng lúc: "giữ chỗ" bằng giao dịch nguyên tử trên danh sách đơn của người bán, ai đến sau thấy hết hàng thì bị huỷ và không mất tiền
+  const t = now(), key = t.toString(36) + rid6(), entry = { q: r.q, g: r.cost, bn: myName, c: r.c, s: slot, t, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) };
+  const okTx = await B.txn(uPath(sid) + '/sale', cur => { cur = cur && typeof cur === 'object' ? { ...cur } : {}; const p2 = Object.values(cur).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === slot : x.c === mk.c)) ? (+(x && x.q) || 0) : 0), 0); if ((mk.q || 0) - p2 < r.q) return undefined; cur[key] = entry; return cur; });
+  if (!okTx) { say('Vừa có người mua trước bạn nên hàng không còn đủ. Bạn chưa mất gì.', true); return render(); }
+  const rr = R.marketBuy(F, mk, 0, qty, sid, pid);   // giữ chỗ xong mới trừ tiền thật
+  if (!rr.ok) { await B.txn(uPath(sid) + '/sale', cur => { if (cur && cur[key]) { cur = { ...cur }; delete cur[key]; return Object.keys(cur).length ? cur : null; } return cur; }); say(rr.m, true); return render(); }
+  say(rr.m); r.srcKey = rr.srcKey; R.tlAdd(F, 'b' + key, { t, k: 'buy', n: sellerName(sid), c: r.c, q: r.q, g: r.cost, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) });
+  const ex = {}; if (r.srcKey) ex[uPath(sid) + '/dk/' + r.srcKey] = null;
   await saveMine(ex);
 }
 async function wantSell(bid, slot) {
   slot = String(slot == null ? '0' : slot); const w = await B.get(uPath(bid) + '/wl/' + slot); if (!w) return say('Tin rao mua này vừa bị gỡ.', true);
   const fills = await B.get(uPath(bid) + '/fill'), pend = Object.values(fills || {}).reduce((a, x) => a + ((x && String(x.s) === slot && x.c === w.c) ? (+(x && x.q) || 0) : 0), 0);
-  const r = R.wantFill(F, w, pend, MKD['mkb_w_' + bid + '_' + slot] || 1, bid, pid); say(r.m, !r.ok); if (!r.ok) return render();
-  await saveMine({ [uPath(bid) + '/fill/' + now().toString(36) + rid6()]: { s: slot, q: r.q, c: r.c, bn: myName } });
+  const qty = MKD['mkb_w_' + bid + '_' + slot] || 1, r = R.wantFill(snapF(), w, pend, qty, bid, pid); if (!r.ok) { say(r.m, true); return render(); }
+  const t = now(), key = t.toString(36) + rid6();
+  const okTx = await B.txn(uPath(bid) + '/fill', cur => { cur = cur && typeof cur === 'object' ? { ...cur } : {}; const p2 = Object.values(cur).reduce((a, x) => a + ((x && String(x.s) === slot && x.c === w.c) ? (+(x && x.q) || 0) : 0), 0); if ((w.q || 0) - p2 < r.q) return undefined; cur[key] = { s: slot, q: r.q, c: r.c, bn: myName, t }; return cur; });
+  if (!okTx) { say('Vừa có người bán cho tin này trước bạn nên người ta không cần thêm nữa. Bạn chưa mất hàng.', true); return render(); }
+  const rr = R.wantFill(F, w, 0, qty, bid, pid);
+  if (!rr.ok) { await B.txn(uPath(bid) + '/fill', cur => { if (cur && cur[key]) { cur = { ...cur }; delete cur[key]; return Object.keys(cur).length ? cur : null; } return cur; }); say(rr.m, true); return render(); }
+  say(rr.m); R.tlAdd(F, 'w' + key, { t, k: 'wsell', n: sellerName(bid), c: r.c, q: r.q, g: r.g || 0, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) });
+  await saveMine({});
 }
 async function begStart() {
   const r = R.begStart(F, MKD.ba, now()); say(r.m, !r.ok); if (!r.ok) return render();
@@ -573,8 +659,12 @@ async function begStart() {
 }
 async function begStop() { await B.update({ ['farm/rank/' + pid + '/beg']: null }); say('Bạn đã đứng dậy.'); }
 async function begGive(tid) {
-  const b = await B.get('farm/rank/' + tid + '/beg'), r = R.begGive(F, b, tid, pid, now()); say(r.m, !r.ok); if (!r.ok) return render();
-  await saveMine({ ['farm/rank/' + tid + '/beg']: null, [uPath(tid) + '/gift/' + now().toString(36) + rid6()]: { c: 'gold', q: r.a, bn: myName, b: 1 } });
+  const b = await B.get('farm/rank/' + tid + '/beg'), r0 = R.begGive(snapF(), b, tid, pid, now()); if (!r0.ok) { say(r0.m, true); return render(); }
+  // hai người cùng bấm cho một người xin: chỉ người đến trước nhận được, người sau không bị trừ xu
+  let claimed = false; const okTx = await B.txn('farm/rank/' + tid + '/beg', cur => { claimed = false; if (cur && R.begActive(cur, now())) { claimed = true; return null; } return cur === undefined ? null : cur; });
+  if (!okTx || !claimed) { say('Người này vừa nhận được từ người khác rồi (hoặc đã đứng dậy). Bạn chưa mất xu.', true); return render(); }
+  const r = R.begGive(F, b, tid, pid, now()); say(r.m); if (!r.ok) return render();
+  await saveMine({ [uPath(tid) + '/gift/' + now().toString(36) + rid6()]: { c: 'gold', q: r.a, bn: myName, b: 1 } });
 }
 async function doGift() {
   const tid = MKD.gt, r0 = tid ? R.sendGift(F, MKD.gc || 'gold', MKD.gq) : { ok: false, m: 'Chọn người nhận quà.' };
@@ -675,7 +765,7 @@ function homeView() {
   return `${topHtml()}${dgHtml()}${walletHtml()}${canGift ? giftHtml() : ''}<div class="hub">${tiles}</div>${canGift ? '' : giftHtml()}${newsHtml()}`;
 }
 function nearView() {
-  const t = now(), npcs = R.NPCS.map(n => { const V = R.npcFarm(n, t, npcSt()); const ripe = Array.from({ length: 8 }, (_, i) => R.plotState(V, i, t).s === 'ripe').filter(Boolean).length; return `<div class="it"><span class="e2">${n.dog ? '🐕' : '🏡'}</span><span class="m"><b>${esc(n.name)}</b> · cấp ${n.lv}<br><span class="note">${ripe} ô đang chín</span></span><button data-a="visit" data-id="${n.id}" data-n="${esc(n.name)}" data-npc="1">Đi thăm</button></div>`; }).join('');
+  const t = now(), npcs = npcList().map(n => { const V = R.npcFarm(n, t, npcSt()); const ripe = Array.from({ length: 8 }, (_, i) => R.plotState(V, i, t).s === 'ripe').filter(Boolean).length; return `<div class="it"><span class="e2">${n.dog ? '🐕' : '🏡'}</span><span class="m"><b>${esc(n.name)}</b> · cấp ${n.lv}<br><span class="note">${ripe} ô đang chín</span></span><button data-a="visit" data-id="${n.id}" data-n="${esc(n.name)}" data-npc="1">Đi thăm</button></div>`; }).join('');
   const real = Object.entries(rank || {}).filter(([id]) => id !== pid).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).slice(0, 30).map(([id, r]) => `<div class="it"><span class="e2">${avHtml(r.av) || '👨‍🌾'}</span><span class="m"><b>${ttl(r)}${esc(r.n)}</b> · cấp ${r.lv}<br><span class="note">${r.bt ? '🔥 truy nã ' + fm(r.bt) + ' xu · ' : ''}${now() - (r.s || 0) < 120000 ? '🟢 đang online' : 'vào ' + ago(r.s || 0)}${r.lv < R.PROTECT_LV ? ' · 🛡️ được bảo vệ' : ''}</span></span><button data-a="visit" data-id="${id}" data-n="${esc(r.n)}">Đi thăm</button></div>`).join('') || '<p class="note">Chưa có người chơi thật nào khác. Rủ bạn vào chơi nhé!</p>';
   return `${topHtml()}<div class="card"><h2>🏘️ Hàng xóm</h2><div class="list">${real}</div></div><div class="card"><h2>🤖 Người máy (luôn có vườn để thăm)</h2><div class="list">${npcs}</div></div>
   <p class="note">Đi trộm: tối đa ${R.DAILY_STEALS} lần/ngày (hôm nay đã ${F.ds.d === R.dayOf(t) ? F.ds.n : 0}). Mỗi vườn chờ ${R.COOLDOWN / 60000} phút mới trộm lại.</p>`;
@@ -704,10 +794,19 @@ function logOut(vid, vname, npc, r) {
   if (!r || !r.m) return; const t = now(); F.ol = F.ol || {}; F.ol[t.toString(36) + rid6()] = { id: vid, n: String(vname || '?').slice(0, 24), np: npc ? 1 : 0, k: r.log ? r.log.entry.k : '', t, m: String(r.m).slice(0, 160) };
   const ks = Object.keys(F.ol).sort((a, b) => F.ol[a].t - F.ol[b].t); while (ks.length > 30) delete F.ol[ks.shift()];
 }
+const clk = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`; };
+function tradeLogHtml() {
+  const rows = Object.values(F.tl || {}).filter(e => e && THING[e.c]).sort((a, b) => (b.t || 0) - (a.t || 0)).map(e => {
+    const T = THING[e.c], I = `${e.q} ${T.e} ${T.n}`, X = e.xc && THING[e.xc] ? `${e.xn} ${THING[e.xc].e} ${THING[e.xc].n}` : '', who = `<b>${esc(e.n || '?')}</b>`;
+    const m = e.k === 'buy' ? `🛒 Bạn mua ${I} của ${who}, ${X ? 'trả ' + X : 'trả <b>' + fm(e.g || 0) + ' xu</b>'}` : e.k === 'sold' ? `💰 ${who} mua ${I} của bạn, ${X ? 'đổi ' + X : 'bạn nhận <b>+' + fm(e.g || 0) + ' xu</b>'}` : e.k === 'wsell' ? `📦 Bạn bán ${I} cho ${who} (theo tin rao mua), ${X ? 'nhận ' + X : 'nhận <b>+' + fm(e.g || 0) + ' xu</b>'}` : `🛒 ${who} bán cho bạn ${I} (theo tin rao mua của bạn)${X ? ', trả ' + X : e.g ? ', hết ' + fm(e.g) + ' xu' : ''}`;
+    return `<div class="it"><span class="m">${m}<br><span class="note">🕒 ${clk(e.t || 0)} · ${ago(e.t || 0)}</span></span></div>`;
+  }).join('') || '<p class="note">Chưa có giao dịch nào ở Chợ.</p>';
+  return `<div class="card"><h2>💱 Lịch sử mua bán ở Chợ</h2><p class="note">Ghi lại ai mua gì, ai bán gì, vào mấy giờ (giữ 60 giao dịch gần nhất).</p><div class="list">${rows}</div></div>`;
+}
 function logView() {
   const rows = Object.entries(F.log).sort((a, b) => b[1].t - a[1].t).slice(0, 40).map(([k, e]) => { const C = THING[e.c] || {}, cau = e.caught ? ' · <b>đã bị bắt!</b>' + (e.ctf ? ` Kẻ đó bị phạt ${e.ctf} xu, bạn nhận <b>+${fm(e.ctb || 0)} xu</b>` : '') : ''; const m = ['steal', 'egg', 'duckegg', 'pork', 'milk'].includes(e.k) ? `🤫 ${nm(e)} trộm ${e.n} ${C.e || ''} ${C.n || ''}${cau}` : e.k === 'dog' ? `🐕 Chó nhà bạn táp mông ${nm(e)} lúc ${DOGW[e.w] || 'đang rình'}, nó rớt ví mất ${e.f || 0} xu!` : e.k === 'trap' ? `🪤 Bẫy kẹp của bạn kẹp trúng ${nm(e)} lúc ${DOGW[e.w] || 'đang rình'}, nó mất ${e.f || 0} xu và hét thất thanh!` : e.k === 'dogsteal' ? `🐕 ${nm(e)} đã trộm mất chó nhà bạn!${cau}` : e.k === 'bug' ? `🐛 ${nm(e)} thả sâu vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'help' ? `🤝 ${nm(e)} đã trồng giúp ${(CROPS[e.c] || { e: '🌱', n: '' }).e} ${(CROPS[e.c] || { n: '' }).n} ở ô ${(e.i || 0) + 1} (họ bỏ ${e.n || 0} xu)` : e.k === 'poo' ? `💩 ${nm(e)} ném cục phân ${R.POO_SZ[R.pooZ(e.z)].n.toLowerCase()} vào ô ${(e.i || 0) + 1}${cau}` : e.k === 'dump' ? (e.p ? `🚽 ${nm(e)} ỉa bậy vào ${(PENS[e.p] || { n: 'chuồng' }).n.toLowerCase()} bạn làm chết 1 con 🪦${cau}` : `🚽 ${nm(e)} ỉa bậy làm chết cây ở ô ${(e.i || 0) + 1}${cau}`) : e.k === 'fright' ? `👻 ${nm(e)} dọa ${(PENS[e.p] || { a: 'gà' }).a.toLowerCase()} nhà bạn${cau}` : e.k === 'note' ? `📝 ${nm(e)} dán giấy "${esc(e.x || STICKERS[e.s] || '')}"${cau}` : `🧑‍🌾 Bù nhìn doạ ${nm(e)} chạy té quần${e.f ? ', rớt ' + e.f + ' xu' : ''}`; const mm = m + (e.sl ? ` <span class="note">· 🤕 trên đường chạy về còn tự vấp ngã, rớt ${e.sl} xu</span>` : ''); const gxs = e.gx ? e.gx.split(',').filter(k => R.GEAR[k]) : [], gxt = gxs.length ? ` <span class="note">· 🎒 ${gxs.map(k => R.GEAR[k].e + ' ' + R.GEAR[k].n).join(', ')}${gxs.some(k => k === 'cutter' || k === 'steelcut') ? ' (rào bị cắt!)' : ''}</span>` : ''; return `<div class="it"><span class="m">${mm}${gxt}<br><span class="note">${ago(e.t)}</span></span>${R.isCatchable(e.k) && !e.hid ? `<button data-a="visit" data-id="${e.by}" data-n="${esc(e.bn)}">Báo thù 😈</button><button data-a="bounty" data-by="${e.by}" data-bn="${esc(e.bn)}">💰 Treo thưởng</button>` : ''}</div>`; }).join('') || '<p class="note">Chưa có ai đụng vào vườn bạn. Tạm yên bình!</p>';
   const out = Object.values(F.ol || {}).sort((a, b) => b.t - a.t).map(o => `<div class="it"><span class="m"><b class="lk" data-a="visit" data-id="${esc(o.id)}" data-n="${esc(o.n)}"${o.np ? ' data-npc="1"' : ''} title="Vào vườn ${esc(o.n)}">➜ ${esc(o.n)}${o.np ? ' 🤖' : ''}</b>: ${esc(o.m)}<br><span class="note">${ago(o.t)}</span></span></div>`).join('') || '<p class="note">Bạn chưa đụng vào vườn ai. Sang Hàng xóm trộm thử xem 😏</p>';
-  return `${topHtml()}<div class="card"><h2>📥 Người khác làm với bạn</h2><div class="list">${rows}</div></div><div class="card"><h2>📤 Bạn đã làm với người khác</h2><p class="note">Bấm vào tên để vào vườn người đó.</p><div class="list">${out}</div></div>`;
+  return `${topHtml()}<div class="card"><h2>📥 Người khác làm với bạn</h2><div class="list">${rows}</div></div><div class="card"><h2>📤 Bạn đã làm với người khác</h2><p class="note">Bấm vào tên để vào vườn người đó.</p><div class="list">${out}</div></div>${tradeLogHtml()}`;
 }
 /* Phú hộ: xếp theo TÀI SẢN (xu + giá trị nông sản trong kho), không liên quan cấp; bằng nhau thì xếp theo tên */
 function phuHoList() { const all = { ...(rank || {}), [pid]: R.rankRow(F) }; return Object.entries(all).filter(([, r]) => r && r.n).sort((a, b) => (b[1].w || 0) - (a[1].w || 0) || String(a[1].n).localeCompare(String(b[1].n))); }
@@ -753,6 +852,7 @@ function rulesView() {
   return `${topHtml()}<div class="card rl"><h2>📖 Cách chơi</h2>
   <h3>Quà điểm danh 🎁</h3><p>Ở Home, mỗi ngày bấm nhận <b>${R.DAILY_GIFT} xu</b> tối đa <b>${R.DAILY_GIFT_TIMES} lần</b>, hai lần cách nhau ít nhất <b>${R.DAILY_GIFT_GAP / 3600e3} giờ</b> (ngày đổi lúc 0 giờ giờ Việt Nam).</p>
   <h3>Home và quà 5 giờ sáng 🏠🎁</h3><p>Tab <b>Home</b> là trang chủ: các ô Vườn, Chuồng &amp; Xưởng, Nhà kho, Cửa hàng, Chợ, Hàng xóm, Nhật ký, Xếp hạng, Luật chơi, kèm <b>bản tin chung của làng</b> (thông báo admin, loa làng, người lên cấp, mở khoá chuồng). Mỗi ngày <b>5 giờ sáng giờ Việt Nam</b> (7 giờ sáng giờ Nhật) có <b>${R.GIFT_SLOTS} hộp quà bí ẩn</b> (bấm mở mới biết: 100 xu, 💊 thuốc sổ thêm 2 lần ỉa, 🧻 dọn phân miễn phí, 💩 phiếu ném phân, 🍌 vỏ chuối, 🎒 đồ nghề, 🤡 mũi hề…, hiệu lực trong ngày) cho ba tài khoản bấm nhận sớm nhất. Mỗi tài khoản chỉ bấm được một lần mỗi ngày.</p>
+  <h3>Chợ làng chia gian hàng 🏘️</h3><ul><li>Tab <b>Chợ</b> có 6 gian: <b>🏪 Chợ chung</b> (mua bán đồ), <b>📢 Rao mua</b>, <b>🥣 Xin ăn</b>, <b>🎁 Tặng quà</b>, <b>🎰 Lô đề</b> và <b>🎍 Jumbo</b>. Bấm tên gian ở đầu trang để vào.</li><li><b>🎰 Lô đề</b>: mỗi ngày dò theo <b>kết quả xổ số miền Bắc thật</b> (quay 18:15), đóng cược 18:00. <b>🎍 Jumbo</b>: mua vé tháng 12, sổ theo kết quả xổ số miền Bắc thật ngày 01/01 năm sau. Cả hai chỉ chơi bằng <b>xu ảo</b> trong game, không đổi ra tiền thật.</li><li>Hai trò này có nguy cơ mất xu, hãy cược vừa phải. Hai gian có thông báo luật và tỉ lệ ngay trong gian.</li></ul>
   <h3>Lên cấp</h3><p>Trồng trọt chỉ cho <b>rất ít</b> kinh nghiệm. Muốn lên cấp nhanh thì làm <b>đơn hàng thị trấn</b> 📋 mỗi ngày: đơn hàng <b>không giới hạn số lượng</b>: gửi một đơn mất <b>30 phút</b> để giao (mỗi lúc một đơn), giao xong nhận thưởng và có đơn mới. Mỗi đơn cho kinh nghiệm bằng khoảng <b>1/${R.ORDER_N} bậc cấp hiện tại</b>, nên cần đủ nguyên liệu mới gửi tiếp được. Cần nguyên liệu thì trồng cây để nhặt, hoặc mua của người chơi khác ở 🏪 Chợ. Dưới cấp ${R.SLOW_FROM} mỗi cấp cần ít kinh nghiệm; từ <b>cấp ${R.SLOW_FROM}</b> mỗi cấp cần ${fm(R.stepXp(R.SLOW_FROM))} kinh nghiệm để lên cấp ${R.SLOW_FROM + 1}, mỗi cấp sau tăng thêm khoảng 8%. Đầu trang có số kinh nghiệm hiện có và số cần để lên cấp tiếp theo.</p>
   <h3>Nguyên liệu và đơn hàng 📋</h3><p>Thu hoạch cây có thể nhặt thêm <b>nguyên liệu</b> (🌿 thảo mộc, 🍄 nấm, 🐝 mật ong, 🫒 dầu ăn, 🌶️ ớt, 🌾 bột mì). Mỗi ngày có 3 <b>đơn hàng thị trấn</b> cần 3 loại nguyên liệu, giao đủ thì nhận xu và kinh nghiệm. Thiếu loại nào thì mua ở 🏪 Chợ hoặc nhờ người chơi khác. Mỗi người có sẵn <b>${R.MK_SLOTS_BASE} ô bán</b> trên Chợ; muốn thêm ô thì trả xu (${R.MK_SLOT_COSTS.map(fm).join(' / ')} xu cho ô thứ ${R.MK_SLOTS_BASE + 1}, ${R.MK_SLOTS_BASE + 2}…, tối đa ${R.MK_SLOTS_MAX} ô). Hết xu thì có thể 🙏 <b>quỳ xin ăn</b> ở Chợ (mỗi lần tối đa ${R.BEG_MAX} xu), ai đi chợ thấy thương thì cho.</p>
   <h3>Làm vườn</h3><p>Mua hạt (trừ xu), gieo vào ô đất, đợi chín rồi thu hoạch và bán lấy xu. Cây lớn theo giờ thật, <b>cả lúc bạn tắt máy</b>. Tưới nước giúp lớn nhanh hơn, bắt sâu 🐛 để không mất mùa. Lên cấp để mở cây mới đắt tiền hơn.</p>
@@ -832,6 +932,11 @@ $app.addEventListener('click', e => {
   else if (a === 'buyslot') act(R.buySlot(F));
   else if (a === 'wxch') wxchange(false);
   else if (a === 'wxall') wxchange(true);
+  else if (a === 'mkstall') { mkStall = d.k; render(); }
+  else if (a === 'ltkind') { MKD.lk = d.k; MKD.la = d.k === 'lo' ? '1' : String(R.LOTTO_DE_MIN); render(); }
+  else if (a === 'ltbuy') ltBuy();
+  else if (a === 'jbbuy') act(R.jbBuy(F, d.m, srvNow()));
+  else if (a === 'ltrand') { MKD.ln = String(Math.floor(rndCrypto() * 100)).padStart(2, '0'); render(); }
   else if (a === 'begstart') begStart();
   else if (a === 'begstop') begStop();
   else if (a === 'begive') begGive(d.id);

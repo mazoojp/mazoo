@@ -374,10 +374,10 @@
             ".validate": "newData.isString() && newData.val().length <= 16"
           },
           "gold": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && (!root.child('users').child($id).child('createdAt').exists() || newData.val() <= 20000 || newData.val() <= 20000 + 10000 * (now - root.child('users').child($id).child('createdAt').val()) / 3600000)"
           },
           "xp": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && (!root.child('users').child($id).child('createdAt').exists() || newData.val() <= 8000 || newData.val() <= 8000 + 1500 * (now - root.child('users').child($id).child('createdAt').val()) / 3600000)"
           },
           "lv": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
@@ -480,7 +480,7 @@
         ".write": true,
         ".validate": "$id.length >= 1 && $id.length <= 60",
         "c": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && (!root.child('users').child($id).child('createdAt').exists() || newData.val() <= 20000 || newData.val() <= 20000 + 3000 * (now - root.child('users').child($id).child('createdAt').val()) / 3600000)"
         },
         "d": {
           ".validate": "newData.isNumber()"

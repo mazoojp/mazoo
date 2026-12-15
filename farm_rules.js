@@ -97,7 +97,8 @@ for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
 export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.03;
 export const GEM_RATE = 0.001;   // xác suất rơi MỖI GIỜ một ô cây lớn (0,1%): mỗi lần thu hoạch roll với xác suất GEM_RATE × số giờ cây đã lớn. Chủ web chốt 15/12 (lần 2): 24 ô luôn đang lớn thì ~3,5 ngày đủ 2 ngọc làm đơn VIP, 12 ô ~7 ngày
-export const gemChance = C => (!C || C === CROPS.carrot ? 0 : GEM_RATE * (C.grow || 0) / HOUR);   // tỉ lệ tăng theo thời gian cây lớn (cây lâu chín càng dễ ra); CÀ RỐT KHÔNG BAO GIỜ ra vật phẩm VIP (vẫn rơi nguyên liệu thường)
+export const NO_VIP_CROPS = ['carrot', 'strawberry', 'corn'];   // 3 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
+export const gemChance = C => (!C || C === CROPS.carrot || C === CROPS.strawberry || C === CROPS.corn ? 0 : GEM_RATE * (C.grow || 0) / HOUR);   // tỉ lệ tăng theo thời gian cây lớn (cây lâu chín càng dễ ra); CÀ RỐT KHÔNG BAO GIỜ ra vật phẩm VIP (vẫn rơi nguyên liệu thường)
 export const DK_MAX = 5;   // kho chó (F.dk = { khoá: { o: tên nhà cũ, oid, t, l: 1 nếu đang rao bán } })
 const sellable = c => !!THING[c] && !THING[c].hidden;
 /* chuồng trại: mở khoá theo TỔNG XU ĐÃ KIẾM (F.earn). Con thứ n+1 giá buy·(n+1)² như mua đất. */
@@ -152,6 +153,7 @@ export function newFarm(name, now) {
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
+  F.tl = F.tl && typeof F.tl === 'object' ? F.tl : {};
   F.an = F.an || {}; F.fz = F.fz || {}; F.ps = F.ps || {}; F.trap = F.trap || 0; F.pk = F.pk || 0; F.earn = F.earn || 0; F.rn = F.rn || 0; F.rps = F.rps || { d: 0, n: 0 }; F.rd = F.rd || {}; F.sk = F.sk || 0; F.dc = F.dc || {}; F.ti = F.ti || 0; F.up = F.up || {}; F.ck = F.ck || 0; F.fa = F.fa || { lv: 0, j: {} }; F.fa.lv = F.fa.lv || 0; F.fa.j = F.fa.j || {}; F.wk = F.wk || 0; F.ll = F.ll || 0; F.sale = F.sale || {}; F.gift = F.gift || {}; F.wl = F.wl || {}; F.fill = F.fill || {}; F.pn = F.pn || {}; F.dk = F.dk || {}; F.hp = F.hp || {}; F.dg = F.dg || { d: 0, n: 0, t: 0 }; F.ann = F.ann || {}; F.gx = F.gx || {}; F.hd = F.hd || { d: 0, n: 0, o: {} }; F.hd.o = F.hd.o || {}; F.ol = F.ol || {}; F.rs = F.rs || {}; F.rs.w = F.rs.w || 0; F.rs.l = F.rs.l || 0; F.rs.gw = F.rs.gw || 0; F.rs.gl = F.rs.gl || 0; F.av = F.av || ''; F.ms = F.ms || 0;
   F.ml = F.ml || {}; F.mslot = F.mslot || 0; if (F.mk) { if (!F.ml[0]) F.ml[0] = F.mk; F.mk = null; }   // chuyển mặt hàng cũ (một ô) sang kiểu nhiều ô
   if (F.inv.salt) { F.inv.oil = (F.inv.oil || 0) + F.inv.salt; delete F.inv.salt; } for (const m of Object.values(F.ml)) if (m && m.c === 'salt') m.c = 'oil';   // Muối đổi thành Dầu ăn
@@ -874,8 +876,8 @@ export const slotsOf = F => Math.min(MK_SLOTS_MAX, MK_SLOTS_BASE + Math.max(0, M
 export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < MK_SLOT_COSTS.length ? MK_SLOT_COSTS[n] : 0; };
 /* đọc các mặt hàng đang bán của một người (cả dạng cũ F.mk / rank.mk một món) -> [[ô, {c,q,p}]] */
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
-/* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 30 phút ---- */
-export const BEG_MAX = 50, BEG_MS = 30 * MIN, BEG_DAILY = 5;
+/* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 10 phút ---- */
+export const BEG_MAX = 50, BEG_MS = 10 * MIN, BEG_DAILY = 5;
 export const begActive = (b, now) => !!b && +b.a >= 1 && +b.a <= BEG_MAX && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS;
 export function begStart(F, a, now) {
   a = Math.floor(+a); if (!(a >= 1)) return no('Nhập số xu muốn xin.'); if (a > BEG_MAX) return no(`Xin ăn mỗi lần tối đa ${BEG_MAX} xu thôi, đừng tham!`);
@@ -920,10 +922,17 @@ export function wantFill(M, w, pending, q, buyerId, myId) {
   const g = q * w.p; M.gold += g; clampGold(M);
   return ok(`Đã bán ${q} ${THING[w.c].n}, nhận ${fmN(g)} xu.`, { q, g, c: w.c });
 }
+/* LỊCH SỬ MUA BÁN (F.tl, giữ 60 mục mới nhất): k = 'buy' bạn mua của người khác, 'sold' người khác mua của bạn, 'wsell' bạn bán cho tin rao mua của ai đó, 'wbuy' ai đó bán cho tin rao mua của bạn. Khoá cố định theo gốc giao dịch nên nạp lại hai lần không bị ghi đôi */
+export const TL_MAX = 60;
+export function tlAdd(F, key, e) {
+  F.tl = F.tl && typeof F.tl === 'object' ? F.tl : {}; F.tl[key] = e;
+  const ks = Object.keys(F.tl).sort((a, b) => ((F.tl[a] || {}).t || 0) - ((F.tl[b] || {}).t || 0)); while (ks.length > TL_MAX) delete F.tl[ks.shift()];
+}
+const keyTime = k => { const t = parseInt(String(k).slice(0, -6), 36); return t > 1e12 && t < 4e12 ? t : 0; };   // khoá đơn cũ = giờ (base36) + 6 ký tự ngẫu nhiên
 export function settleFills(F) {
   const out = []; F.wl = F.wl || {};
-  for (const x of Object.values(F.fill || {})) { const q = Math.min(1e6, Math.max(0, Math.floor(+(x && x.q) || 0))); if (!q || !THING[x.c]) continue;
-    F.inv[x.c] = (F.inv[x.c] || 0) + q; const w = F.wl[x.s]; if (w && w.c === x.c) { w.q -= q; if (w.q <= 0) delete F.wl[x.s]; } out.push(`${q} ${THING[x.c].n} từ ${x.bn || '?'}`); }
+  for (const [fk, x] of Object.entries(F.fill || {})) { const q = Math.min(1e6, Math.max(0, Math.floor(+(x && x.q) || 0))); if (!q || !THING[x.c]) continue;
+    F.inv[x.c] = (F.inv[x.c] || 0) + q; const w = F.wl[x.s]; tlAdd(F, 'f' + fk, { t: +x.t || keyTime(fk) || Date.now(), k: 'wbuy', n: String(x.bn || '?').slice(0, 24), c: x.c, q, g: w && w.p ? q * w.p : 0, ...(w && barterOf(w) ? { xc: barterOf(w).x, xn: q * barterOf(w).xq } : {}) }); if (w && w.c === x.c) { w.q -= q; if (w.q <= 0) delete F.wl[x.s]; } out.push(`${q} ${THING[x.c].n} từ ${x.bn || '?'}`); }
   F.fill = {}; return out;
 }
 export function buySlot(F) {
@@ -966,8 +975,9 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
 }
 export function settleSales(F) {
   let g = 0, q = 0, xi = 0; const per = {}; F.ml = F.ml || {};
-  for (const x of Object.values(F.sale || {})) {
+  for (const [sk, x] of Object.entries(F.sale || {})) {
     const gg = Math.max(0, +(x && x.g) || 0), qq = Math.max(0, +(x && x.q) || 0); g += gg; q += qq;
+    if (x && THING[x.c]) tlAdd(F, 's' + sk, { t: +x.t || keyTime(sk) || Date.now(), k: 'sold', n: String(x.bn || '?').slice(0, 24), c: x.c, q: qq, g: gg, ...(x.xc && THING[x.xc] ? { xc: x.xc, xn: Math.floor(+x.xn) || 0 } : {}) });
     if (x && x.xc && THING[x.xc]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x.xn) || 0)); if (xn) { F.inv[x.xc] = (F.inv[x.xc] || 0) + xn; xi += xn; } }
     const ks = Object.keys(F.ml), k = x && x.s != null && F.ml[x.s] ? String(x.s) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng
     if (k != null) per[k] = (per[k] || 0) + qq;
@@ -1191,6 +1201,126 @@ export function pruneLog(F, keep = 30, now = Date.now()) {
 export function pruneCd(F, now) { for (const k of Object.keys(F.cd)) if ((F.cd[k] || 0) <= now) delete F.cd[k]; }
 
 /* ---- người máy: vườn tính từ giờ, không lưu trên Firebase ---- */
+/* ---- LÔ ĐỀ (xổ số kiểu miền Bắc, 16/12/2026): mỗi ngày sổ MỘT lần lúc 18:15 giờ Việt Nam, đóng cược lúc 18:00. 27 giải như thật: đặc biệt (1, 5 số), nhất (1, 5 số), nhì (2, 5 số), ba (6, 5 số), tư (4, 4 số), năm (6, 4 số), sáu (3, 3 số), bảy (4, 2 số).
+   LÔ = hai số cuối của cả 27 giải (số nào về bao nhiêu lần thì ăn bấy nhiêu lần); ĐỀ = hai số cuối GIẢI ĐẶC BIỆT. Tỉ lệ ăn như ngoài đời: lô 1 điểm = 23 xu, trúng 1 lần ăn 80 xu; đề cược bao nhiêu trúng ăn 70 lần. Chỉ dùng xu trong game. KẾT QUẢ LÀ KẾT QUẢ XỔ SỐ MIỀN BẮC THẬT (chủ web chốt 16/12/2026): file data/xsmb/<YYYY-MM-DD>.json do tools/xsmb_fetch.mjs lấy mỗi ngày bằng GitHub Actions; vé kỳ ngày nào thì dò theo kết quả thật của ngày đó. ---- */
+export const LOTTO_CLOSE_MIN = 18 * 60, LOTTO_DRAW_MIN = 18 * 60 + 15;
+export const LOTTO_LO_PRICE = 23, LOTTO_LO_WIN = 80, LOTTO_DE_WIN = 70, LOTTO_LO_MAX = 100, LOTTO_DE_MIN = 10, LOTTO_DE_MAX = 1000, LOTTO_CAP = 3000, LOTTO_MAX_TICKETS = 30, LOTTO_REFUND_MS = 2 * 24 * HOUR;
+export const lottoDayStart = d => d * 24 * HOUR - 7 * HOUR;
+export const lottoCloseAt = d => lottoDayStart(d) + LOTTO_CLOSE_MIN * MIN;
+export const lottoDrawAt = d => lottoDayStart(d) + LOTTO_DRAW_MIN * MIN;
+export const lottoTargetDay = now => (now < lottoCloseAt(dayOf(now)) ? dayOf(now) : dayOf(now) + 1);   // cược sau 18:00 thì tính cho kỳ sổ ngày mai
+export const lottoLastDrawDay = now => (now >= lottoDrawAt(dayOf(now)) ? dayOf(now) : dayOf(now) - 1);   // kỳ sổ gần nhất đã có kết quả
+export const LOTTO_PRIZES = [['db', 'Giải đặc biệt', 1, 5], ['g1', 'Giải nhất', 1, 5], ['g2', 'Giải nhì', 2, 5], ['g3', 'Giải ba', 6, 5], ['g4', 'Giải tư', 4, 4], ['g5', 'Giải năm', 6, 4], ['g6', 'Giải sáu', 3, 3], ['g7', 'Giải bảy', 4, 2]];
+const arrOf = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);
+export const lottoGroup = (res, k) => arrOf(res && res.r && res.r[k]).map(String);   // Firebase đổi mảng thành đối tượng nên luôn đọc qua hàm này
+export function lottoDraw(d, rnd = Math.random, t = 0) {
+  const r = {}; for (const [k, , n, dg] of LOTTO_PRIZES) r[k] = Array.from({ length: n }, () => String(Math.floor(rnd() * 10 ** dg)).padStart(dg, '0'));
+  return { d, r, t };
+}
+export const lottoValid = res => !!res && LOTTO_PRIZES.every(([k, , n, dg]) => { const g = lottoGroup(res, k); return g.length === n && g.every(s => new RegExp('^\\d{' + dg + '}$').test(s)); });
+export const lottoLo = res => LOTTO_PRIZES.flatMap(([k]) => lottoGroup(res, k)).map(s => s.slice(-2));   // 27 số lô
+export const lottoDe = res => (lottoGroup(res, 'db')[0] || '').slice(-2);
+export const lottoDateKey = d => new Date(lottoDayStart(d) + 7 * HOUR).toISOString().slice(0, 10);   // YYYY-MM-DD theo giờ Việt Nam
+export function lottoFromXsmb(d, j) {   // file XSMB thật → dạng kết quả của game; null nếu sai ngày hoặc thiếu giải
+  if (!j || j.date !== lottoDateKey(d)) return null; const r = {}; for (const [k] of LOTTO_PRIZES) r[k] = arrOf(j[k]).map(String);
+  const res = { d, r, t: 0, src: 'xsmb' }; return lottoValid(res) ? res : null;
+}
+export const lottoCost = (k, a) => (k === 'lo' ? a * LOTTO_LO_PRICE : a);
+export const lottoPlaced = (F, d) => Object.values((F.lt && F.lt.b) || {}).filter(x => x && x.d === d).reduce((s, x) => s + (+x.s || 0), 0);
+export function lottoBet(F, k, num, amt, now) {
+  if (k !== 'lo' && k !== 'de') return no('Chọn lô hoặc đề.');
+  num = String(num == null ? '' : num).trim(); if (!/^\d{1,2}$/.test(num)) return no('Nhập số từ 00 đến 99.'); num = num.padStart(2, '0');
+  amt = Math.floor(+amt); if (!(amt >= 1)) return no(k === 'lo' ? 'Nhập số điểm lô (ít nhất 1).' : `Nhập số xu đánh đề (từ ${LOTTO_DE_MIN}).`);
+  if (k === 'lo' && amt > LOTTO_LO_MAX) return no(`Mỗi lần đánh tối đa ${LOTTO_LO_MAX} điểm lô.`);
+  if (k === 'de' && (amt < LOTTO_DE_MIN || amt > LOTTO_DE_MAX)) return no(`Đánh đề từ ${LOTTO_DE_MIN} đến ${LOTTO_DE_MAX} xu mỗi lần.`);
+  F.lt = F.lt && typeof F.lt === 'object' ? F.lt : {}; F.lt.b = F.lt.b && typeof F.lt.b === 'object' ? F.lt.b : {};
+  if (Object.keys(F.lt.b).length >= LOTTO_MAX_TICKETS) return no(`Đang giữ tối đa ${LOTTO_MAX_TICKETS} vé chưa sổ.`);
+  const d = lottoTargetDay(now), cost = lottoCost(k, amt), placed = lottoPlaced(F, d);
+  if (placed + cost > LOTTO_CAP) return no(`Mỗi kỳ sổ chỉ được cược tối đa ${fmtN(LOTTO_CAP)} xu (bạn đã cược ${fmtN(placed)} xu).`);
+  if (!spend(F, cost)) return no(`Cần ${fmtN(cost)} xu để mua vé này.`);
+  const id = now.toString(36) + Math.random().toString(36).slice(2, 5); F.lt.b[id] = { d, k, n: num, a: amt, s: cost, t: now };
+  return ok(`🎰 Đã mua vé ${k === 'lo' ? `LÔ ${num} × ${amt} điểm` : `ĐỀ ${num} × ${fmtN(amt)} xu`} (${fmtN(cost)} xu) cho kỳ sổ ${lottoDateText(d)}.`, { id, d, cost });
+}
+export const lottoDateText = d => { const t = new Date(lottoDayStart(d) + 7 * HOUR + 12 * HOUR); return String(t.getUTCDate()).padStart(2, '0') + '/' + String(t.getUTCMonth() + 1).padStart(2, '0'); };
+/* trả tiền cho các vé đã đến kỳ sổ: results = { [ngày]: kết quả } (chỉ ngày đã có). Trả danh sách vé đã xử lý. Vé mà đã quá 2 ngày vẫn không có kết quả hợp lệ thì hoàn tiền cược. */
+export function lottoSettle(F, results, now) {
+  const out = []; if (!F.lt || !F.lt.b) return out; F.lt.h = F.lt.h && typeof F.lt.h === 'object' ? F.lt.h : {};
+  for (const [id, x] of Object.entries(F.lt.b)) {
+    if (!x || now < lottoDrawAt(x.d)) continue; const res = results && results[x.d];
+    let win = 0, hits = 0, refund = false;
+    if (lottoValid(res)) {
+      if (x.k === 'lo') { hits = lottoLo(res).filter(s => s === x.n).length; win = hits * x.a * LOTTO_LO_WIN; } else { hits = lottoDe(res) === x.n ? 1 : 0; win = hits * x.a * LOTTO_DE_WIN; }
+    } else if (now - lottoDrawAt(x.d) > LOTTO_REFUND_MS) { refund = true; win = +x.s || 0; } else continue;
+    F.gold += win; clampGold(F); delete F.lt.b[id];   // tiền trúng KHÔNG tính vào F.earn (earn mở khoá chuồng, không cho đánh bạc để mở)
+    const row = { d: x.d, k: x.k, n: x.n, a: x.a, s: x.s, w: win, h: hits, ...(refund ? { r: 1 } : {}), t: now }; F.lt.h[id] = row; out.push(row);
+  }
+  const ks = Object.keys(F.lt.h).sort((a, b) => (F.lt.h[a].d - F.lt.h[b].d) || ((F.lt.h[a].t || 0) - (F.lt.h[b].t || 0))); while (ks.length > 30) delete F.lt.h[ks.shift()];
+  return out;
+}
+/* ---- JUMBO CUỐI NĂM (kiểu 年末ジャンボ宝くじ của Nhật, 16/12/2026): bán vé từ 01/12 đến hết 31/12 (giờ Việt Nam), SỔ theo KẾT QUẢ XỔ SỐ MIỀN BẮC THẬT ngày 01/01 năm sau (quay 18:15, chủ web chốt 16/12/2026). Vé = Tổ (組, 01–50) + số 5 chữ số. Một vé chỉ lấy GIẢI CAO NHẤT trúng được:
+   Giải nhất: đúng tổ và số · Liền kề (前後賞): cùng tổ, số liền trước hoặc liền sau · Khác tổ (組違い賞): đúng số nhưng khác tổ · Giải nhì: 4 vé (tổ + số) · Giải ba/tư/năm/sáu: trùng 4/3/2/1 số cuối (mọi tổ). Chỉ dùng xu trong game; hoàn vốn khoảng 40%. Cách lấy số từ XSMB (xem jbFromXsmb): giải nhất = giải đặc biệt; nhì = 2 số giải nhì + 2 số đầu giải ba; ba/tư/năm/sáu = 4 số của giải tư đầu, 3 số của giải sáu đầu, 2 số của giải bảy đầu, 1 số cuối giải nhất; tổ của một số = (hai chữ số đầu mod 50) + 1. ---- */
+export const JB_PRICE = 100, JB_MAX = 300, JB_KUMI = 50;
+export const JB_PRIZES = { g1: 2000000, near: 700000, g2: 300000, kumi: 10000, g3: 100000, g4: 10000, g5: 1000, g6: 100 };
+export const JB_NAMES = { g1: '🥇 Giải nhất', near: '🥈 Giải liền kề (trước/sau giải nhất)', g2: '🏅 Giải nhì', kumi: '🎌 Giải khác tổ', g3: 'Giải ba (4 số cuối)', g4: 'Giải tư (3 số cuối)', g5: 'Giải năm (2 số cuối)', g6: 'Giải sáu (1 số cuối)' };
+export const JB_REFUND_MS = 3 * 24 * HOUR;
+const jbVN = now => new Date(now + 7 * HOUR);
+export const jbOpenAt = Y => Date.UTC(Y, 11, 1) - 7 * HOUR;
+export const jbCloseAt = Y => Date.UTC(Y + 1, 0, 1) - 7 * HOUR;
+export const jbDrawAt = Y => Date.UTC(Y + 1, 0, 1, 11, 15);   // 18:15 giờ Việt Nam ngày 01/01 (giờ quay số XSMB) = 11:15 UTC; kết quả thật thường lên game sau 18:30 đến 20:00
+export function jbYear(now) { const v = jbVN(now), y = v.getUTCFullYear(), m = v.getUTCMonth(); return m === 11 ? y : m === 0 ? y - 1 : y; }   // năm của đợt đang bán / đang chờ sổ / vừa sổ (tháng 2–11 trả về năm nay: sắp mở bán)
+export const jbPhase = (Y, now) => (now < jbOpenAt(Y) ? 'soon' : now < jbCloseAt(Y) ? 'sale' : now < jbDrawAt(Y) ? 'wait' : 'done');
+const p2 = n => String(n).padStart(2, '0'), p5 = n => String(n).padStart(5, '0');
+export const jbTickets = F => String((F.jb && F.jb.s) || '').split(',').filter(Boolean);
+export function jbBuy(F, mode, now, rnd = Math.random) {
+  const Y = jbYear(now), ph = jbPhase(Y, now); if (ph === 'soon') return no(`Jumbo cuối năm ${Y} mở bán từ 01/12.`); if (ph !== 'sale') return no('Đã đóng bán vé, chờ kết quả xổ số miền Bắc ngày 01/01.');
+  const cnt = mode === 'one' ? 1 : mode === 'bara' || mode === 'renban' ? 10 : 0; if (!cnt) return no('Chọn cách mua vé.');
+  if (F.jb && F.jb.s && F.jb.y !== Y) return no('Bạn còn vé năm trước chưa trả thưởng, đợi game trả xong rồi mua tiếp.');
+  const have = F.jb && F.jb.y === Y ? jbTickets(F) : []; if (have.length + cnt > JB_MAX) return no(`Mỗi người mua tối đa ${JB_MAX} vé (bạn đã có ${have.length}).`);
+  const cost = cnt * JB_PRICE; if (!spend(F, cost)) return no(`Cần ${fmtN(cost)} xu để mua ${cnt} vé.`);
+  const add = []; if (mode === 'renban') { const g = 1 + Math.floor(rnd() * JB_KUMI), n0 = Math.floor(rnd() * (100000 - cnt)); for (let i = 0; i < cnt; i++) add.push(`${p2(g)}-${p5(n0 + i)}`); }
+  else for (let i = 0; i < cnt; i++) add.push(`${p2(1 + Math.floor(rnd() * JB_KUMI))}-${p5(Math.floor(rnd() * 100000))}`);
+  F.jb = { y: Y, s: have.concat(add).join(',') };
+  return ok(`🎍 Đã mua ${cnt} vé Jumbo cuối năm ${Y} (${fmtN(cost)} xu)${mode === 'renban' ? ' — 10 vé liền số cùng tổ ' + add[0].slice(0, 2) : ''}. Sổ theo kết quả xổ số miền Bắc ngày 01/01/${Y + 1}!`, { added: add, cost });
+}
+const jbG = s => { const m = /^(\d{2})-(\d{5})$/.exec(String(s)); return m ? [+m[1], m[2]] : null; };
+export const jbKumi = n => String((+String(n).slice(0, 2) % JB_KUMI) + 1).padStart(2, '0');   // tổ của một số: hai chữ số đầu chia 50 lấy dư, cộng 1 (01–50)
+export function jbFromXsmb(Y, j) {   // file XSMB thật của ngày 01/01 năm Y+1 → kết quả Jumbo; null nếu sai ngày hoặc thiếu giải
+  if (!j || j.date !== `${Y + 1}-01-01`) return null; const A = k => arrOf(j[k]).map(String), db = A('db'), g1 = A('g1'), g2 = A('g2'), g3 = A('g3'), g4 = A('g4'), g6 = A('g6'), g7 = A('g7');
+  if (db.length !== 1 || g1.length !== 1 || g2.length !== 2 || g3.length < 2 || !g4.length || !g6.length || !g7.length) return null;
+  const tk = n => `${jbKumi(n)}-${n}`, res = { y: Y, g1: tk(db[0]), g2: [g2[0], g2[1], g3[0], g3[1]].map(tk), s4: g4[0], s3: g6[0], s2: g7[0], s1: g1[0].slice(-1), t: 0, src: 'xsmb' };
+  return jbValid(res) ? res : null;
+}
+export function jbDraw(Y, rnd = Math.random, t = 0) {
+  const tk = () => `${p2(1 + Math.floor(rnd() * JB_KUMI))}-${p5(Math.floor(rnd() * 100000))}`, dg = n => String(Math.floor(rnd() * 10 ** n)).padStart(n, '0');
+  return { y: Y, g1: tk(), g2: [tk(), tk(), tk(), tk()], s4: dg(4), s3: dg(3), s2: dg(2), s1: dg(1), t };
+}
+export const jbValid = res => !!res && !!jbG(res.g1) && arrOf(res.g2).length === 4 && arrOf(res.g2).every(x => jbG(x)) && /^\d{4}$/.test(res.s4) && /^\d{3}$/.test(res.s3) && /^\d{2}$/.test(res.s2) && /^\d$/.test(res.s1);
+export function jbEval(res, tk) {   // -> { k, w } giải CAO NHẤT (theo số tiền) trong các giải mà vé trúng
+  const g = jbG(tk); if (!g) return { k: null, w: 0 }; const [k1, n1] = jbG(res.g1), [kk, nn] = g, ni = +nn, near = [(+n1 + 1) % 100000, (+n1 + 99999) % 100000], hit = [];
+  if (kk === k1 && nn === n1) hit.push('g1'); if (kk === k1 && near.includes(ni)) hit.push('near'); if (arrOf(res.g2).some(x => x === tk)) hit.push('g2');
+  if (nn === n1 && kk !== k1) hit.push('kumi'); if (nn.slice(-4) === res.s4) hit.push('g3'); if (nn.slice(-3) === res.s3) hit.push('g4'); if (nn.slice(-2) === res.s2) hit.push('g5'); if (nn.slice(-1) === res.s1) hit.push('g6');
+  let k = null; for (const x of hit) if (!k || JB_PRIZES[x] > JB_PRIZES[k]) k = x;
+  return { k, w: k ? JB_PRIZES[k] : 0 };
+}
+/* đến ngày sổ thì trả thưởng toàn bộ vé của năm F.jb.y. Trả { y, n, win, by:{giải: số vé} } hoặc null (chưa tới ngày / chưa có kết quả). Quá 3 ngày vẫn không có kết quả hợp lệ thì hoàn tiền vé. */
+export function jbSettle(F, res, now) {
+  if (!F.jb || !F.jb.s) return null; const Y = F.jb.y; if (!(now >= jbDrawAt(Y))) return null; const tks = jbTickets(F);
+  let win = 0, refund = false; const by = {};
+  if (jbValid(res)) { for (const tk of tks) { const e = jbEval(res, tk); if (e.k) { by[e.k] = (by[e.k] || 0) + 1; win += e.w; } } }
+  else if (now - jbDrawAt(Y) > JB_REFUND_MS) { refund = true; win = tks.length * JB_PRICE; } else return null;
+  F.gold += win; clampGold(F); F.jh = { y: Y, n: tks.length, w: win, by, ...(refund ? { r: 1 } : {}), t: now }; F.jb = null;   // tiền trúng không tính vào earn
+  return { y: Y, n: tks.length, win, by, refund };
+}
+/* Người máy theo cấp TOP 1, 2, 3 (xếp theo kinh nghiệm): Bác Ba = top 1, Cô Tư = top 2, Chú Năm = top 3. Chưa đủ 3 người thì giữ cấp gốc. Cây trồng nâng theo cấp nhưng chặn ở NPC_MAX_CROP (bí ngô) để không thành mỏ vàng khi người chơi nẫng hàng của người máy */
+export const NPC_MAX_CROP = 'pumpkin';
+export const npcTopLvs = rank => Object.values(rank || {}).filter(r => r && r.n && (r.lv | 0) > 0).sort((a, b) => ((b.xp || 0) - (a.xp || 0)) || ((b.lv | 0) - (a.lv | 0))).slice(0, 3).map(r => r.lv | 0);
+export function npcScaled(npc, idx, tops) {
+  const lv = (tops && tops[idx]) || npc.lv; if (lv === npc.lv && !(tops && tops[idx])) return npc;
+  const cap = CROPS[NPC_MAX_CROP].lv, pool = Object.keys(CROPS).filter(k => CROPS[k].lv <= Math.min(lv, cap)).sort((a, b) => CROPS[b].lv - CROPS[a].lv);
+  const crops = pool.length >= 3 ? [pool[0], pool[1], pool[2]] : npc.crops, pens = { hen: 4 + (lv >= 8 ? 2 : 0) };
+  if (lv >= 8) pens.duck = 3; if (lv >= 10) pens.pig = 3; if (lv >= 12) pens.cow = 3;
+  return { ...npc, lv, crops, pens };
+}
 export const npcCycle = now => Math.floor(now / (2 * HOUR));
 export function npcFarm(npc, now, localSt) {
   const F = newFarm(npc.name.replace(' (người máy)', ''), now); F.id = npc.id; F.xp = xpFor(npc.lv); F.lv = npc.lv; F.n = 8; F.gold = 500; F.dogAlways = !!npc.dog; F.seen = 0;
