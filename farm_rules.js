@@ -89,13 +89,13 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
   gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 10000, tier: 1, how: 'Rơi khi THU HOẠCH cây (tỉ lệ cao nhất trong các vật phẩm VIP; 2 cây đầu là cà rốt, dâu tây không ra)' },
   phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 15000, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt, hoặc hiếm hơn khi THU HOẠCH cây' },
   royal: { n: 'Tinh Hoàng Gia', e: '🏺', w: 2.2, price: 22000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
-  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 45000, tier: 1, how: 'Có thể rơi (3%) mỗi lần GIAO XONG một đơn hàng thường' },
+  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 45000, tier: 1, how: 'Rất hiếm rơi (0,4%) mỗi lần GIAO XONG một đơn hàng thường' },
   jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 60000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần, hoặc cực hiếm khi THU HOẠCH cây' },
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 80000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
-export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.03;
+export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.004;
 export const GEM_RATE = 0.001;   // xác suất rơi MỖI GIỜ một ô cây lớn (0,1%): mỗi lần thu hoạch roll với xác suất GEM_RATE × số giờ cây đã lớn. Chủ web chốt 15/12 (lần 2): 24 ô luôn đang lớn thì ~3,5 ngày đủ 2 ngọc làm đơn VIP, 12 ô ~7 ngày
 export const NO_VIP_CROPS = ['carrot', 'strawberry'];   // 2 cây đầu không rơi vật phẩm VIP (vẫn rơi nguyên liệu thường)
 /* 16/12/2026 (chủ web chốt lại): mọi cây (trừ 2 cây đầu) đều có thể rơi vật phẩm VIP khi THU HOẠCH, tỉ lệ KHÔNG phụ thuộc loại cây hay thời gian lớn, mà phụ thuộc từng LOẠI vật phẩm (hiếm hơn thì tỉ lệ thấp hơn). Mỗi lần thu hoạch một ô, mỗi loại roll riêng. Ấn Thương Hội chỉ rơi khi giao đơn. */
@@ -1443,4 +1443,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, worth(F)), lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
