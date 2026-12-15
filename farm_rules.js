@@ -52,12 +52,12 @@ export const MATS = {
 };
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
-  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần. Phí dùng thêm = 10% giá hạt của cây đó (cây rẻ gần như miễn phí).' },
-  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Phí dùng thêm = 15% giá hạt của cây đó.' },
+  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
+  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
   wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
 export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35;
-export const FERT_FEE = { fert: 0.10, boost: 0.15 };   // phí dùng phân tính theo giá hạt của cây (cây đắt thì phân đắt, tránh phân 25 xu mà lời hàng nghìn xu ở cây xoài)
+export const FERT_FEE = { fert: 0, boost: 0 };   // 16/12/2026 (chủ web): mua phân rồi thì bón KHÔNG tốn phí nữa (trước đây phí 10%/15% giá hạt của cây)
 export const fertFee = (k, c) => Math.floor(((CROPS[c] || {}).seed || 0) * (FERT_FEE[k] || 0));
 export const ITEMS = {
   dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi, nhưng cửa hàng chỉ bán 1 con mỗi tuần. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Chó bị trộm thì phải lên Chợ mua lại. Nâng cấp để cắn trúng nhiều hơn.' },
