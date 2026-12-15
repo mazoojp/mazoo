@@ -151,7 +151,26 @@
     .actbar button{flex:1;min-height:44px;padding:6px 4px;font-size:13px}
     .card{padding:10px;border-radius:12px} .list .it button{min-height:44px}
     .top{padding:6px 10px} .top .st{gap:8px}
+    /* 17/12/2026: tối ưu điện thoại: vùng chạm ≥ 40px, ô nhập 16px (không bị iOS phóng to), nút chat gọn, thanh hành động không bị nút chat che */
+    input,select,textarea{font-size:16px} select{min-height:40px}
+    .top button,.stalls button,.kc button,.row button,.list .it button{min-height:40px}
+    .top button{min-height:38px!important;padding:2px 8px!important;font-size:12px!important} .top{gap:6px} .top .st{font-size:14px} .modes button{min-height:40px} .sign .bd button{min-height:36px!important;min-width:36px;font-size:15px!important;padding:0 8px!important} .lkb{min-height:40px}
+    #cw .fab{opacity:.92}
+    .stalls{gap:6px} .stalls button{min-height:40px;padding:0 12px}
+    #cw .fab{min-width:52px;width:52px;height:52px;min-height:52px;padding:0;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px #0005}
+    #cw .fab .ft2{display:none} #cw .fab .fi{line-height:1} #cw .fab b{top:-4px;right:-4px}
+    .actbar{margin-right:64px}
+    /* 17/12/2026: bảng chọn giống KHÔNG cuộn ngang nữa (điện thoại không vuốt sang phải tìm cây được): xếp lưới 3 cột, thấy hết mọi cây */
+    .seeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex-wrap:wrap;overflow:visible;margin:0 0 8px;padding:0;scroll-snap-type:none}
+    .seeds button{min-width:0;width:100%;flex:none;white-space:normal;text-align:center;padding:6px 3px;scroll-snap-align:none} .seeds button span:not(:first-child){font-size:10.5px;line-height:1.2}
+    h2{font-size:16px} .note{font-size:12.5px}
+    .toast,.ftoast{font-size:14px}
+    .kg{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .list .it{gap:6px} .list .it .e2{font-size:26px}
+    .mpop{padding:8px}
+    img,svg,table{max-width:100%}
   }
+  @media(max-width:360px){ .tabs button{font-size:9px} .tabs button .ti{font-size:18px} .grid{gap:4px} .card{padding:8px} h2{font-size:15px} .top b{font-size:15px} .stalls button{padding:0 9px;font-size:12px} }
   @media(max-height:520px) and (orientation:landscape){ .grid{grid-template-columns:repeat(6,1fr)} .plot{font-size:22px} .tabs{position:static} .wrap{padding-bottom:10px} .actbar{position:static} }
 </style>
 </head>
@@ -159,7 +178,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=62';
+import * as R from './farm_rules.js?v=63';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -645,7 +664,7 @@ function truckCard() {
   const cl = truckClaims(ev), mine = F.tk && F.tk.e === ev.id;
   const rows = R.NEW_SEED_CROPS.map(k => { const C = CROPS[k], who = cl[k] || [], left = R.SEED_TRUCK_CRATES - who.length, low = F.lv < C.lv, can = left > 0 && !low && !mine;
     const crates = '📦'.repeat(Math.max(0, left)) + '▫️'.repeat(who.length);
-    return `<div class="it"><span class="e2">${C.e}</span><span class="m"><b>Hạt ${C.n}</b> · cấp ${C.lv} · ${crates} <b>còn ${left}/${R.SEED_TRUCK_CRATES} thùng</b><br><span class="note">${low ? '🔒 cần cấp ' + C.lv + ' mới nhặt được' : who.length ? '🙌 ' + who.map(esc).join(', ') + ' đã nhặt' : 'mỗi thùng 1 hạt'}${mine ? ' · bạn đã nhặt 1 thùng chuyến này' : ''}</span></span><button class="primary" data-a="seedpick" data-k="${k}" ${can ? '' : 'disabled'}>Nhặt thùng</button></div>`; }).join('');
+    return `<div class="it"><span class="e2">${C.e}</span><span class="m"><b>Hạt ${C.n}</b> · cấp ${C.lv}<br><span class="note">${crates} <b>${left}/${R.SEED_TRUCK_CRATES}</b>${low ? ' · 🔒 cần cấp ' + C.lv : who.length ? ' · 🙌 ' + who.map(esc).join(', ') : ''}${mine ? ' · bạn đã nhặt 1 thùng' : ''}</span></span><button class="primary" data-a="seedpick" data-k="${k}" ${can ? '' : 'disabled'}>Nhặt thùng</button></div>`; }).join('');
   return `<div class="card" style="border:2px solid #e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))"><h2>🚚 Xe hạt giống đang chạy ngang chợ!</h2><p class="note" style="margin:0 0 6px">Còn <b>${fmt(ev.left)}</b>. Mỗi loại có <b>${R.SEED_TRUCK_CRATES} thùng</b>, mỗi thùng <b>1 hạt</b>; chỉ người đủ cấp trồng loại đó mới nhặt được. <b>Mỗi người nhặt 1 thùng duy nhất</b> mỗi chuyến. Hạt vào thẳng Kho, dùng để trồng ngay.</p><div class="list">${rows}</div></div>`;
 }
 async function seedPick(crop) {
@@ -1216,7 +1235,7 @@ function chDraw() {
   }
   const emb = embOn(); CH.emb = emb;   // nhúng trong trang chính: bong bóng chat nổi nằm ở trang chính; khi khung ở đây đang mở thì bong bóng ngoài tạm ẩn để không bị hai cái chồng nhau
   try { if (emb) parent.__fcFarmOpen(!!CH.open); } catch (e) {}
-  el.innerHTML = (body ? `<div class="pn">${body}</div>` : '') + (emb ? '' : `<button class="fab" data-c="toggle">${CH.open ? '⬇️ Thu gọn' : '💬 Chat · ✊ Oẳn tù tì'}${un ? `<b>${un}</b>` : ''}</button>`);
+  el.innerHTML = (body ? `<div class="pn">${body}</div>` : '') + (emb ? '' : `<button class="fab" data-c="toggle" aria-label="${CH.open ? 'Thu gọn chat' : 'Mở chat'}"><span class="fi">${CH.open ? '⬇️' : '💬'}</span><span class="ft2"> ${CH.open ? 'Thu gọn' : 'Chat · ✊ Oẳn tù tì'}</span>${un ? `<b>${un}</b>` : ''}</button>`);
   const inp = document.getElementById('chin'); if (inp) { inp.value = draft || ''; if (hadFocus) { inp.focus(); } }
   const ml = document.getElementById('chml'); const keys = Object.keys(CH.msgs || {}).filter(k => CH.msgs[k] && CH.msgs[k].x).sort(), lastK = keys.length ? keys[keys.length - 1] : '';
   if (ml) { if (oBottom || CH.fresh) { ml.scrollTop = ml.scrollHeight; CH.nn = 0; CH.fresh = false; } else { ml.scrollTop = oTop; CH.nn = (CH.nn || 0) + keys.filter(k => k > (CH.lastK || '')).length; } if (CH.stick) CH.stick = false; chNewBtn(); } else { CH.nn = 0; CH.fresh = true; }
