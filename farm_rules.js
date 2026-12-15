@@ -791,6 +791,8 @@ export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp]
 export function ensureOrders(F) {
   F.ob = F.ob && typeof F.ob === 'object' ? F.ob : {}; F.ob.s = Math.max(0, Math.floor(+F.ob.s) || 0); F.ob.o = F.ob.o && typeof F.ob.o === 'object' ? F.ob.o : {};
   for (let i = 0; i < ORDER_SLOTS; i++) if (!F.ob.o[i] && !(F.ob.sh && F.ob.sh.slot === i)) F.ob.o[i] = genOrder(F, F.ob.s++);
+  /* 16/12/2026: MỘT LẦN, đổi các đơn thường ĐANG CHỜ (chưa gửi) còn là kiểu cũ (không kèm cây) sang đơn mới có kèm cây trồng được. Đơn đang trên đường giao (F.ob.sh) và đơn VIP không bị đụng tới. */
+  if (F.ob.rv !== 2) { for (let i = 0; i < ORDER_SLOTS; i++) { const o = F.ob.o[i]; if (o && o.need && !Object.keys(o.need).some(k => CROPS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); } F.ob.rv = 2; }
   ensureVip(F);
   return F.ob;
 }
