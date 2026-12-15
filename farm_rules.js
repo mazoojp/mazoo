@@ -98,7 +98,7 @@ THING.dog = { n: 'Chó', e: '🐕', price: ITEMS.dog.price, hidden: true };   //
 export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để có 1 cái so với Ngọc Thần Nông = 1); thưởng đơn VIP tăng theo tổng độ hiếm; giá tham khảo = 10.000 × w
   gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 5000, tier: 1, how: 'Rơi khi THU HOẠCH cây (tỉ lệ cao nhất trong các vật phẩm VIP; 2 cây đầu là cà rốt, dâu tây không ra)' },
   phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 7500, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt, hoặc hiếm hơn khi THU HOẠCH cây' },
-  royal: { n: 'Tinh Hoàng Gia', e: '🏺', w: 2.2, price: 11000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
+  royal: { n: 'Bình Sứ Hoàng Gia', e: '🏺', w: 2.2, price: 11000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
   seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 22500, tier: 1, how: 'Rất hiếm rơi (0,5%) mỗi lần GIAO XONG một đơn hàng thường' },
   jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 30000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần, hoặc cực hiếm khi THU HOẠCH cây' },
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 40000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },

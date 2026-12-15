@@ -159,7 +159,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=61';
+import * as R from './farm_rules.js?v=62';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -658,6 +658,7 @@ async function seedPick(crop) {
   }
   if (!got) { say('Các thùng hạt này đã có người nhặt hết rồi.', true); return render(); }
   const r = R.pickSeed(F, crop, t); say(r.m, !r.ok); await saveMine(); render();
+  if (r.ok) chPost(`🔔 🚚 ${myName} nhặt được hạt giống ${C.e} ${C.n} từ xe hạt giống!`);   // thông báo lên bản tin làng (khoá theo thời gian như tin thường)
 }
 function truckNews() {   // báo lên bản tin khi xe tới (ai thấy trước đăng, mỗi chuyến một tin)
   try { const ev = R.seedTruck(srvNow()); if (!ev.open || !F) return; winNewsAs('Xe hạt giống', NEWS_PFX + R.tb36(R.seedTruckDayStart(srvNow())) + '_sdxe', `🔔 🚚 Xe hạt giống chạy ngang chợ mỗi giờ từ ${R.SEED_TRUCK_HOURS[0]}h tới ${R.SEED_TRUCK_HOURS[R.SEED_TRUCK_HOURS.length - 1]}h, mỗi chuyến ${R.SEED_TRUCK_MS / 60000} phút! Ai đủ cấp ra Chợ nhặt thùng hạt giống cây mới (mỗi loại ${R.SEED_TRUCK_CRATES} thùng, mỗi người 1 thùng mỗi chuyến).`); } catch (e) {}
