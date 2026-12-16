@@ -88,9 +88,9 @@ export const ITEMS = {
 };
 /* cấp độ món phòng thủ (F.up['g_'+k], 0..5): bắt đầu tỉ lệ thấp, nâng dần. fence: số giờ giữ vườn. */
 export const GUARD = {
-  dog: { rate: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7], mul: 1 },
+  dog: { rate: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5], mul: 1 },   // 17/12/2026 (chủ web): chó giữ nhà cấp 5 cắn 50% thôi (trước 70%)
   scare: { rate: [0.1, 0.15, 0.2, 0.25, 0.3, 0.4], mul: 0.7 },
-  trap: { rate: [0.25, 0.35, 0.45, 0.55, 0.65, 0.75], mul: 0.5 },
+  trap: { rate: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5], mul: 0.5 },   // 17/12/2026 (chủ web): bẫy cấp 5 sập 50% thôi (trước 75%)
   fence: { hours: [1, 1.5, 2, 3, 4, 6], mul: 1.2 },
 };
 export const GUARD_COST = [100, 300, 800, 2000, 5000], GUARD_MAX = 5;
@@ -228,7 +228,7 @@ export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < N
 export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
-export const growMs = p => CROPS[p.c].grow * (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sm || 1);   // p.sm = hệ số giảm thời gian do TƯỢNG THẦN NÔNG đang chưng ở vườn lúc gieo
+export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * (p.dm ? Math.max(0.3, f) : f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
 export const ripeAt = p => p.at + growMs(p);
 export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
@@ -258,7 +258,7 @@ export function plant(F, i, c, now) {
   const ban = dumpBan(F, i, now); if (ban > 0) return no(`Ô ${i + 1} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`);
   if (F.lv < C.lv) return no(`Cần cấp ${C.lv} mới trồng được ${C.n}.`);
   if ((F.inv[c] || 0) < 1) return no(`Hết giống ${C.n}: giống chính là cây ${C.n} trong kho. Hết thì lên Chợ mua lại, cửa hàng không bán giống.`);
-  F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; const sm = statueMul(F, c); F.p['p' + i] = { c, at: now, w: 0, k: 0, ...(sm < 1 ? { sm } : {}) }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống)${sm < 1 ? `, 🗿 tượng giúp chín nhanh hơn ${Math.round((1 - sm) * 100)}%` : ''}.`);
+  F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; const sm = statueMul(F, c), dm = 1 - sproutCut(F, c); F.p['p' + i] = { c, at: now, w: 0, k: 0, ...(sm < 1 ? { sm } : {}), ...(dm < 1 ? { dm } : {}) }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống)${sm < 1 ? `, 🗿 tượng giúp chín nhanh hơn ${Math.round((1 - sm) * 100)}%` : ''}${dm < 1 ? `, 🦮 chó cày giúp thêm ${Math.round((1 - dm) * 100)}%` : ''}.`);
 }
 /* GIỐNG (16/12/2026, chủ web chốt): trồng 1 ô tốn 1 CÂY cùng loại trong kho, KHÔNG còn mua hạt bằng xu ở cửa hàng. Bán hết cây thì hết giống: muốn trồng phải trồng trước rồi mới bán, lỡ bán hết thì lên Chợ mua lại của người chơi khác. Người chơi mới và người chơi cũ được tặng một gói giống nhỏ MỘT lần (F.sv). KHÔNG có nút xin giống cứu đói (chủ web không muốn): hết giống thì chỉ còn cách mua ở Chợ. */
 /* PHÁT GIỐNG MỘT LẦN (16/12/2026, chủ web chốt): mỗi tài khoản (người mới và người cũ, kể cả người lỡ bán hết trước khi có luật giống) được tặng, cho MỖI loại cây mà cấp của mình trồng được, đúng bằng SỐ Ô ĐẤT đang có. Ví dụ cấp 6 có 8 ô thì nhận 8 cây mỗi loại (cà rốt, dâu tây, ngô, cà chua, dưa hấu, bí ngô). Đánh dấu F.sv2 nên chỉ nhận một lần. */
@@ -532,7 +532,7 @@ export function penTick(F, kind, now) {
   const alive = Math.max(0, P.n - fxDead(F, kind));
   const sc = scareEnd(F, kind); let at = Math.max(P.at || now, sc);
   const end = Math.min(now, P.fed);
-  if (alive > 0 && end > at) { const k = Math.floor((end - at) / D.every); if (k > 0) { P.held = Math.min(alive * D.store, P.held + k * alive); at += k * D.every; } }
+  if (alive > 0 && end > at) { const ev = penEvery(F, D), k = Math.floor((end - at) / ev); if (k > 0) { P.held = Math.min(alive * D.store, P.held + k * alive); at += k * ev; } }
   if (P.fed < now) at = Math.max(now, sc);
   P.at = at;
   const base = Math.max(P.fed, P.hb);   // chết đói: tính từ lúc hết thức ăn (hoặc lúc mua con)
@@ -545,7 +545,7 @@ export function penView(F, kind, now) {
   const G = { an: { [kind]: { ...src } }, log: F.log }; const P = penTick(G, kind, now), stolen = psSum(F, kind), sc = scareEnd(F, kind), fx = fxDead(F, kind);
   const n = Math.max(0, P.n - fx), dead = P.dead + Math.min(fx, P.n);
   const fedLeft = Math.max(0, P.fed - now), full = P.held >= n * D.store;
-  const nextIn = n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + D.every, P.fed) - now) : null;
+  const nextIn = n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + penEvery(F, D), P.fed) - now) : null;
   const starveIn = n > 0 && fedLeft <= 0 ? Math.max(0, STARVE_MS - (now - Math.max(P.fed, P.hb))) : null;
   return { n, dead, cap: P.cap, held: P.held, stolen: Math.min(stolen, P.held), net: Math.max(0, P.held - stolen), fedLeft, full, scared: Math.max(0, sc - now), nextIn, starveIn, max: n * D.store };
 }
@@ -649,14 +649,15 @@ export function collectPen(F, kind, now, rnd = Math.random) {
   penTick(F, kind, now); const lost = Math.min(psSum(F, kind), P.held), net = Math.max(0, P.held - psSum(F, kind));
   if (net <= 0) return no(P.held > 0 ? `Sản phẩm bị nẫng sạch rồi 😭` : `Chưa có ${PRODUCTS[D.prod].n.toLowerCase()}.`);
   F.inv[D.prod] = (F.inv[D.prod] || 0) + net; P.held = 0; F.ps[kind] = {}; addXp(F, 1);
-  const vk = PEN_VIP[kind], pv = GEM_RATE * D.every / HOUR; let got = 0; if (vk) for (let u = 0; u < Math.min(net, 1000); u++) if (rnd() < pv) got++; if (got) F.inv[vk] = (F.inv[vk] || 0) + got;
+  const vk = PEN_VIP[kind], pv = GEM_RATE * penEvery(F, D) / HOUR;   // chó lùa làm ra nhiều sản phẩm hơn nên xác suất ngọc mỗi sản phẩm giảm tương ứng, ngọc/giờ không tăng
+   let got = 0; if (vk) for (let u = 0; u < Math.min(net, 1000); u++) if (rnd() < pv) got++; if (got) F.inv[vk] = (F.inv[vk] || 0) + got;
   return ok(`Thu ${net} ${PRODUCTS[D.prod].n}${lost ? ` (bị nẫng ${lost})` : ''}.${got ? ` ${VIPS[vk].e} BẠN NHẶT ĐƯỢC ${got} ${VIPS[vk].n.toUpperCase()} (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}`, { n: net, lost, prod: D.prod, vip: got ? vk : '', vipN: got });
 }
 
 /* ---- trộm + troll ---- */
 /* ======== đồ nghề kẻ trộm: khắc chế từng lớp phòng thủ, TỰ DÙNG khi lớp phòng thủ đó thật sự phát huy (mỗi lần tốn 1 cái) ======== */
 export const GEAR = {
-  bone: { n: 'Xương nướng thơm', e: '🥩', price: 40, d: 'Chó mải gặm xương, không cắn (chó săn cấp 3 chỉ 50% hiệu nghiệm)' },
+  bone: { n: 'Xương nướng thơm', e: '🥩', price: 40, tier: 1, d: 'DỤ CHÓ: chó mải gặm xương, không cắn. Chỉ dụ được chó cấp 0 đến 1; chó cấp cao hơn cần thịt nướng mạnh hơn (xem bên dưới). Tự dùng khi bị chó cắn, mất 1 cái.' },
   mask: { n: 'Mặt nạ bù nhìn', e: '🎭', price: 30, d: 'Không bị bù nhìn hù chạy' },
   probe: { n: 'Que dò bẫy', e: '🔦', price: 60, d: 'Tránh được bẫy kẹp (bẫy lớn chỉ 60%), bẫy của chủ vẫn còn nguyên' },
   scarf: { n: 'Khăn bịt mặt', e: '🧣', price: 120, d: 'Camera không phạt được; nhật ký chủ vườn ghi "Người lạ" (nếu bị bắt quả tang kịp vẫn phạt như cũ)' },
@@ -667,12 +668,17 @@ export const GEAR = {
 /* giá trị một con chó theo cấp (giá mua 150 + tổng tiền đã nâng cấp): cấp 0..5 thường, 6..8 = Chó săn 1..3. Lưới bắt chó cấp nào có giá GẤP ĐÔI giá trị con chó cấp đó. */
 export const DOG_VALUE = [150, 250, 550, 1350, 3350, 8350, 28350, 128350, 628350];
 const DOGTOOLS = [[2, 'Lưới thép', 'cấp 2'], [3, 'Rọ sắt', 'cấp 3'], [4, 'Rọ thép', 'cấp 4'], [5, 'Rọ hợp kim', 'cấp 5'], [6, 'Rọ chó săn I', 'Chó săn cấp 6'], [7, 'Rọ chó săn II', 'Chó săn cấp 7'], [8, 'Rọ chó săn III', 'Chó săn cấp 8']];
+/* 17/12/2026 (chủ web): THỊT NƯỚNG DỤ CHÓ THEO CẤP, tương ứng với rọ bắt chó: chó cấp N chỉ bị dụ bởi thịt nướng cấp N trở lên (dùng loại thấp nhất đủ mạnh, tự dùng khi chó định cắn, mất 1 cái, dụ chắc chắn). Giá = 1/5 giá trị con chó cấp đó. */
+const DOGBAITS = [[2, 'Thịt nướng cấp 2', 'cấp 2'], [3, 'Thịt nướng cấp 3', 'cấp 3'], [4, 'Thịt nướng cấp 4', 'cấp 4'], [5, 'Thịt nướng cấp 5', 'cấp 5'], [6, 'Thịt nướng chó săn I', 'Chó săn cấp 6'], [7, 'Thịt nướng chó săn II', 'Chó săn cấp 7'], [8, 'Thịt nướng chó săn III', 'Chó săn cấp 8']];
+for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: Math.round(DOG_VALUE[t] / 5), tier: t, d: `DỤ CHÓ: chó mải gặm thịt, không cắn. Dụ được chó ${lab} và các chó thấp hơn. Tự dùng khi bị chó cắn, mất 1 cái.` };
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
 export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush'], GUARD_STOCK = ['trap', 'scare', 'fence'];
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
 for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
+export const boneKey = tier => (tier <= 1 ? 'bone' : 'bone' + Math.min(8, tier));
+export const boneFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8; t++) { const k = boneKey(t); if (gxn(M, k) > 0) return k; } return ''; };   // dùng thịt nướng thấp nhất đủ mạnh
 export const dogToolKey = tier => (tier <= 1 ? 'dogtool' : 'dogtool' + Math.min(8, tier));
 export const dogToolFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8; t++) { const k = dogToolKey(t); if (gxn(M, k) > 0) return k; } return ''; };   // dùng lưới thấp nhất đủ mạnh
 export const GEAR_MAX = 5;
@@ -1040,12 +1046,18 @@ export const SKINS = [{ n: 'Gỗ', e: '🪵', cost: 0 }, { n: 'Đồng', e: '�
 export const DECOR = { tree: { n: 'Cây cảnh', e: '🌳', cost: 5000 }, fountain: { n: 'Đài phun nước', e: '⛲', cost: 50000 }, statue: { n: 'Tượng đài', e: '🗿', cost: 500000 }, castle: { n: 'Lâu đài', e: '🏰', cost: 5000000 } };
 export const TITLES = [{ n: 'Địa chủ', e: '🌾', cost: 20000 }, { n: 'Đại gia', e: '💰', cost: 200000 }, { n: 'Tỷ phú', e: '🤑', cost: 2000000 }, { n: 'Thiên hạ đệ nhất giàu', e: '👑', cost: 20000000 }];
 export const UPS = {
-  dog: { n: 'Chó săn', e: '🐕‍🦺', d: 'Nâng chó vượt cấp 5 thường (tối đa 70%): tỉ lệ cắn 75%/82%/90% và tiền phạt kẻ trộm ×1,5/×2/×3. Chó săn không bị trộm được.', lv: [{ cost: 20000, bite: 0.75, fine: 1.5 }, { cost: 100000, bite: 0.82, fine: 2 }, { cost: 500000, bite: 0.9, fine: 3 }] },
+  dog: { n: 'Chó săn', e: '🐕‍🦺', d: 'Nâng chó vượt cấp 5 thường (tối đa 50%): tỉ lệ cắn 75%/82%/90% và tiền phạt kẻ trộm ×1,5/×2/×3. Chó săn không bị trộm được.', lv: [{ cost: 20000, bite: 0.75, fine: 1.5 }, { cost: 100000, bite: 0.82, fine: 2 }, { cost: 500000, bite: 0.9, fine: 3 }] },
+  sprout: { n: 'Chó cày (giục cây)', e: '🦮', d: 'Chó làm ruộng: RÚT NGẮN thời gian trồng của cây gieo từ giờ (mọi cây trừ cà rốt): cấp I −5%, cấp II −10%, cấp III −15%, cộng thêm với tượng Thần Nông và tưới nước (thời gian tối thiểu còn 30%). Cây đang trồng giữ nguyên. Không cắn kẻ trộm, mỗi vườn một con.', lv: [{ cost: 50000, cut: 0.05 }, { cost: 250000, cut: 0.1 }, { cost: 1250000, cut: 0.15 }]   /* 17/12/2026 (chủ web: tăng giá loại chó thứ 3): ×2,5 so với 20k/100k/500k */ },
+  herd: { n: 'Chó lùa (chăn gia cầm, gia súc)', e: '🐶', d: 'Chó chăn nuôi: RÚT NGẮN thời gian đẻ của mọi chuồng (gà, vịt, heo, bò, hươu, rồng): cấp I −10%, cấp II −20%, cấp III −30% thời gian ra sản phẩm. Không cắn kẻ trộm (chó giữ nhà lo việc đó). Mỗi vườn một con, nâng cấp bằng xu.', lv: [{ cost: 20000, cut: 0.1 }, { cost: 100000, cut: 0.2 }, { cost: 500000, cut: 0.3 }] },
   tough: { n: 'Tường rào kiên cố', e: '🧱', cost: 50000, d: 'Rào tre mua về giữ vườn 6 giờ (thay vì 2 giờ)' },
   cam: { n: 'Camera an ninh', e: '🎥', cost: 200000, d: 'Mọi kẻ trộm/phá vườn bạn đều bị chụp mặt và phạt thêm ngay, không cần bắt quả tang' },
   trapx: { n: 'Bẫy cỡ lớn', e: '🪤', cost: 30000, d: 'Bẫy kẹp sập 80% (thay vì 60%) và phạt gấp đôi' },
 };
 export const upLv = (F, k) => (F.up && F.up[k]) || 0;
+/* 17/12/2026 (chủ web): CHÓ LÙA rút ngắn thời gian đẻ của chuồng: penEvery = D.every × (1 − cắt) */
+export const sproutCut = (F, c) => { const l = upLv(F, 'sprout'); return l > 0 && UPS.sprout.lv[l - 1] && c !== 'carrot' ? UPS.sprout.lv[l - 1].cut : 0; };   // chó cày: giảm thời gian trồng cây
+export const herdCut = F => { const l = upLv(F, 'herd'); return l > 0 && UPS.herd.lv[l - 1] ? UPS.herd.lv[l - 1].cut : 0; };
+export const penEvery = (F, D) => D.every * (1 - herdCut(F));
 export const CARD_PRICE = 2000, CARD_MAX = 5;
 export const LOA_COST = 2000, LOA_MAX = 80, LOA_GAP = 30000, BOUNTY_MIN = 100, WORKER_DAY = 3000, WORKER_MAX_DAYS = 7, MK_MAX_PRICE = 1000000;
 const cleanText = (t, max) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -1458,7 +1470,7 @@ function defend(V, M, now, rnd, c, w) {
   let trapHit = (V.trap || 0) > 0 && rnd() < Math.max(guardRate(V, 'trap'), upLv(V, 'trapx') ? 0.8 : 0); if (trapHit && useGear(M, 'probe') && rnd() < (upLv(V, 'trapx') ? 0.6 : 1)) trapHit = false;   // que dò bẫy: tránh được, bẫy vẫn còn
   if (trapHit) { V.trap--; const fine = mishapFine(M.gold, 50 + 10 * M.lv, upLv(V, 'trapx') ? 2 : 1); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
   const mainOn = V.dogAlways || active(V, 'dog', now), xOn = dxOn(V, now);   // chó phụ (chó của người khác nuôi cùng): cộng thêm % cắn
-  if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite && useGear(M, 'bone') && rnd() < (dl >= 3 ? 0.5 : 1)) bite = false;   // xương nướng
+  if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite) { const tierNeed = Math.max(mainOn ? dogTier(V) : 0, xOn && V.dx ? (+V.dx.ul > 0 ? 5 + Math.min(3, +V.dx.ul) : Math.max(0, +V.dx.gl || 0)) : 0), bk = boneFor(M, tierNeed); if (bk && useGear(M, bk)) bite = false; }   // thịt nướng theo cấp chó
     if (bite) { const fine = mishapFine(M.gold, 20 + 10 * M.lv, DG.fine); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
   { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = mishapFine(M.gold, 30); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
   if (active(V, 'scare', now) && rnd() < guardRate(V, 'scare') && !useGear(M, 'mask')) { const fine = mishapFine(M.gold, 3 + M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
@@ -1565,7 +1577,7 @@ export function listDog(F, key, price, now) {
 export const STATUE_STEAL_RATE = 0.25,   // 17/12/2026 (chủ web): người thường khiêng tượng chỉ 25%; khiêng HỤT thì sang ngày sau mới khiêng lại tượng đó
    STATUE_OWNER_RATE = 0.85;
 export const statueRate = (st, myId) => (st && st.oid && st.oid === myId ? STATUE_OWNER_RATE : STATUE_STEAL_RATE);
-export const STATUE_LV = 10, STATUE_MAX = 6, STATUE_CUT = [0, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5], STATUE_UP = [0, 0, 4000, 12000, 30000, 80000, 200000], TG_MAX = 6;
+export const STATUE_LV = 10, STATUE_MAX = 6, STATUE_CUT = [0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35]   /* 17/12/2026 (chủ web): tượng giảm 10-15-20% (cấp 1-3), mỗi cấp thêm 5%, cấp 6 = 35% (trước 25–50%) */, STATUE_UP = [0, 0, 20000, 60000, 150000, 400000, 1000000]   /* 17/12/2026 (chủ web: tăng tiền nâng cấp tượng, rồi tăng nữa): ×5 so với 4k/12k/30k/80k/200k */, TG_MAX = 6;
 export const statueCut = l => STATUE_CUT[Math.max(0, Math.min(STATUE_MAX, Math.floor(+l) || 0))] || 0;
 /* 17/12/2026: người ĐÃ NHẬN tượng của mình (F.tgv, cấp lúc nhận F.tgl) thì tượng chỉ có tác dụng với cây từ cấp F.tgl trở lên (cây nhỏ hơn không có tác dụng). Người dưới cấp nhận tượng (chưa nhận, mua tượng ở Chợ) thì tác dụng với MỌI cây mình trồng. */
 export const statueMinLv = F => (F && F.tgv ? Math.max(1, F.tgl || STATUE_LV) : 1);
