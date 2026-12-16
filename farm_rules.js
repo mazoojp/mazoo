@@ -449,17 +449,18 @@ export function rollMats(F, n, rnd = Math.random, crop = '', hours, now = Date.n
   for (const [k, q] of Object.entries(got)) F.inv[k] = (F.inv[k] || 0) + q; return got;
 }
 export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${MATS[k].e} ${MATS[k].n}`).join(', ');
-export function harvest(F, i, now, rnd = Math.random) {
+export function harvest(F, i, now, rnd = Math.random, noVip = false) {
   const s = plotState(F, i, now); if (s.s !== 'ripe') return no('Chưa chín.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
   const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
   F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXp(C)); delete F.p['p' + i]; delete F.st['p' + i];
-  const mats = rollMats(F, n, rnd, p.c, (now - (+p.at || now)) / HOUR, now), mt = matText(mats), vips = rollCropVip(F, C, rnd), gem = vips.gem || 0;
+  const mats = rollMats(F, n, rnd, p.c, (now - (+p.at || now)) / HOUR, now), mt = matText(mats), vips = noVip ? {} : rollCropVip(F, C, rnd), gem = vips.gem || 0;
   return ok(`Thu ${n} ${C.n}${lost ? ` (bị trộm ${lost})` : ''}.${mt ? ' Nhặt thêm ' + mt + '.' : ''}${Object.keys(vips).length ? ' ✨ BẠN NHẶT ĐƯỢC ' + vipText(vips) + ' (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!' : ''}`, { n, c: p.c, lost, mats, gem, vips });
 }
+/* 17/12/2026 (chủ web): THU NHANH (thu hết) một lần chỉ rơi TỐI ĐA 1 vật phẩm đặc biệt (ngọc…); ai thu từng ô thì mỗi lần bấm tung xúc xắc riêng như cũ. */
 export function harvestAll(F, now, rnd = Math.random) {
   let n = 0, dirty = 0, gems = 0; const mats = {}, vips = {};
-  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now, rnd); if (r.ok) { n += r.n; gems += r.gem || 0; for (const [k, q] of Object.entries(r.vips || {})) vips[k] = (vips[k] || 0) + q; for (const [k, q] of Object.entries(r.mats || {})) mats[k] = (mats[k] || 0) + q; } }
+  for (let i = 0; i < F.n; i++) { const s = plotState(F, i, now); if (s.s === 'ripe' && s.soil) { dirty++; continue; } const r = harvest(F, i, now, rnd, Object.keys(vips).length > 0); if (r.ok) { n += r.n; gems += r.gem || 0; for (const [k, q] of Object.entries(r.vips || {})) vips[k] = (vips[k] || 0) + q; for (const [k, q] of Object.entries(r.mats || {})) mats[k] = (mats[k] || 0) + q; } }
   if (n) return ok(`Thu hoạch ${n} nông sản.${Object.keys(mats).length ? ' Nhặt thêm ' + matText(mats) + '.' : ''}${Object.keys(vips).length ? ` ✨ BẠN NHẶT ĐƯỢC ${vipText(vips)} (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n, gems, vips });
   return no(dirty ? `${dirty} ô chín đang bị ném phân, dọn trước đã!` : 'Chưa có ô nào chín.');
 }
