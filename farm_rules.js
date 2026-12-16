@@ -896,6 +896,8 @@ export function ensureOrders(F) {
   for (let i = 0; i < ORDER_SLOTS; i++) if (!F.ob.o[i] && !(F.ob.sh && F.ob.sh.slot === i)) F.ob.o[i] = genOrder(F, F.ob.s++);
   /* 16/12/2026: MỘT LẦN, đổi các đơn thường ĐANG CHỜ (chưa gửi) còn là kiểu cũ (không kèm cây) sang đơn mới có kèm cây trồng được. Đơn đang trên đường giao (F.ob.sh) và đơn VIP không bị đụng tới. */
   if (F.ob.rv !== 2) { for (let i = 0; i < ORDER_SLOTS; i++) { const o = F.ob.o[i]; if (o && o.need && !Object.keys(o.need).some(k => CROPS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); } F.ob.rv = 2; }
+  /* 18/12/2026 (chủ web): đơn thường ĐANG CHỜ có hàng xưởng mà người chơi CHƯA xây xưởng thì đổi sang đơn mới (đơn đang giao F.ob.sh và đơn VIP giữ nguyên). */
+  if (!(F.fa && F.fa.lv > 0)) for (let i = 0; i < ORDER_SLOTS; i++) { const o = F.ob.o[i]; if (o && o.need && Object.keys(o.need).some(k => GOODS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); }
   ensureVip(F);
   return F.ob;
 }
