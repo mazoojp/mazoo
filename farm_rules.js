@@ -1033,7 +1033,7 @@ const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true
 export const LOAN_TERMS = [{ h: 1, rate: 0.10 }, { h: 3, rate: 0.30 }, { h: 6, rate: 0.60 }, { h: 12, rate: 1.20 }, { h: 24, rate: 2.40 }], BANK_LOAN_PER_LV = 1000;   // LÃI VAY 10% MỖI GIỜ của hạn đã chọn (chủ web 18/12): 1 giờ +10%, 3 giờ +30%, 6 giờ +60%, 12 giờ +120%, 24 giờ +240% số gốc
 export const loanTerm = h => LOAN_TERMS.find(x => x.h === Math.floor(+h)) || null;
 export const loanInterest = (a, h) => { const T = loanTerm(h); return T ? Math.floor(a * T.rate) : 0; };
-export const loanCap = F => BANK_LOAN_PER_LV * Math.max(1, Math.floor(+(F && F.lv) || 1));
+export const loanCap = F => { const lv = Math.max(1, Math.floor(+(F && F.lv) || 1)); return Math.round(BANK_LOAN_PER_LV * lv * (1 + lv / 10) / 100) * 100; };   // hạn mức vay TĂNG NHANH THEO CẤP (chủ web): 1.000 × cấp × (1 + cấp/10) → cấp 1 ≈ 1.100, cấp 5 = 7.500, cấp 10 = 20.000, cấp 15 = 37.500, cấp 20 = 60.000, cấp 25 = 87.500
 export const loanOwed = F => (F && F.ln ? Math.max(0, Math.floor(+F.ln.d || 0)) : 0);
 export const loanLeft = (F, now) => (F && F.ln && loanOwed(F) > 0 ? Math.max(0, (+F.ln.u || now) - now) : 0);
 export const loanOverdue = (F, now) => !!(F && F.ln && loanOwed(F) > 0 && now >= (+F.ln.u || 0));
@@ -1055,7 +1055,7 @@ export function bankBorrow(F, a, hours, now) {
   bankTick(F, now); a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn vay (ít nhất 1).');
   const T = loanTerm(hours); if (!T) return no('Chọn thời hạn trả nợ.');
   if (loanOwed(F) > 0) return no(`Bạn còn nợ ${fmN(loanOwed(F))} xu, trả hết nợ cũ rồi mới vay tiếp được.`);
-  const cap = loanCap(F); if (a > cap) return no(`Bạn chỉ vay được tối đa ${fmN(cap)} xu (${BANK_LOAN_PER_LV} xu × cấp ${F.lv || 1}).`);
+  const cap = loanCap(F); if (a > cap) return no(`Bạn chỉ vay được tối đa ${fmN(cap)} xu (cấp ${F.lv || 1}; cấp càng cao vay được càng nhiều).`);
   const lai = loanInterest(a, T.h); F.gold += a; clampGold(F); F.ln = { p: a, d: a + lai, u: now + T.h * HOUR, tm: T.h };
   return ok(`💸 Đã vay ${fmN(a)} xu, hạn trả ${T.h} giờ: phải trả ${fmN(a + lai)} xu (lãi ${fmN(lai)} = ${Math.round(T.rate * 100)}%). QUÁ HẠN mà chưa trả đủ, ngân hàng sẽ tịch thu hết xu trong ví và trong ngân hàng của bạn!`);
 }
