@@ -681,6 +681,7 @@ const useGear = (M, k) => { if (gxn(M, k) <= 0) return false; M.inv[GEAR_PFX + k
 const fenceKey = (V, M, now) => { if (!active(V, 'fence', now)) return ''; const need = upLv(V, 'tough') ? ['steelcut'] : ['cutter', 'steelcut']; return need.find(k => gxn(M, k) > 0) || null; };   // '' không có rào, null có rào mà thiếu kìm
 const gearStart = (V, M, now) => { M._g = []; const fk = fenceKey(V, M, now); if (fk) useGear(M, fk); };
 const guardWhy = (V, M, now) => {
+  { const j = jailNo(M, now); if (j) return j; }
   if (M.lv < MIN_STEAL_LV) return `Cần cấp ${MIN_STEAL_LV} mới đi trộm/phá được.`;
   if (V.lv < PROTECT_LV) return 'Vườn người mới được bảo vệ.';
   if (fenceKey(V, M, now) === null) return upLv(V, 'tough') ? 'Vườn có rào kiên cố, cần Kìm thép mới vào được!' : 'Vườn có rào tre, không vào được! (cần Kìm cắt rào)';
@@ -1020,6 +1021,20 @@ export const CARD_PRICE = 2000, CARD_MAX = 5;
 export const LOA_COST = 2000, LOA_MAX = 80, LOA_GAP = 30000, BOUNTY_MIN = 100, WORKER_DAY = 3000, WORKER_MAX_DAYS = 7, MK_MAX_PRICE = 1000000;
 const cleanText = (t, max) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true; };
+/* ---- NHÀ GIAM (18/12/2026, chủ web): công an phát hiện người khai thác lỗi Chợ → vào nhà giam. Án ghi cứng theo tên tài khoản (JAIL_SENTENCES), áp dụng MỘT LẦN khi tài khoản đó vào game (F.jl = { u: giờ ra, d: án ms, p: đã nộp phạt }). Đang bị giam thì không mua bán ở Chợ, không tặng quà, không đi trộm/quậy; vẫn làm vườn nhà mình. Nộp phạt JAIL_BAIL_PER_MIN xu mỗi phút còn lại để ra ngay. ---- */
+export const JAIL_SENTENCES = { oze: 60 * MIN, vu: 30 * MIN }, JAIL_BAIL_PER_MIN = 100;   // oze 1 giờ (số tiền quá lớn); Vũ 30 phút (giảm 30 phút vì có công báo án)
+export const jailLeft = (F, now) => (F && F.jl && +F.jl.u > now ? +F.jl.u - now : 0);
+export const bailCost = (F, now) => Math.ceil(jailLeft(F, now) / MIN) * JAIL_BAIL_PER_MIN;
+export function jailCheck(F, id, now) {
+  const d = JAIL_SENTENCES[String(id || '').toLowerCase()]; if (!d || F.jl) return null;
+  F.jl = { u: now + d, d }; return `🚔 Công an phát hiện bạn khai thác lỗi Chợ để nhận xu khống! Bạn bị giam ${Math.round(d / MIN)} phút. Trong lúc giam bạn không mua bán ở Chợ, không tặng quà, không đi trộm/quậy. Nộp phạt ${bailCost(F, now)} xu để ra ngay.`;
+}
+export function payBail(F, now) {
+  const left = jailLeft(F, now); if (!left) return no('Bạn không ở trong nhà giam.');
+  const c = bailCost(F, now); if (F.gold < c) return no(`Nộp phạt ra tù cần ${c} xu, bạn chưa đủ.`);
+  F.gold -= c; F.jl.u = now; F.jl.p = c; return ok(`🔓 Đã nộp phạt ${c} xu, bạn được thả. Lần sau đừng khai thác lỗi nữa nhé!`, { cost: c });
+}
+const jailNo = (M, now) => { const l = jailLeft(M, now); return l ? `🚔 Bạn đang ở nhà giam, còn ${Math.ceil(l / MIN)} phút (nộp phạt ${bailCost(M, now)} xu để ra ngay).` : ''; };
 export function buySkin(F) {
   const S = SKINS[(F.sk || 0) + 1]; if (!S) return no('Bảng tên đã là kim cương, hết nâng rồi!');
   if (!spend(F, S.cost)) return no(`Cần ${S.cost} xu để nâng bảng tên lên ${S.n}.`); F.sk = (F.sk || 0) + 1; return ok(`Bảng tên vườn đã nâng lên ${S.n} ${S.e}!`);
@@ -1132,6 +1147,7 @@ export function wantCancel(F, slot) {
   return ok(`Đã gỡ tin rao mua, nhận lại ${fmN(back)} xu.`);
 }
 export function wantFill(M, w, pending, q, buyerId, myId) {
+  { const j = jailNo(M, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!w || !THING[w.c]) return no('Tin rao mua này không còn.'); if (buyerId === myId) return no('Không tự bán cho tin của mình.');
   const avail = (w.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn bán.'); if (q > avail) return no(`Người ta chỉ còn cần ${Math.max(0, avail)} cái.`);
   const have = M.inv[w.c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[w.c].n}.`);
@@ -1178,6 +1194,7 @@ export function listItem(F, c, q, p, now, x) {
 export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } if (m.c === 'statue') { if (F.tg && F.tg[m.tg]) F.tg[m.tg].s = 0; delete F.ml[slot]; return ok('Đã gỡ tượng khỏi chợ, tượng về Kho.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
+  { const j = jailNo(M, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   if (!barterOf(mk) && !(Number.isFinite(+mk.p) && +mk.p >= 1)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
@@ -1217,6 +1234,7 @@ export function settleSales(F) {
 }
 /* tặng quà: c = 'gold' hoặc mã món trong kho */
 export function sendGift(F, c, q) {
+  { const j = jailNo(F, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!(q >= 1)) return no('Nhập số lượng.');
   if (c === 'gold') { if (!spend(F, q)) return no('Không đủ xu để tặng.'); return ok(`Đã gửi ${q} xu.`, { c, q }); }
   if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
