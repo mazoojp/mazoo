@@ -928,9 +928,15 @@ async function doGift() {
 /* ---- ⛩️ CHÙA (tab Chợ): tượng nhà bạn đang ở đâu + lấy tượng từ chùa về bằng 🛺 xe rùa ---- */
 let CHUA = null, chuaBusy = false, CHUAALL = null, chuaAllBusy = false;
 /* 17/12/2026 (chủ web): AI CŨNG THẤY TẤT CẢ tượng và chó đang ở chùa (của mọi người), miễn phí; xem được ai gửi, loại gì, cấp mấy. Chỉ chủ mới đẩy về được. Quét farm/u một lần, nhớ 10 phút. */
+/* 16/12/2026: KHÔNG tải cả farm/u (1,35 MB mỗi lần mở Chùa, gói Firebase miễn phí chỉ cho ~360 MB/ngày, vượt là cơ sở dữ liệu bị tắt đến hết tháng). Chỉ đọc đúng nhánh cần của từng người (tổng vài KB). */
+async function scanFarms(fields) {
+  const ids = Object.keys(rank || {}), out = {}; if (!ids.length) throw new Error('chưa có bảng xếp hạng');
+  await Promise.all(ids.map(async id => { const v = await Promise.all(fields.map(f => B.get(uPath(id) + '/' + f))); const o = { name: (rank[id] || {}).n || id }; let any = false; fields.forEach((f, i) => { if (v[i] != null) { o[f] = v[i]; any = true; } }); if (any) out[id] = o; }));
+  return out;
+}
 async function loadChuaAll(force) {
   if (chuaAllBusy || (!force && CHUAALL && now() - CHUAALL.t < 600000)) return; chuaAllBusy = true;
-  try { const all = (await B.get('farm/u')) || {}, rows = [];
+  try { const all = await scanFarms(['tg', 'dk']), rows = [];
     for (const [hid, H] of Object.entries(all)) { if (!H) continue; const who = H.name || hid;
       for (const d of Object.values(H.tg || {})) if (d && d.c) rows.push({ id: hid, n: who, kind: 'statue', l: d.l, t: d.t });
       for (const d of Object.values(H.dk || {})) if (d && d.c) rows.push({ id: hid, n: who, kind: 'dog', ty: d.ty || '', l: d.lv || 0, t: d.t }); }
@@ -941,7 +947,7 @@ async function loadChuaAll(force) {
 async function askChua() {
   if (chuaBusy) return; const fee = R.chuaAsk(F); if (!fee.ok) return say(fee.m, true); chuaBusy = true; CHUA = { t: now(), rows: [], err: '' }; say(fee.m); await saveMine();
   try {
-    const all = (await B.get('farm/u')) || {}, rows = [], t = now();
+    const all = await scanFarms(['tg', 'dk', 'ts', 'tx']), rows = [], t = now();
     for (const [hid, H] of Object.entries(all)) { if (!H) continue;
       if (hid !== pid) {
         for (const [k, d] of Object.entries(H.tg || {})) { if (!d || d.oid !== pid || d.c) continue;
