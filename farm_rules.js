@@ -1049,8 +1049,8 @@ export function bankTick(F, now) {   // cộng lãi gửi, chuyển đổi nợ 
   if (L.u === undefined) { F.ln = { p: Math.floor(+L.p || 0), d: Math.floor(+L.p || 0) + Math.floor(+L.o || 0), u: now + HOUR, tm: 1 }; return true; }   // nợ kiểu cũ: cho 1 giờ để trả
   return loanSeize(F, now) > 0 || F._li > 0;
 }
-/* LÃI TIỀN GỬI (18/12/2026, chủ web: "như em chọn"): mỗi giờ trọn vẹn được cộng DEPOSIT_RATE (1%) trên số dư, tính tối đa DEPOSIT_MAX_BASE (100.000 xu), tối đa DEPOSIT_MAX_HOURS giờ dồn một lần. Lãi tính theo số dư TRƯỚC khi gửi/rút (chốt lãi rồi mới đổi số dư) nên gửi sát giờ không ăn lãi oan. F.bi = mốc tính lãi. */
-export const DEPOSIT_RATE = 0.01, DEPOSIT_MAX_BASE = 100000, DEPOSIT_MAX_HOURS = 48;
+/* LÃI TIỀN GỬI (18/12/2026, chủ web: "như em chọn"): mỗi giờ trọn vẹn được cộng DEPOSIT_RATE (10%) trên số dư, tính tối đa DEPOSIT_MAX_BASE (100.000 xu), tối đa DEPOSIT_MAX_HOURS giờ dồn một lần. Lãi tính theo số dư TRƯỚC khi gửi/rút (chốt lãi rồi mới đổi số dư) nên gửi sát giờ không ăn lãi oan. F.bi = mốc tính lãi. */
+export const DEPOSIT_RATE = 0.10, DEPOSIT_MAX_BASE = 100000, DEPOSIT_MAX_HOURS = 48;
 export const depositHourly = F => Math.floor(Math.min(Math.max(0, Math.floor(+(F && F.bk) || 0)), DEPOSIT_MAX_BASE) * DEPOSIT_RATE);
 export function depositInterest(F, now) {   // chốt lãi các giờ đã trọn; trả số xu lãi vừa cộng
   const bk = Math.max(0, Math.floor(+F.bk || 0)); if (bk <= 0) { F.bi = now; return 0; }
