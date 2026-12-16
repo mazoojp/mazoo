@@ -1708,9 +1708,11 @@ export function npcScaled(npc, idx, tops) {
 export const npcCycle = now => Math.floor(now / (2 * HOUR));
 export function npcFarm(npc, now, localSt) {
   const F = newFarm(npc.name.replace(' (người máy)', ''), now); F.id = npc.id; F.xp = xpFor(npc.lv); F.lv = npc.lv; F.n = 8; F.gold = 500; F.dogAlways = !!npc.dog; F.seen = 0;
+  /* 18/12/2026 (chủ web): VƯỜN BOT TRỒNG CÂY MỚI, MỖI Ô MỘT LOẠI KHÁC NHAU, LUÔN Ở TRẠNG THÁI ĐÃ CHÍN để người chơi sang trộm lấy giống. 16 cây mới chia cho 3 bot (mỗi bot 8 ô khác loại; bot thứ 3 lặp lại 8 loại đầu). Mỗi 2 giờ ô được "mọc" lại (đổi khoá nên lượt trộm làm mới), luôn đã quá giờ chín. */
+  const NEWC = NEW_SEED_CROPS.filter(k => CROPS[k]), bi = Math.max(0, NPCS.findIndex(n => n.id === npc.id));
   for (let i = 0; i < 8; i++) {
-    const c = npc.crops[hash(i, 7) % npc.crops.length], C = CROPS[c], per = C.grow * 1.6, off = (npc.off + i * 3 * MIN) % per;
-    const at = Math.floor((now - off) / per) * per + off; F.p['p' + i] = { c, at, w: 0, k: 1 };
+    const c = NEWC[(bi * 8 + i) % NEWC.length], C = CROPS[c], per = 2 * HOUR;
+    const at = Math.floor(now / per) * per - Math.ceil(C.grow * 1.25); F.p['p' + i] = { c, at, w: 0, k: 1 };
     const k = npc.id + '_' + i + '_' + at; if (localSt && localSt[k]) F.st['p' + i] = { [localSt[k].by]: localSt[k].n };
   }
   const cyc = npcCycle(now);
