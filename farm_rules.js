@@ -1236,13 +1236,14 @@ export const slotsOf = F => Math.min(MK_SLOTS_MAX, MK_SLOTS_BASE + Math.max(0, M
 export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < MK_SLOT_COSTS.length ? MK_SLOT_COSTS[n] : 0; };
 /* đọc các mặt hàng đang bán của một người (cả dạng cũ F.mk / rank.mk một món) -> [[ô, {c,q,p}]] */
 /* 18/12/2026 (chủ web): TIN RAO TRÊN CHỢ QUÁ 24 GIỜ KHÔNG AI MUA THÌ TỰ XOÁ (hàng/xu hoàn về chủ tin khi chủ vào game). Người xem chợ không thấy và không mua được tin quá hạn (rank.ml/wl có lt = giờ đăng). */
-export const LIST_TTL = 24 * HOUR;
-export const listExpired = (v, now = Date.now()) => { const t = +(v && (v.lt || 0)) || 0; return t > 0 && now - t > LIST_TTL; };
+export const LIST_TTL = HOUR;   // 16/12/2026 (chủ web): đơn RAO BÁN chỉ sống 1 GIỜ rồi tự gỡ khỏi chợ, hàng trả về kho (trước là 24 giờ)
+export const WANT_TTL = 24 * HOUR;   // tin RAO MUA giữ nguyên 24 giờ
+export const listExpired = (v, now = Date.now(), ttl = LIST_TTL) => { const t = +(v && (v.lt || 0)) || 0; return t > 0 && now - t > ttl; };
 export function expireMarket(F, now) {
   if (F.sale && Object.keys(F.sale).length) return { l: 0, w: 0 };   // còn đơn bán chưa chốt thì chưa gỡ (tránh nhân đôi hàng)
   let l = 0, w = 0;
   for (const [k, m] of Object.entries(F.ml || {})) if (m && +m.t > 0 && now - m.t > LIST_TTL) { if (delist(F, k).ok) l++; }
-  for (const [k, v] of Object.entries(F.wl || {})) if (v && +v.t > 0 && now - v.t > LIST_TTL) { if (wantCancel(F, k).ok) w++; }
+  for (const [k, v] of Object.entries(F.wl || {})) if (v && +v.t > 0 && now - v.t > WANT_TTL) { if (wantCancel(F, k).ok) w++; }
   return { l, w };
 }
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0 && !listExpired(v)) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
@@ -1261,7 +1262,7 @@ export function begGive(M, b, toId, myId, now) {
 }
 /* ---- rao mua ở Chợ: người cần đồ đăng tin (F.wl = { '0': {c,q,p,t}, ... }, tối đa WANT_SLOTS), tiền giữ sẵn (q·p trừ lúc đăng). Ai có hàng bấm bán: nhận xu ngay, hàng về người rao qua F.fill ---- */
 export const WANT_SLOTS = 3, WANT_MAX_Q = 999;
-export const wantsOf = X => (X && X.wl && typeof X.wl === 'object' ? Object.entries(X.wl).filter(([, v]) => v && v.q > 0 && THING[v.c] && !listExpired(v)) : []);
+export const wantsOf = X => (X && X.wl && typeof X.wl === 'object' ? Object.entries(X.wl).filter(([, v]) => v && v.q > 0 && THING[v.c] && !listExpired(v, Date.now(), WANT_TTL)) : []);
 export function wantPost(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món cần mua.');
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái đưa đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
@@ -1285,7 +1286,7 @@ export function wantCancel(F, slot) {
 }
 export function wantFill(M, w, pending, q, buyerId, myId) {
   { const j = jailNo(M, Date.now()); if (j) return no(j); }
-  q = Math.floor(+q); if (!w || !THING[w.c]) return no('Tin rao mua này không còn.'); if (+w.t > 0 && Date.now() - w.t > LIST_TTL) return no('Tin rao mua này đã quá 24 giờ nên hết hạn.'); if (buyerId === myId) return no('Không tự bán cho tin của mình.');
+  q = Math.floor(+q); if (!w || !THING[w.c]) return no('Tin rao mua này không còn.'); if (+w.t > 0 && Date.now() - w.t > WANT_TTL) return no('Tin rao mua này đã quá 24 giờ nên hết hạn.'); if (buyerId === myId) return no('Không tự bán cho tin của mình.');
   const avail = (w.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn bán.'); if (q > avail) return no(`Người ta chỉ còn cần ${Math.max(0, avail)} cái.`);
   const have = M.inv[w.c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[w.c].n}.`);
   M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const b = barterOf(w);
@@ -1331,11 +1332,13 @@ export function listItem(F, c, q, p, now, x) {
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = ent;
   return ok(`Đã đăng bán ${q} ${THING[c].n}, ${x ? `đổi lấy ${p} ${THING[x].n}/cái` : `giá ${p} xu/cái`} (ô ${slot + 1}).`);
 }
-export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } if (m.c === 'statue') { if (F.tg && F.tg[m.tg]) F.tg[m.tg].s = 0; delete F.ml[slot]; return ok('Đã gỡ tượng khỏi chợ, tượng về Kho.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
+/* 16/12/2026 SỬA LỖI NHÂN ĐÔI HÀNG (vu báo): đăng bán số lượng lớn giá 1, tài khoản khác mua, người bán gỡ hàng NGAY trước khi nhận đơn ⇒ hàng về kho đủ số lượng mà người mua cũng đã nhận hàng. Giờ gỡ hàng phải trừ phần đã có người mua (đơn chờ F.sale của ô đó), chưa nhận đơn thì gỡ không được. */
+export const pendingOf = (F, slot, c) => Object.values(F.sale || {}).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === String(slot) : x.c === c)) ? (+(x && x.q) || 0) : 0), 0);
+export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c !== 'dog' && m.c !== 'statue' && pendingOf(F, slot, m.c) > 0) return no('Có người vừa mua hàng này, đơn đang chờ xử lý. Đợi vài giây cho nhận tiền xong rồi hãy gỡ nhé.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } if (m.c === 'statue') { if (F.tg && F.tg[m.tg]) F.tg[m.tg].s = 0; delete F.ml[slot]; return ok('Đã gỡ tượng khỏi chợ, tượng về Kho.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   { const j = jailNo(M, Date.now()); if (j) return no(j); }
-  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > LIST_TTL) return no('Tin rao này đã quá 24 giờ nên hết hạn, không mua được nữa.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
+  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > LIST_TTL) return no('Tin rao này đã quá 1 giờ nên hết hạn, không mua được nữa.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   if (!barterOf(mk) && !(Number.isFinite(+mk.p) && +mk.p >= 1)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
   if (!barterOf(mk) && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
