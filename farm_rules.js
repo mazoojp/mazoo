@@ -400,7 +400,7 @@ export function applyFert(F, i, k, now) {
   if ((F.fz[k] || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
   const fee = fertFee(k, p.c); if (F.gold < fee) return no(`Phí dùng ${X.n} cho ${CROPS[p.c].n.toLowerCase()} là ${fee} xu, bạn chưa đủ.`);
   F.gold -= fee; F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = k === 'fert' ? 2 : 1; addXp(F, 1);
-  return ok((k === 'fert' ? `Đã bón phân cho ${CROPS[p.c].n.toLowerCase()} 🌿` : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡') + (fee ? ` (phí −${fee} xu)` : ''), { fee });
+  return ok(fee ? `Đã bón phân (phí −${fee} xu)` : '', { fee });   // 17/12/2026 (chủ web): bón phân xong KHÔNG hiện thông báo gì
 }
 export function buyFert(F, k, q) {
   const X = FERT[k]; if (!X) return no('Không có loại phân này.');
