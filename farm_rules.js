@@ -1120,7 +1120,8 @@ const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true
 export const LOAN_TERMS = [{ h: 1, rate: 0.10 }, { h: 3, rate: 0.30 }, { h: 6, rate: 0.60 }, { h: 12, rate: 1.20 }, { h: 24, rate: 2.40 }], BANK_LOAN_PER_LV = 1000;   // LÃI VAY 10% MỖI GIỜ của hạn đã chọn (chủ web 18/12): 1 giờ +10%, 3 giờ +30%, 6 giờ +60%, 12 giờ +120%, 24 giờ +240% số gốc
 export const loanTerm = h => LOAN_TERMS.find(x => x.h === Math.floor(+h)) || null;
 export const loanInterest = (a, h) => { const T = loanTerm(h); return T ? Math.floor(a * T.rate) : 0; };
-export const loanCap = F => { const lv = Math.max(1, Math.floor(+(F && F.lv) || 1)), c = Math.round(BANK_LOAN_PER_LV * lv * (1 + lv / 10) / 100) * 100; return F && F.earn !== undefined ? Math.min(c, Math.max(0, Math.floor(+F.earn) || 0)) : c; };   /* 17/12/2026: không vay quá tổng xu tự làm ra (chặn tài khoản mới vay rồi bỏ) */
+export const LOAN_LV = 5;   // 17/12/2026 (chủ web): từ cấp 5 mới được vay ngân hàng; ai đang nợ thì vẫn trả bình thường
+export const loanCap = F => { const lv = Math.max(1, Math.floor(+(F && F.lv) || 1)); if (lv < LOAN_LV) return 0; const c = Math.round(BANK_LOAN_PER_LV * lv * (1 + lv / 10) / 100) * 100; return F && F.earn !== undefined ? Math.min(c, Math.max(0, Math.floor(+F.earn) || 0)) : c; };   /* 17/12/2026: không vay quá tổng xu tự làm ra (chặn tài khoản mới vay rồi bỏ) */
    // hạn mức vay TĂNG NHANH THEO CẤP (chủ web): 1.000 × cấp × (1 + cấp/10) → cấp 1 ≈ 1.100, cấp 5 = 7.500, cấp 10 = 20.000, cấp 15 = 37.500, cấp 20 = 60.000, cấp 25 = 87.500
 /* ---- CHỐNG TÀI KHOẢN PHỤ (17/12/2026): có người lập hàng loạt tài khoản mới, vay ngân hàng rồi chuyển hết cho tài khoản chính và bỏ nợ (~99.700 xu). Luật chung cho MỌI cách chuyển của cho người khác (tặng, cho, treo thưởng, mua đắt, bán rẻ, đổi lệch, oẳn tù tì ăn xu):
    đang nợ ngân hàng thì không được; dưới cấp TRADE_LV mỗi ngày tối đa MOVE_NEW xu; còn lại tối đa cấp × MOVE_PER_LV xu mỗi ngày (đồ tính theo thị giá). Mua bán trong khoảng 1/FAIR đến FAIR lần thị giá là bình thường, không tính. F.qv = {d: ngày, n: đã chuyển}. */
@@ -1153,6 +1154,7 @@ export function bankDeposit(F, a) { a = amtOf(a); if (!(a >= 1)) return no('Nh�
 export function bankWithdraw(F, a) { a = amtOf(a); const bk = Math.floor(+F.bk || 0); if (!(a >= 1)) return no('Nhập số xu muốn rút (ít nhất 1).'); if (bk < a) return no(`Trong ngân hàng chỉ có ${fmN(bk)} xu.`); F.bk = bk - a; F.gold += a; clampGold(F); return ok(`💵 Đã rút ${fmN(a)} xu ra ví. Trong ngân hàng còn ${fmN(F.bk)} xu.`); }
 export function bankBorrow(F, a, hours, now) {
   bankTick(F, now); a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn vay (ít nhất 1).');
+  if ((F.lv || 1) < LOAN_LV) return no(`Cần cấp ${LOAN_LV} mới vay ngân hàng được (bạn cấp ${F.lv || 1}).`);
   const T = loanTerm(hours); if (!T) return no('Chọn thời hạn trả nợ.');
   if (loanOwed(F) > 0) return no(`Bạn còn nợ ${fmN(loanOwed(F))} xu, trả hết nợ cũ rồi mới vay tiếp được.`);
   const cap = loanCap(F); if (a > cap) return no(cap < 1 ? 'Bạn chưa tự làm ra đồng nào nên ngân hàng chưa cho vay. Trồng và bán nông sản trước nhé.' : `Bạn chỉ vay được tối đa ${fmN(cap)} xu (theo cấp ${F.lv || 1} và không quá tổng xu bạn đã tự làm ra).`);
