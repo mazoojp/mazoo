@@ -444,7 +444,7 @@
 </head>
 <body>
 <div id="app">Đang tải…</div>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script type="module">
 import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261217a';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
@@ -483,9 +483,9 @@ function localBackend() {
 async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
-    const V = '10.14.1';
-    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-    const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    const V = '1';
+    const { initializeApp } = await import(`./db.js?v=${V}`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=${V}`);
     const db = m.getDatabase(initializeApp(cfg));
     window.__fb = { m, db };   // các trò nhúng iframe (Săn Bóng, Cờ tỷ phú) dùng chung kết nối này, khỏi tốn thêm 1 kết nối mỗi tab
     m.onValue(m.ref(db, '.info/serverTimeOffset'), s => { TOFF = s.val() || 0; });   // lệch giữa đồng hồ máy này và máy chủ Firebase
@@ -836,11 +836,11 @@ function render() {
   if (DECOYS[game] && !decoyOn()) game = 'masoi';
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
-  if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=1" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=133" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=4" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=15" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=11" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=134" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'menu') return $app.innerHTML = shell('<iframe src="latable.html?v=20261124b" title="LA TABLE" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#f6f2ea"></iframe>');
   if (game === 'donate') return $app.innerHTML = shell(donateHTML());
@@ -2188,7 +2188,7 @@ async function caroLogout() { if (cme) await caroLeave(); if (auth) { try { B.se
 async function resumeAuth() {   // vào lại trang: kiểm tra phiên đăng nhập đã lưu
   const saved = JSON.parse(store().getItem('caro_auth') || 'null'); if (!saved) return;
   const u = await B.get('users/' + saved.key);
-  if (u && u.hash === saved.hash) auth = { key: saved.key, name: u.name, hash: u.hash }; else store().removeItem('caro_auth');
+  if (u && u.hash === saved.hash) auth = { key: saved.key, name: u.name, hash: u.hash }; else if (store().getItem('caro_auth') === JSON.stringify(saved)) store().removeItem('caro_auth');   // đừng xoá phiên mới đăng nhập trong lúc chờ
 }
 const pts = x => 3 * (x.win || 0) + (x.draw || 0);
 function rankList() { return Object.entries(rankData || {}).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => pts(b) - pts(a) || (b.win || 0) - (a.win || 0) || (a.games || 0) - (b.games || 0) || String(a.name).localeCompare(String(b.name))); }
@@ -2677,7 +2677,7 @@ async function wgLoad() {
     else {
       const base = wgBase || (wgBase = await (await fetch('data/wg.json')).json()); let mem = {}; try { mem = JSON.parse(localStorage.getItem(WG_LS) || '{}'); } catch (e) {} const more = {}; for (const [k, v] of Object.entries(mem.v || {})) if (!base[k]) more[k] = v;
       const want = new Set(Object.values(gamesRaw || {}).filter(g => g && g.c && g.t).map(g => g.c + '_' + g.t)); let kt = +mem.t || 0;
-      if (Date.now() - kt > 1800000) { const r = await fetch(window.FIREBASE_CONFIG.databaseURL + '/meta/wg.json?shallow=true'); if (r.ok) { Object.keys((await r.json()) || {}).forEach(k => want.add(k)); kt = Date.now(); } }
+      if (Date.now() - kt > 1800000) { const r = await fetch(window.DB_URL.replace(/^ws/, 'http').replace(/\/ws$/, '/r') + '/meta/wg.json?shallow=true'); if (r.ok) { Object.keys((await r.json()) || {}).forEach(k => want.add(k)); kt = Date.now(); } }
       for (const k of [...want].filter(k => !base[k] && !more[k] && !wgMiss.has(k)).slice(0, 80)) { const v = await B.get('meta/wg/' + k); if (v) more[k] = v; else wgMiss.add(k); }
       try { localStorage.setItem(WG_LS, JSON.stringify({ t: kt, v: more })); } catch (e) {} wgRaw = { ...base, ...more };
     } wgAt = Date.now();
@@ -2852,7 +2852,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261219q';
+const APP_V = '20261219r';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2889,7 +2889,7 @@ const dmUnread = () => Object.keys(DM.conv || {}).reduce((a, o) => a + (dmUnread
 function dmStart() {
   const k = DM.off || !auth ? '' : dmMe();
   if (k === DM.key) return; if (DM.un) { try { DM.un(); } catch (e) {} DM.un = null; } DM.key = k; DM.conv = {}; if (!k) return;
-  DM.un = B.watch('farm/u/' + k + '/dm', v => { DM.conv = v || {}; fcDraw(); });
+  DM.un = B.watch('dm/' + k, v => { DM.conv = v || {}; fcDraw(); });
 }
 async function dmLoadPeople() {
   if (DM.people && Date.now() - DM.pat < 60000) return; DM.pat = Date.now();
@@ -2920,9 +2920,9 @@ async function dmSend() {
   DM.last = Date.now(); DM.lastTxt = x; DM.err = ''; inp.value = ''; CHS.dm.fresh = true;
   try {
     const exists = await B.get('farm/u/' + o + '/name'); if (!exists) { DM.err = 'Người này chưa chơi Nông Trại, chưa nhắn được.'; return fcDraw(); }
-    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: me, n: auth.name.slice(0, 16), to: String(DM.curName || dmName(o)).slice(0, 16), x, t: Date.now() }, u = {};
-    u['farm/u/' + me + '/dm/' + o + '/' + k] = rec; u['farm/u/' + o + '/dm/' + me + '/' + k] = rec;
-    const ks = dmMsgs(o).map(([id]) => id); if (ks.length >= 60) ks.slice(0, ks.length - 59).forEach(id => { u['farm/u/' + me + '/dm/' + o + '/' + id] = null; u['farm/u/' + o + '/dm/' + me + '/' + id] = null; });
+    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: me, n: auth.name.slice(0, 20), to: String(DM.curName || dmName(o)).slice(0, 16), x, t: Date.now() }, u = {};
+    u['dm/' + me + '/' + o + '/' + k] = rec; u['dm/' + o + '/' + me + '/' + k] = rec;
+    const ks = dmMsgs(o).map(([id]) => id); if (ks.length >= 60) ks.slice(0, ks.length - 59).forEach(id => { u['dm/' + me + '/' + o + '/' + id] = null; u['dm/' + o + '/' + me + '/' + id] = null; });
     await B.update(u); dmMark(o);
   } catch (e) { DM.err = 'Chưa gửi được, thử lại sau.'; }
   fcDraw();
@@ -2998,7 +2998,7 @@ async function fcSend() {
   FC.last = Date.now(); FC.lastTxt = x; FC.err = ''; inp.value = ''; CHS.fc.fresh = true;
   let xs = x; if (FC.reply) { const q = RQ + FC.reply.n.slice(0, 20) + RQ + FC.reply.x.slice(0, 40) + RQ; xs = q + x.slice(0, Math.max(1, 200 - q.length)); FC.reply = null; }
   const id = tnow().toString(36).padStart(9, '0') + '_' + Math.random().toString(36).slice(2, 6);
-  try { await B.update({ ['farm/chat/' + id]: { n: auth.name.slice(0, 16), x: xs, t: tnow() } }); } catch (e) { FC.err = 'Chưa gửi được, thử lại sau.'; fcDraw(); }
+  try { await B.update({ ['farm/chat/' + id]: { n: auth.name.slice(0, 20), x: xs, t: tnow() } }); } catch (e) { FC.err = 'Chưa gửi được, thử lại sau.'; fcDraw(); }
   const i2 = document.getElementById('fcin'); if (i2) i2.focus();
 }
 function fcClick(e) {

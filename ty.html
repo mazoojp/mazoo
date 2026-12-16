@@ -66,7 +66,7 @@
 <body>
 <div class="wrap" id="app">Đang tải…</div>
 <div id="dock"></div>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script type="module">
 import * as R from './ty_rules.js?v=4';
 import { awardWin as walletAward } from './wallet.js?v=2';
@@ -98,9 +98,9 @@ function localBackend() {
 async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
-    const V = '10.14.1';
-    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-    const m = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    const V = '1';
+    const { initializeApp } = await import(`./db.js?v=${V}`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=${V}`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}   // chung kết nối với trang chính nếu nhúng iframe
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'ty'));
     const M = shared ? shared.m : m;   // dùng đúng bản thư viện của trang chính khi chung kết nối (trộn hai bản thì Firebase báo lỗi)

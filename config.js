@@ -51,3 +51,7 @@ window.DONATE = {
 // Link kênh YouTube hiện ở trang chủ và cuối ván (để trống = ẩn). Phải bắt đầu bằng https://www.youtube.com/ hoặc https://youtu.be/
 window.YT_URL = '';
 window.YT_NAME = '▶ Xem clip YouTube';
+
+// ---- Kho dữ liệu và server Nông Trại trên Cloudflare (từ 17/12/2026, thay Firebase; mã ở worker/ và db.js) ----
+window.DB_URL = 'wss://mazoo-farm.mazoo.workers.dev/ws';
+window.FARM_WORKER_URL = 'https://mazoo-farm.mazoo.workers.dev';   // server tính toán Nông Trại (chống hack). Luật kho dữ liệu cấm ghi thẳng nông trại nên KHÔNG để trống
