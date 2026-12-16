@@ -66,6 +66,7 @@ export const wwAllowed = room => {   // đêm nay Sói trắng có quyền cắn
 };
 export const KNIGHT_DELAY = 2;   // số đêm từ lúc Hiệp sĩ bị cắn chết đến lúc Sói trúng kiếm độc chết
 export const LOVE_CHAT = 15;   // giây cặp đôi được nói chuyện riêng sau khi Cupid ghép (đêm 1)
+export const GUARD_WAIT = 8;   // giây tối đa Phù thủy phải chờ Bảo vệ chọn (sau khi Sói chốt); quá hạn thì coi như Bảo vệ chưa kịp chọn, Phù thủy được quyết định luôn (sửa lỗi 16/12/2026: Bảo vệ treo máy làm Phù thủy bị cắn chết mà không kịp dùng thuốc)
 export const WITCH_EXTRA = 15;   // giây cộng thêm cho Phù thủy khi Sói đã chốt mục tiêu
 export const VOTE_GRACE = 6000;
 export const HIDE_ROLES = true;   // luôn giữ kín vai người chết đến hết ván (không còn chế độ lộ vai)   // mọi người đã bỏ phiếu xong vẫn chờ thêm ngần này ms kể từ lá phiếu cuối (để kịp đổi phiếu/cản), hết giờ thì chốt sớm
@@ -307,17 +308,19 @@ export function planStep(room, now) {
     const fogWait = eventNow(room, 'fog') && now < (room.deadline || 0) - durOf(room, 'night') * 1000 + FOG_MIN * 1000;   // Đêm Sương Mù: để mọi người kịp đọc ghi chú trước khi sang sáng
     const all = wolvesDone && (!seer || n.seer) && (!guard || n.guard) && (!witch || n.witch) && (!cupid || n.cupid) && (!ww || n.ww) && (!cursed || n.cu || n.target === 'none') && !loveWait && !fogWait;
     if (expired && !n.target && wolves.length && !wolvesDone && ((witch && !n.witch && (!(room.witchUsed || {}).heal || !(room.witchUsed || {}).poison)) || cursed)) {   // hết giờ đêm mà còn Sói chưa bỏ phiếu: trước đây sang sáng luôn nên Phù thủy không kịp biết ai bị cắn. Giờ chốt mục tiêu theo phiếu hiện có và cho Phù thủy thêm thời gian quyết định
-      const u = { 'night/target': pickTarget(room) || 'none', deadline: now + WITCH_EXTRA * 1000 };
+      const u = { 'night/target': pickTarget(room) || 'none', 'night/targetAt': now, deadline: now + (WITCH_EXTRA + (guard && !n.guard ? GUARD_WAIT : 0)) * 1000 };
       if (two) u['night/target2'] = pickTarget2(room, u['night/target']) || 'none';
       return { u };
     }
     if (expired) return nightPlan(room, now);
     if (n.cupid && !n.cupidAt) return { u: { 'night/cupidAt': now, deadline: Math.max(room.deadline || 0, now + LOVE_CHAT * 1000) } };
     if (all) return nightPlan(room, now);
+    if (n.target && !n.targetAt) return { u: { 'night/targetAt': now } };   // mốc Sói chốt mục tiêu (để tính hạn chờ Bảo vệ)
+    if (n.target && n.targetAt && !n.gw && guard && !n.guard && now >= n.targetAt + GUARD_WAIT * 1000) return { u: { 'night/gw': true } };   // Bảo vệ quá hạn chưa chọn: mở khóa cho Phù thủy
     if (wolvesDone && !n.target) {
-      const u = { 'night/target': pickTarget(room) || 'none' }, used = room.witchUsed || {};
+      const u = { 'night/target': pickTarget(room) || 'none', 'night/targetAt': now }, used = room.witchUsed || {};
       if (two) u['night/target2'] = pickTarget2(room, u['night/target']) || 'none';
-      if (((witch && !n.witch && (!used.heal || !used.poison)) || cursed) && room.deadline) u.deadline = Math.max(room.deadline, now) + WITCH_EXTRA * 1000;   // Sói chốt xong: cộng thêm thời gian cho Phù thủy cân nhắc thuốc (chỉ khi còn thuốc)
+      if (((witch && !n.witch && (!used.heal || !used.poison)) || cursed) && room.deadline) u.deadline = Math.max(room.deadline, now) + (WITCH_EXTRA + (guard && !n.guard ? GUARD_WAIT : 0)) * 1000;   // Sói chốt xong: cộng thêm thời gian cho Phù thủy cân nhắc thuốc (chỉ khi còn thuốc)
       return { u };
     }   // Sói chọn xong: chốt mục tiêu để Phù thủy biết mà quyết định
   } else if (room.phase === 'day') {
@@ -423,7 +426,7 @@ function pickTarget2(room, first) {   // mục tiêu thứ hai (đêm cắn đô
 /* Phù thủy chỉ được biết ai SẼ CHẾT đêm nay vì Sói (để cứu). Người bị cắn mà không chết (được Bảo vệ cản, hoặc Bán sói hóa Sói) thì không hiện, để không lộ vai. */
 export function witchWait(room) {   // Bảo vệ còn sống mà chưa chọn: Phù thủy chờ, vì lựa chọn của Bảo vệ quyết định ai chết
   const n = room.night || {}, pl = room.players || {}, roles = room.roles || {};
-  return (Object.keys(pl).some(id => pl[id].alive && roles[id] === 'guard') && !n.guard) || (!!n.target && n.target !== 'none' && !!cursePending(room));
+  return (Object.keys(pl).some(id => pl[id].alive && roles[id] === 'guard') && !n.guard && !n.gw) || (!!n.target && n.target !== 'none' && !!cursePending(room));
 }
 export function witchSees(room) {
   const n = room.night || {}, pl = room.players || {}, roles = room.roles || {}, turned = room.turned || {}, r = room.round;
