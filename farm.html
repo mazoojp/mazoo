@@ -180,7 +180,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=88';
+import * as R from './farm_rules.js?v=89';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -951,8 +951,10 @@ async function doLike(k, v) {
   for (const kk of Object.keys(myLk)) if (!CH.msgs[kk]) { delete myLk[kk]; u['farm/rank/' + pid + '/lk/' + kk] = null; }   // dọn like của tin đã bị xoá khỏi chat
   render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
+/* 18/12/2026: tin làng đã lỗi thời (ghi sai tên ngân hàng "Banh", lãi gửi 1%/giờ cũ) bị ẩn: luật chat chỉ cho xoá tin quá 7 ngày nên ẩn ở máy người xem. Tin tự xoá khỏi máy chủ sau 7 ngày. */
+const NEWS_HIDE = new Set(['0a_0mxpiwppd_2o18', '0a_0mxpjdf09_zml0']);
 function newsHtml() {
-  const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
+  const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([k, m]) => !NEWS_HIDE.has(k)).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
   const items = [...all.filter(m => m._adm).slice(0, 5), ...all.filter(m => !m._adm).slice(0, 10)];   // tin admin luôn nằm trên đầu (mới nhất trước), rồi tới loa làng và sự kiện
   const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
   const adm = isAdmin() ? `<div class="frm"><input id="newsin" maxlength="190" placeholder="Thông báo chung gửi cả làng (chỉ admin)…" value="${esc(MKD.news || '')}" style="flex:1;min-width:180px"><button class="primary" data-a="newspost">📣 Đăng</button></div>` : '';
