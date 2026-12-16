@@ -7,6 +7,7 @@ export const DAILY_STEALS = 20;     // 17/12/2026 (chủ web: giới hạn lại
 export const COOLDOWN = 30 * 60 * 1000;   // chờ 30 phút mới trộm lại cùng một vườn
 export const BITE_COOLDOWN = 5 * 60 * 1000;   // 18/12/2026 (chủ web): bị chó cắn hoặc dính bẫy thì chỉ chờ 5 phút là trộm lại được vườn đó
 export const MAX_PLOTS = 24, START_PLOTS = 6;
+export const GROW_FLOOR = 0.3;   // 17/12/2026 (chủ web): cộng mọi thứ (tưới, phân siêu tốc, tượng, chó cày) thời gian trồng tối thiểu còn 30% thời gian gốc
 export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% thời gian lớn
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 
@@ -73,7 +74,7 @@ export const MATS = {
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
   fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
-  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 40, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
+  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 1500, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
   wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
 export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35;
@@ -84,6 +85,7 @@ export const ITEMS = {
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
   fence: { n: 'Rào tre', e: '🎋', lv: 6, price: 120, dur: HOUR, d: 'Khoá vườn: không ai trộm hay phá được. Nâng cấp để rào giữ lâu hơn (cấp 0: 1 giờ, cấp 5: 6 giờ).' },
   rush: { n: 'Phiếu hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Giao NGAY đơn thường đang trên đường (khỏi đợi 30 phút), hoặc rút ngắn 6 giờ cho đơn VIP đang giao. Mua cất trong Kho, dùng ở tab Đơn hàng.' },
+  cart: { n: 'Xe rùa', e: '🛺', lv: 10, price: 3000, cart: true, d: 'Xe rùa đẩy tượng về: dùng 1 cái mỗi chuyến để (1) lấy tượng nhà mình từ ⛩️ Chùa (tab Chợ) về Kho, hoặc (2) qua vườn người khác đẩy tượng nhà mình đang chưng ở đó về Kho. Mua cất trong Kho.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
 /* cấp độ món phòng thủ (F.up['g_'+k], 0..5): bắt đầu tỉ lệ thấp, nâng dần. fence: số giờ giữ vườn. */
@@ -228,7 +230,7 @@ export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < N
 export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
-export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * (p.dm ? Math.max(0.3, f) : f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
+export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * Math.max(GROW_FLOOR, f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
 export const ripeAt = p => p.at + growMs(p);
 export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
@@ -510,6 +512,7 @@ export function useRush(F, which, now) {
 export function useItem(F, k, now) {
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
   if (k === 'rush') return no('🚀 Phiếu hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
+  if (k === 'cart') return no('🛺 Xe rùa dùng ở ⛩️ Chùa (tab Chợ) hoặc khi qua vườn người khác đẩy tượng nhà mình về.');
   if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
   if (I.cnt) { if ((F[k] || 0) >= I.max) return no(`Vườn đã đặt đủ ${I.max} ${I.n} rồi.`); F[k] = (F[k] || 0) + 1; }
   else { const dur = k === 'fence' ? fenceHours(F) * HOUR * (upLv(F, 'tough') ? 3 : 1) : I.dur; F[k] = Math.max(F[k] || 0, now) + dur; if (F[k] > now + 3 * dur) F[k] = now + 3 * dur; }
@@ -673,7 +676,7 @@ const DOGBAITS = [[2, 'Thịt nướng cấp 2', 'cấp 2'], [3, 'Thịt nướn
 for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: Math.round(DOG_VALUE[t] / 5), tier: t, d: `DỤ CHÓ: chó mải gặm thịt, không cắn. Dụ được chó ${lab} và các chó thấp hơn. Tự dùng khi bị chó cắn, mất 1 cái.` };
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
-export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush'], GUARD_STOCK = ['trap', 'scare', 'fence'];
+export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart'], GUARD_STOCK = ['trap', 'scare', 'fence'];
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
 for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
@@ -1286,12 +1289,39 @@ export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < 
 export const LIST_TTL = HOUR;   // 16/12/2026 (chủ web): đơn RAO BÁN chỉ sống 1 GIỜ rồi tự gỡ khỏi chợ, hàng trả về kho (trước là 24 giờ)
 export const WANT_TTL = 24 * HOUR;   // tin RAO MUA giữ nguyên 24 giờ
 export const listExpired = (v, now = Date.now(), ttl = LIST_TTL) => { const t = +(v && (v.lt || 0)) || 0; return t > 0 && now - t > ttl; };
+/* 17/12/2026 (chủ web) CHÙA: tượng TRỘM nằm trong Kho kẻ trộm quá PAGODA_H giờ mà không được chưng/rao bán, hoặc rao bán hết hạn không ai mua, thì VỀ CHÙA (đánh dấu c:1 trong Kho CHỦ GỐC). Chủ lấy về bằng 🛺 xe rùa (collectChua). Tượng nhà mình đang chưng ở vườn người khác thì qua đó đẩy về bằng xe rùa (pushStatueHome). Hỏi vị trí tượng ở gian ⛩️ Chùa (tab Chợ). */
+export const PAGODA_H = 8;
+export const CHUA_ASK_FEE = 500;   // 17/12/2026 (chủ web): mỗi lần xin xăm hỏi chùa vị trí tượng tốn tiền
+export function chuaAsk(F) { if (F.gold < CHUA_ASK_FEE) return no(`Hỏi chùa tốn ${CHUA_ASK_FEE} xu, bạn chưa đủ.`); F.gold -= CHUA_ASK_FEE; return ok(`🙏 Đã dâng ${CHUA_ASK_FEE} xu xin xăm hỏi chùa.`); }
+export const cartCount = F => (F && F.inv && F.inv[ITEM_PFX + 'cart']) || 0;
+export function collectChua(F, key) {
+  const d = F.tg && F.tg[key]; if (!d || !d.c) return no('Tượng này không ở chùa.');
+  if (cartCount(F) < 1) return no('Cần 🛺 xe rùa (mua ở Cửa hàng, từ cấp 10) để đẩy tượng từ chùa về.');
+  F.inv[ITEM_PFX + 'cart']--; if (F.inv[ITEM_PFX + 'cart'] <= 0) delete F.inv[ITEM_PFX + 'cart']; delete d.c; delete d.x; delete d.st;
+  return ok(`🛺 Đã dùng 1 xe rùa đẩy Tượng Thần Nông nhà ${d.o} (cấp ${d.l}) từ chùa về Kho của bạn.`);
+}
+export const statueLeftMs = (d, now) => Math.max(0, (+d.st || +d.t || now) + PAGODA_H * HOUR - now);
+export function pushStatueHome(V, M, myId, where, now) {
+  if (!V || V.id === myId) return no('Đây là vườn nhà bạn.'); if (V.dogAlways) return no('Vườn người máy không có tượng của bạn.');
+  const d = where === 'ts' ? V.ts : (V.tx || {})[where]; if (!d || d.oid !== myId) return no('Không có tượng nhà bạn ở đây.');
+  if (cartCount(M) < 1) return no('Cần 🛺 xe rùa (mua ở Cửa hàng, từ cấp 10) để đẩy tượng về.');
+  M.tg = M.tg || {}; if (Object.keys(M.tg).length >= TG_MAX) return no(`Kho tượng của bạn đã đầy (${TG_MAX} tượng).`);
+  if (where === 'ts') { V.ts = null; const k0 = Object.keys(V.tx || {})[0]; if (k0) { V.ts = V.tx[k0]; delete V.tx[k0]; } } else delete V.tx[where];
+  stripSm(V); V.tsl = now; M.inv[ITEM_PFX + 'cart']--; if (M.inv[ITEM_PFX + 'cart'] <= 0) delete M.inv[ITEM_PFX + 'cart'];
+  const nk = stKey(now); M.tg[nk] = { l: d.l, o: d.o, oid: d.oid, t: d.t || now };
+  V.log = V.log || {}; const lk = 'l' + now.toString(36) + String(myId).slice(-3) + 'p', entry = { k: 'stapush', by: myId, bn: M.name, c: 'statue', n: 0, t: now, live: 0, sl: d.l }; V.log[lk] = entry;
+  return ok(`🛺 Bạn dùng xe rùa đẩy Tượng Thần Nông nhà bạn (cấp ${d.l}) từ vườn ${V.name} về Kho.`, { log: { key: lk, entry } });
+}
 export function expireMarket(F, now) {
   if (F.sale && Object.keys(F.sale).length) return { l: 0, w: 0 };   // còn đơn bán chưa chốt thì chưa gỡ (tránh nhân đôi hàng)
-  let l = 0, w = 0;
-  for (const [k, m] of Object.entries(F.ml || {})) if (m && +m.t > 0 && now - m.t > LIST_TTL) { if (delist(F, k).ok) l++; }
+  let l = 0, w = 0; const ret = [];   // ret: tượng TRỘM hết hạn bán (1 giờ) ⇒ TRẢ VỀ CHỦ CŨ (17/12/2026, chủ web), không ở lại Kho kẻ trộm
+  for (const [k, m] of Object.entries(F.ml || {})) if (m && +m.t > 0 && now - m.t > LIST_TTL) {
+    const d = m.c === 'statue' && F.tg ? F.tg[m.tg] : null;
+    if (d && d.x && d.oid && d.oid !== F.id) { ret.push({ key: m.tg, oid: d.oid, d: { l: d.l, o: d.o, oid: d.oid, t: d.t || now, c: 1 } }); delete F.tg[m.tg]; delete F.ml[k]; l++; continue; }
+    if (delist(F, k).ok) l++; }
   for (const [k, v] of Object.entries(F.wl || {})) if (v && +v.t > 0 && now - v.t > WANT_TTL) { if (wantCancel(F, k).ok) w++; }
-  return { l, w };
+  for (const [k, d] of Object.entries(F.tg || {})) if (d && d.x && !d.s && !d.c && d.oid && d.oid !== F.id && now - (+d.st || +d.t || now) > PAGODA_H * HOUR) { ret.push({ key: k, oid: d.oid, d: { l: d.l, o: d.o, oid: d.oid, t: d.t || now, c: 1 } }); delete F.tg[k]; l++; }   // 8 giờ tượng trộm nằm Kho (không thấy ánh sáng) ⇒ về chùa
+  return { l, w, ret };
 }
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0 && !listExpired(v)) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
 /* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 10 phút ---- */
@@ -1601,6 +1631,7 @@ export function giveStatue(F, now) {   // một lần khi đạt cấp 10
 export const isStolenStatue = d => !!(d && d.x);
 export function placeStatue(F, key, now) {
   const d = F.tg && F.tg[key]; if (!d) return no('Tượng này không còn trong Kho.'); if (d.s) return no('Tượng đang rao bán ở Chợ, gỡ xuống rồi hãy chưng.');
+  if (d.c) return no('⛩️ Tượng này đang ở Chùa, cần 🛺 xe rùa đẩy về trước (tab Chợ, gian Chùa).');
   if (d.x) return no(`🚫 Tượng nhà ${d.o} là tượng TRỘM, không chưng được ở vườn bạn. Chỉ có thể rao bán ở Chợ hoặc trả lại cho người bị trộm.`);
   F.tx = F.tx || {}; if (placedStatues(F).length >= STATUE_SLOTS) return no(`Vườn đã chưng đủ ${STATUE_SLOTS} tượng, gỡ bớt một tượng về Kho trước nhé.`);
   const nd = { l: d.l, o: d.o, oid: d.oid || '', t: d.t || now }; if (!F.ts) F.ts = nd; else F.tx[key] = nd; delete F.tg[key];
@@ -1613,12 +1644,12 @@ export function takeStatue(F, now, where = 'ts') {
   const k = stKey(now); F.tg[k] = { l: d.l, o: d.o, oid: d.oid || '', t: d.t || now }; if (where === 'ts') { F.ts = null; const k0 = Object.keys(F.tx || {})[0]; if (k0) { F.ts = F.tx[k0]; delete F.tx[k0]; } } else delete F.tx[where]; stripSm(F); return ok('Đã gỡ tượng khỏi vườn, tượng về Kho. Thời gian chín của cây đang trồng về như cũ (không còn giảm).');
 }
 export function upgradeStatue(F, where) {   // where = 'ts' / 'tx:<khoá>' (đang chưng) hoặc khoá trong Kho
-  const d = where === 'ts' ? F.ts : where.startsWith('tx:') ? (F.tx || {})[where.slice(3)] : F.tg && F.tg[where]; if (!d) return no('Không có tượng này.'); if (d.s) return no('Tượng đang rao bán, gỡ xuống rồi hãy nâng cấp.'); if (d.x) return no('Tượng trộm không nâng cấp được (chỉ rao bán hoặc trả lại).');
+  const d = where === 'ts' ? F.ts : where.startsWith('tx:') ? (F.tx || {})[where.slice(3)] : F.tg && F.tg[where]; if (!d) return no('Không có tượng này.'); if (d.s) return no('Tượng đang rao bán, gỡ xuống rồi hãy nâng cấp.'); if (d.c) return no('⛩️ Tượng đang ở Chùa, đẩy về Kho bằng xe rùa trước đã.'); if (d.x) return no('Tượng trộm không nâng cấp được (chỉ rao bán hoặc trả lại).');
   if (d.l >= STATUE_MAX) return no('Tượng đã đạt cấp tối đa.'); const cost = statueUpCost(d.l); if (F.gold < cost) return no(`Cần ${fmN(cost)} xu để nâng tượng lên cấp ${d.l + 1}.`);
   F.gold -= cost; d.l++; return ok(`🗿 Tượng lên cấp ${d.l}: giảm ${Math.round(statueCut(d.l) * 100)}% thời gian trồng (−${fmN(cost)} xu).`, { cost });
 }
 export function listStatue(F, key, price, now) {
-  const d = F.tg && F.tg[key]; if (!d) return no('Tượng này không còn trong Kho.'); if (d.s) return no('Tượng này đang rao bán rồi.');
+  const d = F.tg && F.tg[key]; if (!d) return no('Tượng này không còn trong Kho.'); if (d.s) return no('Tượng này đang rao bán rồi.'); if (d.c) return no('⛩️ Tượng này đang ở Chùa, đẩy về Kho bằng xe rùa trước đã.');
   price = Math.floor(+price); if (!(price >= 1)) return no('Nhập giá bán (ít nhất 1 xu).'); if (price > MK_MAX_PRICE) return no(`Giá tối đa ${MK_MAX_PRICE} xu.`);
   F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
@@ -1631,6 +1662,7 @@ export function canStealStatue(V, M, myId, now) {
   if ((M.lv || 1) < TROLL_LV) return `Cần cấp ${TROLL_LV} mới trộm tượng được.`;
   const g = guardWhy(V, M, now); if (g) return g;
   if (!placedStatues(V).length) return 'Vườn này không chưng tượng nào.';
+  if (cartCount(M) < 1) return 'Trộm tượng cần 🛺 xe rùa để chở đi (mua ở Cửa hàng, từ cấp 10).';
   if (M.sst === dayOf(now)) return 'Hôm nay bạn đã trộm 1 tượng rồi, mỗi ngày chỉ được trộm 1 tượng, sang ngày mai nhé.';
   if (Object.keys(M.tg || {}).length >= TG_MAX) return `Kho tượng của bạn đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`;
   if ((M.cd['h_stasteal_' + V.id] || 0) > now) return `Hôm nay bạn đã khiêng hụt tượng nhà ${V.name} rồi, sang ngày mai mới khiêng lại được.`;
@@ -1659,8 +1691,8 @@ export function stealStatue(V, M, myId, rnd, now) {
   const out = defend(V, M, now, rnd, 'statue', 'stasteal'); if (out) return logIt(V, M, myId, now, out, 'stasteal', undefined, rnd);
   const pl = placedStatues(V), mine = pl.find(([, d]) => d.oid && d.oid === myId), [wk, st] = mine || pl[Math.min(pl.length - 1, Math.floor(rnd() * pl.length))], own = !!(st.oid && st.oid === myId);   // có tượng nhà mình thì nhắm tượng đó, không thì bốc ngẫu nhiên một tượng đang chưng
   if (rnd() >= statueRate(st, myId)) { M.cd['h_stasteal_' + V.id] = (dayOf(now) + 1) * 24 * HOUR - 7 * HOUR; return ok(`🗿 Tượng nhà ${st.o} nặng quá, bạn khiêng không nổi! Hụt rồi nên phải sang ngày mai mới khiêng lại được (tỉ lệ khiêng được ${Math.round(statueRate(st, myId) * 100)}%).`, { heavy: true }); }   // hụt: tốn lượt quậy và hồi chiêu nhưng chủ vườn không bị mất tượng, không có nhật ký
-  if (wk === 'ts') { V.ts = null; const k0 = Object.keys(V.tx || {})[0]; if (k0) { V.ts = V.tx[k0]; delete V.tx[k0]; } } else delete V.tx[wk]; stripSm(V); V.tsl = now; M.sst = dayOf(now); addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
-  M.tg[k] = { l: st.l, o: st.o, oid: st.oid || '', t: st.t || now, ...(own ? {} : { x: 1 }) };   // tượng cướp bị đánh dấu (không chưng được); chính chủ giành lại thì không
+  if (wk === 'ts') { V.ts = null; const k0 = Object.keys(V.tx || {})[0]; if (k0) { V.ts = V.tx[k0]; delete V.tx[k0]; } } else delete V.tx[wk]; stripSm(V); V.tsl = now; M.sst = dayOf(now); M.inv[ITEM_PFX + 'cart']--; if (M.inv[ITEM_PFX + 'cart'] <= 0) delete M.inv[ITEM_PFX + 'cart']; addXp(M, 3); M.pk = (M.pk || 0) + 1; M.tg = M.tg || {}; const k = stKey(now, rnd);
+  M.tg[k] = { l: st.l, o: st.o, oid: st.oid || '', t: st.t || now, ...(own ? {} : { x: 1, st: now }) };   // st = giờ bị trộm (8 giờ không được rao/chưng thì về chùa); tượng cướp bị đánh dấu (không chưng được); chính chủ giành lại thì không
   const m = own ? `🗿 Bạn GIÀNH LẠI được Tượng Thần Nông nhà mình (cấp ${st.l}) từ vườn ${V.name}! Tượng về Kho của bạn.` : `🗿 Bạn khiêng được Tượng Thần Nông nhà ${st.o} (cấp ${st.l}) của ${V.name}! Tượng được cất vào Kho (vẫn ghi là tượng nhà ${st.o}) nhưng là tượng TRỘM: không chưng được ở vườn bạn, chỉ rao bán ở Chợ hoặc trả lại người bị trộm.`;
   return logIt(V, M, myId, now, { ok: true, take: 0, m, c: 'statue' }, 'stasteal', { sl: st.l, sk: k }, rnd);
 }
