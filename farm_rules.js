@@ -243,7 +243,7 @@ export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return
 export const capSteal = y => Math.max(1, Math.floor(y * 0.4));   // dùng cho CHUỒNG (trứng, sữa): tối đa 40%
 /* 16/12/2026 (chủ web chốt): ô CÂY bị trộm cho tới khi chủ vườn chỉ còn thu được đúng 1 cây (thấp nhất là 1, không bao giờ về 0). Mỗi lần trộm lấy ĐÚNG 1 quả của 1 ô (takeOne = 1) và mỗi người chỉ trộm một lần trên một ô. */
 export const capStealPlot = y => Math.max(0, y - 1);
-export const takeOne = y => 1;   // 16/12/2026 (chủ web chốt): mỗi lần trộm chỉ lấy ĐÚNG 1 quả của 1 ô
+export const takeOne = (y, rnd = Math.random) => 1 + (rnd() < 0.5 ? 1 : 0);   // 18/12/2026 (chủ web chốt): mỗi lần trộm lấy NGẪU NHIÊN 1 hoặc 2 quả của 1 ô (mỗi người một lần mỗi ô; chủ vườn luôn còn lại ít nhất 1)
 export const addXp = (F, x) => { F.xp += x; F.lv = Math.max(F.lv || 1, lvOf(F.xp)); };
 export const worth = F => F.gold + Object.entries(F.inv).reduce((a, [c, n]) => a + (THING[c] ? THING[c].price * n : 0), 0);
 
@@ -1467,7 +1467,7 @@ export function steal(V, M, i, myId, rnd, now) {
   let out = defend(V, M, now, rnd, p.c, 'steal');
   if (out && (out.bitten || out.trapped)) M.cd[V.id] = now + BITE_COOLDOWN;
   if (!out) {
-    const by = baseYield(V, i, now), take = Math.min(takeOne(by), capStealPlot(by) - stolenOn(V, i));
+    const by = baseYield(V, i, now), take = Math.min(takeOne(by, rnd), capStealPlot(by) - stolenOn(V, i));
     V.st['p' + i] = { ...(V.st['p' + i] || {}), [myId]: take }; M.inv[p.c] = (M.inv[p.c] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
     out = { ok: true, take, c: p.c, m: `🤫 Bạn nẫng ${take} ${C.n} của ${V.name}!` };
   }
