@@ -931,7 +931,7 @@ function workerLoop() {
   wkBusy = true; const ex = {}; w.idx.forEach(i => { ex[uPath(pid) + '/st/p' + i] = null; }); w.keys.forEach(k => { ex[uPath(pid) + '/log/' + k + '/done'] = 1; });
   say(`🧑‍🌾 Nhân công vừa ${[w.n ? 'thu ' + w.n + ' nông sản' : '', w.planted ? 'gieo ' + w.planted + ' ô' : '', w.water ? 'tưới ' + w.water + ' lần' : '', w.fert ? 'bón phân ' + w.fert + ' ô' : '', w.boost ? 'bón siêu tốc ' + w.boost + ' ô' : '', w.keys.length ? 'bắt sâu' : ''].filter(Boolean).join(', ')} giúp bạn.${Object.keys(w.vips || {}).length ? ' ✨ Nhân công nhặt được ' + R.vipText(w.vips) + ' cho bạn!' : ''}`); if (Object.keys(w.vips || {}).length) setTimeout(() => vipAnnounce(Object.entries(w.vips).map(([k, q]) => [k, q, 'nhờ nhân công thu hoạch'])), 600); saveMine(ex).finally(() => { wkBusy = false; });
 }
-const SUBVIEWS = ['mk', 'od', 'log', 'rank', 'rules'], ADMIN_NAME = 'Cánh Hồng Phai', isAdmin = () => pid === nameKey(ADMIN_NAME);
+const SUBVIEWS = ['mk', 'od', 'log', 'rank', 'rules'], ADMIN_NAME = 'Cánh Hồng Phai', SYS_NAME = 'Hệ thống', isAdm = (x, n) => typeof x === 'string' && x.startsWith('📣 ') && (n === ADMIN_NAME || n === SYS_NAME), isAdmin = () => pid === nameKey(ADMIN_NAME);
 function giftHtml() {
   const t = now(), d = R.dayOf(t), board = R.giftBoard(rank, t), mine = board.find(x => x.id === pid), open = R.giftOpen(t), me = rank && rank[pid];
   const gp = R.gpOn(F, t), clicked = F.g7 === d || !!mine || !!(me && me.g7 && me.g7.d === d && +me.g7.t >= R.giftOpenAt(d) - 2000);
@@ -975,11 +975,11 @@ async function doLike(k, v) {
   render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
 /* 18/12/2026: tin làng đã lỗi thời (ghi sai tên ngân hàng "Banh", lãi gửi 1%/giờ cũ) bị ẩn: luật chat chỉ cho xoá tin quá 7 ngày nên ẩn ở máy người xem. Tin tự xoá khỏi máy chủ sau 7 ngày. */
-const NEWS_HIDE = new Set(['0a_mxpscz68_xvj3', '0a_0mxpiwppd_2o18', '0a_0mxpjdf09_zml0', '0a_0mxpjhyh0_cdfi', '0a_0mxpjmtei_mfj2']);
+const NEWS_HIDE = new Set(['0a_0mxpsger2_xbwf', '0a_mxpscz68_xvj3', '0a_0mxpiwppd_2o18', '0a_0mxpjdf09_zml0', '0a_0mxpjhyh0_cdfi', '0a_0mxpjmtei_mfj2']);
 function newsHtml() {
-  const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([k, m]) => !NEWS_HIDE.has(k)).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
+  const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([k, m]) => !NEWS_HIDE.has(k)).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || isAdm(m.x, m.n))).map(([k, m]) => ({ ...m, _k: k, _adm: isAdm(m.x, m.n) })).sort((a, b) => b.t - a.t);
   const items = [...all.filter(m => m._adm).slice(0, 5), ...all.filter(m => !m._adm).slice(0, 10)];   // tin admin luôn nằm trên đầu (mới nhất trước), rồi tới loa làng và sự kiện
-  const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + ADMIN_NAME + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
+  const rows = items.map(m => `<div class="it"><span class="tm">${chTime(m.t)}</span><span class="m">${R.isLoa(m.x) ? '📢 <b>' + ttlByName(m.n) + esc(m.n) + ':</b> ' + esc(m.x.slice(6)) : m.x.startsWith('📣 ') ? '<b>📣 ' + esc(m.x.slice(3)) + '</b> <span class="note">· ' + esc(m.n) + ' 🛡️</span>' : esc(m.x.slice(3))}${likeHtml(m._k)}</span></div>`).join('') || '<p class="note">Chưa có thông báo nào. Loa làng, quà sớm, người lên cấp và mở khoá chuồng sẽ hiện ở đây.</p>';
   const adm = isAdmin() ? `<div class="frm"><input id="newsin" maxlength="190" placeholder="Thông báo chung gửi cả làng (chỉ admin)…" value="${esc(MKD.news || '')}" style="flex:1;min-width:180px"><button class="primary" data-a="newspost">📣 Đăng</button></div>` : '';
   return `<div class="card news"><h2>📣 Bản tin chung của làng</h2>${adm}<div class="list">${rows}</div><p class="note">Thông báo từ admin, loa làng và sự kiện nổi bật. Mọi người đều thấy. Tin được lưu <b>7 ngày</b>, quá 7 ngày tự xoá.</p></div>`;
 }
@@ -1315,7 +1315,7 @@ async function chSweep() {
   try { const to = chKeyAt(now() - CH_KEEP - 600000) + '~', old = await B.getFirst('farm/chat', 40, '0b', to);   // từ '0b' để bỏ qua các khoá bản tin '0a_' (bản tin tự dọn riêng)
      const ks = Object.entries(old || {}).filter(([k, m]) => m && m.t < now() - CH_KEEP - 600000).map(([k]) => k); if (ks.length) { const u = {}; ks.forEach(k => { u['farm/chat/' + k] = null; }); await B.update(u); } } catch (e) {}
 }
-const isNewsText = (x, name) => typeof x === 'string' && (x.startsWith('🔔 ') || R.isLoa(x) || (x.startsWith('📣 ') && name === ADMIN_NAME));
+const isNewsText = (x, name) => typeof x === 'string' && (x.startsWith('🔔 ') || R.isLoa(x) || isAdm(x, name));
 const chPost = x => { const s = String(x).slice(0, 200), isN = s.startsWith('🔔 ') || (s.startsWith('📣 ') && myName === ADMIN_NAME); return B.update({ ['farm/chat/' + (isN ? NEWS_PFX : '') + chId()]: { n: myName, x: s, t: now() } }).catch(() => {}); };   // 🔔 và 📣 chỉ vào bản tin (khỏi làm chat loãng)
 
 /* ---- oẳn tù tì cược xu giữa hai người chơi thật ----
@@ -1418,7 +1418,7 @@ function pvHtml() {
 function chNewBtn() { const b = document.getElementById('chml_new'); if (b) { const n = CH.nn || 0; b.style.display = n ? 'block' : 'none'; b.textContent = '⬇ Có tin nhắn mới' + (n > 1 ? ' (' + n + ')' : ''); } }   // đang kéo lên đọc tin cũ thì tin mới không tự đẩy xuống, chỉ hiện nút này
 /* 18/12/2026: TIN GHIM trong khung chat = tin 📣 mới nhất của admin (bản tin làng, giữ 7 ngày). Bấm "Thu nhỏ" để gập lại, nhớ theo từng tin. */
 function pinHtml() {
-  const m = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([, v]) => v && typeof v.x === 'string' && v.x.startsWith('📣 ') && v.n === ADMIN_NAME && now() - (v.t || 0) < CH_KEEP).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
+  const m = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([k, v]) => v && !NEWS_HIDE.has(k) && isAdm(v.x, v.n) && now() - (v.t || 0) < CH_KEEP).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
   if (!m) return ''; const mini = ls.get('farm_pin_min') === m[0];
   return `<div class="pin"><div class="ph">📌 Tin ghim${mini ? ' <span class="note" style="font-weight:400">· đã thu nhỏ</span>' : ''}<button data-c="pin" data-k="${esc(m[0])}">${mini ? 'Mở ▾' : 'Thu nhỏ ▴'}</button></div>${mini ? '' : `<div class="pt">${esc(m[1].x.slice(3))}</div>`}</div>`;
 }
