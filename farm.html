@@ -258,11 +258,19 @@ async function saveMine(extra) {
   anns.forEach(m => chPost('🔔 ' + m)); return saved;   // đăng thông báo mốc SAU khi đã lưu (đăng trước có thể làm trang nạp lại dữ liệu cũ đè lên thay đổi chưa lưu)
 }
 /* 17/12/2026: NGƯỜI BÁN CHỈ NHẬN TIỀN KHI NGƯỜI MUA ĐÃ THẬT SỰ BỊ TRỪ TIỀN. Mỗi đơn bán trên Chợ phải có dấu vết thanh toán trong nhật ký của người mua (tl, khoá 'b' + mã đơn, hoặc cùng món/giá/giờ). Chưa thấy thì chờ tối đa 2 phút (người mua đang lưu); quá hạn vẫn không có thì HUỶ đơn (không cộng xu, hàng giữ nguyên). Đơn trước 15/12/2026 (lúc chưa có nhật ký) và người mua không có nhật ký nào thì cho qua. */
-const SALE_WAIT = 120000, SALE_LEGACY = Date.UTC(2026, 11, 15); let saleBusy = false;
+// PAY_REQUIRED_FROM: GIAI ĐOẠN 1, biên lai chưa bắt buộc (mốc xa); sau khi thấy mua thật ghi được biên lai sẽ kéo mốc về gần để bắt buộc
+const SALE_WAIT = 120000, SALE_LEGACY = Date.UTC(2026, 11, 15), PAY_REQUIRED_FROM = Date.UTC(2027, 0, 1); let saleBusy = false;
 async function saleVerdict(k, x, cache) {
   const g = Math.max(0, +(x && x.g) || 0); if (!x || g <= 0) return 'ok';
   const t = +x.t || 0, bid = x.b ? String(x.b) : (x.bn ? nameKey(String(x.bn)) : ''); if (!bid || bid === pid) return 'ok';
   if (t && t < SALE_LEGACY) return 'ok';
+  try {   // BIÊN LAI trên máy chủ (không bị cắt như nhật ký, luật Firebase bảo đảm xu người mua đã giảm cùng lúc): có và khớp thì hợp lệ
+    const pr = await B.get('farm/pay/' + pid + '/' + k);
+    const qn0 = Math.max(1, +x.q || 1), pOk = x.xc || !THING[x.c] || g / qn0 <= R.maxUnitPrice(x.c), nbOk = x.xc || !((rank || {})[bid] && (+rank[bid].lv || 1) < R.MK_NEWBIE_LV && g > R.MK_NEWBIE_BUY);
+    if (!pOk || !nbOk) return 'bad';   // giá phi lý / nick mới mua đơn lớn: huỷ kể cả khi có biên lai
+    if (pr && pr.b === bid && Math.abs((+pr.g || 0) - g) < 1 && pr.c === x.c && (+pr.q || 0) >= (+x.q || 0)) return 'ok';
+    if (t && t >= PAY_REQUIRED_FROM) return now() - t < SALE_WAIT ? 'wait' : 'bad';   // đơn mới (từ khi có biên lai) bắt buộc phải có biên lai
+  } catch (e) { return 'wait'; }
   const qn = Math.max(1, +x.q || 1); if (!x.xc && THING[x.c] && g / qn > R.maxUnitPrice(x.c)) return 'bad';   // giá phi lý so với giá trị món
   if (!x.xc) { const brk = (rank || {})[bid]; if (brk && (+brk.lv || 1) < R.MK_NEWBIE_LV && g > R.MK_NEWBIE_BUY) return 'bad'; }   // nick mới (dưới cấp 3) không thể mua đơn lớn
   try {
@@ -282,7 +290,7 @@ async function settleSalesSafe() {
     const all = F.sale, good = {}, wait = {}, bad = [], cache = {};
     for (const [k, x] of Object.entries(all)) { const v = await saleVerdict(k, x, cache); if (v === 'ok') good[k] = x; else if (v === 'wait') wait[k] = x; else bad.push(k); }
     F.sale = good; const g = R.settleSales(F); F.sale = wait;
-    const ex = {}; for (const k of [...Object.keys(good), ...bad]) ex[uPath(pid) + '/sale/' + k] = null;
+    const ex = {}; for (const k of [...Object.keys(good), ...bad]) { ex[uPath(pid) + '/sale/' + k] = null; ex['farm/pay/' + pid + '/' + k] = null; }
     if (bad.length) say(`⚠️ ${bad.length} đơn bán bị huỷ vì không thấy người mua bị trừ tiền (giá phi lý, người mua chưa đủ điều kiện hoặc không thấy bị trừ tiền; bạn không nhận xu, hàng vẫn còn).`, true);
     if (g > 0 || F._sx > 0) say(saleSummary(g));
     if (Object.keys(ex).length) await saveMine(ex);
@@ -857,6 +865,7 @@ async function mkBuy0(sid, slot) {
   let mk = await B.get(uPath(sid) + '/ml/' + slot); if (!mk && slot === '0') mk = await B.get(uPath(sid) + '/mk'); if (!mk) return say('Hàng này vừa bị gỡ.', true);
   const sales = await B.get(uPath(sid) + '/sale'), pend = Object.values(sales || {}).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === slot : x.c === mk.c)) ? (+(x && x.q) || 0) : 0), 0);
   if (mk.c === 'dog') { const dk = mk.dk ? await B.get(uPath(sid) + '/dk/' + mk.dk) : null; if (!dk) return say('Con chó này không còn nữa (chủ nhà đã giành lại hoặc người khác mua rồi).', true); }
+  if (!(await saveMine({}))) return say('Chưa lưu được vườn của bạn (mạng), thử lại nhé.', true);   // đồng bộ xu đang chờ lưu trước, để luật biên lai thấy đúng số xu cũ
   const qty = MKD['mkb_' + sid + '_' + slot] || 1, r0 = R.marketBuy(snapF(), mk, pend, qty, sid, pid); if (!r0.ok) { say(r0.m, true); return render(); }
   const r = r0;
   // hai người bấm mua cùng lúc: "giữ chỗ" bằng giao dịch nguyên tử trên danh sách đơn của người bán, ai đến sau thấy hết hàng thì bị huỷ và không mất tiền
@@ -867,8 +876,11 @@ async function mkBuy0(sid, slot) {
   if (!rr.ok) { await B.txn(uPath(sid) + '/sale', cur => { if (cur && cur[key]) { cur = { ...cur }; delete cur[key]; return Object.keys(cur).length ? cur : null; } return cur; }); say(rr.m, true); return render(); }
   say(rr.m); r.srcKey = rr.srcKey; R.tlAdd(F, 'b' + key, { t, k: 'buy', n: sellerName(sid), c: r.c, q: r.q, g: r.cost, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) });
   const ex = {}; if (r.srcKey) ex[uPath(sid) + '/dk/' + r.srcKey] = null; if (r.srcTg) ex[uPath(sid) + '/tg/' + r.srcTg] = null;
+  if (r.cost > 0) ex['farm/pay/' + sid + '/' + key] = { b: pid, g: r.cost, c: r.c, q: r.q, t };   // BIÊN LAI: luật Firebase chỉ nhận biên lai nếu CÙNG LẦN GHI này xu của người mua thật sự giảm ≥ số tiền (xem database.rules.json, nhánh farm/pay)
   /* 17/12/2026: nếu lưu phần của người mua THẤT BẠI (mạng, hoặc luật Firebase từ chối vì xu vượt trần), phải HOÀN TÁC: gỡ đơn giữ chỗ bên người bán (người bán chưa được tiền) và nạp lại vườn từ máy chủ. Trước đây người bán vẫn nhận tiền còn người mua tải lại thì xu về như cũ (mua mà không mất tiền). */
-  let saved = await saveMine(ex);   // lưu phần của người mua TRƯỚC (không chờ mạng giữa lúc đã trừ tiền và lúc lưu)
+  let saved = await saveMine(ex);
+  const payPath = 'farm/pay/' + sid + '/' + key; if (!saved && ex[payPath]) { delete ex[payPath]; saved = await saveMine(ex); }   // luật biên lai từ chối (lỗi luật/xu lệch) thì thử lại không kèm biên lai, đừng để chợ tê liệt
+  // lưu phần của người mua TRƯỚC (không chờ mạng giữa lúc đã trừ tiền và lúc lưu)
   /* kiểm lại trên máy chủ: xu thật phải đã GIẢM (nếu một bản cũ ghi đè hoặc lệnh lưu bị rớt thì xu vẫn còn nguyên, coi như mua hụt) */
   if (saved && r.cost > 0) { try { const sg = await B.get(uPath(pid) + '/gold'); if (typeof sg === 'number' && sg >= F.gold + r.cost) saved = false; } catch (e) {} }
   if (!saved) {
