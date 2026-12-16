@@ -355,8 +355,8 @@ async function boot() {
 async function boot2() {
   if (WURL) {   // server giữ nông trại: tải trạng thái đã chốt về, rồi chỉ nghe thay đổi
     F = R.norm(R.newFarm(myName, now())); F.id = pid; const o = await go('sync', []); if (!o.F) { $app.innerHTML = '<div class="card">Chưa kết nối được máy chủ. Tải lại trang sau ít phút nhé.</div>'; return; } ready = true;
-    B.watch(uPath(pid), v => { if (!v) return; F = R.norm(v); F.id = pid; if (inboxBusy()) goSync(); render(); });
-    setInterval(() => { if (F && (inboxBusy() || dueBusy())) goSync(); }, 5000); return boot3();
+    B.watch(uPath(pid), v => { if (!v || nhamNguoi(v)) return; F = R.norm(v); F.id = pid; if (inboxBusy()) goSync(); render(); });
+    setInterval(() => { if (F && (inboxBusy() || dueBusy())) goSync(); }, 5000); setInterval(() => { if (!idOk()) nhamNguoi({ _an: 1 }); }, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden && !idOk()) nhamNguoi({ _an: 1 }); }); return boot3();
   }
   const cur = await B.get(uPath(pid));
   F = R.norm(cur || R.newFarm(myName, now())); F.id = pid; F.name = myName; const pack = R.giveSeedPack(F); if (!cur) say(`Chào mừng! Bạn có 60 xu, ${F.n} ô đất và ${pack ? pack.n : 6} cà rốt làm giống. Gieo cà rốt để bắt đầu!`); else if (pack) say(`🌱 PHÁT GIỐNG: trồng cây giờ tốn 1 cây cùng loại trong kho làm giống, cửa hàng không bán giống. Vì có người lỡ bán hết, bạn được TẶNG ${pack.n} cây mỗi loại (bằng số ô đất): ${pack.list.map(k => CROPS[k].e + ' ' + CROPS[k].n).join(', ')}. Nhớ TRỒNG TRƯỚC rồi mới bán nhé!`);
@@ -379,7 +379,7 @@ async function boot2() {
   { const ex = R.expireMarket(F, now()); returnStolenStatues(ex.ret); if (ex.l || ex.w) say(`⏰ ${ex.l ? ex.l + ' tin bán' : ''}${ex.l && ex.w ? ' và ' : ''}${ex.w ? ex.w + ' tin rao mua' : ''} trên Chợ hết hạn (tin bán 1 giờ, tin rao mua 24 giờ) không ai mua nên đã tự gỡ, hàng/xu đã về lại cho bạn.`); }
   const pen = applyPen() ? 1 : 0;
   F.seen = now(); await saveMine(Object.assign({ [uPath(pid) + '/rd']: null, [uPath(pid) + '/gift']: null, [uPath(pid) + '/fill']: null, [uPath(pid) + '/hp']: null }, pen ? { [uPath(pid) + '/pen']: null, [uPath(pid) + '/pnx']: null } : {})); ready = true;
-  B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; for (const [lk, le] of Object.entries(F.log || {})) if (le && le.k === 'dogback' && now() - (le.t || 0) < 60000 && !DBS.has(lk)) { DBS.add(lk); say(`🐕💕 ${le.bn || 'Chủ cũ'} vừa ghé vườn dắt chó nhà họ về. Con chó mừng rỡ vẫy đuôi, ríu rít theo chủ cũ!`); } if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
+  B.watch(uPath(pid), v => { if (!v || nhamNguoi(v)) return; const keep = F; F = R.norm(v); F.id = pid; for (const [lk, le] of Object.entries(F.log || {})) if (le && le.k === 'dogback' && now() - (le.t || 0) < 60000 && !DBS.has(lk)) { DBS.add(lk); say(`🐕💕 ${le.bn || 'Chủ cũ'} vừa ghé vườn dắt chó nhà họ về. Con chó mừng rỡ vẫy đuôi, ríu rít theo chủ cũ!`); } if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
     if (Object.keys(F.hp).length) ownerHelp();
     if (Object.keys(F.sale).length) settleSalesSafe();
     if (Object.keys(F.gift).length) { const l = R.takeGifts(F); saveMine({ [uPath(pid) + '/gift']: null }); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); }
@@ -408,6 +408,9 @@ async function act(r, extra) { say(r.m, !r.ok); if (r.ok) { { const vl = vipFrom
 /* ---------- MÁY CHỦ (Cloudflare Worker, thư mục worker/): window.FARM_WORKER_URL trong config.js. Để trống = TẮT, game chạy y như cũ (go() gọi thẳng hàm local). 'local' = chạy lõi Worker ngay trong trang, chỉ dùng để thử ở chế độ không Firebase. ---------- */
 const WURL = String(window.FARM_WORKER_URL || '').replace(/\/$/, ''), WTK = 'farm_wtok';
 let srvQ = Promise.resolve(), srvCore = null;
+/* 17/12/2026: máy chủ trả bản "người lạ" (không kho, không ví…) cho vườn của chính mình khi kết nối nghe đang mang danh tính khác hoặc hết phiên (vd. đăng nhập nick phụ ở tab khác rồi tab cũ nối lại): trước đây màn hình hiện kho trống dù dữ liệu còn nguyên. Nay phát hiện thì tải lại trang để đăng nhập đúng (tối đa 1 lần/20 giây, tránh lặp). */
+const nhamNguoi = v => { if (!(v && v._an) || !WURL || WURL === 'local' || ASQ) return false; try { const t = +sessionStorage.getItem('farm_rl') || 0; if (Date.now() - t > 20000) { sessionStorage.setItem('farm_rl', String(Date.now())); location.reload(); } } catch (e) { location.reload(); } return true; };
+const idOk = () => { if (!pid || !WURL || WURL === 'local' || ASQ) return true; try { const a = JSON.parse(ls.get('caro_auth') || 'null'), o = JSON.parse(ls.get(WTK) || 'null'); return !!(a && a.key === pid && o && o.id === pid && o.exp > Date.now()); } catch (e) { return true; } };
 const wTok = () => { try { const o = JSON.parse(ls.get(WTK) || 'null'); return o && o.id === pid && o.exp > Date.now() ? o.token : ''; } catch (e) { return ''; } };
 async function srvCall(path, body) {
   const head = { 'content-type': 'application/json' }, tk = wTok(); if (tk) head.authorization = 'Bearer ' + tk;
