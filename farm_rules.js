@@ -1299,12 +1299,14 @@ export function vfBuy(F, g, sold, now, ver = VF_VER) {
 /* openAt: {loại: lúc xưởng mở cửa}; ngày trước khi mở không được tính. Bỏ trống (chế độ thử) thì tính từ ngày góp vốn */
 export function vfClaim(F, sold, now, openAt) {
   const V = F.vf; if (!V || !Object.values(V.s || {}).some(n => n > 0)) return no('Bạn chưa đầu tư vào Xưởng làng nào.');
-  const today = dayOf(now), dOf = k => Math.max(0, Math.min(VF_MAX_DAYS, today - Math.max(V.d || today, openAt ? (openAt[k] == null ? today : dayOf(+openAt[k] || 0)) : 0)));
+  /* 17/12/2026 (người chơi báo: góp Sữa, bấm nhận sớm thì không nhận được phô mai): mốc nhận tính RIÊNG TỪNG XƯỞNG (V.dk[loại] = ngày nhận gần nhất của xưởng đó) thay vì một mốc chung V.d, và NGÀY XƯỞNG MỞ cũng tính là một ngày có hàng. Bấm Nhận lấy hết hàng của mọi xưởng đang mở đã tới hạn; xưởng mở sau lúc nhận xưởng khác vẫn nhận được ngay. V.d cũ chỉ còn dùng cho xưởng chưa có mốc riêng và đã mở TRƯỚC ngày V.d. */
+  const today = dayOf(now), openDay = k => (openAt ? (openAt[k] == null ? today : dayOf(+openAt[k] || 0)) : 0), lastOf = k => { const o = openDay(k); if (V.dk && V.dk[k] != null) return +V.dk[k] || 0; if (!openAt) return V.d || today; return (V.d || 0) > o ? V.d : -1; };
+  const dOf = k => Math.max(0, Math.min(VF_MAX_DAYS, today - (openAt ? Math.max(openDay(k) - 1, lastOf(k)) : lastOf(k))));
   const open0 = Object.keys(RECIPES).filter(g => (V.q || {})[g] > 0 && vfOpen(sold, vfTypeOf(g))), opened = open0.filter(g => dOf(vfTypeOf(g)) >= 1); if (!open0.length) return no('Xưởng của bạn chưa mở (chờ bán hết suất) hoặc không còn nguyên liệu chờ chế biến.');
-  if (!opened.length) return no(today > (V.d || today) ? 'Xưởng vừa mở cửa hôm nay, mai bắt đầu có hàng nhé.' : 'Hôm nay bạn đã nhận hàng rồi, mai nhận tiếp nhé.');
+  if (!opened.length) return no('Hôm nay bạn đã nhận hết hàng của các xưởng đang mở rồi, mai nhận tiếp nhé.');
   const xpGot = {}; for (const g of opened) { const k = vfTypeOf(g); if (xpGot[k] != null) continue; const left = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)), dk = Math.min(dOf(k), left); xpGot[k] = dk; }
   const got = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * dOf(vfTypeOf(g))); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[g] = (F.inv[g] || 0) + take; got[g] = take; }
-  V.d = today; V.dd = { ...(V.dd || {}) }; const xpLines = []; let xpTot = 0;
+  V.d = today; V.dk = { ...(V.dk || {}) }; for (const g of opened) V.dk[vfTypeOf(g)] = today; V.dd = { ...(V.dd || {}) }; const xpLines = []; let xpTot = 0;
   for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const x = VF_TYPES[k].xpd * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${dk} ngày × ${fmN(VF_TYPES[k].xpd)}`); }
   if (xpTot > 0) addXp(F, xpTot);
   return ok(`🏭 Xưởng làng giao hàng: ${Object.entries(got).map(([g, n]) => `${n} ${GOODS[g].e} ${GOODS[g].n}`).join(', ')}.${xpTot > 0 ? ` 🎁 Phần thưởng: +${fmN(xpTot)} kinh nghiệm (${xpLines.join(', ')}).` : ''}`, { got, xp: xpTot });
