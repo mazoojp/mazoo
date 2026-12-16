@@ -181,7 +181,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=99';
+import * as R from './farm_rules.js?v=100';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -263,7 +263,10 @@ async function saleVerdict(k, x, cache) {
   const g = Math.max(0, +(x && x.g) || 0); if (!x || g <= 0) return 'ok';
   const t = +x.t || 0, bid = x.b ? String(x.b) : (x.bn ? nameKey(String(x.bn)) : ''); if (!bid || bid === pid) return 'ok';
   if (t && t < SALE_LEGACY) return 'ok';
+  const qn = Math.max(1, +x.q || 1); if (!x.xc && THING[x.c] && g / qn > R.maxUnitPrice(x.c)) return 'bad';   // giá phi lý so với giá trị món
+  if (!x.xc) { const brk = (rank || {})[bid]; if (brk && (+brk.lv || 1) < R.MK_NEWBIE_LV && g > R.MK_NEWBIE_BUY) return 'bad'; }   // nick mới (dưới cấp 3) không thể mua đơn lớn
   try {
+    if (!x.xc && g > R.MK_NEWBIE_BUY) { const ek = 'earn:' + bid; if (!(ek in cache)) cache[ek] = await B.get(uPath(bid) + '/earn'); if ((+cache[ek] || 0) + R.MK_NEWBIE_BUY < g) return 'bad'; }   // chưa từng kiếm đủ số xu đó thì không thể trả
     if (!(bid in cache)) cache[bid] = await B.get(uPath(bid) + '/tl');
     const tl = cache[bid], es = tl && typeof tl === 'object' ? Object.entries(tl) : [];
     if (es.some(([tk, e]) => e && e.k === 'buy' && e.c === x.c && Math.abs((+e.g || 0) - g) < 1 && (tk === 'b' + k || (t && Math.abs((+e.t || 0) - t) < 600000)))) return 'ok';
@@ -280,7 +283,7 @@ async function settleSalesSafe() {
     for (const [k, x] of Object.entries(all)) { const v = await saleVerdict(k, x, cache); if (v === 'ok') good[k] = x; else if (v === 'wait') wait[k] = x; else bad.push(k); }
     F.sale = good; const g = R.settleSales(F); F.sale = wait;
     const ex = {}; for (const k of [...Object.keys(good), ...bad]) ex[uPath(pid) + '/sale/' + k] = null;
-    if (bad.length) say(`⚠️ ${bad.length} đơn bán bị huỷ vì không thấy người mua bị trừ tiền (bạn không nhận xu, hàng của bạn vẫn còn).`, true);
+    if (bad.length) say(`⚠️ ${bad.length} đơn bán bị huỷ vì không thấy người mua bị trừ tiền (giá phi lý, người mua chưa đủ điều kiện hoặc không thấy bị trừ tiền; bạn không nhận xu, hàng vẫn còn).`, true);
     if (g > 0 || F._sx > 0) say(saleSummary(g));
     if (Object.keys(ex).length) await saveMine(ex);
     if (Object.keys(wait).length) setTimeout(() => { saleBusy = false; settleSalesSafe(); }, 20000);

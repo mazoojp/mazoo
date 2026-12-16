@@ -1273,7 +1273,7 @@ export function wantPost(F, c, q, p, now, x) {
     F.inv[x] = have - need; if (F.inv[x] <= 0) delete F.inv[x]; F.wl[slot] = { c, q, p: 0, x, xq: p, t: now };
     return ok(`📢 Đã rao mua ${q} ${THING[c].n}, trả ${p} ${THING[x].n}/cái (giữ sẵn ${need} ${THING[x].n}).`);
   }
-  if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`);
+  if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`); if (p > maxUnitPrice(c)) return no(`Giá ${THING[c].n} tối đa ${fmN(maxUnitPrice(c))} xu/cái (gấp ${MK_PRICE_MULT} lần giá thị trấn).`);
   const cost = q * p; if (F.gold < cost) return no(`Rao mua ${q} ${THING[c].n} giá ${p} xu/cái cần giữ sẵn ${fmN(cost)} xu, bạn chưa đủ.`);
   F.gold -= cost; F.wl[slot] = { c, q, p, t: now }; return ok(`📢 Đã rao mua ${q} ${THING[c].n}, giá ${p} xu/cái (giữ sẵn ${fmN(cost)} xu).`);
 }
@@ -1316,12 +1316,15 @@ export function buySlot(F) {
 export const MK_MAX_X = 999;
 export const barterOf = m => (m && m.x && THING[m.x] && +m.xq >= 1 ? { x: m.x, xq: Math.floor(+m.xq) } : null);
 export const priceText = m => { const b = barterOf(m); return b ? `${b.xq} ${THING[b.x].e} ${THING[b.x].n}/cái (đổi ngang)` : `${fmN(m.p)} xu/cái`; };
+/* 16/12/2026 CHỐNG BÁN GIẢ (chủ web duyệt 1+2+3): (1) trần giá mỗi cái = MK_PRICE_MULT × giá bán thị trấn (tối thiểu MK_PRICE_MIN; chó/tượng có trần riêng); (2) tài khoản dưới cấp MK_NEWBIE_LV chỉ mua tối đa MK_NEWBIE_BUY xu mỗi đơn; (3) người bán chỉ nhận xu nếu người mua có đủ "lịch sử kiếm tiền" (earn + MK_NEWBIE_BUY ≥ giá đơn) (kiểm ở farm.html saleVerdict). Gốc rễ (không có đăng nhập thật) chưa giải quyết được: kẻ ghi trực tiếp vào dữ liệu vẫn qua mặt được, đây chỉ là lớp chặn. */
+export const MK_PRICE_MULT = 20, MK_PRICE_MIN = 100, MK_NEWBIE_LV = 3, MK_NEWBIE_BUY = 200;
+export const maxUnitPrice = c => c === 'dog' ? 8000 : c === 'statue' ? 20000 : Math.min(MK_MAX_PRICE, Math.max(MK_PRICE_MIN, ((THING[c] || {}).price || 0) * MK_PRICE_MULT));
 export function listItem(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món để bán.');
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái muốn đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).');
   let ent;
   if (x) { if (!sellable(x) || x === c) return no('Chọn món muốn đổi lấy (khác món đang bán).'); if (p > MK_MAX_X) return no(`Đổi tối đa ${MK_MAX_X} cái mỗi lần.`); ent = { c, q, p: 0, x, xq: p, t: now }; }
-  else { if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`); ent = { c, q, p, t: now }; }
+  else { if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`); if (p > maxUnitPrice(c)) return no(`Giá ${THING[c].n} tối đa ${fmN(maxUnitPrice(c))} xu/cái (gấp ${MK_PRICE_MULT} lần giá thị trấn).`); ent = { c, q, p, t: now }; }
   F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
   const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
@@ -1335,6 +1338,8 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > LIST_TTL) return no('Tin rao này đã quá 24 giờ nên hết hạn, không mua được nữa.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   if (!barterOf(mk) && !(Number.isFinite(+mk.p) && +mk.p >= 1)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
+  if (!barterOf(mk) && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
+  if ((M.lv || 1) < MK_NEWBIE_LV && !barterOf(mk) && q * (+mk.p || 0) > MK_NEWBIE_BUY) return no(`Tài khoản dưới cấp ${MK_NEWBIE_LV} chỉ mua tối đa ${MK_NEWBIE_BUY} xu mỗi đơn.`);
   if (mk.c === 'statue') {   // tượng: mua về cất vào Kho (ghi rõ tượng nhà ai, cấp mấy)
     M.tg = M.tg || {}; if (Object.keys(M.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`);
     const cost = Math.max(1, Math.floor(+mk.p) || 0); if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost;
