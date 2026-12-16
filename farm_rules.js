@@ -285,7 +285,9 @@ export function giveLevelSeeds(F) {
 export const NEW_CROPS_1217B = ['coconut', 'peach', 'pear', 'kiwi', 'cherry', 'lemon', 'honeydew', 'avocado', 'greenapple'];   // 17/12: cây cấp 17–25 (giờ chín 13–21 giờ, nới trần 12 giờ theo chủ web)
 export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B];
 export const seedables = F => NEW_SEED_CROPS.filter(k => CROPS[k] && CROPS[k].lv <= ((F && F.lv) || 1));
-export function giveRareSeed(F, rnd = Math.random) { const ks = seedables(F); if (!ks.length) return ''; const k = ks[Math.floor(rnd() * ks.length)]; F.inv[k] = (F.inv[k] || 0) + 1; return k; }
+/* 18/12 (chủ web): hạt giống từ hộp quà, lô đề và thùng xe bốc trong MỌI cây mới, kể cả cấp cao hơn người nhận (ai cũng có cơ hội nhận hạt tốt), nhưng phải đủ cấp mới TRỒNG được (plant kiểm cấp) */
+export function giveRareSeed(F, rnd = Math.random, grade = 0) { let ks = NEW_SEED_CROPS.filter(k => CROPS[k]).sort((a, b) => CROPS[a].lv - CROPS[b].lv); if (grade >= 1 && grade < GIFT_SLOTS) ks = ks.slice(0, Math.max(1, Math.ceil(ks.length * (grade + 1) / (GIFT_SLOTS + 1)))); const k = ks[Math.floor(rnd() * ks.length)]; F.inv[k] = (F.inv[k] || 0) + 1; return k; }
+export const seedLvNote = (F, k) => CROPS[k] && (F.lv || 1) < CROPS[k].lv ? ` (cần cấp ${CROPS[k].lv} mới trồng được)` : '';
 /* XE HẠT GIỐNG (chủ web chốt 17/12): chạy MỖI GIỜ từ 8h tới 16h (giờ Việt Nam), mỗi lần mở SEED_TRUCK_MS; MỖI LOẠI cây mới có SEED_TRUCK_CRATES (3) THÙNG, mỗi thùng 1 hạt, chỉ người ĐỦ CẤP trồng loại đó mới nhặt được; mỗi người nhặt 1 THÙNG DUY NHẤT mỗi lần xe. Hạt vào thẳng Kho (là 1 cây cùng loại, dùng để trồng). */
 export const SEED_TRUCK_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16], SEED_TRUCK_MS = 30 * MIN, SEED_TRUCK_CRATES = 3;   // 17/12 (chủ web): xe chạy rải rác từ 8h tới 16h, MỖI GIỜ 1 CHUYẾN, mỗi chuyến 30 phút (9 chuyến/ngày)
 export function seedTruck(now) {
@@ -302,6 +304,29 @@ export function canPickSeed(F, crop, now) {
   const ev = seedTruck(now); if (!ev.open) return no('Xe hạt giống đã đi rồi, đợi lần sau nhé.'); if (!NEW_SEED_CROPS.includes(crop)) return no('Xe không chở hạt này.');
   if (F.lv < CROPS[crop].lv) return no(`Cần cấp ${CROPS[crop].lv} mới nhặt được hạt ${CROPS[crop].n}.`); if (F.tk && F.tk.e === ev.id && (+F.tk.n || 0) >= 1) return no('Bạn đã nhặt hạt ở chuyến xe này rồi, đợi chuyến sau nhé.');
   return ok('Nhặt được!', { ev });
+}
+/* 18/12/2026 (chủ web): XE HẠT GIỐNG và XE PHÂN BÓN chạy XEN KẼ (chuyến chẵn = hạt giống 8h,10h…, chuyến lẻ = phân bón 9h,11h…), mỗi chuyến RƠI TRUCK_CRATES thùng NGẪU NHIÊN, KHÔNG thấy gì bên trong. Mỗi người mở ĐÚNG 1 thùng mỗi chuyến, mỗi thùng 1 món, mở xong báo lên tin làng. Ai bấm thùng trước giữ thùng đó (khoá tạo-một-lần trong 0c_), món bên trong bốc ngẫu nhiên LÚC MỞ nên không ai chọn thùng theo nội dung được. */
+export const TRUCK_CRATES = 15;
+export const truckKind = ev => ((ev && ev.slot) || 0) % 2 === 0 ? 'seed' : 'fert';
+export const TRUCK_FERT_W = { fert: 55, wash: 30, boost: 15 };   // trọng số món trong thùng xe phân bón (phân siêu tốc hiếm nhất)
+export const canOpenCrate = (F, now) => {
+  const ev = seedTruck(now); if (!ev.open) return no('Xe đã đi rồi, đợi chuyến sau nhé.');
+  if (F.tk && F.tk.e === ev.id) return no('Bạn đã mở thùng ở chuyến xe này rồi, đợi chuyến sau nhé.');
+  return ok('Mở thùng!', { ev });
+};
+export function openCrate(F, now, rnd = Math.random) {
+  const r = canOpenCrate(F, now); if (!r.ok) return r; const ev = r.ev; F.fz = F.fz || {};
+  /* 18/12 (chủ web): người CHƯA đủ cấp cũng có cơ hội nhận hạt giống tốt (bốc trong MỌI cây mới), nhưng phải đủ cấp mới được TRỒNG (plant kiểm cấp) */
+  const kind = truckKind(ev); const seed = kind === 'seed' ? giveRareSeed(F, rnd) : '';
+  let fk = '';
+  if (kind === 'fert') {
+    const ok2 = Object.keys(TRUCK_FERT_W).filter(k => (F.lv || 1) >= FERT[k].lv && (F.fz[k] || 0) < FERT_MAX); const pool = ok2.length ? ok2 : ['fert'];
+    let tot = pool.reduce((a, k) => a + TRUCK_FERT_W[k], 0), x = rnd() * tot; fk = pool[0]; for (const k of pool) { if ((x -= TRUCK_FERT_W[k]) < 0) { fk = k; break; } }
+    F.fz[fk] = Math.min(FERT_MAX, (F.fz[fk] || 0) + 1);
+  }
+  F.tk = { e: ev.id, n: 1, w: seed || fk };
+  const label = seed ? `${CROPS[seed].e} hạt giống ${CROPS[seed].n}${seedLvNote(F, seed)}` : `${FERT[fk].e} ${FERT[fk].n}`;
+  return ok(`📦 Bạn mở thùng và nhận được ${label}!`, { what: seed || fk, seed: !!seed, label });
 }
 export function pickSeed(F, crop, now) { const r = canPickSeed(F, crop, now); if (!r.ok) return r; const ev = r.ev; F.tk = { e: ev.id, n: 1 }; F.inv[crop] = (F.inv[crop] || 0) + 1; return ok(`🚚 Bạn nhặt được 1 hạt giống ${CROPS[crop].e} ${CROPS[crop].n}!`, { crop }); }
 export function water(F, i, now) {
@@ -808,7 +833,19 @@ export function dgClaim(F, now) {
 }
 
 /* ======== quà vào game sớm: mỗi ngày 5 giờ sáng giờ Việt Nam (= 7 giờ sáng giờ Nhật) có 5 suất 100 xu cho 5 tài khoản bấm nhận sớm nhất; mỗi tài khoản một lần ======== */
-export const GIFT_HOUR = 5, GIFT_SLOTS = 5, GIFT_GOLD = 100;
+export const GIFT_HOUR = 5, GIFT_SLOTS = 7, GIFT_GOLD = 100;   // 17/12/2026 (chủ web): 7 hộp quà mỗi ngày (trước 5)
+/* 17/12/2026 (chủ web: tăng phần thưởng cho 5 người sớm nhất): tiền mặt theo HẠNG (nhất 2.000 … năm 500 xu), mũi hề 200 xu, thêm giải Xe rùa và 3 Phân siêu tốc */
+export const GIFT_GOLD_RANK = [2000, 1500, 1000, 700, 500, 400, 300], GIFT_CLOWN = 200;
+/* thưởng KÈM CỐ ĐỊNH theo hạng (ngoài giải bí ẩn): hạng 1–5 nhận thêm xe rùa và phân siêu tốc */
+export const GIFT_BONUS = [{ cart: 2, boost: 5 }, { cart: 1, boost: 3 }, { cart: 1, boost: 2 }, { boost: 2 }, { boost: 1 }, { boost: 1 }, { boost: 1 }];
+/* mỗi người mỗi ngày bốc NGẪU NHIÊN một mức thưởng trong GIFT_SLOTS mức (băm từ mã người chơi và ngày nên không bấm lại để đổi được) */
+export const giftTier = (F, d) => 1 + hash(String(F.id || F.name || 'a').split('').reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7), (+d || 0) + 12345) % GIFT_SLOTS;
+/* 18/12 (chủ web): quà sáng chia 7 CẤP (cấp 7 tốt nhất): cấp quyết định tiền mặt, thưởng kèm và CHẤT LƯỢNG hạt giống (cấp thấp chỉ ra hạt cây thấp, cấp 7 ra được cả cây cao nhất). Cấp = GIFT_SLOTS + 1 − mức bốc (mức 1 = 2.000 xu = cấp 7). */
+export const GIFT_GRADES = [{ e: '🪵', n: 'Gỗ' }, { e: '🥉', n: 'Đồng' }, { e: '🥈', n: 'Bạc' }, { e: '🥇', n: 'Vàng' }, { e: '💠', n: 'Bạch kim' }, { e: '💎', n: 'Kim cương' }, { e: '👑', n: 'Huyền thoại' }];
+export const giftGrade = r => { const x = Math.floor(+r); return x >= 1 ? GIFT_SLOTS + 1 - Math.min(GIFT_SLOTS, x) : 0; };   // 0 = chưa rõ
+export const giftGradeText = r => { const c = giftGrade(r); return c ? `${GIFT_GRADES[c - 1].e} Quà cấp ${c}/${GIFT_SLOTS} (${GIFT_GRADES[c - 1].n})` : ''; };
+export const giftBonusOf = r => GIFT_BONUS[Math.max(0, Math.min(GIFT_BONUS.length - 1, (Math.floor(+r) || GIFT_BONUS.length) - 1))];
+export const giftGoldOf = r => GIFT_GOLD_RANK[Math.max(0, Math.min(GIFT_GOLD_RANK.length - 1, (Math.floor(+r) || GIFT_GOLD_RANK.length) - 1))];
 export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 5:00 giờ Việt Nam của ngày d (dayOf)
 export const giftOpen = now => now >= giftOpenAt(dayOf(now));
 export const msToGift = now => giftOpenAt(dayOf(now)) - now;   // dương: còn bao lâu tới 7:00 hôm nay; âm/0: đã mở
@@ -819,13 +856,13 @@ export function giftBoard(rank, now) {
 }
 /* trúng suất: nhận một HỘP QUÀ ĐÓNG (F.gp = {d, k:''}); bấm mở mới biết bên trong là gì (giftOpenBox). Hiệu lực trong ngày d. */
 export const PRIZES = {
-  gold: { w: 35, e: '💰', n: '100 xu', d: 'Tiền mặt, không bựa nhưng chắc ăn' },
+  gold: { w: 35, e: '💰', n: 'Tiền mặt', d: 'Tiền mặt ngẫu nhiên từ 300 đến 2.000 xu' },
   pill: { w: 14, e: '💊', n: 'Thuốc sổ', d: 'Hôm nay ỉa không kiểm soát: thêm 2 lần ỉa bậy và bỏ hồi chiêu 3 giờ' },
   tp: { w: 14, e: '🧻', n: 'Giấy vệ sinh thần thánh', d: 'Hôm nay dọn phân và dọn xác cây MIỄN PHÍ 3 lần' },
   gear: { w: 12, e: '🎒', n: 'Đồ nghề kẻ trộm', d: 'Nhận ngẫu nhiên 1 món đồ nghề' },
   fp: { w: 10, e: '💩', n: 'Phiếu phân thần', d: 'Hôm nay ném 1 cục phân MIỄN PHÍ, chọn cỡ khổng lồ cũng được' },
   banana: { w: 9, e: '🍌', n: 'Vỏ chuối thần', d: 'Trong 2 giờ, kẻ nào mò vào vườn bạn quậy/trộm có 60% trượt vỏ chuối, ngã sấp mặt và rơi 30 xu' },
-  clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm 20 xu an ủi' },
+  clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm 200 xu an ủi' },
 };
 export const GP_BANANA_MS = 2 * HOUR;
 export const gpOn = (F, now) => (F && F.gp && F.gp.d === dayOf(now) ? F.gp : null);
@@ -1025,23 +1062,24 @@ export function settleVip(F, now) {
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.vs = null; F.ob.vn = (F.ob.vn || 0) + 1; F.ob.vi = (Math.floor(+F.ob.vi) || 0) + 1; F.ob.vo = genVip(F, F.ob.vi);
   return { gold, xp, who: o.who || 'Thương gia', vip: true };
 }
-export function giftPay(F, now) {
+export function giftPay(F, now, rank) {
   const d = dayOf(now); if (F.g7 === d) return no('Hôm nay bạn đã nhận quà rồi.');
-  F.g7 = d; F.gp = { d, k: '' }; return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
+  F.g7 = d; F.gp = { d, k: '', r: Math.floor(+rank) >= 1 ? Math.min(GIFT_SLOTS, Math.floor(+rank)) : giftTier(F, d) };   // 17/12/2026 (chủ web): phần thưởng NGẪU NHIÊN, không xếp theo thứ tự bấm (rank chỉ dùng cho test) return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
 }
 export function giftOpenBox(F, now, rnd = Math.random) {
   const g = gpOn(F, now); if (!g || F.g7 !== dayOf(now)) return no('Bạn chưa có hộp quà nào để mở.'); if (g.k) return no('Hộp quà hôm nay bạn đã mở rồi.');
   let k = giftPrize(rnd), extra = '';
   if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => !GEAR[x].manual && gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.inv[GEAR_PFX + gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
   g.k = k;
-  if (k === 'gold') { F.gold += GIFT_GOLD; clampGold(F); }
+  if (k === 'gold') { const gg = giftGoldOf(g.r); F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu`; }
   else if (k === 'pill') g.dx = 2;
   else if (k === 'tp') g.tp = 3;
   else if (k === 'fp') g.fp = 1;
   else if (k === 'banana') g.bn = now + GP_BANANA_MS;
-  else if (k === 'clown') { F.gold += 20; clampGold(F); }
-  const sd = giveRareSeed(F, rnd); if (sd) { g.sd = sd; extra += ` + 🌱 hạt giống ${CROPS[sd].e} ${CROPS[sd].n}`; }   // hộp quà tặng kèm 1 hạt giống cây mới (loại mình trồng được)
-  const P = PRIZES[k]; return ok(`🎉 Mở hộp quà: ${P.e} ${P.n}${extra}! ${P.d}.`, { prize: k, seed: sd });
+  else if (k === 'clown') { F.gold += GIFT_CLOWN; clampGold(F); }
+  { const bn = giftBonusOf(g.r); if (bn.cart) F.inv[ITEM_PFX + 'cart'] = (F.inv[ITEM_PFX + 'cart'] || 0) + bn.cart; if (bn.boost) { F.fz = F.fz || {}; F.fz.boost = Math.min(FERT_MAX, (F.fz.boost || 0) + bn.boost); } g.bo = bn; extra += ` + ${bn.cart ? '🛺 ' + bn.cart + ' xe rùa, ' : ''}⚡ ${bn.boost} phân siêu tốc (thưởng kèm)`; }
+  const sd = giveRareSeed(F, rnd, giftGrade(g.r)); if (sd) { g.sd = sd; extra += ` + 🌱 hạt giống ${CROPS[sd].e} ${CROPS[sd].n}${seedLvNote(F, sd)}`; }   // hộp quà tặng kèm 1 hạt giống cây mới (mọi loại, phải đủ cấp mới trồng được)
+  const P = PRIZES[k]; return ok(`🎉 Mở hộp ${giftGradeText(g.r) || 'quà'}: ${P.e} ${P.n}${extra}! ${P.d}.`, { prize: k, seed: sd });
 }
 
 /* ======== chỗ tiêu xu cho người giàu ======== */
