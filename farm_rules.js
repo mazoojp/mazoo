@@ -5,6 +5,7 @@ export const MIN_STEAL_LV = 2;      // từ cấp này mới được đi trộm
 export const PROTECT_LV = 3;        // dưới cấp này vườn chưa bị trộm
 export const DAILY_STEALS = Infinity;     // 17/12/2026 (chủ web): BỎ giới hạn số lần trộm mỗi ngày (vẫn còn thời gian chờ mỗi vườn + bị chó/bẫy/bắt quả tang)
 export const COOLDOWN = 30 * 60 * 1000;   // chờ 30 phút mới trộm lại cùng một vườn
+export const BITE_COOLDOWN = 5 * 60 * 1000;   // 18/12/2026 (chủ web): bị chó cắn hoặc dính bẫy thì chỉ chờ 5 phút là trộm lại được vườn đó
 export const MAX_PLOTS = 24, START_PLOTS = 6;
 export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% thời gian lớn
 const MIN = 60 * 1000, HOUR = 60 * MIN;
@@ -1464,6 +1465,7 @@ export function steal(V, M, i, myId, rnd, now) {
   M.ds.n++; M.cd[V.id] = now + COOLDOWN; gearStart(V, M, now);
   const p = V.p['p' + i], C = CROPS[p.c];
   let out = defend(V, M, now, rnd, p.c, 'steal');
+  if (out && (out.bitten || out.trapped)) M.cd[V.id] = now + BITE_COOLDOWN;
   if (!out) {
     const by = baseYield(V, i, now), take = Math.min(takeOne(by), capStealPlot(by) - stolenOn(V, i));
     V.st['p' + i] = { ...(V.st['p' + i] || {}), [myId]: take }; M.inv[p.c] = (M.inv[p.c] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
@@ -1487,6 +1489,7 @@ export function stealPen(V, M, kind, myId, rnd, now) {
   const D = PENS[kind], PR = PRODUCTS[D.prod], d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
   M.ds.n++; M.cd['a_' + kind + '_' + V.id] = now + COOLDOWN; gearStart(V, M, now);
   let out = defend(V, M, now, rnd, D.prod, 'pen');
+  if (out && (out.bitten || out.trapped)) M.cd['a_' + kind + '_' + V.id] = now + BITE_COOLDOWN;
   if (!out) {
     const v = penView(V, kind, now), take = Math.max(1, Math.min(Math.floor(v.held * 0.3), capSteal(v.held) - v.stolen));
     V.ps = V.ps || {}; V.ps[kind] = { ...(V.ps[kind] || {}), [myId]: take }; M.inv[D.prod] = (M.inv[D.prod] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
@@ -1707,7 +1710,7 @@ export function npcScaled(npc, idx, tops) {
 }
 export const npcCycle = now => Math.floor(now / (2 * HOUR));
 export function npcFarm(npc, now, localSt) {
-  const F = newFarm(npc.name.replace(' (người máy)', ''), now); F.id = npc.id; F.xp = xpFor(npc.lv); F.lv = npc.lv; F.n = 8; F.gold = 500; F.dogAlways = !!npc.dog; F.seen = 0;
+  const F = newFarm(npc.name.replace(' (người máy)', ''), now); F.id = npc.id; F.xp = xpFor(npc.lv); F.lv = npc.lv; F.n = 8; F.gold = 500; F.dogAlways = true; F.trap = 3;   /* 18/12/2026: vườn bot nào cũng có chó và bẫy kẹp */ F.seen = 0;
   /* 18/12/2026 (chủ web): VƯỜN BOT TRỒNG CÂY MỚI, MỖI Ô MỘT LOẠI KHÁC NHAU, LUÔN Ở TRẠNG THÁI ĐÃ CHÍN để người chơi sang trộm lấy giống. 16 cây mới chia cho 3 bot (mỗi bot 8 ô khác loại; bot thứ 3 lặp lại 8 loại đầu). Mỗi 2 giờ ô được "mọc" lại (đổi khoá nên lượt trộm làm mới), luôn đã quá giờ chín. */
   const NEWC = NEW_SEED_CROPS.filter(k => CROPS[k]), bi = Math.max(0, NPCS.findIndex(n => n.id === npc.id));
   for (let i = 0; i < 8; i++) {
