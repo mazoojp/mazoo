@@ -179,7 +179,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=81';
+import * as R from './farm_rules.js?v=82';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -546,7 +546,7 @@ function farmView() {
   const fz = Object.entries(FERT).map(([k, X]) => `<button class="${sel === k ? 'on' : ''}" data-a="seed" data-k="${k}" ${F.lv < X.lv ? 'disabled' : ''}><span>${X.e}</span><span>${X.n}</span><span class="note">${F.lv < X.lv ? 'Cấp ' + X.lv : 'còn ' + (F.fz[k] || 0)}</span></button>`).join('');
   const dsT = R.dogState(F, t), dogNote = dsT.s === 'hungry' ? `<div class="fmsg bad" style="cursor:pointer" data-a="tab" data-k="shop">🐕 Chó nhà bạn đang ĐÓI, còn ${fmt(dsT.left)} nữa là chết! Vào Cửa hàng cho ăn.</div>` : '';
   const prot = F.lv < R.PROTECT_LV ? `<p class="note">🛡️ Vườn cấp dưới ${R.PROTECT_LV} chưa bị ai trộm. Lên cấp ${R.PROTECT_LV} thì phải coi chừng nhé!</p>` : '';
-  return `${topHtml()}${dogNote}${prot}
+  return `${topHtml()}${dogNote}${prot}${workerPanel(false)}
   <div class="card">${Object.keys(F.inv).length ? `<div class="inv">${Object.entries(F.inv).map(([c, n]) => `<span class="chip">${(THING[c] || { e: '?' }).e} ${n}</span>`).join('')}</div>` : ''}<h2>🌱 Chọn giống để gieo</h2><p class="note" style="margin:0 0 6px">Trồng 1 ô tốn <b>1 cây cùng loại trong kho</b> làm giống, cửa hàng không bán giống. <b>Trồng trước rồi mới bán</b>; lỡ bán hết thì lên 🏪 Chợ mua lại của người khác.</p><div class="seeds">${seeds}</div><h2 style="margin-top:10px">🧰 Đồ dùng của bạn</h2><div class="seeds">${fz}</div>${defenseBar()}${FERT[sel] ? `<p class="note"><b>${FERT[sel].e} ${FERT[sel].n}</b> (đang chọn, còn ${F.fz[sel] || 0}): ${FERT[sel].d}</p>` : '<p class="note">Chọn một món rồi chạm vào ô trên vườn để dùng. Mua thêm ở Cửa hàng.</p>'}
   ${signHtml(F, true)}${statueCard(true)}<div class="field"><div class="grid">${Array.from({ length: R.MAX_PLOTS }, (_, i) => i <= F.n ? plotHtml(F, i, true) : '').join('')}</div></div>
   <div class="row actbar" style="margin-top:8px"><button class="primary" data-a="harvall" ${ripeN ? '' : 'disabled'}>🧺 Thu hoạch hết (${ripeN})</button><button data-a="qsopen" ${R.quickSellable(F).length ? '' : 'disabled'} title="Chọn loại cây muốn bán nhanh">💰 Bán nông sản</button></div>
@@ -578,14 +578,27 @@ function richHtml() {
   const dec = Object.entries(R.DECOR).map(([k, D]) => `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${D.n}</b><br><span class="note">Hiện trên bảng tên, ai thăm vườn cũng thấy</span></span>${F.dc[k] ? '<span class="chip">✔ đã có</span>' : btn('buydecor', k, D.cost, 'Mua')}</div>`).join('');
   const tit = `<div class="it"><span class="e2">${T ? T.e : '🏷️'}</span><span class="m"><b>Danh hiệu: ${T ? T.n : 'chưa có'}</b><br><span class="note">Hiện cạnh tên ở chat, xếp hạng, hàng xóm${NT ? ' · tiếp theo: ' + NT.n + ' ' + NT.e : ''}</span></span>${NT ? btn('buytitle', '', NT.cost, 'Lấy danh hiệu') : ''}</div>`;
   const ups = Object.entries(R.UPS).map(([k, U]) => { const cur = R.upLv(F, k), nx = U.lv ? U.lv[cur] : (cur ? null : { cost: U.cost }); return `<div class="it"><span class="e2">${U.e}</span><span class="m"><b>${U.n}${U.lv ? ' · cấp ' + cur + '/' + U.lv.length : ''}</b><br><span class="note">${U.d}</span></span>${nx ? btn('buyup', k, nx.cost, 'Nâng cấp') : '<span class="chip">✔ tối đa</span>'}</div>`; }).join('');
-  const W = R.woOf(F), wkOn = F.wk > t, wkPaused = W.pl > 0, cropOpts = Object.entries(CROPS).filter(([, C]) => F.lv >= C.lv).map(([k, C]) => `<option value="${k}" ${W.c === k ? 'selected' : ''}>${C.e} ${C.n} (trong kho ${F.inv[k] || 0})</option>`).join('');
-  const hire = `<div class="it" style="flex-wrap:wrap"><span class="e2">🧑‍🌾</span><span class="m"><b>Nhân công</b> · ${fm(R.WORKER_DAY)} xu/ngày<br><span class="note">Tự bắt sâu, <b>tưới nước (miễn phí)</b>, thu hoạch và gieo lại (mỗi cây gieo dùng 1 cây giống trong kho). ${wkOn ? '<b>Đang làm, còn ' + fmt(F.wk - t) + '</b>' : wkPaused ? '<b>⏸ Đang dừng</b>, còn ' + fmt(W.pl) + ' được giữ lại' : 'Đang nghỉ'}</span></span>${[1, 3, 7].map(d => `<button data-a="hire" data-k="${d}" ${F.gold < d * R.WORKER_DAY ? 'disabled' : ''}>${d} ngày</button>`).join('')}
-    <div class="row" style="gap:8px;flex-wrap:wrap;width:100%;margin-top:6px;align-items:center"><label>🌱 Gieo: <select id="wcrop"><option value="">Cây vừa thu</option>${cropOpts}</select></label><label><input type="checkbox" id="wfert" ${W.f ? 'checked' : ''}> 🌿 Phân bón (đang có ${F.fz.fert || 0})</label><label><input type="checkbox" id="wboost" ${W.b ? 'checked' : ''}> ⚡ Siêu tốc (đang có ${F.fz.boost || 0})</label>${wkOn ? '<button data-a="wpause">⏸ Dừng</button>' : wkPaused ? '<button class="primary" data-a="wresume">▶️ Tiếp tục</button>' : ''}</div>
-    <p class="note" style="width:100%;margin:4px 0 0">Chọn cây để nhân công gieo (cả ô trống); để "Cây vừa thu" thì gieo lại đúng cây vừa thu. Nước tự tưới. Phân chỉ được bón khi bạn bật ô tương ứng <b>và đã mua phân sẵn ở Cửa hàng</b>; không có phân trong kho thì không bón.</p></div>`;
+  const wkOn = F.wk > t, wkPaused = R.woOf(F).pl > 0;
+  const hire = `<div class="it" style="flex-wrap:wrap"><span class="e2">🧑‍🌾</span><span class="m"><b>Nhân công</b> · ${fm(R.WORKER_DAY)} xu/ngày<br><span class="note">Tự bắt sâu, tưới nước, thu hoạch và gieo lại giúp bạn (mỗi cây gieo dùng 1 cây giống trong kho). ${wkOn ? '<b>Đang làm, còn ' + fmt(F.wk - t) + '</b>' : wkPaused ? '<b>⏸ Đang dừng</b>, còn ' + fmt(R.woOf(F).pl) + ' được giữ lại' : 'Đang nghỉ'}</span></span>${[1, 3, 7].map(d => `<button data-a="hire" data-k="${d}" ${F.gold < d * R.WORKER_DAY ? 'disabled' : ''}>${d} ngày</button>`).join('')}<div style="width:100%">${workerPanel(true)}</div></div>`;
   const card = `<div class="it"><span class="e2">💊</span><span class="m"><b>Thuốc tiêu chảy</b> (thẻ tiêu chảy) · ${fm(R.CARD_PRICE)} xu<br><span class="note">Hết lượt ỉa tự nhiên (${R.DUMP_DAILY} lần/ngày, cách nhau 3 giờ) hoặc đang hồi chiêu thì uống viên này để <b>ỉa liền</b>: không hồi chiêu, không tính vào lượt tự nhiên (tối đa <b>${R.PILL_DAILY} viên mỗi ngày</b>; ỉa tự nhiên thì không tốn viên). Đang có <b>${F.ck || 0}</b>/${R.CARD_MAX} viên</span></span><button data-a="buycard" ${F.gold < R.CARD_PRICE || (F.ck || 0) >= R.CARD_MAX ? 'disabled' : ''}>Mua</button></div>`;
   return `${gearHtml()}<div class="card"><h2>💎 Khoe của</h2><div class="list">${skin}${tit}${dec}</div></div><div class="card"><h2>🛡️ Phòng thủ cao cấp</h2><div class="list">${ups}${card}</div></div><div class="card"><h2>🧑‍🌾 Thuê người làm</h2><div class="list">${hire}</div></div>`;
 }
 const gdRow = k => { const G = R.GUARD[k], l = R.glv(F, k), c = R.guardCost(F, k), now0 = G.rate ? Math.round(G.rate[l] * 100) + '%' : G.hours[l] + ' giờ'; return `<div class="gd"><span class="chip">⭐ Cấp ${l}/${R.GUARD_MAX} · ${k === 'fence' ? 'giữ ' + now0 : k === 'dog' ? 'cắn ' + now0 : k === 'scare' ? 'dọa ' + now0 : 'sập ' + now0}</span>${c ? `<button data-a="buyguard" data-k="${k}" ${F.gold < c ? 'disabled' : ''}>⬆ Nâng cấp ${fm(c)} xu</button>` : '<span class="chip">✔ tối đa</span>'}</div>`; };
+/* BẢNG THIẾT LẬP NHÂN CÔNG (18/12/2026): tạm dừng / tiếp tục / nghỉ hẳn, chọn cây gieo, tự tưới nước, tự bắt sâu, tự thu hoạch + gieo lại, bón phân 🌿 ⚡ (chỉ bón khi đã mua phân sẵn). Dùng ở tab Vườn và Cửa hàng. */
+let wpOpen = true;
+function workerPanel(inShop) {
+  const t = now(), W = R.woOf(F), on = F.wk > t, paused = W.pl > 0; if (!on && !paused && !inShop) return '';
+  const cropOpts = Object.entries(CROPS).filter(([, C]) => F.lv >= C.lv).map(([k, C]) => `<option value="${k}" ${W.c === k ? 'selected' : ''}>${C.e} ${C.n} (trong kho ${F.inv[k] || 0})</option>`).join('');
+  const chk = (id, on2, label) => `<label style="display:flex;align-items:center;gap:6px;min-height:30px"><input type="checkbox" id="${id}" ${on2 ? 'checked' : ''}> ${label}</label>`;
+  const st = on ? `<b style="color:#2f9e44">🟢 Đang làm việc</b>, còn ${fmt(F.wk - t)}` : paused ? `<b style="color:#e0a812">⏸ Đang tạm dừng</b>, còn ${fmt(W.pl)} được giữ lại` : '<b>💤 Đang nghỉ</b> (chưa thuê hoặc hết hạn)';
+  const btns = `${on ? '<button data-a="wpause">⏸ Tạm dừng</button>' : ''}${paused ? '<button class="primary" data-a="wresume">▶️ Trồng tiếp</button>' : ''}${on || paused ? '<button class="danger" data-a="wstop">⏹ Nghỉ hẳn</button>' : ''}`;
+  const body = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${btns}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 12px">${chk('wwater', W.w, '💧 Tự tưới nước (miễn phí)')}${chk('wbug', W.s, '🐛 Tự bắt sâu')}${chk('wharv', W.h, '🧺 Tự thu hoạch và gieo lại')}${chk('wfert', W.f, `🌿 Bón phân bón (đang có ${F.fz.fert || 0})`)}${chk('wboost', W.b, `⚡ Bón siêu tốc (đang có ${F.fz.boost || 0})`)}</div>
+    <div class="row" style="gap:6px;margin-top:6px;align-items:center"><label>🌱 Cây gieo: <select id="wcrop"><option value="">Cây vừa thu</option>${cropOpts}</select></label></div>
+    <p class="note" style="margin:4px 0 0">Chọn cây để nhân công gieo cả ô trống; để "Cây vừa thu" thì gieo lại đúng cây vừa thu. Phân chỉ được bón khi bạn bật ô tương ứng <b>và đã mua phân sẵn ở Cửa hàng</b>, chưa có phân thì không bón. Tạm dừng thì thời gian thuê còn lại được giữ nguyên.</p>`;
+  if (inShop) return `<div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:6px"><b>⚙️ Thiết lập nhân công</b> · ${st}${body}</div>`;
+  return `<div class="card" style="border:2px solid #2f9e44"><div class="row" style="align-items:center"><h2 style="margin:0;flex:1">🧑‍🌾 Nhân công · thiết lập</h2><button data-a="wpmini">${wpOpen ? 'Thu nhỏ ▴' : 'Mở ▾'}</button></div><p style="margin:4px 0">${st}</p>${wpOpen ? body : `<div class="row" style="gap:6px;flex-wrap:wrap">${btns}</div>`}</div>`;
+}
 function shopView() {
   const t = now();
   const dogSt = R.dogState(F, t), dogTxt = { none: '', fed: ` · <b>🐕 đang no, canh nhà thêm ${fmt(dogSt.left || 0)}</b>`, hungry: ` · <b style="color:#c0392b">🐕 ĐÓI! ${fmt(dogSt.left || 0)} nữa là chết, cho ăn ngay</b>`, dead: '' }[dogSt.s];
@@ -1141,6 +1154,8 @@ $app.addEventListener('click', e => {
   else if (a === 'hire') act(R.hireWorker(F, +d.k, t));
   else if (a === 'wpause') act(R.pauseWorker(F, t));
   else if (a === 'wresume') act(R.resumeWorker(F, t));
+  else if (a === 'wstop') { if (confirm('Cho nhân công nghỉ hẳn? Thời gian thuê còn lại sẽ mất, không hoàn tiền.')) act(R.stopWorker(F, t)); }
+  else if (a === 'wpmini') { wpOpen = !wpOpen; render(); }
   else if (a === 'buildfa') act(R.buildFactory(F));
   else if (a === 'collectfa') act(R.collectJobs(F, t));
   else if (a === 'mkjob') act(R.startJob(F, d.k, t));
@@ -1388,7 +1403,7 @@ async function chClick(e) {
   chDraw();
 }
 $app.addEventListener('input', e => { if (e.target.id === 'notein') noteDraft = e.target.value; const id = e.target.id; if (MKID[id]) MKD[MKID[id]] = e.target.value; else if (id && id.startsWith('mkb_')) MKD[id] = e.target.value; else if (id && id.startsWith('qsq_')) { const k = id.slice(4), v = Math.max(0, Math.min(F.inv[k] || 0, Math.floor(+e.target.value) || 0)); if (v) QS[k] = v; else delete QS[k]; } });
-$app.addEventListener('change', e => { const id = e.target.id; if (id === 'wcrop') return void act(R.setWorker(F, { c: e.target.value })); if (id === 'wfert') return void act(R.setWorker(F, { f: e.target.checked })); if (id === 'wboost') return void act(R.setWorker(F, { b: e.target.checked })); if (id && id.startsWith('qsq_')) render(); if (MKID[id]) MKD[MKID[id]] = e.target.value; if (id === 'mkx' || id === 'wnx' || id === 'mkc') { e.target.blur(); render(); } });
+$app.addEventListener('change', e => { const id = e.target.id; if (id === 'wcrop') return void act(R.setWorker(F, { c: e.target.value })); if (id === 'wfert') return void act(R.setWorker(F, { f: e.target.checked })); if (id === 'wwater') return void act(R.setWorker(F, { w: e.target.checked })); if (id === 'wbug') return void act(R.setWorker(F, { s: e.target.checked })); if (id === 'wharv') return void act(R.setWorker(F, { h: e.target.checked })); if (id === 'wboost') return void act(R.setWorker(F, { b: e.target.checked })); if (id && id.startsWith('qsq_')) render(); if (MKID[id]) MKD[MKID[id]] = e.target.value; if (id === 'mkx' || id === 'wnx' || id === 'mkc') { e.target.blur(); render(); } });
 window.__farm = { ready: () => !!(F && ready), openRps: () => { CH.open = true; CH.tab = 'rps'; chDraw(); }, accept: (a, c) => { CH.open = true; CH.tab = 'rps'; CH.rt = 'pvp'; chDraw(); return mtAccept(a, c); }, R, get F() { return F; }, get B() { return B; }, pid: () => pid };
 boot();
 </script>
