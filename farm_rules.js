@@ -1043,14 +1043,25 @@ export function loanSeize(F, now) {   // quá hạn: tịch thu ngân hàng rồ
   const fg = Math.min(need, Math.max(0, Math.floor(+F.gold || 0))); F.gold -= fg; need -= fg; took += fg;
   F.ln.d = need; if (need <= 0) { F.ln = null; delete F.ln; } return took;
 }
-export function bankTick(F, now) {   // chuyển đổi nợ kiểu cũ (nếu có) và tịch thu khi quá hạn; true nếu có thay đổi
-  const L = F.ln; if (!L) return false;
+export function bankTick(F, now) {   // cộng lãi gửi, chuyển đổi nợ kiểu cũ (nếu có), tịch thu khi quá hạn; true nếu có thay đổi
+  F._li = 0; if (!loanOverdue(F, now)) { const g = depositInterest(F, now); if (g > 0) F._li = g; }
+  const L = F.ln; if (!L) return F._li > 0;
   if (L.u === undefined) { F.ln = { p: Math.floor(+L.p || 0), d: Math.floor(+L.p || 0) + Math.floor(+L.o || 0), u: now + HOUR, tm: 1 }; return true; }   // nợ kiểu cũ: cho 1 giờ để trả
-  return loanSeize(F, now) > 0;
+  return loanSeize(F, now) > 0 || F._li > 0;
 }
+/* LÃI TIỀN GỬI (18/12/2026, chủ web: "như em chọn"): mỗi giờ trọn vẹn được cộng DEPOSIT_RATE (1%) trên số dư, tính tối đa DEPOSIT_MAX_BASE (100.000 xu), tối đa DEPOSIT_MAX_HOURS giờ dồn một lần. Lãi tính theo số dư TRƯỚC khi gửi/rút (chốt lãi rồi mới đổi số dư) nên gửi sát giờ không ăn lãi oan. F.bi = mốc tính lãi. */
+export const DEPOSIT_RATE = 0.01, DEPOSIT_MAX_BASE = 100000, DEPOSIT_MAX_HOURS = 48;
+export const depositHourly = F => Math.floor(Math.min(Math.max(0, Math.floor(+(F && F.bk) || 0)), DEPOSIT_MAX_BASE) * DEPOSIT_RATE);
+export function depositInterest(F, now) {   // chốt lãi các giờ đã trọn; trả số xu lãi vừa cộng
+  const bk = Math.max(0, Math.floor(+F.bk || 0)); if (bk <= 0) { F.bi = now; return 0; }
+  if (!(+F.bi > 0)) { F.bi = now; return 0; }
+  const k = Math.min(DEPOSIT_MAX_HOURS, Math.floor((now - F.bi) / HOUR)); if (k <= 0) return 0;
+  const gain = depositHourly(F) * k; F.bk = bk + gain; F.bi = Math.min(now, F.bi + Math.floor((now - F.bi) / HOUR) * HOUR); return gain;
+}
+export const depositNextIn = (F, now) => (+F.bk > 0 && +F.bi > 0 ? Math.max(0, F.bi + HOUR - now) : 0);
 const amtOf = a => Math.floor(+a);
-export function bankDeposit(F, a) { a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn gửi (ít nhất 1).'); if (F.gold < a) return no(`Ví bạn chỉ có ${fmN(Math.floor(F.gold))} xu.`); F.gold -= a; F.bk = Math.floor(+F.bk || 0) + a; return ok(`🏦 Đã gửi ${fmN(a)} xu vào ngân hàng (an toàn, không tính xếp hạng). Trong ngân hàng: ${fmN(F.bk)} xu.`); }
-export function bankWithdraw(F, a) { a = amtOf(a); const bk = Math.floor(+F.bk || 0); if (!(a >= 1)) return no('Nhập số xu muốn rút (ít nhất 1).'); if (bk < a) return no(`Trong ngân hàng chỉ có ${fmN(bk)} xu.`); F.bk = bk - a; F.gold += a; clampGold(F); return ok(`💵 Đã rút ${fmN(a)} xu ra ví. Trong ngân hàng còn ${fmN(F.bk)} xu.`); }
+export function bankDeposit(F, a) { depositInterest(F, Date.now()); a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn gửi (ít nhất 1).'); if (F.gold < a) return no(`Ví bạn chỉ có ${fmN(Math.floor(F.gold))} xu.`); F.gold -= a; if (!(Math.floor(+F.bk || 0) > 0)) F.bi = Date.now(); F.bk = Math.floor(+F.bk || 0) + a; return ok(`🏦 Đã gửi ${fmN(a)} xu vào ngân hàng (an toàn, không tính xếp hạng). Trong ngân hàng: ${fmN(F.bk)} xu.`); }
+export function bankWithdraw(F, a) { depositInterest(F, Date.now()); a = amtOf(a); const bk = Math.floor(+F.bk || 0); if (!(a >= 1)) return no('Nhập số xu muốn rút (ít nhất 1).'); if (bk < a) return no(`Trong ngân hàng chỉ có ${fmN(bk)} xu.`); F.bk = bk - a; F.gold += a; clampGold(F); return ok(`💵 Đã rút ${fmN(a)} xu ra ví. Trong ngân hàng còn ${fmN(F.bk)} xu.`); }
 export function bankBorrow(F, a, hours, now) {
   bankTick(F, now); a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn vay (ít nhất 1).');
   const T = loanTerm(hours); if (!T) return no('Chọn thời hạn trả nợ.');
