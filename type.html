@@ -77,8 +77,8 @@ async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
     const V = '1';
-    const { initializeApp } = await import(`./db.js?v=2`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
-    const m = await import(`./db.js?v=2`);
+    const { initializeApp } = await import(`./db.js?v=3`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=3`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'type'));
     const M = shared ? shared.m : m;

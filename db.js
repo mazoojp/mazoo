@@ -8,6 +8,8 @@ function load(v) {   // như snapshot.val(): bản sao mới, khoá xếp thứ 
 }
 const norm = p => { const a = String(p ?? '').split('/').filter(Boolean); if (a[0] !== '.info') for (const k of a) if (BAD.test(k)) throw new Error('Đường dẫn không hợp lệ: ' + p); return a.join('/'); };
 const hasInc = v => isO(v) && (('.sv' in v && isO(v['.sv'])) || Object.values(v).some(hasInc));
+/* mã ngẫu nhiên của trình duyệt này, chỉ để server biết hai tài khoản chơi trên cùng một máy (chống tài khoản phụ); không chứa thông tin gì về người hay máy */
+const may = () => { try { let d = localStorage.getItem('mz_may'); if (!/^[a-z0-9]{8,24}$/.test(d || '')) { d = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + 'a').slice(0, 14); localStorage.setItem('mz_may', d); } return d; } catch (e) { return ''; } };
 const snap = (p, v) => ({ key: p.split('/').pop() || null, val: () => load(v), exists: () => v !== null && v !== undefined });
 class Conn {
   constructor(url) { this.url = url; this.n = 0; this.pend = new Map(); this.subs = new Map(); this.byN = new Map(); this.off = 0; this.manual = false; this.up = false; this.wait = 400; this.info = { '.info/serverTimeOffset': new Set(), '.info/connected': new Set() }; this.open(); setInterval(() => { if (!this.up) return; if (Date.now() - this.seen > 80000) { try { this.ws.close(); } catch (e) {} this.lost(); } else if (Date.now() - this.sent > 35000) this.raw({ a: 'k' }); }, 10000); }
@@ -15,7 +17,7 @@ class Conn {
     if (this.manual || this.ws) return; let ws; try { ws = new WebSocket(this.url); } catch (e) { return this.again(); } this.ws = ws; this.seen = Date.now();
     ws.onmessage = e => { if (this.ws === ws) this.got(JSON.parse(e.data)); }; ws.onclose = ws.onerror = () => { if (this.ws === ws) this.lost(); }; setTimeout(() => { if (this.ws === ws && !this.up) { try { ws.close(); } catch (e) {} this.lost(); } }, 12000);
   }
-  sign() { try { const o = JSON.parse(localStorage.getItem('farm_wtok') || 'null'); if (o && o.token && o.exp > Date.now()) { this.raw({ a: 'A', t: o.token }); return true; } } catch (e) {} return false; }   // danh tính lấy từ lần đăng nhập Nông Trại
+  sign() { try { const o = JSON.parse(localStorage.getItem('farm_wtok') || 'null'); if (o && o.token && o.exp > Date.now()) { this.raw({ a: 'A', t: o.token, d: may() }); return true; } } catch (e) {} return false; }   // danh tính lấy từ lần đăng nhập Nông Trại
   again() { clearTimeout(this.tm); if (!this.manual) { this.tm = setTimeout(() => this.open(), this.wait * (0.7 + Math.random() * 0.6)); this.wait = Math.min(15000, this.wait * 1.8); } }
   lost() { this.ws = null; const was = this.up; this.up = false; for (const [i, q] of [...this.pend]) if (q.once && q.out) { this.pend.delete(i); q.no(new Error('disconnect')); } if (was) this.tell('.info/connected', false); this.again(); }
   raw(o) { this.sent = Date.now(); this.ws.send(JSON.stringify(o)); }
@@ -42,8 +44,8 @@ async function pwFlow(db, body) {   // băm mật khẩu ở server chia nhiều
   let b = body, hai = 0; for (let i = 0; i < 80; i++) { let r, j; try { r = await fetch(httpBase(db) + '/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); j = await r.json(); } catch (e) { if (hai++ < 3) { await new Promise(x => setTimeout(x, 800)); continue; } return { ok: false, m: 'Chưa kết nối được máy chủ, thử lại nhé.' }; } if (j.more) { b = { more: j.more }; continue; } if (!j.token) return { ok: false, m: j.m || 'Chưa được, thử lại nhé.' };
     try { localStorage.setItem(WTK, JSON.stringify({ id: j.id, token: j.token, exp: j.exp })); } catch (e) {} db.signed = j.token; signIn(db); return { ok: true, key: j.id, name: j.name, hash: 'phien' }; } return { ok: false, m: 'Chưa được, thử lại nhé.' };
 }
-export const login = (db, name, pw) => pwFlow(db, { name, pw }), register = (db, name, pw) => pwFlow(db, { w: 'reg', name, pw }), changePw = (db, name, pw, moi) => pwFlow(db, { w: 'doimk', name, pw, moi });
-export const act = (db, n, g) => db.ask({ a: 'G', n, g }, true);
+export const login = (db, name, pw) => pwFlow(db, { name, pw }), register = (db, name, pw) => pwFlow(db, { w: 'reg', name, pw, may: may() }), changePw = (db, name, pw, moi) => pwFlow(db, { w: 'doimk', name, pw, moi });
+export const act = (db, n, g, m) => db.ask({ a: 'G', n, g, ...(m ? { z: m.z, q: m.p } : {}) }, true);
 export const award = (db, id, g, r, n, na) => db.ask({ a: 'W', id, g, r, n, na: na ? 1 : 0 }, true);
 const apps = new Map();
 export const initializeApp = (cfg, name = '[DEFAULT]') => ({ cfg, name });
