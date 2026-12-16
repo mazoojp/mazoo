@@ -446,9 +446,9 @@
 <div id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261217a';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261217b';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
-import { awardWin as walletAward } from './wallet.js?v=2';
+import { awardWin as walletAward } from './wallet.js?v=3';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -484,13 +484,14 @@ async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
     const V = '1';
-    const { initializeApp } = await import(`./db.js?v=${V}`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
-    const m = await import(`./db.js?v=${V}`);
+    const { initializeApp } = await import(`./db.js?v=2`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=2`);
     const db = m.getDatabase(initializeApp(cfg));
     window.__fb = { m, db };   // các trò nhúng iframe (Săn Bóng, Cờ tỷ phú) dùng chung kết nối này, khỏi tốn thêm 1 kết nối mỗi tab
     m.onValue(m.ref(db, '.info/serverTimeOffset'), s => { TOFF = s.val() || 0; });   // lệch giữa đồng hồ máy này và máy chủ Firebase
     return {
       mode: 'firebase',
+      login: (n, p) => m.login(db, n, p), register: (n, p) => m.register(db, n, p),   // tài khoản do server xử lý, trình duyệt không thấy mật khẩu băm
       get: async p => (await m.get(m.ref(db, p))).val(),
       set: (p, v) => m.set(m.ref(db, p), v),
       update: u => m.update(m.ref(db), u),
@@ -579,14 +580,17 @@ const ONLINE_MS = 30000;   // quá 30 giây không có nhịp tim thì coi là �
 const onlineSpecs = room => Object.entries(room.spectators || {}).filter(([id]) => isOnline(room, id, 45000)).map(([, x]) => x);   // chỉ tính khán giả còn mở trang (có nhịp tim), không tính người đã thoát
 const isOnline = (room, pid, ms = ONLINE_MS) => { const t = (room.seen || {})[pid]; return !!t && tnow() - t < ms; };
 /* Tài khoản chung (users/<khoá tên>): tên đã đặt mật khẩu thì phải nhập đúng mật khẩu mới vào được (dùng chung cho mọi game); tên chưa đặt thì vẫn chơi bình thường không cần mật khẩu, ai nhập trùng tên cũng vào được. Nhập mật khẩu vào tên chưa đặt = tạo tài khoản và khoá tên đó. */
+/* đăng nhập / đăng ký: server lo (B.login, B.register); chế độ thử không server thì băm tại chỗ như trước */
+async function acctLogin(name, pw) { if (B.login) return B.login(name, pw); const u = await B.get('users/' + nameKey(name)); if (!u) return { ok: false, m: 'Tên hoặc mật khẩu không đúng.' }; const { hash } = await hashPw(pw, u.salt); return hash === u.hash ? { ok: true, name: u.name, hash } : { ok: false, m: 'Tên hoặc mật khẩu không đúng.' }; }
+async function acctReg(name, pw) { if (B.register) return B.register(name, pw); const { salt, hash } = await hashPw(pw); await B.set('users/' + nameKey(name), { name, salt, hash, createdAt: Date.now() }); return { ok: true, name, hash }; }
 async function masoiGate(name) {
   const clean = name.trim().replace(/\s+/g, ' '), key = nameKey(clean);
   if (auth && auth.key === key) return { err: '', name: auth.name || clean };   // đã đăng nhập đúng tài khoản này (cờ caro, nông trại…)
   let u = null; try { u = await B.get('users/' + key); } catch (e) {}
   if (u && u.hash) {
     if (!homePass) { homeLock = { key, locked: true }; return { err: 'Tên "' + u.name + '" đã đặt mật khẩu. Nhập mật khẩu ở ô bên cạnh để vào (hoặc chọn tên khác).', name }; }
-    const { hash } = await hashPw(homePass, u.salt); if (hash !== u.hash) return { err: 'Mật khẩu không đúng.', name };
-    auth = { key, name: u.name, hash }; store().setItem('caro_auth', JSON.stringify(auth)); acctPing(); homePass = ''; homeLock = { key, locked: true };
+    const l = await acctLogin(clean, homePass); if (!l.ok) return { err: l.m || 'Mật khẩu không đúng.', name };
+    auth = { key, name: l.name, hash: l.hash }; store().setItem('caro_auth', JSON.stringify(auth)); acctPing(); homePass = ''; homeLock = { key, locked: true };
     return { err: '', name: u.name };
   }
   if (homePass) {   // tên chưa có mật khẩu: đặt mật khẩu = tạo tài khoản chung
@@ -594,8 +598,7 @@ async function masoiGate(name) {
     if (homePass.length > 20) return { err: 'Mật khẩu tối đa 20 ký tự.', name };
     if (!NAME_RE.test(clean)) return { err: 'Muốn đặt mật khẩu thì tên gồm 1 đến 20 ký tự: chữ, số, gạch dưới hoặc khoảng trắng.', name };
     try {
-      const { salt, hash } = await hashPw(homePass);
-      await B.set('users/' + key, { name: clean, salt, hash, createdAt: Date.now() });
+      const l = await acctReg(clean, homePass); if (!l.ok) return { err: l.m, name }; const hash = l.hash;
       try { if (!(await B.get('scores/' + key))) await B.set('scores/' + key, { name: clean, win: 0, loss: 0, draw: 0, games: 0 }); } catch (e) {}
       auth = { key, name: clean, hash }; store().setItem('caro_auth', JSON.stringify(auth)); acctPing(); homePass = ''; homeLock = { key, locked: true };
     } catch (e) { return { err: 'Chưa đặt được mật khẩu (có thể tên này vừa có người đặt trước). Thử lại hoặc chọn tên khác.', name }; }
@@ -837,7 +840,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=135" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=136" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -1563,8 +1566,7 @@ async function admToggle() {
   const pw = await admAsk(); if (!pw) return;
   const u = await B.get('users/' + auth.key);
   if (!u) return dupToast('Không tìm thấy tài khoản.');
-  const { hash } = await hashPw(pw, u.salt);
-  if (hash !== u.hash) return dupToast('Sai mật khẩu, chưa bật Admin.');
+  if (!(await acctLogin(auth.name, pw)).ok) return dupToast('Sai mật khẩu, chưa bật Admin.');
   admOn = true; render();
 }
 function admBarHTML() {
@@ -2170,8 +2172,7 @@ async function caroRegister() {
   if (authPass.length > 20) return authFail('Mật khẩu tối đa 20 ký tự.');
   authBusy = true; const key = nameKey(name);
   if (await B.get('users/' + key)) return authFail('Tên "' + name + '" đã có người dùng. Hãy chọn tên khác (tên không phân biệt hoa thường).');
-  const { salt, hash } = await hashPw(authPass);
-  await B.set('users/' + key, { name, salt, hash, createdAt: Date.now() });
+  const l = await acctReg(name, authPass); if (!l.ok) return authFail(l.m); const hash = l.hash;
   await B.set('scores/' + key, { name, win: 0, loss: 0, draw: 0, games: 0 });
   authBusy = false; rankData = null; setAuth({ key, name, hash });
 }
@@ -2180,15 +2181,14 @@ async function caroLogin() {
   if (!name || !authPass) return authFail('Nhập tên và mật khẩu.');
   authBusy = true; const key = nameKey(name), u = await B.get('users/' + key);
   if (!u) return authFail('Tên hoặc mật khẩu không đúng. Chưa có tài khoản thì bấm Đăng ký.');
-  const { hash } = await hashPw(authPass, u.salt);
-  if (hash !== u.hash) return authFail('Tên hoặc mật khẩu không đúng.');
-  authBusy = false; setAuth({ key, name: u.name, hash });
+  const l = await acctLogin(name, authPass); if (!l.ok) return authFail(l.m);
+  authBusy = false; setAuth({ key, name: l.name, hash: l.hash });
 }
 async function caroLogout() { if (cme) await caroLeave(); if (auth) { try { B.set('pres/' + auth.key, null); } catch (e) {} } auth = null; frErr = ''; store().removeItem('caro_auth'); rankData = null; render(); }
 async function resumeAuth() {   // vào lại trang: kiểm tra phiên đăng nhập đã lưu
   const saved = JSON.parse(store().getItem('caro_auth') || 'null'); if (!saved) return;
   const u = await B.get('users/' + saved.key);
-  if (u && u.hash === saved.hash) auth = { key: saved.key, name: u.name, hash: u.hash }; else if (store().getItem('caro_auth') === JSON.stringify(saved)) store().removeItem('caro_auth');   // đừng xoá phiên mới đăng nhập trong lúc chờ
+  if (u && u.hash !== '*' && (u.hash === 'phien' || u.hash === saved.hash)) auth = { key: saved.key, name: u.name, hash: u.hash }; else if (store().getItem('caro_auth') === JSON.stringify(saved)) store().removeItem('caro_auth');   // đừng xoá phiên mới đăng nhập trong lúc chờ
 }
 const pts = x => 3 * (x.win || 0) + (x.draw || 0);
 function rankList() { return Object.entries(rankData || {}).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => pts(b) - pts(a) || (b.win || 0) - (a.win || 0) || (a.games || 0) - (b.games || 0) || String(a.name).localeCompare(String(b.name))); }
@@ -2852,7 +2852,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '202612170010';
+const APP_V = '202612170030';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

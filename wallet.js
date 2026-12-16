@@ -25,6 +25,7 @@ export function planAward(w, game, ref, now) {
 }
 export async function awardWin(B, id, game, ref, now = Date.now(), name = '', opts = {}) {
   if (!idOk(id) || !B || !B.get || !B.update) return { give: 0, why: 'arg' };
+  { let aw = globalThis.__mazooAward; try { aw = aw || (parent !== window && parent.__mazooAward); } catch (e) {} if (aw && B.mode === 'firebase') return aw(id, game, String(ref), name, opts.needAccount); }   // ví do server ghi, client không ghi thẳng được
   if (opts.needAccount) { let u = null; try { u = await B.get('users/' + id); } catch (e) {} if (!u) return { give: 0, why: 'noacct' }; }   // game không có tài khoản riêng (pid ngẫu nhiên theo máy) thì chỉ thưởng khi id là tài khoản thật
   const w = await B.get('wallet/' + id), p = planAward(w, game, ref, now); if (!p.give) return p;
   const u = { ['wallet/' + id + '/c']: p.c, ['wallet/' + id + '/d']: p.d, ['wallet/' + id + '/e']: p.e, ['wallet/' + id + '/h/' + p.rk]: { g: game, a: p.give, t: now } };

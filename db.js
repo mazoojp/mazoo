@@ -36,9 +36,18 @@ class Conn {
     s.cb.add(cb); if (er) s.err.add(er); return () => { if (!s.cb.delete(cb)) return; if (er) s.err.delete(er); if (!s.cb.size) { this.subs.delete(id); this.byN.delete(s.n); if (this.up) this.raw({ a: 'x', n: s.n }); } };
   }
 }
+/* ---- tài khoản và thao tác: server xử lý, trình duyệt không bao giờ thấy mật khẩu băm ---- */
+const WTK = 'farm_wtok', httpBase = db => db.url.replace(/^ws/, 'http').replace(/\/ws$/, '');
+async function pwFlow(db, body) {   // băm mật khẩu ở server chia nhiều lượt
+  let b = body, hai = 0; for (let i = 0; i < 80; i++) { let r, j; try { r = await fetch(httpBase(db) + '/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); j = await r.json(); } catch (e) { if (hai++ < 3) { await new Promise(x => setTimeout(x, 800)); continue; } return { ok: false, m: 'Chưa kết nối được máy chủ, thử lại nhé.' }; } if (j.more) { b = { more: j.more }; continue; } if (!j.token) return { ok: false, m: j.m || 'Chưa được, thử lại nhé.' };
+    try { localStorage.setItem(WTK, JSON.stringify({ id: j.id, token: j.token, exp: j.exp })); } catch (e) {} db.signed = j.token; signIn(db); return { ok: true, key: j.id, name: j.name, hash: 'phien' }; } return { ok: false, m: 'Chưa được, thử lại nhé.' };
+}
+export const login = (db, name, pw) => pwFlow(db, { name, pw }), register = (db, name, pw) => pwFlow(db, { w: 'reg', name, pw }), changePw = (db, name, pw, moi) => pwFlow(db, { w: 'doimk', name, pw, moi });
+export const act = (db, n, g) => db.ask({ a: 'G', n, g }, true);
+export const award = (db, id, g, r, n, na) => db.ask({ a: 'W', id, g, r, n, na: na ? 1 : 0 }, true);
 const apps = new Map();
 export const initializeApp = (cfg, name = '[DEFAULT]') => ({ cfg, name });
-export const getDatabase = () => { const url = window.DB_URL; if (!apps.has(url)) apps.set(url, new Conn(url)); return apps.get(url); };
+export const getDatabase = () => { const url = window.DB_URL; if (!apps.has(url)) { const c = new Conn(url); apps.set(url, c); window.__mazooAward = (...a) => award(c, ...a); } return apps.get(url); };
 export const ref = (db, p = '') => ({ db, p: norm(p) });
 export const orderByKey = () => ({}), limitToFirst = n => ({ first: n }), limitToLast = n => ({ last: n }), startAt = v => ({ from: v }), endAt = v => ({ to: v });
 export const query = (r, ...c) => ({ db: r.db, p: r.p, q: Object.assign({}, r.q, ...c) });

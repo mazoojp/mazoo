@@ -77,13 +77,14 @@ async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
     const V = '1';
-    const { initializeApp } = await import(`./db.js?v=${V}`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
-    const m = await import(`./db.js?v=${V}`);
+    const { initializeApp } = await import(`./db.js?v=2`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=2`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'type'));
     const M = shared ? shared.m : m;
     return { mode: 'firebase',
       update: u => M.update(M.ref(db), JSON.parse(JSON.stringify(u))),
+      login: (n, p) => M.login(db, n, p), register: (n, p) => M.register(db, n, p),
       get: async p => (await M.get(M.ref(db, p))).val(),
       watch: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val())) };
   }
@@ -151,11 +152,12 @@ async function doAuth() {
       if (pw.length < 1) return fail('Hãy nhập mật khẩu.');
       if (pw.length > 20) return fail('Mật khẩu tối đa 20 ký tự.');
       if (await B.get('users/' + key)) return fail('Tên "' + nm + '" đã có người dùng. Hãy chọn tên khác (không phân biệt hoa thường).');
-      const { salt, hash } = await hashPw(pw); await B.update({ ['users/' + key]: { name: nm, salt, hash, createdAt: Date.now() } });
+      let hash; if (B.register) { const l = await B.register(nm, pw); if (!l.ok) return fail(l.m); hash = l.hash; } else { const h = await hashPw(pw); hash = h.hash; await B.update({ ['users/' + key]: { name: nm, salt: h.salt, hash, createdAt: Date.now() } }); }
       return enter({ key, name: nm, hash });
     }
     if (!nm || !pw) return fail('Nhập tên và mật khẩu.');
     const u = await B.get('users/' + key); if (!u) return fail('Tên hoặc mật khẩu không đúng. Chưa có tài khoản thì bấm Đăng ký.');
+    if (B.login) { const l = await B.login(nm, pw); return l.ok ? enter({ key, name: l.name, hash: l.hash }) : fail(l.m); }
     const { hash } = await hashPw(pw, u.salt); if (hash !== u.hash) return fail('Tên hoặc mật khẩu không đúng.');
     return enter({ key, name: u.name, hash });
   } catch (e) { fail('Chưa kết nối được. Thử lại sau.'); }
@@ -170,7 +172,7 @@ async function boot() {
   B = await makeBackend();
   if (ASQ && B.mode === 'local') { pid = 'as_' + ASQ.replace(/\W/g, '').slice(0, 10); myName = ASQ.slice(0, 14); return boot2(); }
   let saved = null; try { saved = JSON.parse(localStorage.getItem('caro_auth') || 'null'); } catch (e) {}
-  if (saved) { try { const u = await B.get('users/' + saved.key); if (u && u.hash === saved.hash) { pid = saved.key; myName = u.name; return boot2(); } } catch (e) {} try { localStorage.removeItem('caro_auth'); } catch (e) {} }
+  if (saved) { try { const u = await B.get('users/' + saved.key); if (u && u.hash !== '*' && (u.hash === 'phien' || u.hash === saved.hash)) { pid = saved.key; myName = u.name; return boot2(); } } catch (e) {} try { localStorage.removeItem('caro_auth'); } catch (e) {} }
   authView();
 }
 function boot2() {

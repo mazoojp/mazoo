@@ -170,7 +170,7 @@ export const NOTE_MAX = 40;
 export const cleanNote = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
 const hasLink = t => /(https?:|www\.|\.(com|net|org|vn|jp|xyz|io)\b)/i.test(t);
 export const DAILY_PRANKS = 30, PRANK_CD = 10 * MIN, NOTE_MS = 3 * HOUR, DUMP_CD = 3 * HOUR, DUMP_DAILY = 3, PILL_DAILY = 5;   // 16/12/2026 (chốt lại): ỉa TỰ NHIÊN 3 lần/ngày, mỗi lần cách nhau 3 giờ; thuốc tiêu chảy: uống là ỉa liền, không hồi chiêu, không tính vào lượt tự nhiên; hết lượt ngày hoặc đang hồi chiêu thì UỐNG 💊 thuốc tiêu chảy để ỉa tiếp (không cần đợi hồi chiêu), tối đa PILL_DAILY viên mỗi ngày
-const CATCHABLE = new Set(['dogsteal', 'stasteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'bug', 'poo', 'dump', 'fright', 'note']);
+const CATCHABLE = new Set(['dogsteal', 'stasteal', 'steal', 'egg', 'duckegg', 'pork', 'milk', 'antler', 'scale', 'bug', 'poo', 'dump', 'fright', 'note']);
 export const isCatchable = k => CATCHABLE.has(k);
 
 export const NPCS = [
@@ -189,7 +189,7 @@ export const dayOf = now => Math.floor((now + 7 * HOUR) / (24 * HOUR));   // đ�
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
 
 export function newFarm(name, now) {
-  return { name: String(name || 'Nông dân').slice(0, 16), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, hp: {}, hd: { d: 0, n: 0, o: {} }, dg: { d: 0, n: 0, t: 0 }, gx: {}, ann: {}, annv: 1, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
+  return { name: String(name || 'Nông dân').slice(0, 20), xp: 0, lv: 1, gold: 60, n: START_PLOTS, p: {}, inv: {}, st: {}, log: {}, seen: now, day: 0, streak: 0, ds: { d: 0, n: 0 }, dp: { d: 0, n: 0 }, cd: {}, pen: {}, tt: 0, pk: 0, rn: 0, rd: {}, rps: { d: 0, n: 0 }, sk: 0, dc: {}, ti: 0, up: {}, ck: 0, fa: { lv: 0, j: {} }, wk: 0, ll: 0, sale: {}, gift: {}, hp: {}, hd: { d: 0, n: 0, o: {} }, dg: { d: 0, n: 0, t: 0 }, gx: {}, ann: {}, annv: 1, ol: {}, rs: { w: 0, l: 0, gw: 0, gl: 0 }, earn: 0, av: '', ms: 0, made: now, an: {}, fz: {}, ps: {}, trap: 0 };
 }
 export function norm(F) {
   F = F || {}; F.p = F.p || {}; F.inv = F.inv || {}; F.st = F.st || {}; F.log = F.log || {}; F.cd = F.cd || {}; F.pen = F.pen || {};
@@ -206,7 +206,8 @@ export function norm(F) {
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'statue' && !(F.tg[m.tg])) delete F.ml[k];   // tin rao tượng mà tượng không còn trong kho thì bỏ
   for (const [k, d] of Object.entries(F.tg)) if (d && d.s && !Object.values(F.ml).some(m => m && m.c === 'statue' && m.tg === k)) d.s = 0;
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
-  F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có) F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
+  F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có)
+  F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
 
@@ -586,6 +587,7 @@ export function buyAnimal(F, kind, now) {
   const P = F.an[kind]; P.cap = D.capMax; penTick(F, kind, now);
   /* 18/12/2026 (chủ web): con vật chết (đói hoặc bị ỉa bậy) KHÔNG chặn mua con mới: tự chôn xác khi mua. Chỉ chó chết mới phải đợi 7 ngày. */
   const bk = fxOn(F, 'dump', e => e.p === kind).map(([k]) => k); if (bk.length || P.dead) { bk.forEach(k => { F.log[k].done = 1; }); P.n = Math.max(0, P.n - bk.length); P.dead = 0; }
+  if (P.n <= 0) P.hb = now;   /* chuồng trống lâu ngày: đồng hồ đói tính lại từ con mới, nếu không con vừa mua chết ngay */
   if (P.n >= P.cap) return no(`Chuồng đã đầy (${P.cap} con).`);
   const c = animalCost(F, kind); if (F.gold < c) return no(`Cần ${c} xu mua con ${D.a.toLowerCase()} này.`);
   F.gold -= c; P.n++; return ok(`Đã mua một con ${D.a.toLowerCase()} ${D.e}`, { keys: bk });
@@ -1094,9 +1096,9 @@ export const UPS = {
   dog: { hidden: true, n: 'Chó săn', e: '🐕‍🦺', d: 'Nâng chó vượt cấp 5 thường (tối đa 50%): tỉ lệ cắn 75%/82%/90% và tiền phạt kẻ trộm ×1,5/×2/×3. Chó săn bị trộm được bằng Rọ chó săn I/II/III.', lv: [{ cost: 20000, bite: 0.75, fine: 1.5 }, { cost: 100000, bite: 0.82, fine: 2 }, { cost: 500000, bite: 0.9, fine: 3 }] },
   sprout: { n: 'Chó cày (giục cây)', e: '🦮', d: 'Chó làm ruộng: RÚT NGẮN thời gian trồng của cây gieo từ giờ (mọi cây trừ cà rốt): cấp I −5%, cấp II −10%, cấp III −15%, cộng thêm với tượng Thần Nông và tưới nước (thời gian tối thiểu còn 30%). Cây đang trồng giữ nguyên. Không cắn kẻ trộm, mỗi vườn một con. CÓ THỂ BỊ TRỘM bằng rọ riêng (Rọ chó lùa) cấp tương ứng (vào Kho chó kẻ trộm, về chùa sau 7 ngày nếu không nuôi/rao).', lv: [{ cost: 50000, cut: 0.05 }, { cost: 250000, cut: 0.1 }, { cost: 1250000, cut: 0.15 }]   /* 17/12/2026 (chủ web: tăng giá loại chó thứ 3): ×2,5 so với 20k/100k/500k */ },
   herd: { n: 'Chó lùa (chăn gia cầm, gia súc)', e: '🐕‍🦺', d: 'Chó chăn nuôi: RÚT NGẮN thời gian đẻ của mọi chuồng (gà, vịt, heo, bò, hươu, rồng): cấp I −10%, cấp II −20%, cấp III −30% thời gian ra sản phẩm. Không cắn kẻ trộm (chó giữ nhà lo việc đó). Mỗi vườn một con, nâng cấp bằng xu. CÓ THỂ BỊ TRỘM bằng rọ riêng cấp tương ứng (vào Kho chó kẻ trộm, về chùa sau 7 ngày nếu không nuôi/rao).', lv: [{ cost: 20000, cut: 0.1 }, { cost: 100000, cut: 0.2 }, { cost: 500000, cut: 0.3 }] },
-  tough: { n: 'Tường rào kiên cố', e: '🧱', cost: 50000, d: 'Rào tre mua về giữ vườn 6 giờ (thay vì 2 giờ)' },
+  tough: { n: 'Tường rào kiên cố', e: '🧱', cost: 50000, d: 'Rào tre dựng lên giữ vườn lâu GẤP 3 lần' },
   cam: { n: 'Camera an ninh', e: '🎥', cost: 200000, d: 'Mọi kẻ trộm/phá vườn bạn đều bị chụp mặt và phạt thêm ngay, không cần bắt quả tang' },
-  trapx: { n: 'Bẫy cỡ lớn', e: '🪤', cost: 30000, d: 'Bẫy kẹp sập 80% (thay vì 60%) và phạt gấp đôi' },
+  trapx: { n: 'Bẫy cỡ lớn', e: '🪤', cost: 30000, d: 'Bẫy kẹp sập 80% (bẫy thường 20% đến 50% tuỳ cấp) và phạt gấp đôi' },
 };
 /* 17/12/2026 (chủ web): MỖI LOẠI CHÓ có RỌ BẮT RIÊNG: Chó lùa (herd) và Chó cày (sprout), mỗi loại 3 rọ theo cấp I/II/III, rọ cấp N bắt được chó cấp N trở xuống của đúng loại đó. Giá rọ = 2 × tổng tiền đã nâng cấp con chó cấp đó (gấp đôi giá trị, như các rọ chó giữ nhà). */
 export const TYTOOL = { herd: 'Rọ chó lùa', sprout: 'Rọ chó cày' };
@@ -1263,13 +1265,14 @@ export function vfBuy(F, g, sold, now, ver = VF_VER) {
   const left = VF_SLOTS - (((sold && sold[k]) || 0) + 1);
   return ok(`🏗️ Bạn mua 1 suất ${VF_TYPES[k].n} (${fmN(price)} xu + nguyên liệu), sẽ nhận về ${out} ${GOODS[g].n} ${GOODS[g].e}. Bạn có ${V.s[k]}/${VF_MAX_PER} suất ở xưởng này.${left <= 0 ? ' 🎉 Bán hết suất, xưởng mở cửa!' : ` Còn ${left} suất.`}`, { type: k, opened: left <= 0 });
 }
-export function vfClaim(F, sold, now) {
+/* openAt: {loại: lúc xưởng mở cửa}; ngày trước khi mở không được tính. Bỏ trống (chế độ thử) thì tính từ ngày góp vốn */
+export function vfClaim(F, sold, now, openAt) {
   const V = F.vf; if (!V || !Object.values(V.s || {}).some(n => n > 0)) return no('Bạn chưa đầu tư vào Xưởng làng nào.');
-  const today = dayOf(now), days = Math.min(VF_MAX_DAYS, today - (V.d || today));
-  const opened = Object.keys(RECIPES).filter(g => (V.q || {})[g] > 0 && vfOpen(sold, vfTypeOf(g))); if (!opened.length) return no('Xưởng của bạn chưa mở (chờ bán hết suất) hoặc không còn nguyên liệu chờ chế biến.');
-  if (days < 1) return no('Hôm nay bạn đã nhận hàng rồi, mai nhận tiếp nhé.');
-  const xpGot = {}; for (const g of opened) { const k = vfTypeOf(g); if (xpGot[k] != null) continue; const left = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)), dk = Math.min(days, left); xpGot[k] = dk; }
-  const got = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * days); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[g] = (F.inv[g] || 0) + take; got[g] = take; }
+  const today = dayOf(now), dOf = k => Math.max(0, Math.min(VF_MAX_DAYS, today - Math.max(V.d || today, openAt ? (openAt[k] == null ? today : dayOf(+openAt[k] || 0)) : 0)));
+  const open0 = Object.keys(RECIPES).filter(g => (V.q || {})[g] > 0 && vfOpen(sold, vfTypeOf(g))), opened = open0.filter(g => dOf(vfTypeOf(g)) >= 1); if (!open0.length) return no('Xưởng của bạn chưa mở (chờ bán hết suất) hoặc không còn nguyên liệu chờ chế biến.');
+  if (!opened.length) return no(today > (V.d || today) ? 'Xưởng vừa mở cửa hôm nay, mai bắt đầu có hàng nhé.' : 'Hôm nay bạn đã nhận hàng rồi, mai nhận tiếp nhé.');
+  const xpGot = {}; for (const g of opened) { const k = vfTypeOf(g); if (xpGot[k] != null) continue; const left = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)), dk = Math.min(dOf(k), left); xpGot[k] = dk; }
+  const got = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * dOf(vfTypeOf(g))); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[g] = (F.inv[g] || 0) + take; got[g] = take; }
   V.d = today; V.dd = { ...(V.dd || {}) }; const xpLines = []; let xpTot = 0;
   for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const x = VF_TYPES[k].xpd * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${dk} ngày × ${fmN(VF_TYPES[k].xpd)}`); }
   if (xpTot > 0) addXp(F, xpTot);
@@ -1503,7 +1506,7 @@ export function settleSales(F) {
     if (x && THING[x.c]) { const ak = String(x.bn || '?') + '|' + x.c + '|' + (x.xc || ''); const o = agg[ak] || (agg[ak] = { n: String(x.bn || '?').slice(0, 24), c: x.c, q: 0, g: 0, xc: x.xc || '', xn: 0 }); o.q += qq; o.g += gg; o.xn += Math.floor(+x.xn) || 0; }
     if (x && THING[x.c]) tlAdd(F, 's' + sk, { t: +x.t || keyTime(sk) || Date.now(), k: 'sold', n: String(x.bn || '?').slice(0, 24), c: x.c, q: qq, g: gg, ...(x.xc && THING[x.xc] ? { xc: x.xc, xn: Math.floor(+x.xn) || 0 } : {}) });
     if (x && x.xc && THING[x.xc]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x.xn) || 0)); if (xn) { F.inv[x.xc] = (F.inv[x.xc] || 0) + xn; xi += xn; } }
-    const ks = Object.keys(F.ml), k = x && x.s != null && F.ml[x.s] ? String(x.s) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng
+    const ks = Object.keys(F.ml), k = x && x.s != null ? (F.ml[x.s] && F.ml[x.s].c === x.c ? String(x.s) : undefined) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng; đơn có ghi ô mà ô đã trống (chó, tượng đã giao đi) thì thôi, KHÔNG trừ sang tin khác
     if (k != null) per[k] = (per[k] || 0) + qq;
   }
   F._sd = Object.values(agg).sort((a, b) => b.g - a.g);   // chi tiết lần bán vừa nhận (không lưu)
@@ -1610,7 +1613,8 @@ export function stealDog(V, M, myId, rnd, now, ty = 'guard') {
     return logIt(V, M, myId, now, { ok: true, take: 0, m: m2, c: 'dog' }, 'dogsteal', { dk: dk2, ty, on: tag2 }, rnd);
   }
   const tier = dogTier(V), tk = dogToolFor(M, tier), gl = glv(V, 'dog'), ul = upLv(V, 'dog'); useGear(M, tk); M._g = (M._g || []).filter(k => k !== tk); const dg0 = V.dog; V.dog = 0; V.dgl = now; V.dgr = 'st';
-  V.up = V.up || {}; V.up.g_dog = 0; V.up.dog = 0;   // chó mang theo cấp của nó: chủ mất luôn các nâng cấp chó (mua lại được ở chợ) addXp(M, 2); M.pk = (M.pk || 0) + 1;
+  V.up = V.up || {}; V.up.g_dog = 0; V.up.dog = 0;   // chó mang theo cấp của nó: chủ mất luôn các nâng cấp chó (mua lại được ở chợ)
+  addXp(M, 2); M.pk = (M.pk || 0) + 1;
   // chó KHÔNG tự bán: cất vào kho chó của kẻ trộm (ghi rõ nhà cũ), muốn thì nuôi (nếu chưa có chó) hoặc rao bán ở chợ
   M.dk = M.dk || {}; const dk = 'd' + now.toString(36) + Math.floor(rnd() * 46656).toString(36); const tag = String(V.dn || V.name).slice(0, 24), ov = V.dv || ''; V.dn = ''; V.dv = '';
   M.dk[dk] = { o: tag, oid: ov || V.id, t: now, lv: tier, gl, ul, ...((ov || V.id) === myId ? {} : { x: 1, st: now }) };   // x/st: chó TRỘM, quá DOG_PAGODA_D ngày không nuôi/rao bán thì về chùa   // chó nhà người khác đang nuôi: giữ nguyên CHỦ GỐC
@@ -1900,7 +1904,8 @@ export function takePen(F) { let t = 0; for (const [k, v] of Object.entries(F.pe
 /* giữ 30 mục mới nhất nhưng KHÔNG xoá mục còn hiệu lực (giấy dán 3 giờ, ném phân/ỉa bậy/thả sâu 24 giờ, dọa thú); tổng tối đa 200. Trả danh sách khoá đã xoá. */
 export function pruneLog(F, keep = 30, now = Date.now()) {
   const win = { note: NOTE_MS, poo: 24 * HOUR, dump: 24 * HOUR, bug: 24 * HOUR, fright: SCARE_MS };
-  const prot = e => !!win[e.k] && now - (e.t || 0) < win[e.k] && !e.caught && !(e.k === 'note' && e.done);
+  const still = e => e.k === 'dump' && !e.done && !e.caught && (e.p ? F.an && F.an[e.p] && F.an[e.p].n > 0 : F.p && F.p['p' + e.i] && (e.t || 0) >= F.p['p' + e.i].at);   /* cây/con vật còn đang chết vì mục này: xoá đi là nó sống lại */
+  const prot = e => still(e) || (!!win[e.k] && now - (e.t || 0) < win[e.k] && !e.caught && !(e.k === 'note' && e.done));
   const ks = Object.keys(F.log).sort((a, b) => (F.log[a].t || 0) - (F.log[b].t || 0)), gone = [];
   for (let n = ks.length, i = 0; i < ks.length && n > keep; i++) if (!prot(F.log[ks[i]])) { delete F.log[ks[i]]; gone.push(ks[i]); n--; }
   const rest = ks.filter(k => F.log[k]); while (rest.length > 200) { const k = rest.shift(); delete F.log[k]; gone.push(k); }
@@ -2050,4 +2055,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0 } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });

@@ -74,7 +74,7 @@
 <script src="config.js?v=2"></script>
 <script type="module">
 import * as R from './sh_rules.js?v=4';
-import { awardWin as walletAward } from './wallet.js?v=2';
+import { awardWin as walletAward } from './wallet.js?v=3';
 const { CHARS, FACTION, AREAS, EQUIP, CARD_NAME, CARD_DESC, MIN, MAX } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
@@ -102,8 +102,8 @@ async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
     const V = '1';
-    const { initializeApp } = await import(`./db.js?v=${V}`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
-    const m = await import(`./db.js?v=${V}`);
+    const { initializeApp } = await import(`./db.js?v=2`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=2`);
     let shared = null; try { if (parent !== window && parent.__fb) shared = parent.__fb; } catch (e) {}   // chung kết nối với trang chính nếu nhúng iframe
     const db = shared ? shared.db : m.getDatabase(initializeApp(cfg, 'sh'));
     const M = shared ? shared.m : m;   // dùng đúng bản thư viện của trang chính khi chung kết nối (trộn hai bản thì Firebase báo lỗi)
@@ -455,7 +455,7 @@ async function adoptAccount() {
   if (asParam) return;   // ?as=Ten chỉ để thử nhiều người trên một máy
   let saved = null; try { saved = JSON.parse(localStorage.getItem('caro_auth') || 'null'); } catch (e) {}
   acct = null;
-  if (saved && saved.key) { try { const un = await B.get('users/' + saved.key); if (un && un.hash === saved.hash) acct = { key: saved.key, name: un.name }; } catch (e) {} }
+  if (saved && saved.key) { try { const un = await B.get('users/' + saved.key); if (un && un.hash !== '*' && (un.hash === 'phien' || un.hash === saved.hash)) acct = { key: saved.key, name: un.name }; } catch (e) {} }
   if (acct) { pid = acct.key; myName = acct.name; } else { pid = devPid; }
 }
 await adoptAccount();
