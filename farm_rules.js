@@ -1325,7 +1325,8 @@ function defend(V, M, now, rnd, c, w) {
   const cn = (THING[c] || {}).n || '', o = { v: V.name, c: cn.toLowerCase() };
   let trapHit = (V.trap || 0) > 0 && rnd() < Math.max(guardRate(V, 'trap'), upLv(V, 'trapx') ? 0.8 : 0); if (trapHit && useGear(M, 'probe') && rnd() < (upLv(V, 'trapx') ? 0.6 : 1)) trapHit = false;   // que dò bẫy: tránh được, bẫy vẫn còn
   if (trapHit) { V.trap--; const fine = Math.min(M.gold, (50 + 10 * M.lv) * (upLv(V, 'trapx') ? 2 : 1)); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
-  if (V.dogAlways || active(V, 'dog', now)) { const dl = upLv(V, 'dog'), DG = dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < DG.bite; if (bite && useGear(M, 'bone') && rnd() < (dl >= 3 ? 0.5 : 1)) bite = false;   // xương nướng
+  const mainOn = V.dogAlways || active(V, 'dog', now), xOn = dxOn(V, now);   // chó phụ (chó của người khác nuôi cùng): cộng thêm % cắn
+  if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite && useGear(M, 'bone') && rnd() < (dl >= 3 ? 0.5 : 1)) bite = false;   // xương nướng
     if (bite) { const fine = Math.min(M.gold, Math.floor((20 + 10 * M.lv) * DG.fine)); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
   { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = Math.min(M.gold, 30); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
   if (active(V, 'scare', now) && rnd() < guardRate(V, 'scare') && !useGear(M, 'mask')) { const fine = Math.min(M.gold, 3 + M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
@@ -1370,30 +1371,51 @@ export function stealDog(V, M, myId, rnd, now) {
   const m = `🐕 Bạn trộm được chó nhà ${tag}!${had ? ' Nhà bạn đã có chó rồi, để tránh 2 con cắn nhau, con mới trộm được cất vào kho chó.' : ' Con chó được cất vào kho chó.'} Vào Kho để ${had ? 'rao bán ở Chợ' : 'nuôi hoặc rao bán ở Chợ'} (chó ghi rõ là chó nhà ${tag}).`;
   return logIt(V, M, myId, now, { ok: true, take: 0, m, c: 'dog' }, 'dogsteal', { dg: dg0, dk, gl, ul, on: tag, ov }, rnd);
 }
+/* ---- CHÓ PHỤ (18/12/2026, chủ web): nhà đã có chó thì có thể nuôi thêm TỐI ĐA 1 chó nữa (trộm/mua về), cộng thêm tỉ lệ cắn bằng 1/4 tỉ lệ cắn của chó nhà CÙNG CẤP (chó cấp cao cộng nhiều hơn, luôn thấp hơn chó nhà cùng cấp). F.dx = { t: no đến, dn, dv: chủ gốc, gl, ul, lv }. Chủ gốc dắt về không cần dụng cụ và không bị bẫy hay chó cắn. ---- */
+export const DX_FRAC = 0.25;
+export const dxState = (F, now) => { const x = F && F.dx; if (!x || !(+x.t > 0)) return { s: 'none' }; if (x.t > now) return { s: 'fed', left: x.t - now }; if (now - x.t < DOG_STARVE) return { s: 'hungry', left: DOG_STARVE - (now - x.t) }; return { s: 'dead' }; };
+export const dxOn = (F, now) => dxState(F, now).s === 'fed';
+export const dxAlive = (F, now) => { const s = dxState(F, now).s; return s === 'fed' || s === 'hungry'; };
+export const dxRate = x => { const ul = Math.min(3, Math.floor(+(x && x.ul) || 0)); return ul > 0 ? UPS.dog.lv[ul - 1].bite : GUARD.dog.rate[Math.max(0, Math.min(GUARD_MAX, Math.floor(+(x && x.gl) || 0)))]; };
+export const dxBonus = (V, mainOn) => { const r = dxRate(V && V.dx); return mainOn ? r * DX_FRAC : r; };
+export function feedDx(F, now) {
+  const st = dxState(F, now); if (st.s === 'none' || st.s === 'dead') return no('Bạn chưa có chó phụ để cho ăn.');
+  if (st.s === 'fed' && st.left > DOG_CAP - DOG_FEED) return no('Chó phụ đang no căng bụng rồi, lát nữa hãy cho ăn.');
+  if (F.gold < DOG_FOOD) return no(`Thức ăn cho chó ${DOG_FOOD} xu, bạn chưa đủ.`);
+  F.gold -= DOG_FOOD; F.dx.t = Math.max(F.dx.t, now) + DOG_FEED; return ok(st.s === 'hungry' ? '🍖 Chó phụ đói ngấu nghiến bữa ăn!' : '🍖 Chó phụ ăn no, vẫy đuôi rối rít!');
+}
+export function dxTick(F, now) { if (dxState(F, now).s === 'dead') { F.dx = null; delete F.dx; return true; } return false; }   // chó phụ chết đói thì mất, không bị cấm mua chó
 /* kho chó: nuôi (khi chưa có chó) hoặc rao bán */
 export function adoptDog(F, key, now) {
   const d = F.dk && F.dk[key]; if (!d) return no('Con chó này không còn trong kho.'); if (d.l) return no('Chó đang rao bán ở chợ, gỡ xuống rồi hãy nuôi.');
-  const st = dogState(F, now); if (st.s === 'fed' || st.s === 'hungry') return no('Nhà bạn đã có chó rồi, tránh 2 con cắn nhau. Rao bán con này ở Chợ nhé.');
+  const st = dogState(F, now);
+  if (st.s === 'fed' || st.s === 'hungry') {   // 18/12/2026: đã có chó nhà thì con này làm CHÓ PHỤ (tối đa 1): cộng thêm % cắn
+    if (dxAlive(F, now)) return no('Nhà bạn đã có 2 chó (một chó nhà và một chó phụ) rồi. Rao bán con này ở Chợ nhé.');
+    const own2 = !!d.oid && d.oid === F.id; F.dx = { t: now + DOG_FEED, dn: own2 ? '' : String(d.o || '').slice(0, 24), dv: own2 ? '' : String(d.oid || ''), gl: Math.min(GUARD_MAX, Math.floor(+d.gl || 0)), ul: Math.min(3, Math.floor(+d.ul || 0)), lv: Math.floor(+d.lv || 0) }; delete F.dk[key];
+    return ok(`🐕 Đã nuôi chó phụ nhà ${d.o}: cộng thêm +${Math.round(dxBonus(F, true) * 1000) / 10}% tỉ lệ cắn kẻ trộm.${own2 ? '' : ' Chủ cũ ghé vườn là có thể dắt nó về, không cần dụng cụ gì.'} Nhớ cho nó ăn mỗi ngày nhé.`);
+  }
   F.up = F.up || {}; if ((+d.gl || 0) > glv(F, 'dog')) F.up.g_dog = Math.min(GUARD_MAX, Math.floor(+d.gl)); if ((+d.ul || 0) > upLv(F, 'dog')) F.up.dog = Math.min(3, Math.floor(+d.ul));
   const own = !!d.oid && d.oid === F.id; F.dn = own ? '' : String(d.o || '').slice(0, 24); F.dv = own ? '' : String(d.oid || ''); delete F.dk[key]; F.dog = now + DOG_FEED; return ok(`🐕 Đã nuôi chó nhà ${d.o}${(d.lv || 0) >= 2 ? ` (cấp ${d.lv})` : ''}!${own ? '' : ' Đây không phải chó của bạn: chủ cũ ghé vườn là có thể dắt nó về, không cần dụng cụ gì.'} Nhớ cho nó ăn mỗi ngày nhé.`);
 }
 /* 18/12/2026 (chủ web): chó trộm về / mua ở chợ về vẫn nuôi trong vườn được (F.dv = mã chủ gốc, F.dn = tên nhà gốc) nhưng KHÔNG phải chó của mình: CHỦ GỐC ghé vườn là dắt về được, không cần dụng cụ, chó mừng vẫy đuôi theo chủ cũ về nhà (mang theo cấp nâng cấp). Nhà chủ gốc đã có chó khác thì chưa dắt về được. */
-export const dogClaimable = (V, myId) => !!V && !V.dogAlways && !!V.dv && V.dv === myId && (dogState(V, Date.now()).s === 'fed' || dogState(V, Date.now()).s === 'hungry');
+export const dogClaimable = (V, myId) => !!V && !V.dogAlways && ((!!V.dv && V.dv === myId && (dogState(V, Date.now()).s === 'fed' || dogState(V, Date.now()).s === 'hungry')) || (!!(V.dx && V.dx.dv) && V.dx.dv === myId && dxAlive(V, Date.now())));
+const claimSlot = (V, myId, now) => (V.dv && V.dv === myId && (dogState(V, now).s === 'fed' || dogState(V, now).s === 'hungry') ? 'main' : V.dx && V.dx.dv === myId && dxAlive(V, now) ? 'dx' : '');
 export function canClaimDog(V, M, myId, now) {
   if (!V || V.id === myId) return 'Đây là vườn của bạn.'; if (V.dogAlways) return 'Chó của người máy.';
-  const st = dogState(V, now); if (st.s !== 'fed' && st.s !== 'hungry') return 'Vườn này không có chó để dắt.';
-  if (!V.dv || V.dv !== myId) return 'Đây không phải chó nhà bạn.';
-  const ms = dogState(M, now); if (ms.s === 'fed' || ms.s === 'hungry') return 'Nhà bạn đã có chó rồi, tránh 2 con cắn nhau. Hãy để chó nhà này lại hoặc rao bán chó đang nuôi trước.';
+  const sl = claimSlot(V, myId, now); if (!sl) return (V.dv === myId || (V.dx && V.dx.dv === myId)) ? 'Vườn này không có chó để dắt.' : 'Đây không phải chó nhà bạn.';
+  const ms = dogState(M, now), mainFree = !(ms.s === 'fed' || ms.s === 'hungry'); if (!mainFree && dxAlive(M, now)) return 'Nhà bạn đã có đủ 2 chó rồi, hãy rao bán bớt rồi hãy dắt chó nhà về.';
   return '';
 }
 export function claimDog(V, M, myId, now) {
   const why = canClaimDog(V, M, myId, now); if (why) return no(why);
-  const gl = Math.max(+(V.up && V.up.g_dog) || 0, 0), ul = Math.max(+(V.up && V.up.dog) || 0, 0);
-  M.dog = V.dog; M.dn = ''; M.dv = ''; M.up = M.up || {}; M.up.g_dog = Math.max(+M.up.g_dog || 0, gl); M.up.dog = Math.max(+M.up.dog || 0, ul);
-  V.dog = 0; V.dn = ''; V.dv = ''; V.up = V.up || {}; V.up.g_dog = 0; V.up.dog = 0;
+  const sl = claimSlot(V, myId, now), ms = dogState(M, now), mainFree = !(ms.s === 'fed' || ms.s === 'hungry');
+  const t0 = sl === 'main' ? V.dog : V.dx.t, gl = sl === 'main' ? Math.max(+(V.up && V.up.g_dog) || 0, 0) : Math.floor(+V.dx.gl || 0), ul = sl === 'main' ? Math.max(+(V.up && V.up.dog) || 0, 0) : Math.floor(+V.dx.ul || 0);
+  if (mainFree) { M.dog = t0; M.dn = ''; M.dv = ''; M.up = M.up || {}; M.up.g_dog = Math.max(+M.up.g_dog || 0, gl); M.up.dog = Math.max(+M.up.dog || 0, ul); }
+  else M.dx = { t: t0, dn: '', dv: '', gl: Math.min(GUARD_MAX, gl), ul: Math.min(3, ul), lv: 0 };   // nhà đã có 1 chó: chó nhà về làm chó phụ
+  if (sl === 'main') { V.dog = 0; V.dn = ''; V.dv = ''; V.up = V.up || {}; V.up.g_dog = 0; V.up.dog = 0; } else { V.dx = null; delete V.dx; }
   const key = 'l' + now.toString(36) + String(myId).slice(-3) + 'b', entry = { k: 'dogback', by: myId, bn: String(M.name || '?').slice(0, 20), c: 'dog', n: 0, t: now };
   V.log = V.log || {}; V.log[key] = entry;
-  return ok(`🐕💕 Chó nhà bạn mừng rỡ vẫy đuôi, nhận ra chủ cũ và ríu rít theo bạn về nhà! Bạn đã dắt nó về từ vườn ${V.name}.`, { log: { key, entry }, gl, ul });
+  return ok(`🐕💕 Chó nhà bạn mừng rỡ vẫy đuôi, nhận ra chủ cũ và ríu rít theo bạn về nhà! Bạn đã dắt nó về từ vườn ${V.name}. (Dắt chó nhà mình về không bị bẫy hay chó cắn.)`, { log: { key, entry }, gl, ul, slot: sl });
 }
 export function listDog(F, key, price, now) {
   const d = F.dk && F.dk[key]; if (!d) return no('Con chó này không còn trong kho.'); if (d.l) return no('Chó này đang rao bán rồi.');
