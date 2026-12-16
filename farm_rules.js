@@ -836,6 +836,7 @@ export function townOrders(d) {
 export const orderDone = (F, now) => (F.od && F.od.d === dayOf(now) ? Object.values(F.od.done || {}) : []);
 export const orderHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function deliverOrder(F, i, now) {
+  { const j = jailNo(F, now); if (j) return no(j); }
   const d = dayOf(now), o = townOrders(d)[i]; if (!o) return no('Đơn này không có.');
   if (!F.od || F.od.d !== d) F.od = { d, done: [] }; if (!Array.isArray(F.od.done)) F.od.done = Object.values(F.od.done || {});
   if (F.od.done.includes(i)) return no('Bạn đã giao đơn này hôm nay rồi.');
@@ -903,12 +904,14 @@ export const shipLeft = (F, now) => (F.ob && F.ob.sh ? Math.max(0, (+F.ob.sh.t |
 export const REROLL_DAILY = 3;
 export const rerollLeft = (F, now) => { const r = F.ob && F.ob.rr; return r && r.d === dayOf(now) ? Math.max(0, REROLL_DAILY - (+r.n || 0)) : REROLL_DAILY; };
 export function rerollOrder(F, slot, now) {
+  { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F), o = B.o[slot]; if (!o) return no('Đơn này không có hoặc đang trên đường giao.');
   if (rerollLeft(F, now) <= 0) return no(`Hôm nay bạn đã đổi ${REROLL_DAILY} đơn rồi, mai đổi tiếp nhé.`);
   const d = dayOf(now); if (!B.rr || B.rr.d !== d) B.rr = { d, n: 0 }; B.rr.n++; B.o[slot] = genOrder(F, B.s++);
   return ok(`🔄 Đã bỏ đơn của ${o.who} và nhận đơn mới (hôm nay còn ${rerollLeft(F, now)} lần đổi).`);
 }
 export function sendOrder(F, slot, now) {
+  { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F); if (B.sh) return no('Đang có một đơn trên đường giao, đợi giao xong rồi gửi tiếp nhé.');
   const o = B.o[slot]; if (!o) return no('Đơn này không có.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${(THING[k] || MATS[k] || { n: k }).n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
@@ -964,6 +967,7 @@ export const genVip = (F, n) => vipOrder(vipSeed(F, n), n);   // bậc theo số
 export function ensureVip(F) { const B = F.ob; if (B && (!B.vo || !B.vo.tr) && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }   // đơn VIP kiểu cũ (ngẫu nhiên, chưa có bậc) đang chờ thì đổi một lần sang đơn cố định theo bậc
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function sendVip(F, now) {
+  { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F); if (B.vs) return no(`Đơn VIP trước vẫn đang trên đường giao, còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ nữa shipper mới giao xong.`);
   const o = B.vo; if (!o) return no('Chưa có đơn VIP nào.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].n}`);
@@ -1027,7 +1031,7 @@ export const jailLeft = (F, now) => (F && F.jl && +F.jl.u > now ? +F.jl.u - now 
 export const bailCost = (F, now) => Math.ceil(jailLeft(F, now) / MIN) * JAIL_BAIL_PER_MIN;
 export function jailCheck(F, id, now) {
   const d = JAIL_SENTENCES[String(id || '').toLowerCase()]; if (!d || F.jl) return null;
-  F.jl = { u: now + d, d }; return `🚔 Công an phát hiện bạn khai thác lỗi Chợ để nhận xu khống! Bạn bị giam ${Math.round(d / MIN)} phút. Trong lúc giam bạn không mua bán ở Chợ, không tặng quà, không đi trộm/quậy. Nộp phạt ${bailCost(F, now)} xu để ra ngay.`;
+  F.jl = { u: now + d, d }; return `🚔 Công an phát hiện bạn khai thác lỗi Chợ để nhận xu khống! Bạn bị giam ${Math.round(d / MIN)} phút. Trong lúc giam bạn không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không đi trộm/quậy. Nộp phạt ${bailCost(F, now)} xu để ra ngay.`;
 }
 export function payBail(F, now) {
   const left = jailLeft(F, now); if (!left) return no('Bạn không ở trong nhà giam.');

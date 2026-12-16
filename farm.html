@@ -179,7 +179,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=72';
+import * as R from './farm_rules.js?v=73';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -1084,7 +1084,7 @@ function render() {
   const tabs = [['home', '🏠', 'Home'], ['farm', '🌱', 'Vườn'], ['pen', '🐔', 'Chuồng'], ['inv', '📦', 'Kho'], ['shop', '🛒', 'Cửa hàng'], ['od', '📋', 'Đơn hàng'], ['mk', '🏪', 'Chợ'], ['near', '🏘️', 'Hàng xóm']].map(([k, ic, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') || (k === 'home' && SUBVIEWS.includes(view) && view !== 'mk' && view !== 'od') ? 'on' : ''}" data-a="tab" data-k="${k}"><span class="ti">${ic}</span><span>${n}${k === 'home' && Object.values(F.log).some(e => (e.k === 'steal' || e.k === 'dogsteal') && now() - e.t < 3600e3) ? ' 🔴' : ''}</span></button>`).join('');
   const body = { home: homeView, farm: farmView, pen: penView, inv: invView, shop: shopView, near: nearView, mk: mkView, od: odView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
   const scr = document.scrollingElement.scrollTop;
-  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const jl = R.jailLeft(F, now()); return jl ? `<div class="toast alert" style="border-color:#c0392b;background:#c0392b22">🚔 <b>Bạn đang ở nhà giam</b>, còn ${Math.ceil(jl / 60000)} phút. Không mua bán ở Chợ, không tặng quà, không trộm/quậy. <button class="primary" data-a="bail" ${F.gold < R.bailCost(F, now()) ? 'disabled' : ''}>Nộp phạt ${fm(R.bailCost(F, now()))} xu để ra</button></div>` : ''; })()}${(() => { const lb = Object.values({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
+  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const jl = R.jailLeft(F, now()); return jl ? `<div class="toast alert" style="border-color:#c0392b;background:#c0392b22">🚔 <b>Bạn đang ở nhà giam</b>, còn ${Math.ceil(jl / 60000)} phút. Không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không trộm/quậy. <button class="primary" data-a="bail" ${F.gold < R.bailCost(F, now()) ? 'disabled' : ''}>Nộp phạt ${fm(R.bailCost(F, now()))} xu để ra</button></div>` : ''; })()}${(() => { const lb = Object.values({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
   document.scrollingElement.scrollTop = scr;
 }
 $app.addEventListener('click', e => {
