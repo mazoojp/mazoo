@@ -252,6 +252,35 @@ async function saveMine(extra) {
   let saved = true; try { await B.update(u); } catch (e) { saved = false; say('Chưa lưu được (mạng hoặc luật cơ sở dữ liệu). Chủ trang cần dán luật "farm".', true); }
   anns.forEach(m => chPost('🔔 ' + m)); return saved;   // đăng thông báo mốc SAU khi đã lưu (đăng trước có thể làm trang nạp lại dữ liệu cũ đè lên thay đổi chưa lưu)
 }
+/* 17/12/2026: NGƯỜI BÁN CHỈ NHẬN TIỀN KHI NGƯỜI MUA ĐÃ THẬT SỰ BỊ TRỪ TIỀN. Mỗi đơn bán trên Chợ phải có dấu vết thanh toán trong nhật ký của người mua (tl, khoá 'b' + mã đơn, hoặc cùng món/giá/giờ). Chưa thấy thì chờ tối đa 2 phút (người mua đang lưu); quá hạn vẫn không có thì HUỶ đơn (không cộng xu, hàng giữ nguyên). Đơn trước 15/12/2026 (lúc chưa có nhật ký) và người mua không có nhật ký nào thì cho qua. */
+const SALE_WAIT = 120000, SALE_LEGACY = Date.UTC(2026, 11, 15); let saleBusy = false;
+async function saleVerdict(k, x, cache) {
+  const g = Math.max(0, +(x && x.g) || 0); if (!x || g <= 0) return 'ok';
+  const t = +x.t || 0, bid = x.b ? String(x.b) : (x.bn ? nameKey(String(x.bn)) : ''); if (!bid || bid === pid) return 'ok';
+  if (t && t < SALE_LEGACY) return 'ok';
+  try {
+    if (!(bid in cache)) cache[bid] = await B.get(uPath(bid) + '/tl');
+    const tl = cache[bid], es = tl && typeof tl === 'object' ? Object.entries(tl) : [];
+    if (es.some(([tk, e]) => e && e.k === 'buy' && e.c === x.c && Math.abs((+e.g || 0) - g) < 1 && (tk === 'b' + k || (t && Math.abs((+e.t || 0) - t) < 600000)))) return 'ok';
+    if (t && now() - t < SALE_WAIT) return 'wait';
+    const ts = es.map(([, e]) => +(e && e.t) || 0).filter(Boolean);
+    if (!ts.length || (t && Math.min(...ts) > t)) return 'ok';   // không có nhật ký để đối chiếu, hoặc nhật ký người mua đã trượt qua thời điểm đó
+    return 'bad';
+  } catch (e) { return 'wait'; }
+}
+async function settleSalesSafe() {
+  if (saleBusy || !F || !F.sale || !Object.keys(F.sale).length) return; saleBusy = true;
+  try {
+    const all = F.sale, good = {}, wait = {}, bad = [], cache = {};
+    for (const [k, x] of Object.entries(all)) { const v = await saleVerdict(k, x, cache); if (v === 'ok') good[k] = x; else if (v === 'wait') wait[k] = x; else bad.push(k); }
+    F.sale = good; const g = R.settleSales(F); F.sale = wait;
+    const ex = {}; for (const k of [...Object.keys(good), ...bad]) ex[uPath(pid) + '/sale/' + k] = null;
+    if (bad.length) say(`⚠️ ${bad.length} đơn bán bị huỷ vì không thấy người mua bị trừ tiền (bạn không nhận xu, hàng của bạn vẫn còn).`, true);
+    if (g > 0 || F._sx > 0) say(saleSummary(g));
+    if (Object.keys(ex).length) await saveMine(ex);
+    if (Object.keys(wait).length) setTimeout(() => { saleBusy = false; settleSalesSafe(); }, 20000);
+  } finally { saleBusy = false; }
+}
 const npcList = () => { const tp = R.npcTopLvs(rank); return R.NPCS.map((n, i) => R.npcScaled(n, i, tp)); };
 const npcSt = () => { try { return JSON.parse(ls.get('farm_npcst') || '{}'); } catch (e) { return {}; } };
 
@@ -304,7 +333,7 @@ async function boot2() {
   { const gl = pack ? null : R.giveLevelSeeds(F); if (gl) say(`🌱 Mở cây mới: tặng ${gl.n} cây mỗi loại làm giống: ${gl.list.map(k => CROPS[k].e + ' ' + CROPS[k].n).join(', ')}.`); }
   if (Object.keys(F.rd).length) { const g = R.takeRd(F); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì lúc vắng mặt, mất ${g} xu.`, true); }
   if (Object.keys(F.hp).length) { const o = R.applyHelp(F, now()); o.refunds.forEach(x => { B.update({ [uPath(x.to) + '/gift/' + x.k]: x.item ? { c: x.c, q: 1, bn: 'Hoàn giống trồng giúp' } : { c: 'gold', q: x.g, bn: 'Hoàn tiền trồng giúp' } }).catch(() => {}); }); if (o.planted.length) say(`🤝 Có người đã trồng giúp ${o.planted.length} ô cho bạn lúc vắng mặt!`); }
-  if (Object.keys(F.sale).length) { const g = R.settleSales(F); if (g > 0 || F._sx > 0) say(saleSummary(g)); }
+  if (Object.keys(F.sale).length) await settleSalesSafe();
   if (Object.keys(F.gift).length) { const l = R.takeGifts(F); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); }
   if (Object.keys(F.fill).length) { const l = R.settleFills(F); if (l.length) say('🛒 Có người bán hàng bạn rao mua: ' + l.join(', ') + '.'); }
   { const ss = Object.values(F.log || {}).filter(e => e && e.k === 'stasteal' && !e.caught && (e.t || 0) > (F.seen || 0)); if (ss.length) say(`🗿 Lúc bạn vắng mặt, ${[...new Set(ss.map(e => e.bn || 'Người lạ'))].join(', ')} đã khiêng mất Tượng Thần Nông khỏi vườn bạn! Cây gieo mới sẽ không còn chín nhanh. Mua tượng khác ở Chợ hoặc lấy lại tượng nếu thấy người ta rao bán.`, true); }
@@ -314,10 +343,10 @@ async function boot2() {
   { const sv = R.settleVip(F, now()); if (sv) say(`👑 ĐƠN VIP đã giao xong lúc bạn vắng mặt: +${fm(sv.gold)} xu, +${fm(sv.xp)} kinh nghiệm!`); }
   { const sd = R.settleShip(F, now()); if (sd) say(`${sd.vip ? '👑 ĐƠN VIP' : '📦 Đơn của ' + sd.who} đã giao xong lúc bạn vắng mặt: +${fm(sd.gold)} xu, +${fm(sd.xp)} kinh nghiệm!${sd.seal ? ' 🏅 Bạn nhận được Ấn Thương Hội!' : ''}`); if (sd && sd.seal) setTimeout(() => vipAnnounce([['seal', 1, 'khi giao xong một đơn hàng']]), 1500); }
   const pen = applyPen() ? 1 : 0;
-  F.seen = now(); await saveMine(Object.assign({ [uPath(pid) + '/rd']: null, [uPath(pid) + '/sale']: null, [uPath(pid) + '/gift']: null, [uPath(pid) + '/fill']: null, [uPath(pid) + '/hp']: null }, pen ? { [uPath(pid) + '/pen']: null, [uPath(pid) + '/pnx']: null } : {})); ready = true;
+  F.seen = now(); await saveMine(Object.assign({ [uPath(pid) + '/rd']: null, [uPath(pid) + '/gift']: null, [uPath(pid) + '/fill']: null, [uPath(pid) + '/hp']: null }, pen ? { [uPath(pid) + '/pen']: null, [uPath(pid) + '/pnx']: null } : {})); ready = true;
   B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
     if (Object.keys(F.hp).length) ownerHelp();
-    if (Object.keys(F.sale).length) { const g = R.settleSales(F); saveMine({ [uPath(pid) + '/sale']: null }); if (g > 0 || F._sx > 0) say(saleSummary(g)); }
+    if (Object.keys(F.sale).length) settleSalesSafe();
     if (Object.keys(F.gift).length) { const l = R.takeGifts(F); saveMine({ [uPath(pid) + '/gift']: null }); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); }
     if (Object.keys(F.fill).length) { const l = R.settleFills(F); saveMine({ [uPath(pid) + '/fill']: null }); if (l.length) say('🛒 Có người bán hàng bạn rao mua: ' + l.join(', ') + '.'); } applyPen(); render(); });
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
@@ -763,7 +792,7 @@ async function mkBuy0(sid, slot) {
   const qty = MKD['mkb_' + sid + '_' + slot] || 1, r0 = R.marketBuy(snapF(), mk, pend, qty, sid, pid); if (!r0.ok) { say(r0.m, true); return render(); }
   const r = r0;
   // hai người bấm mua cùng lúc: "giữ chỗ" bằng giao dịch nguyên tử trên danh sách đơn của người bán, ai đến sau thấy hết hàng thì bị huỷ và không mất tiền
-  const t = now(), key = t.toString(36) + rid6(), entry = { q: r.q, g: r.cost, bn: myName, c: r.c, s: slot, t, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) };
+  const t = now(), key = t.toString(36) + rid6(), entry = { q: r.q, g: r.cost, bn: myName, b: pid, c: r.c, s: slot, t, ...(r.xc ? { xc: r.xc, xn: r.xn } : {}) };
   const okTx = await B.txn(uPath(sid) + '/sale', cur => { cur = cur && typeof cur === 'object' ? { ...cur } : {}; const p2 = Object.values(cur).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === slot : x.c === mk.c)) ? (+(x && x.q) || 0) : 0), 0); if ((mk.q || 0) - p2 < r.q) return undefined; cur[key] = entry; return cur; });
   if (!okTx) { say('Vừa có người mua trước bạn nên hàng không còn đủ. Bạn chưa mất gì.', true); return render(); }
   const rr = R.marketBuy(F, mk, 0, qty, sid, pid);   // giữ chỗ xong mới trừ tiền thật
