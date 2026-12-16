@@ -660,7 +660,7 @@ export function collectPen(F, kind, now, rnd = Math.random) {
 /* ---- trộm + troll ---- */
 /* ======== đồ nghề kẻ trộm: khắc chế từng lớp phòng thủ, TỰ DÙNG khi lớp phòng thủ đó thật sự phát huy (mỗi lần tốn 1 cái) ======== */
 export const GEAR = {
-  bone: { n: 'Xương nướng thơm', e: '🥩', price: 40, tier: 1, d: 'DỤ CHÓ: chó mải gặm xương, không cắn. Chỉ dụ được chó cấp 0 đến 1; chó cấp cao hơn cần thịt nướng mạnh hơn (xem bên dưới). Tự dùng khi bị chó cắn, mất 1 cái.' },
+  bone: { n: 'Xương nướng thơm', e: '🥩', price: 2 * ITEMS.dog.price, tier: 1, d: 'DỤ CHÓ: chó mải gặm xương, không cắn. Chỉ dụ được chó cấp 0 đến 1; chó cấp cao hơn cần thịt nướng mạnh hơn (xem bên dưới). Tự dùng khi bị chó cắn, mất 1 cái.' },
   mask: { n: 'Mặt nạ bù nhìn', e: '🎭', price: 30, d: 'Không bị bù nhìn hù chạy' },
   probe: { n: 'Que dò bẫy', e: '🔦', price: 60, d: 'Tránh được bẫy kẹp (bẫy lớn chỉ 60%), bẫy của chủ vẫn còn nguyên' },
   scarf: { n: 'Khăn bịt mặt', e: '🧣', price: 120, d: 'Camera không phạt được; nhật ký chủ vườn ghi "Người lạ" (nếu bị bắt quả tang kịp vẫn phạt như cũ)' },
@@ -671,9 +671,9 @@ export const GEAR = {
 /* giá trị một con chó theo cấp (giá mua 150 + tổng tiền đã nâng cấp): cấp 0..5 thường, 6..8 = Chó săn 1..3. Lưới bắt chó cấp nào có giá GẤP ĐÔI giá trị con chó cấp đó. */
 export const DOG_VALUE = [150, 250, 550, 1350, 3350, 8350, 28350, 128350, 628350];
 const DOGTOOLS = [[2, 'Lưới thép', 'cấp 2'], [3, 'Rọ sắt', 'cấp 3'], [4, 'Rọ thép', 'cấp 4'], [5, 'Rọ hợp kim', 'cấp 5']];
-/* 17/12/2026 (chủ web): THỊT NƯỚNG DỤ CHÓ THEO CẤP, tương ứng với rọ bắt chó: chó cấp N chỉ bị dụ bởi thịt nướng cấp N trở lên (dùng loại thấp nhất đủ mạnh, tự dùng khi chó định cắn, mất 1 cái, dụ chắc chắn). Giá = 1/5 giá trị con chó cấp đó. */
+/* 17/12/2026 (chủ web): THỊT NƯỚNG DỤ CHÓ THEO CẤP, tương ứng với rọ bắt chó: chó cấp N chỉ bị dụ bởi thịt nướng cấp N trở lên (dùng loại thấp nhất đủ mạnh, tự dùng khi chó định cắn, mất 1 cái, dụ chắc chắn). Giá = GẤP ĐÔI giá trị con chó cấp đó (17/12/2026, chủ web), bằng giá rọ bắt chó cùng cấp. */
 const DOGBAITS = [[2, 'Thịt nướng cấp 2', 'cấp 2'], [3, 'Thịt nướng cấp 3', 'cấp 3'], [4, 'Thịt nướng cấp 4', 'cấp 4'], [5, 'Thịt nướng cấp 5', 'cấp 5']];
-for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: Math.round(DOG_VALUE[t] / 5), tier: t, d: `DỤ CHÓ: chó mải gặm thịt, không cắn. Dụ được chó ${lab} và các chó thấp hơn. Tự dùng khi bị chó cắn, mất 1 cái.` };
+for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: 2 * DOG_VALUE[t], tier: t, d: `DỤ CHÓ: chó mải gặm thịt, không cắn. Dụ được chó ${lab} và các chó thấp hơn. Tự dùng khi bị chó cắn, mất 1 cái.` };
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
 export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart'], GUARD_STOCK = ['trap', 'scare', 'fence'];
