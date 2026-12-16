@@ -291,6 +291,8 @@ export function seedTruck(now) {
   return { id: (d - 1) + '_' + (SEED_TRUCK_HOURS.length - 1), slot: -1, at: 0, open: false, left: 0, next: base + SEED_TRUCK_HOURS[0] * HOUR };
 }
 export const tb36 = t => Math.floor(t).toString(36).padStart(9, '0');   // giờ dạng base36 để khoá xếp theo thời gian
+/* 18/12/2026 (chủ web): cây cấp CÀNG CAO thì xe chở CÀNG NHIỀU thùng (cấp ≤10: 3 thùng; 11–13: 4; 14–16: 5; 17–19: 6; từ 20: 7) để người cấp cao có hạt hợp cấp. */
+export const truckCrates = crop => { const C = CROPS[crop]; return C ? Math.min(7, 3 + Math.max(0, Math.floor((C.lv - 8) / 3))) : SEED_TRUCK_CRATES; };
 export const truckKey = (ev, crop, n = 1) => tb36(ev.at) + '_' + crop + '_' + n;   // thùng số n (1..SEED_TRUCK_CRATES) của loại crop (ghi dưới tiền tố TRUCK_PFX, KHÔNG nằm trong bản tin)
 export const seedTruckDayStart = now => dayOf(now) * 24 * HOUR - 7 * HOUR + SEED_TRUCK_HOURS[0] * HOUR;   // giờ chuyến đầu tiên trong ngày
 export function canPickSeed(F, crop, now) {
