@@ -1029,14 +1029,24 @@ const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true
 export const JAIL_SENTENCES = { oze: 60 * MIN, vu: 30 * MIN }, JAIL_BAIL_PER_MIN = 100;   // oze 1 giờ (số tiền quá lớn); Vũ 30 phút (giảm 30 phút vì có công báo án)
 export const jailLeft = (F, now) => (F && F.jl && +F.jl.u > now ? +F.jl.u - now : 0);
 export const bailCost = (F, now) => Math.ceil(jailLeft(F, now) / MIN) * JAIL_BAIL_PER_MIN;
+export const JAIL_GARNISH = 1;   // sau khi mãn hạn, xu tăng thêm đồng nào trừ đồng đó vào tiền phạt (100%) cho tới khi trả hết
 export function jailCheck(F, id, now) {
-  const d = JAIL_SENTENCES[String(id || '').toLowerCase()]; if (!d || F.jl) return null;
-  F.jl = { u: now + d, d }; return `🚔 Công an phát hiện bạn khai thác lỗi Chợ để nhận xu khống! Bạn bị giam ${Math.round(d / MIN)} phút. Trong lúc giam bạn không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không đi trộm/quậy. Nộp phạt ${bailCost(F, now)} xu để ra ngay.`;
+  const d = JAIL_SENTENCES[String(id || '').toLowerCase()]; if (!d) return null;
+  if (F.jl) {   // đã bị giam từ trước (bản cũ chưa có tiền phạt): bù khoản phạt một lần nếu chưa nộp phạt ra tù
+    if (F.jl.f === undefined && F.jl.p === undefined) { F.jl.f = Math.ceil((+F.jl.d || d) / MIN) * JAIL_BAIL_PER_MIN; return `⚖️ Bạn còn nợ tiền phạt ${F.jl.f} xu: mãn hạn xong, xu tăng thêm (trồng trọt, bán hàng…) được đồng nào bị trừ ngay đồng đó cho tới khi trả hết.`; } return null; }
+  F.jl = { u: now + d, d, f: Math.ceil(d / MIN) * JAIL_BAIL_PER_MIN }; return `🚔 Công an phát hiện bạn khai thác lỗi Chợ để nhận xu khống! Bạn bị giam ${Math.round(d / MIN)} phút. Trong lúc giam bạn không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không đi trộm/quậy. Nộp phạt ${bailCost(F, now)} xu để ra ngay, hoặc ở hết án rồi trả khoản phạt ${F.jl.f} xu: được đồng nào trừ đồng đó.`;
 }
 export function payBail(F, now) {
   const left = jailLeft(F, now); if (!left) return no('Bạn không ở trong nhà giam.');
   const c = bailCost(F, now); if (F.gold < c) return no(`Nộp phạt ra tù cần ${c} xu, bạn chưa đủ.`);
-  F.gold -= c; F.jl.u = now; F.jl.p = c; return ok(`🔓 Đã nộp phạt ${c} xu, bạn được thả. Lần sau đừng khai thác lỗi nữa nhé!`, { cost: c });
+  F.gold -= c; F.jl.u = now; F.jl.p = c; F.jl.f = 0; return ok(`🔓 Đã nộp phạt ${c} xu, bạn được thả. Lần sau đừng khai thác lỗi nữa nhé!`, { cost: c });
+}
+/* trừ tiền phạt: so xu hiện tại với mốc F.jl.b (xu sau lần lưu trước); phần xu TĂNG thêm bị trừ JAIL_GARNISH vào tiền phạt (chỉ khi đã mãn hạn). Gọi mỗi lần lưu. Trả số xu vừa trừ. */
+export function garnish(F, now) {
+  const J = F && F.jl; if (!J || !(J.f > 0)) return 0;
+  if (jailLeft(F, now) > 0 || J.b == null) { J.b = F.gold; return 0; }
+  let cut = 0; if (F.gold > J.b) { cut = Math.min(J.f, Math.floor((F.gold - J.b) * JAIL_GARNISH)); F.gold -= cut; J.f -= cut; }
+  J.b = F.gold; return cut;
 }
 const jailNo = (M, now) => { const l = jailLeft(M, now); return l ? `🚔 Bạn đang ở nhà giam, còn ${Math.ceil(l / MIN)} phút (nộp phạt ${bailCost(M, now)} xu để ra ngay).` : ''; };
 export function buySkin(F) {

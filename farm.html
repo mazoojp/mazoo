@@ -179,7 +179,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=73';
+import * as R from './farm_rules.js?v=74';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -247,6 +247,7 @@ const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
   const lv0 = F.lv || 1; F.lv = Math.max(lv0, R.lvOf(F.xp)); if (F.lv > lv0) { const gst = R.giveStatue(F, now()); if (gst) setTimeout(() => say(`🗿 Đạt cấp ${R.STATUE_LV}! Bạn nhận Tượng Thần Nông: vào Kho bấm 'Chưng vào vườn' để cây gieo chín nhanh hơn ${Math.round(R.statueCut(1) * 100)}%.`), 1500); const gs = R.giveLevelSeeds(F); say(`🎉 Lên cấp ${F.lv}!` + (gs ? ` Cây mới ${gs.list.map(k => CROPS[k].e + ' ' + CROPS[k].n).join(', ')}: tặng ${gs.n} cây mỗi loại làm giống 🌱` : '')); }
+  { const gc = R.garnish(F, now()); if (gc) say(F.jl.f > 0 ? `⚖️ Vừa bị trừ ${fm(gc)} xu tiền phạt (còn nợ ${fm(F.jl.f)} xu).` : `⚖️ Đã trừ ${fm(gc)} xu và TRẢ HẾT tiền phạt. Bạn được tự do!`); }
   R.clampGold(F); const fr = R.checkMilestones(F); const anns = R.announceNew(F, now()); if (fr.length) say('🎉 Mốc mới! Mở khoá ' + fr.map(k => PENS[k].n + ' ' + PENS[k].e).join(', ') + ' và nhận ảnh đại diện kỷ niệm ' + R.avOf(F) + '. Vào tab Chuồng nhé.'); const u = {}; for (const k of MINE) u[uPath(pid) + '/' + k] = F[k] === undefined ? null : F[k];
   const rr = R.rankRow(F); if (!rr.ml) rr.ml = null; if (!rr.wl) rr.wl = null; rr.mk = null; for (const [k, v] of Object.entries(rr)) u['farm/rank/' + pid + '/' + k] = v;   // ghi từng trường để không xoá trường 'bt' (treo thưởng) do người khác ghi
   Object.assign(u, extra || {});
@@ -1084,7 +1085,7 @@ function render() {
   const tabs = [['home', '🏠', 'Home'], ['farm', '🌱', 'Vườn'], ['pen', '🐔', 'Chuồng'], ['inv', '📦', 'Kho'], ['shop', '🛒', 'Cửa hàng'], ['od', '📋', 'Đơn hàng'], ['mk', '🏪', 'Chợ'], ['near', '🏘️', 'Hàng xóm']].map(([k, ic, n]) => `<button class="${view === k || (view === 'visit' && k === 'near') || (k === 'home' && SUBVIEWS.includes(view) && view !== 'mk' && view !== 'od') ? 'on' : ''}" data-a="tab" data-k="${k}"><span class="ti">${ic}</span><span>${n}${k === 'home' && Object.values(F.log).some(e => (e.k === 'steal' || e.k === 'dogsteal') && now() - e.t < 3600e3) ? ' 🔴' : ''}</span></button>`).join('');
   const body = { home: homeView, farm: farmView, pen: penView, inv: invView, shop: shopView, near: nearView, mk: mkView, od: odView, visit: visitView, log: logView, rank: rankView, rules: rulesView }[view]();
   const scr = document.scrollingElement.scrollTop;
-  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const jl = R.jailLeft(F, now()); return jl ? `<div class="toast alert" style="border-color:#c0392b;background:#c0392b22">🚔 <b>Bạn đang ở nhà giam</b>, còn ${Math.ceil(jl / 60000)} phút. Không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không trộm/quậy. <button class="primary" data-a="bail" ${F.gold < R.bailCost(F, now()) ? 'disabled' : ''}>Nộp phạt ${fm(R.bailCost(F, now()))} xu để ra</button></div>` : ''; })()}${(() => { const lb = Object.values({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
+  $app.innerHTML = `<div class="tabs">${tabs}</div>${(() => { const dj = F.jl && F.jl.f > 0 && !R.jailLeft(F, now()); return dj ? `<div class="toast alert" style="border-color:#c0392b;background:#c0392b22">⚖️ Bạn còn nợ <b>${fm(F.jl.f)} xu</b> tiền phạt. Xu tăng thêm đồng nào bị trừ ngay đồng đó cho tới khi trả hết.</div>` : ''; })()}${(() => { const jl = R.jailLeft(F, now()); return jl ? `<div class="toast alert" style="border-color:#c0392b;background:#c0392b22">🚔 <b>Bạn đang ở nhà giam</b>, còn ${Math.ceil(jl / 60000)} phút. Không mua bán ở Chợ, không tặng quà, không làm đơn hàng, không trộm/quậy. <button class="primary" data-a="bail" ${F.gold < R.bailCost(F, now()) ? 'disabled' : ''}>Nộp phạt ${fm(R.bailCost(F, now()))} xu để ra</button></div>` : ''; })()}${(() => { const lb = Object.values({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(m => m && R.isLoa(m.x) && now() - m.t < 45000).slice(-1)[0]; return lb ? `<div class="toast alert" style="border-color:#e0a812;background:#ffe58a33">📢 <b>${ttlByName(lb.n)}${esc(lb.n)}</b>: ${esc(lb.x.slice(6))}</div>` : ''; })()}${alertsHtml()}${body}${mpHtml()}`;
   document.scrollingElement.scrollTop = scr;
 }
 $app.addEventListener('click', e => {
