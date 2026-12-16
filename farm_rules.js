@@ -155,7 +155,7 @@ export const PRANKS = {
   bug: { n: 'Thả sâu', e: '🐛', cost: 12, d: 'Thả sâu vào một ô đang lớn: chủ vườn không bắt thì mất 1 sản lượng' },
   poo: { n: 'Ném phân', e: '💩', cost: 20, d: 'Ném phân lên một ô: chủ vườn phải dọn mới tưới/thu hoạch được, và sản lượng ô đó bị giảm 25% (ít nhất 1)' },
   fright: { n: 'Dọa thú', e: '👻', cost: 20, d: 'Dọa gà hoặc bò nhà người ta: nghỉ đẻ/cho sữa 10 phút' },
-  dump: { n: 'Ỉa bậy', e: '🚽', cost: 60, d: 'Ỉa lên một ô cây: cây CHẾT, ô bị ô nhiễm 1 giờ không trồng lại được; có Xẻng hốt phân thì xúc sạch ngay (ỉa vào chuồng: 1 con chết và 12 giờ không mua được con mới). Mỗi ngày 3 lần, mỗi lần cách nhau 3 giờ' },
+  dump: { n: 'Ỉa bậy', e: '🚽', cost: 60, d: 'Ỉa lên một ô cây: cây CHẾT, ô bị ô nhiễm 1 giờ không trồng lại được; có Xẻng hốt phân thì xúc sạch ngay (ỉa vào chuồng: 1 con chết, mua con mới được ngay). Mỗi ngày 3 lần, mỗi lần cách nhau 3 giờ' },
   note: { n: 'Dán giấy', e: '📝', cost: 5, d: 'Viết gì tuỳ thích (tối đa 40 chữ) rồi dán lên bảng tên vườn (3 giờ, chủ vườn gỡ được)' },
 };
 export const STICKERS = ['😴 Chủ vườn ngủ gật', '🤡 Nông dân tập sự', '🥕 Mới biết trồng cà rốt', '💸 Đang nợ nần', '🐔 Gà còn giỏi hơn chủ', '🧟 Vườn có ma'];
@@ -547,12 +547,13 @@ export function penView(F, kind, now) {
 export function buyAnimal(F, kind, now) {
   const D = PENS[kind]; if (!D) return no('Không có chuồng này.');
   if (!unlocked(F, kind)) return no((F.earn || 0) < D.unlock ? `Cần kiếm tổng cộng ${D.unlock} xu để mở ${D.n.toLowerCase()}.` : `Cần đạt cấp ${D.lv} để mở ${D.n.toLowerCase()} (bạn cấp ${F.lv || 1}).`);
-  const pb = penBan(F, kind, now); if (pb > 0) return no(`${D.n} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(pb / HOUR)} giờ nữa mới mua con mới được.`);
   if (!F.an[kind]) F.an[kind] = { n: 0, cap: D.capMax, held: 0, at: now, fed: 0 };
   const P = F.an[kind]; P.cap = D.capMax; penTick(F, kind, now);
-  if (P.n + (P.dead || 0) >= P.cap) return no(P.dead || fxDead(F, kind) ? 'Chuồng còn xác con chết, chôn cất đã rồi mua con mới.' : `Chuồng đã đầy (${P.cap} con).`);
+  /* 18/12/2026 (chủ web): con vật chết (đói hoặc bị ỉa bậy) KHÔNG chặn mua con mới: tự chôn xác khi mua. Chỉ chó chết mới phải đợi 7 ngày. */
+  const bk = fxOn(F, 'dump', e => e.p === kind).map(([k]) => k); if (bk.length || P.dead) { bk.forEach(k => { F.log[k].done = 1; }); P.n = Math.max(0, P.n - bk.length); P.dead = 0; }
+  if (P.n >= P.cap) return no(`Chuồng đã đầy (${P.cap} con).`);
   const c = animalCost(F, kind); if (F.gold < c) return no(`Cần ${c} xu mua con ${D.a.toLowerCase()} này.`);
-  F.gold -= c; P.n++; return ok(`Đã mua một con ${D.a.toLowerCase()} ${D.e}`);
+  F.gold -= c; P.n++; return ok(`Đã mua một con ${D.a.toLowerCase()} ${D.e}`, { keys: bk });
 }
 export function buryPen(F, kind, now) {
   const D = PENS[kind], P = F.an[kind]; if (!D || !P) return no('Chưa có chuồng.');
