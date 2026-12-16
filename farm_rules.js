@@ -863,7 +863,7 @@ export function orderPools(F) {
   const have = new Set([...items.map(i => i.k), ...Object.keys(cnt)]), ext = [], canProd = new Set(all);
   for (const c of all) if (!have.has(c)) ext.push(c);
   for (const D of Object.values(PENS)) if (PRODUCTS[D.prod] && lv >= D.lv) { canProd.add(D.prod); if (!have.has(D.prod)) ext.push(D.prod); }
-  for (const [g, R_] of Object.entries(RECIPES)) if (GOODS[g] && !have.has(g) && Object.keys(R_.need).every(x => canProd.has(x))) ext.push(g);
+  if (F.fa && F.fa.lv > 0) for (const [g, R_] of Object.entries(RECIPES)) if (GOODS[g] && !have.has(g) && Object.keys(R_.need).every(x => canProd.has(x))) ext.push(g);   // 18/12/2026: hàng xưởng CHỈ vào đơn khi người chơi đã xây xưởng (đủ cấp mà chưa mua xưởng thì không có)
   return { crops: Object.keys(cnt), mats: Object.keys(supply), supply, items, ext };
 }
 export function genOrder(F, n) {
