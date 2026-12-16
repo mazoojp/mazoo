@@ -856,7 +856,12 @@ export function orderPools(F) {
   const items = [];
   for (const [kind, D] of Object.entries(PENS)) { if (lv < D.lv || !PRODUCTS[D.prod]) continue; const owned = !!(F.an && F.an[kind] && F.an[kind].n > 0); if (owned || (F.inv && F.inv[D.prod] > 0)) items.push({ k: D.prod, owned: true }); else if (PRODUCTS[D.prod].price <= 150) items.push({ k: D.prod, owned: false }); }   // đủ cấp là có đồ: đồ rẻ (trứng, thịt, sữa) chưa có chuồng vẫn bị đòi (mua ở Chợ, hoặc đổi/bỏ đơn); đồ đắt (nhung, vảy) chỉ khi đã có nguồn
   if (F.fa && F.fa.lv > 0) for (const [g, R_] of Object.entries(RECIPES)) if (GOODS[g] && Object.keys(R_.need).every(x => CROPS[x] ? CROPS[x].lv <= lv : items.some(i => i.k === x && i.owned))) items.push({ k: g, owned: true });
-  return { crops: Object.keys(cnt), mats: Object.keys(supply), supply, items };
+  /* 17/12/2026 (chủ web): ĐƠN BẮT BUỘC LÀ THỨ NGƯỜI CHƠI ĐỦ CẤP ĐỂ SẢN XUẤT (không đòi đồ vượt cấp). Nhưng không cần đã làm/đã mở thật: thiếu tiền xây chuồng/xưởng hay chưa trồng cũng được, miễn đủ cấp. ext = cây đủ cấp chưa trồng, đồ chuồng đủ cấp chưa nuôi (kể cả đắt), hàng xưởng có đủ nguyên liệu đủ cấp. Thứ đó người chơi tự làm hoặc mua ở Chợ. */
+  const have = new Set([...items.map(i => i.k), ...Object.keys(cnt)]), ext = [], canProd = new Set(all);
+  for (const c of all) if (!have.has(c)) ext.push(c);
+  for (const D of Object.values(PENS)) if (PRODUCTS[D.prod] && lv >= D.lv) { canProd.add(D.prod); if (!have.has(D.prod)) ext.push(D.prod); }
+  for (const [g, R_] of Object.entries(RECIPES)) if (GOODS[g] && !have.has(g) && Object.keys(R_.need).every(x => canProd.has(x))) ext.push(g);
+  return { crops: Object.keys(cnt), mats: Object.keys(supply), supply, items, ext };
 }
 export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
@@ -871,6 +876,11 @@ export function genOrder(F, n) {
   if (its.length && rnd() < (its.some(i => i.owned) ? 0.6 : 0.3)) {   // 30–60% đơn có thêm đồ chăn nuôi/xưởng; đơn lớn có thể kèm 2 loại
     const pk = its.slice(); for (let j = pk.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [pk[j], pk[k]] = [pk[k], pk[j]]; }
     pk.slice(0, pk.length >= 2 && rnd() < 0.25 ? 2 : 1).forEach(({ k }) => { const q = itemQty(k, rnd); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; });
+  }
+  const ex = (pools.ext || []).filter(k => !need[k]);
+  if (ex.length && rnd() < 0.45) {   // 45% đơn có thêm 1 món đủ cấp làm nhưng chưa làm/chưa mở (tự làm hoặc mua ở Chợ)
+    const k = ex[Math.floor(rnd() * ex.length)];
+    if (CROPS[k]) { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; } else { const q = itemQty(k, rnd); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; }
   }
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 + (cropVal + itemVal) * 1.3) / 10) * 10, n };
 }
