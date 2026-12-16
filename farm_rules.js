@@ -73,7 +73,7 @@ export const MATS = {
 };
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
 export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
-  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 500, d: 'Cây đang lớn thu thêm 30% sản lượng (ít nhất +1). Mỗi ô bón một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
+  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm quả (ít nhất +1). Cây càng cao cấp thì thêm càng ít: cây cấp 1 thêm 30%, mỗi cấp bớt 1%, cây cấp 25 còn 6%. Mỗi ô bón một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
   boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 1500, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
   wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
@@ -244,7 +244,10 @@ export function plotState(F, i, now) {
   return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, nb: bugCount(i, p, now, F), np: pooCount(F, i, p), w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, soil: soiled(F, i, p) };
 }
 export const stolenOn = (F, i) => Object.values(F.st['p' + i] || {}).reduce((a, b) => a + (+b || 0), 0);
-export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f ? Math.max(1, Math.round(y * FERT_YIELD)) : 0); };
+/* 17/12/2026 (chủ web): cây càng cao cấp thì phân bón càng ít tác dụng: FERT_YIELD ở cây cấp 1, mỗi cấp cây bớt 1%. p.f = 2: bón theo luật này; p.f = 1: ô đã bón từ trước, giữ nguyên 30% như lúc bón */
+export const fertRate = c => Math.max(0.05, FERT_YIELD - 0.01 * (CROPS[c].lv - 1));
+export const fertMore = c => Math.max(1, Math.round(CROPS[c].y * fertRate(c)));
+export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f === 1 ? Math.max(1, Math.round(y * FERT_YIELD)) : p.f ? fertMore(p.c) : 0); };
 export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return 0; const y0 = fullYield(p), y = pooHit(F, i, p) ? Math.max(1, Math.floor(y0 * (1 - POO_CUT))) : y0; return Math.max(1, y - bugCount(i, p, now, F)); };
 export const capSteal = y => Math.max(1, Math.floor(y * 0.4));   // dùng cho CHUỒNG (trứng, sữa): tối đa 40%
 /* 16/12/2026 (chủ web chốt): ô CÂY bị trộm cho tới khi chủ vườn chỉ còn thu được đúng 1 cây (thấp nhất là 1, không bao giờ về 0). Mỗi lần trộm lấy ĐÚNG 1 quả của 1 ô (takeOne = 1) và mỗi người chỉ trộm một lần trên một ô. */
@@ -396,8 +399,8 @@ export function applyFert(F, i, k, now) {
   const flag = k === 'fert' ? 'f' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
   if ((F.fz[k] || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
   const fee = fertFee(k, p.c); if (F.gold < fee) return no(`Phí dùng ${X.n} cho ${CROPS[p.c].n.toLowerCase()} là ${fee} xu, bạn chưa đủ.`);
-  F.gold -= fee; F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = 1; addXp(F, 1);
-  return ok((k === 'fert' ? 'Đã bón phân: cây sẽ cho nhiều quả hơn 🌿' : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡') + (fee ? ` (phí −${fee} xu)` : ''), { fee });
+  F.gold -= fee; F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = k === 'fert' ? 2 : 1; addXp(F, 1);
+  return ok((k === 'fert' ? `Đã bón phân: ${CROPS[p.c].n.toLowerCase()} sẽ thu thêm ${fertMore(p.c)} quả 🌿` : 'Đã bón phân siêu tốc: cây lớn vù vù ⚡') + (fee ? ` (phí −${fee} xu)` : ''), { fee });
 }
 export function buyFert(F, k, q) {
   const X = FERT[k]; if (!X) return no('Không có loại phân này.');
