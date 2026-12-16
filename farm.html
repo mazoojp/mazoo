@@ -179,7 +179,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=82';
+import * as R from './farm_rules.js?v=83';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -242,7 +242,7 @@ let down = false; addEventListener('pointerdown', () => { down = true; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc'];
+const MINE = ['dv', 'wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -340,6 +340,7 @@ async function boot2() {
   if (Object.keys(F.fill).length) { const l = R.settleFills(F); if (l.length) say('🛒 Có người bán hàng bạn rao mua: ' + l.join(', ') + '.'); }
   { const ss = Object.values(F.log || {}).filter(e => e && e.k === 'stasteal' && !e.caught && (e.t || 0) > (F.seen || 0)); if (ss.length) say(`🗿 Lúc bạn vắng mặt, ${[...new Set(ss.map(e => e.bn || 'Người lạ'))].join(', ')} đã khiêng mất Tượng Thần Nông khỏi vườn bạn! Cây gieo mới sẽ không còn chín nhanh. Mua tượng khác ở Chợ hoặc lấy lại tượng nếu thấy người ta rao bán.`, true); }
   { const sr = Object.values(F.log || {}).filter(e => e && e.k === 'staret' && (e.t || 0) > (F.seen || 0)); if (sr.length) say(`🗿↩️ ${[...new Set(sr.map(e => e.bn || 'Người lạ'))].join(', ')} đã trả lại Tượng Thần Nông về vườn bạn!`); }
+  { const db = Object.values(F.log || {}).filter(e => e && e.k === 'dogback' && (e.t || 0) > (F.seen || 0)); if (db.length) say(`🐕💕 Lúc bạn vắng mặt, ${[...new Set(db.map(e => e.bn || 'Chủ cũ'))].join(', ')} đã ghé vườn dắt chó nhà họ về. Con chó mừng rỡ vẫy đuôi, ríu rít theo chủ cũ!`); }
   { const ds = Object.values(F.log || {}).filter(e => e && e.k === 'dogsteal' && !e.caught && (e.t || 0) > (F.seen || 0)); if (ds.length) say(`🐕 Lúc bạn vắng mặt, ${[...new Set(ds.map(e => e.bn || 'Người lạ'))].join(', ')} đã trộm mất chó nhà bạn! Cửa hàng sẽ không bán chó mới cho bạn trong 7 ngày, hãy lên Chợ xem có ai rao bán con chó đã mất không.`, true); }
   if (R.dogTick(F, now())) say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Cửa hàng sẽ không bán chó mới cho bạn trong 7 ngày, hãy lên Chợ tìm mua chó nhé.', true);
   { const sv = R.settleVip(F, now()); if (sv) say(`👑 ĐƠN VIP đã giao xong lúc bạn vắng mặt: +${fm(sv.gold)} xu, +${fm(sv.xp)} kinh nghiệm!`); }
@@ -348,7 +349,7 @@ async function boot2() {
   { const ex = R.expireMarket(F, now()); if (ex.l || ex.w) say(`⏰ ${ex.l ? ex.l + ' tin bán' : ''}${ex.l && ex.w ? ' và ' : ''}${ex.w ? ex.w + ' tin rao mua' : ''} trên Chợ quá 24 giờ không ai mua nên đã tự gỡ, hàng/xu đã về lại cho bạn.`); }
   const pen = applyPen() ? 1 : 0;
   F.seen = now(); await saveMine(Object.assign({ [uPath(pid) + '/rd']: null, [uPath(pid) + '/gift']: null, [uPath(pid) + '/fill']: null, [uPath(pid) + '/hp']: null }, pen ? { [uPath(pid) + '/pen']: null, [uPath(pid) + '/pnx']: null } : {})); ready = true;
-  B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
+  B.watch(uPath(pid), v => { if (!v) return; const keep = F; F = R.norm(v); F.id = pid; for (const [lk, le] of Object.entries(F.log || {})) if (le && le.k === 'dogback' && now() - (le.t || 0) < 60000 && !DBS.has(lk)) { DBS.add(lk); say(`🐕💕 ${le.bn || 'Chủ cũ'} vừa ghé vườn dắt chó nhà họ về. Con chó mừng rỡ vẫy đuôi, ríu rít theo chủ cũ!`); } if (Object.keys(F.rd).length) { const g = R.takeRd(F); saveMine({ [uPath(pid) + '/rd']: null }); if (g > 0) say(`⚔️ Bạn thua oẳn tù tì, mất ${g} xu.`, true); }
     if (Object.keys(F.hp).length) ownerHelp();
     if (Object.keys(F.sale).length) settleSalesSafe();
     if (Object.keys(F.gift).length) { const l = R.takeGifts(F); saveMine({ [uPath(pid) + '/gift']: null }); if (l.length) say('🎁 Nhận quà: ' + l.join(', ') + '.'); }
@@ -425,7 +426,14 @@ async function doDogSteal() {
   const V = visit.V, t = now(); if (!V) return;
   if (visit.npc) return say('Chó của người máy không trộm được.', true);
   const r = R.stealDog(V, F, pid, Math.random, t); say(r.m, !r.ok || !!(r.bitten || r.fled || r.trapped)); if (!r.ok) return; logOut(visit.id, visit.name, false, r);
-  const u = { [uPath(visit.id) + '/log/' + r.log.key]: r.log.entry }; if (r.trapped) u[uPath(visit.id) + '/trap'] = V.trap; if (!r.bitten && !r.fled && !r.trapped) { u[uPath(visit.id) + '/dog'] = 0; u[uPath(visit.id) + '/dgl'] = t; u[uPath(visit.id) + '/dgr'] = 'st'; u[uPath(visit.id) + '/up/g_dog'] = 0; u[uPath(visit.id) + '/up/dog'] = 0; u[uPath(visit.id) + '/dn'] = ''; }
+  const u = { [uPath(visit.id) + '/log/' + r.log.key]: r.log.entry }; if (r.trapped) u[uPath(visit.id) + '/trap'] = V.trap; if (!r.bitten && !r.fled && !r.trapped) { u[uPath(visit.id) + '/dog'] = 0; u[uPath(visit.id) + '/dgl'] = t; u[uPath(visit.id) + '/dgr'] = 'st'; u[uPath(visit.id) + '/up/g_dog'] = 0; u[uPath(visit.id) + '/up/dog'] = 0; u[uPath(visit.id) + '/dn'] = ''; u[uPath(visit.id) + '/dv'] = ''; }
+  await saveMine(u); refreshVisit();
+}
+const DBS = new Set();
+async function doDogClaim() {
+  const V = visit.V, t = now(); if (!V || visit.npc) return;
+  const r = R.claimDog(V, F, pid, t); say(r.m, !r.ok); if (!r.ok) return render();
+  const u = { [uPath(visit.id) + '/log/' + r.log.key]: r.log.entry, [uPath(visit.id) + '/dog']: 0, [uPath(visit.id) + '/dn']: '', [uPath(visit.id) + '/dv']: '', [uPath(visit.id) + '/up/g_dog']: 0, [uPath(visit.id) + '/up/dog']: 0 };
   await saveMine(u); refreshVisit();
 }
 async function doStatueSteal() {
@@ -501,7 +509,7 @@ const gname = Fm => (Fm.gn && String(Fm.gn).trim()) || 'Vườn của ' + Fm.nam
 /* đồ phòng thủ hiện lên vườn: chủ và người đến thăm đều thấy nhà này có chó, bù nhìn, rào, bẫy, camera (kèm cấp) */
 function defHtml(Fm) {
   const t = now(), it = [], lv = k => R.glv(Fm, k), d = Fm.dogAlways ? { s: 'fed' } : R.dogState(Fm, t);
-  if (d.s === 'fed' || d.s === 'hungry') it.push(`<span class="df${d.s === 'hungry' ? ' off' : ''}" title="${d.s === 'hungry' ? 'Chó đang đói, không canh nhà' : 'Chó đang canh nhà, kẻ trộm có thể bị cắn'}">🐕<small>${Fm.dogAlways ? 'chó dữ' : 'nhà ' + esc(Fm.dn || Fm.name)}</small><small>${Fm.dogAlways ? '' : (R.upLv(Fm, 'dog') ? 'Chó săn' : 'Cấp ' + lv('dog')) + (d.s === 'hungry' ? ' · đói' : '')}</small></span>`);
+  if (d.s === 'fed' || d.s === 'hungry') it.push(`<span class="df${d.s === 'hungry' ? ' off' : ''}" title="${d.s === 'hungry' ? 'Chó đang đói, không canh nhà' : 'Chó đang canh nhà, kẻ trộm có thể bị cắn'}${Fm.dv ? ' · Chủ cũ ghé vườn là dắt về được' : ''}">🐕<small>${Fm.dogAlways ? 'chó dữ' : (Fm.dv ? 'chó của ' : 'nhà ') + esc(Fm.dn || Fm.name)}</small><small>${Fm.dogAlways ? '' : (R.upLv(Fm, 'dog') ? 'Chó săn' : 'Cấp ' + lv('dog')) + (d.s === 'hungry' ? ' · đói' : '')}</small></span>`);
   if (R.active(Fm, 'scare', t)) it.push(`<span class="df" title="Bù nhìn: có thể dọa kẻ trộm chạy mất">🧑‍🌾<small>Cấp ${lv('scare')}</small></span>`);
   if (R.active(Fm, 'fence', t)) it.push(`<span class="df" title="Rào tre khoá vườn, cần kìm cắt rào mới vào được">🎋<small>${R.upLv(Fm, 'tough') ? 'rào kiên cố' : 'Cấp ' + lv('fence')} · ${fmt(Fm.fence - t)}</small></span>`);
   if ((Fm.trap || 0) > 0) it.push(`<span class="df" title="Bẫy kẹp: có thể sập khi có kẻ trộm hoặc phá">🪤<small>×${Fm.trap} · Cấp ${lv('trap')}${R.upLv(Fm, 'trapx') ? ' · bẫy lớn' : ''}</small></span>`);
@@ -591,11 +599,11 @@ function workerPanel(inShop) {
   const cropOpts = Object.entries(CROPS).filter(([, C]) => F.lv >= C.lv).map(([k, C]) => `<option value="${k}" ${W.c === k ? 'selected' : ''}>${C.e} ${C.n} (trong kho ${F.inv[k] || 0})</option>`).join('');
   const chk = (id, on2, label) => `<label style="display:flex;align-items:center;gap:6px;min-height:30px"><input type="checkbox" id="${id}" ${on2 ? 'checked' : ''}> ${label}</label>`;
   const st = on ? `<b style="color:#2f9e44">🟢 Đang làm việc</b>, còn ${fmt(F.wk - t)}` : paused ? `<b style="color:#e0a812">⏸ Đang tạm dừng</b>, còn ${fmt(W.pl)} được giữ lại` : '<b>💤 Đang nghỉ</b> (chưa thuê hoặc hết hạn)';
-  const btns = `${on ? '<button data-a="wpause">⏸ Tạm dừng</button>' : ''}${paused ? '<button class="primary" data-a="wresume">▶️ Trồng tiếp</button>' : ''}${on || paused ? '<button class="danger" data-a="wstop">⏹ Nghỉ hẳn</button>' : ''}`;
+  const btns = `${on ? '<button data-a="wpause">⏸ Tạm dừng</button>' : ''}${paused ? '<button class="primary" data-a="wresume">▶️ Trồng tiếp</button>' : ''}`;
   const body = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${btns}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 12px">${chk('wwater', W.w, '💧 Tự tưới nước (miễn phí)')}${chk('wbug', W.s, '🐛 Tự bắt sâu')}${chk('wharv', W.h, '🧺 Tự thu hoạch và gieo lại')}${chk('wfert', W.f, `🌿 Bón phân bón (đang có ${F.fz.fert || 0})`)}${chk('wboost', W.b, `⚡ Bón siêu tốc (đang có ${F.fz.boost || 0})`)}</div>
     <div class="row" style="gap:6px;margin-top:6px;align-items:center"><label>🌱 Cây gieo: <select id="wcrop"><option value="">Cây vừa thu</option>${cropOpts}</select></label></div>
-    <p class="note" style="margin:4px 0 0">Chọn cây để nhân công gieo cả ô trống; để "Cây vừa thu" thì gieo lại đúng cây vừa thu. Phân chỉ được bón khi bạn bật ô tương ứng <b>và đã mua phân sẵn ở Cửa hàng</b>, chưa có phân thì không bón. Tạm dừng thì thời gian thuê còn lại được giữ nguyên.</p>`;
+    <p class="note" style="margin:4px 0 0">Chọn cây để nhân công gieo cả ô trống; để "Cây vừa thu" thì gieo lại đúng cây vừa thu. Đổi loại cây bất cứ lúc nào: cây đã gieo rồi giữ nguyên, loại mới chỉ áp dụng cho lượt gieo kế tiếp. Phân chỉ được bón khi bạn bật ô tương ứng <b>và đã mua phân sẵn ở Cửa hàng</b>, chưa có phân thì không bón. Tạm dừng thì thời gian thuê còn lại được giữ nguyên.</p>`;
   if (inShop) return `<div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:6px"><b>⚙️ Thiết lập nhân công</b> · ${st}${body}</div>`;
   return `<div class="card" style="border:2px solid #2f9e44"><div class="row" style="align-items:center"><h2 style="margin:0;flex:1">🧑‍🌾 Nhân công · thiết lập</h2><button data-a="wpmini">${wpOpen ? 'Thu nhỏ ▴' : 'Mở ▾'}</button></div><p style="margin:4px 0">${st}</p>${wpOpen ? body : `<div class="row" style="gap:6px;flex-wrap:wrap">${btns}</div>`}</div>`;
 }
@@ -975,7 +983,8 @@ function visitView() {
   const pooPick = vmode === 'poo' ? `<div class="row" style="margin-bottom:6px"><span class="note">Cỡ phân:</span>${R.POO_SZ.map((Z, k) => `<button class="${pz === k ? 'on' : ''}" data-a="pz" data-k="${k}" ${F.gold < Z.cost ? 'style="opacity:.5"' : ''}>💩${k >= 2 ? '💩' : ''}${k >= 3 ? '💩' : ''} ${Z.n} · ${Z.cost} xu</button>`).join('')}</div><p class="note" style="margin:0 0 6px">Càng to càng đắt, chủ vườn dọn tốn nửa tiền. Cỡ Khổng lồ che luôn cây trong ô!</p>` : '';
   const dsWhy = vmode === 'dogsteal' ? R.canStealDog(V, F, pid, t) : '', dogPanel = vmode === 'dogsteal' ? `<div class="card" style="margin:0 0 8px"><b>🐕 Chó nhà ${esc(V.name)}:</b> ${(() => { const s = R.dogState(V, t); return s.s === 'fed' ? 'đang no' : s.s === 'hungry' ? 'đang đói' : 'chưa nuôi chó'; })()} · cấp ${R.dogTier(V)}${R.upLv(V, 'dog') ? ' (Chó săn)' : ''}<br><span class="note">Cần ${R.GEAR[R.dogToolKey(R.dogTier(V))].e} <b>${R.GEAR[R.dogToolKey(R.dogTier(V))].n}</b> (${fm(R.GEAR[R.dogToolKey(R.dogTier(V))].price)} xu) hoặc lưới cao hơn · bạn có ${Object.keys(R.GEAR).filter(k => R.GEAR[k].manual && R.gxn(F, k) > 0).map(k => R.GEAR[k].e + R.GEAR[k].n + ' ×' + R.gxn(F, k)).join(', ') || 'chưa có lưới nào'}. ${dsWhy || 'Bấm để ra tay, có thể gặp bẫy, chó cắn hay bù nhìn! Chủ vườn mất cả các nâng cấp của chó.'}</span><div class="row" style="margin-top:6px"><button class="${dsWhy ? '' : 'primary'}" data-a="dogsteal" ${dsWhy ? 'disabled' : ''}>🐕 Trộm chó</button></div></div>` : '';
   const ssWhy = vmode === 'stasteal' ? R.canStealStatue(V, F, pid, t) : '', statuePanel = vmode === 'stasteal' ? `<div class="card" style="margin:0 0 8px"><b>🗿 Tượng nhà ${esc(V.name)}:</b> ${V.ts ? `Tượng Thần Nông nhà ${esc(V.ts.o || '?')} · cấp ${V.ts.l} (−${Math.round(R.statueCut(V.ts.l) * 100)}% thời gian trồng)` : 'vườn này chưa chưng tượng'}<br><span class="note">Khiêng được thì tượng vào Kho của bạn (vẫn ghi tượng nhà ${esc((V.ts && V.ts.o) || '?')}), chủ vườn mất hiệu quả giảm thời gian. Gặp chó, bẫy, bù nhìn, rào như khi trộm khác. <b>Tỉ lệ khiêng được: ${V.ts ? Math.round(R.statueRate(V.ts, pid) * 100) : Math.round(R.STATUE_STEAL_RATE * 100)}%</b>${V.ts && V.ts.oid === pid ? ' (tượng NHÀ BẠN nên dễ giành lại hơn, người thường chỉ ' + Math.round(R.STATUE_STEAL_RATE * 100) + '%)' : ''}.</span><div class="row" style="margin-top:6px"><button class="primary" data-a="stasteal" ${ssWhy || visit.npc ? 'disabled' : ''}>🗿 Khiêng tượng</button>${ssWhy ? `<span class="note">${esc(ssWhy)}</span>` : ''}</div>${(() => { const rs = R.returnableStatues(V, F); if (!rs.length) return ''; return '<div class="row" style="margin-top:6px">' + rs.map(([k, d]) => R.canReturnStatue(V, F, pid, k) ? `<span class="note">↩️ Tượng nhà ${esc(V.name)} (cấp ${d.l}) của bạn chưa trả được: ${esc(R.canReturnStatue(V, F, pid, k))}</span>` : `<button data-a="staret" data-k="${esc(k)}">↩️ Trả tượng nhà ${esc(V.name)} (cấp ${d.l}) về vườn họ</button>`).join('') + '</div>'; })()}</div>` : '';
-  const sub = statuePanel + dogPanel + pooPick + (vmode === 'note' ? `<div class="row" style="margin-bottom:6px"><input id="notein" maxlength="${R.NOTE_MAX}" placeholder="Viết gì đó lên tờ giấy (tối đa ${R.NOTE_MAX} chữ)" value="${esc(noteDraft)}" style="flex:1;min-width:180px"><button class="primary" data-a="notego">📝 Dán (${PRANKS.note.cost} xu)</button></div><div class="modes">${STICKERS.map((x, i) => `<button data-a="notepick" data-t="${i}" style="font-size:11px">${esc(x)}</button>`).join('')}</div>` : '');
+  const dcWhy = R.dogClaimable(V, pid) ? R.canClaimDog(V, F, pid, t) : null, dogBackCard = dcWhy === null ? '' : `<div class="card" style="margin:0 0 8px;border:2px solid #e0a812;background:#ffe58a33"><b>🐕💕 Chó nhà bạn đang trông vườn ${esc(V.name)}!</b><br><span class="note">Nó nhận ra chủ cũ, vẫy đuôi mừng rỡ. Bạn dắt nó về được mà không cần dụng cụ gì${dcWhy ? ' · ' + esc(dcWhy) : ''}.</span><div class="row" style="margin-top:6px"><button class="${dcWhy ? '' : 'primary'}" data-a="dogclaim" ${dcWhy ? 'disabled' : ''}>🏠 Dắt chó về nhà</button></div></div>`;
+  const sub = dogBackCard + statuePanel + dogPanel + pooPick + (vmode === 'note' ? `<div class="row" style="margin-bottom:6px"><input id="notein" maxlength="${R.NOTE_MAX}" placeholder="Viết gì đó lên tờ giấy (tối đa ${R.NOTE_MAX} chữ)" value="${esc(noteDraft)}" style="flex:1;min-width:180px"><button class="primary" data-a="notego">📝 Dán (${PRANKS.note.cost} xu)</button></div><div class="modes">${STICKERS.map((x, i) => `<button data-a="notepick" data-t="${i}" style="font-size:11px">${esc(x)}</button>`).join('')}</div>` : '');
   const helpPick = vmode === 'help' ? `<div class="seeds">${Object.entries(CROPS).filter(([k, C]) => F.lv >= C.lv).map(([k, C]) => `<button class="${hsel === k ? 'on' : ''}" data-a="hsel" data-k="${k}"><span>${C.e}</span><span>${C.n}</span><span class="note">còn ${F.inv[k] || 0} giống của bạn</span></button>`).join('')}</div>` : '';
   const hint = { stasteal: 'Bấm 🗿 Khiêng tượng để trộm Tượng Thần Nông đang chưng ở vườn này (gặp chó, bẫy, bù nhìn như khi trộm khác). Tượng trộm được vào Kho của bạn, vẫn ghi là tượng nhà ai.', help: 'Chạm một ô ĐẤT TRỐNG để trồng giúp. Giống (1 cây trong kho) trừ của BẠN, cây là của chủ vườn (chủ vào game sẽ thấy cây đã được gieo).', steal: 'Chạm ô đang chín để trộm, hoặc bấm 🤫 Nẫng ở chuồng.', dogsteal: 'Dùng 🥅 Lưới bắt chó đúng cấp để bắt chó của người ta (chó càng cao cấp, lưới càng mạnh và đắt).', bug: 'Chạm ô cây đang lớn để thả sâu.', poo: 'Chạm một ô có cây để ném phân.', dump: 'Chạm một ô có cây (hoặc bấm 🚽 Ỉa ở chuồng) để ỉa bậy: cây/con vật chết luôn! (3 lần/ngày, mỗi lần cách nhau 3 giờ)', fright: 'Bấm 👻 Dọa ở chuồng gà/bò bên dưới.', note: 'Tự viết nội dung (hoặc chọn mẫu gợi ý) rồi bấm Dán lên bảng tên vườn.' }[vmode];
   const myGear = Object.keys(R.GEAR).filter(k => R.gxn(F, k) > 0).map(k => R.GEAR[k].e + '×' + R.gxn(F, k)).join(' ');
@@ -1154,7 +1163,6 @@ $app.addEventListener('click', e => {
   else if (a === 'hire') act(R.hireWorker(F, +d.k, t));
   else if (a === 'wpause') act(R.pauseWorker(F, t));
   else if (a === 'wresume') act(R.resumeWorker(F, t));
-  else if (a === 'wstop') { if (confirm('Cho nhân công nghỉ hẳn? Thời gian thuê còn lại sẽ mất, không hoàn tiền.')) act(R.stopWorker(F, t)); }
   else if (a === 'wpmini') { wpOpen = !wpOpen; render(); }
   else if (a === 'buildfa') act(R.buildFactory(F));
   else if (a === 'collectfa') act(R.collectJobs(F, t));
@@ -1184,6 +1192,7 @@ $app.addEventListener('click', e => {
   else if (a === 'pz') { pz = R.pooZ(d.k); render(); }
   else if (a === 'prankgo') doPrank(d.k, d.t);
   else if (a === 'dogsteal') doDogSteal();
+  else if (a === 'dogclaim') doDogClaim();
   else if (a === 'dogadopt') act(R.adoptDog(F, d.k, t));
   else if (a === 'stplace') act(R.placeStatue(F, d.k, t));
   else if (a === 'sttake') act(R.takeStatue(F, t));
