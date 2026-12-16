@@ -388,7 +388,7 @@ async function boot2() {
 }
 function boot3() {
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
-  B.watch('farm/tin', v => { const moi = TIN && v && v.t !== TIN.t; TIN = v || null; if (moi) tinMo = null; if (view === 'home') render(); });
+  thuCu(); B.watch('farm/tin', v => { const moi = TIN && v && v.t !== TIN.t; TIN = v || null; if (moi) tinMo = null; if (view === 'home') render(); });
   B.watch('farm/rank', v => { rank = v || {}; sweepStolenStatues(); vfNews(); if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
   setInterval(() => { if (F) { lottoSync(); jumboSync(); truckNews(); if (view === 'mk' && R.seedTruck(srvNow()).open) render(); } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
@@ -432,6 +432,7 @@ function go(name, args, local) {
     if (r.s === 401) { try { localStorage.removeItem(WTK); } catch (e) {} say('Phiên đã hết hạn, hãy đăng nhập lại.', true); setTimeout(logout, 1500); return { ok: false }; }
     const o = r.j; if (o.human) { HUM = { ...o.human, m: o.m, img: o.human.h ? veHinh(o.human.h) : '' }; render(); return { ok: false }; } if (name === 'human') HUM = null;
     if (o.F) { F = R.norm(o.F); F.id = pid; }
+    if (o.thu) thuDat(o.thu);
     if (o.pop && o.pop.c) moneyPop(`🚨 Bắt quả tang ${esc(o.pop.c)}!`, o.pop.rows, o.pop.b, o.pop.a); else if (o.pop) moneyPop('🚨 Bạn bị bắt quả tang!', [...o.pop.rows.map(([n, f, d]) => [`Bị ${esc(n)} bắt quả tang${d ? ' và giành lại chó' : ''}`, -f]), ...(o.pop.b - o.pop.a < o.pop.rows.reduce((x, r) => x + r[1], 0) ? [['Ví không đủ nên chỉ trừ được', o.pop.b - o.pop.a, 'info']] : [])], o.pop.b, o.pop.a);
     const ev = o.ev || [], msg = [o.m, ...ev.map(e => e[0])].filter(Boolean).join(' '); if (msg) say(msg, !o.ok || !!o.bad || (!o.m && ev.some(e => e[1]))); else render();
     if (view === 'visit') refreshVisit(); return o;
@@ -606,10 +607,13 @@ function pwBox() {
   document.body.appendChild(o); const $ = i => o.querySelector('#' + i), msg = m => { $('pwm').textContent = m; }; $('pwx').onclick = () => o.remove(); let busy = false;
   o.querySelector('form').onsubmit = async e => { e.preventDefault(); if (busy) return; const a = $('pwo').value, b = $('pw1').value; if (b.length < 4) return msg('Mật khẩu mới cần ít nhất 4 ký tự.'); if (b !== $('pw2').value) return msg('Hai lần gõ mật khẩu mới chưa giống nhau.'); if (a === b) return msg('Mật khẩu mới phải khác mật khẩu cũ.'); busy = true; msg('Đang đổi…'); const r = await B.changePw(myName, a, b); busy = false; if (!r.ok) return msg(r.m); o.remove(); say('🔑 Đã đổi mật khẩu. Lần sau đăng nhập bằng mật khẩu mới nhé.'); };
 }
+/* thư kèm quà của chủ web: giữ trên máy tới khi bấm nhận, tải lại trang vẫn còn */
+let THU = null; const thuDat = v => { THU = v; try { if (v) localStorage.setItem('farm_thu', JSON.stringify({ id: pid, v })); else localStorage.removeItem('farm_thu'); } catch (e) {} }, thuCu = () => { try { const o = JSON.parse(localStorage.getItem('farm_thu') || 'null'); if (o && o.id === pid && o.v) THU = o.v; } catch (e) {} };
 let MP = null;   // bảng tiền hiện giữa màn hình khi bắt/bị bắt quả tang: tiêu đề, các dòng cộng/trừ, ví trước → sau
 function moneyPop(title, rows, before, after) { MP = { title, rows, before, after, until: now() + 20000 }; render(); }
 function mpHtml() {
   if (HUM) return `<div class="mpop"><div class="mp"><h3>🙋 ${esc(HUM.m || 'Xác nhận bạn là người thật nhé.')}</h3>${HUM.img ? `<p style="text-align:center;margin:0 0 6px"><img src="${HUM.img}" alt="" style="width:240px;max-width:100%;image-rendering:pixelated;border-radius:8px;border:1px solid var(--line,#ccc)"></p>` : ''}<p style="text-align:center">Hãy bấm vào <b>${esc(HUM.n)}</b></p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">${HUM.o.map((x, i) => `<button data-a="human" data-k="${i}" style="font-size:${HUM.img ? 20 : 30}px;flex:1 0 28%;width:auto;min-width:72px;min-height:52px;text-align:center">${x}</button>`).join('')}</div></div></div>`;
+  if (THU) return `<div class="mpop"><div class="mp up"><h3>🎁 Quà từ ${esc(THU.n)}</h3><p style="font-size:15px;line-height:1.6;margin:6px 0;white-space:pre-line">${esc(THU.x)}</p><div class="mtt g">+${fm(THU.q)} xu</div><p style="text-align:right;font-style:italic;font-weight:700;margin:4px 0 10px">${esc(THU.n)}</p><button class="primary" data-a="thux">Nhận quà</button></div></div>`;
   if (!MP || now() > MP.until) { MP = null; return ''; } const d = MP.after - MP.before, sg = a => (a >= 0 ? '+' : '−') + fm(Math.abs(a)) + ' xu';
   return `<div class="mpop"><div class="mp ${d >= 0 ? 'up' : 'dn'}"><h3>${MP.title}</h3>${MP.rows.map(([l, a, inf]) => `<div class="mr ${inf ? 'info' : ''}"><span>${l}</span><b class="${inf ? '' : a >= 0 ? 'g' : 'r'}">${inf ? fm(a) + ' xu' : sg(a)}</b></div>`).join('')}<div class="mt"><span>🪙 Ví của bạn</span><b>${fm(MP.before)} → ${fm(MP.after)}</b></div><div class="mtt ${d >= 0 ? 'g' : 'r'}">${d === 0 ? '±0 xu' : sg(d)}</div><button class="primary" data-a="mpx">Đã hiểu</button></div></div>`;
 }
@@ -1449,7 +1453,7 @@ $app.addEventListener('click', e => {
   else if (a === 'buy') go('buyItem', [d.k], () => act(R.buyItem(F, d.k, t)));
   else if (a === 'useitem') go('useItem', [d.k], () => act(R.useItem(F, d.k, t)));
   else if (a === 'rush') go('useRush', [d.w], () => act(R.useRush(F, d.w, t)));
-  else if (a === 'doimk') pwBox();
+  else if (a === 'thux') { thuDat(null); render(); } else if (a === 'doimk') pwBox();
   else if (a === 'cgmo') { cgOpen = !cgOpen; render(); if (cgOpen) cgLoad(); } else if (a === 'cgl') cgLoad(); else if (a === 'cgc') { cgMo = cgMo === d.id ? '' : d.id; render(); }
   else if (a === 'cgk') { if (confirm(+d.n ? `Khoá tài khoản ${d.id} ${d.n === '24' ? '1 ngày' : '7 ngày'}?` : `Mở khoá ${d.id}?`)) cgLam('khoa', d.id, +d.n, 'dùng tool hoặc lách luật'); } else if (a === 'cgx') { if (confirm('Xoá ghi nhận của ' + d.id + '?')) cgLam('xoa', d.id); }
   else if (a === 'cgt') { const x = Math.floor(+MKD.cgx); if (!(x >= 1)) return say('Nhập số xu cần thu hồi.', true); if (confirm(`Thu hồi ${fm(x)} xu của ${d.n}?`)) cgLam('thu', d.id, x, 'tiền có được do tài khoản phụ hoặc lỗi game'); }
