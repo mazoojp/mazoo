@@ -499,6 +499,9 @@ async function makeBackend() {
       onDisc: p => m.onDisconnect(m.ref(db, p)).remove(),   // máy ngắt kết nối thì máy chủ tự xoá nút này
       watchLast: (p, n, cb) => m.onValue(m.query(m.ref(db, p), m.orderByKey(), m.limitToLast(n)), s => cb(s.val())),
       pruneOld: async (p, cutoff) => {   // xoá tối đa 30 tin cũ nhất đã quá hạn (luật chỉ cho xoá tin quá hạn)
+        /* 16/12/2026: mỗi trình duyệt chỉ dọn 6 giờ một lần, và xem 1 mục cũ nhất trước (trước đây mỗi lần về trang chủ tải 30 ván ~126 KB chỉ để dọn) */
+        const lk = 'don_' + p; try { if (Date.now() - (+localStorage.getItem(lk) || 0) < 6 * 3600e3) return; localStorage.setItem(lk, String(Date.now())); } catch (e) {}
+        const s1 = await m.get(m.query(m.ref(db, p), m.orderByKey(), m.limitToFirst(1))), v1 = Object.values(s1.val() || {})[0]; if (!v1 || !(v1.t < cutoff)) return;
         const s = await m.get(m.query(m.ref(db, p), m.orderByKey(), m.limitToFirst(30))), v = s.val() || {}, u = {};
         for (const [k, x] of Object.entries(v)) if (x && x.t < cutoff) u[p + '/' + k] = null;
         if (Object.keys(u).length) await m.update(m.ref(db), u);
@@ -2664,12 +2667,28 @@ const scoreKeyOf = n => String(n || '').normalize('NFC').toLowerCase().trim().re
 let wgAt = 0, wgBusy = false;
 // 15/12/2026: bảng thành tích (meta/wg ~240 KB) không còn nghe liên tục: tải một lần rồi dùng lại 10 phút (mỗi lượt về trang chủ trước đây tải lại cả 240 KB, và mỗi ván kết thúc lại đẩy thêm cho mọi người đang ở trang chủ)
 function wgApply() { const el = document.getElementById('wgcard'); if (!el) return; const tb = document.getElementById('wgtable'), rs = document.getElementById('wgres'); if (tb && rs) { tb.innerHTML = wgTableHTML(); rs.innerHTML = wgResultHTML(); } else el.outerHTML = wgCardHTML(); const hc = document.getElementById('hofcard'); if (hc) hc.outerHTML = hofCardHTML(); }   // chỉ đổi bảng và kết quả để ô tìm tên không mất chỗ gõ
-async function wgLoad() { if (wgBusy) return; if (wgRaw && Date.now() - wgAt < 600000) { wgApply(); return; } wgBusy = true; try { wgRaw = await B.get('meta/wg'); wgAt = Date.now(); } catch (e) {} wgBusy = false; wgApply(); }
+/* 16/12/2026: KHÔNG tải cả meta/wg từ Firebase nữa (272 KB mỗi lần vào trang chủ + mỗi 10 phút ở mọi tab: ~2 GB/ngày, vượt hạn mức 10 GB/tháng của gói miễn phí).
+   Nền = tệp tĩnh data/wg.json trên GitHub Pages (tools/wg_snapshot.mjs chụp lại khi đẩy web); ván mới hơn thì hỏi danh sách khoá (shallow, vài KB, tối đa 30 phút một lần) rồi chỉ tải đúng ván còn thiếu (~0,7 KB mỗi ván), nhớ lại trong trình duyệt. */
+const WG_LS = 'wg_moi';
+async function wgLoad() {
+  if (wgBusy) return; if (wgRaw && Date.now() - wgAt < 600000) { wgApply(); return; } wgBusy = true;
+  try {
+    if (B.mode !== 'firebase') wgRaw = await B.get('meta/wg');
+    else {
+      const base = wgBase || (wgBase = await (await fetch('data/wg.json')).json()); let mem = {}; try { mem = JSON.parse(localStorage.getItem(WG_LS) || '{}'); } catch (e) {} const more = {}; for (const [k, v] of Object.entries(mem.v || {})) if (!base[k]) more[k] = v;
+      const want = new Set(Object.values(gamesRaw || {}).filter(g => g && g.c && g.t).map(g => g.c + '_' + g.t)); let kt = +mem.t || 0;
+      if (Date.now() - kt > 1800000) { const r = await fetch(window.FIREBASE_CONFIG.databaseURL + '/meta/wg.json?shallow=true'); if (r.ok) { Object.keys((await r.json()) || {}).forEach(k => want.add(k)); kt = Date.now(); } }
+      for (const k of [...want].filter(k => !base[k] && !more[k] && !wgMiss.has(k)).slice(0, 80)) { const v = await B.get('meta/wg/' + k); if (v) more[k] = v; else wgMiss.add(k); }
+      try { localStorage.setItem(WG_LS, JSON.stringify({ t: kt, v: more })); } catch (e) {} wgRaw = { ...base, ...more };
+    } wgAt = Date.now();
+  } catch (e) { console.warn('wg', e); } wgBusy = false; wgApply();
+}
+let wgBase = null; const wgMiss = new Set();   // wgMiss: ván không có bản ghi thành tích (toàn máy chơi)
 function syncWg() {   // chỉ tải khi đang ở trang chủ Ma sói
   const want = game === 'masoi' && !me;
   if (want && !wgUnwatch) { wgLoad(); const iv = setInterval(wgLoad, 600000); wgUnwatch = () => clearInterval(iv); }
   else if (!want && wgUnwatch) { wgUnwatch(); wgUnwatch = null; }
-  if (want && !gamesUnwatch) { B.pruneOld('meta/games', Date.now() - 7 * 86400000).catch(() => {}); gamesUnwatch = B.watchLast('meta/games', GAMES_N, v => { gamesRaw = v; const el = document.getElementById('gamescard'); if (el && !el.querySelector('details[open]')) el.outerHTML = gamesCardHTML(); }); }   // đang mở xem một ván thì không vẽ lại để khỏi bị đóng
+  if (want && !gamesUnwatch) { B.pruneOld('meta/games', Date.now() - 7 * 86400000).catch(() => {}); gamesUnwatch = B.watchLast('meta/games', GAMES_N, v => { gamesRaw = v; if (wgRaw && B.mode === 'firebase' && Object.values(v || {}).some(g => g && g.c && !wgRaw[g.c + '_' + g.t] && !wgMiss.has(g.c + '_' + g.t))) { wgAt = 0; wgLoad(); } const el = document.getElementById('gamescard'); if (el && !el.querySelector('details[open]')) el.outerHTML = gamesCardHTML(); }); }   // đang mở xem một ván thì không vẽ lại để khỏi bị đóng
   else if (!want && gamesUnwatch) { gamesUnwatch(); gamesUnwatch = null; }
 }
 
@@ -2833,7 +2852,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261219p';
+const APP_V = '20261219q';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
