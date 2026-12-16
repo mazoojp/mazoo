@@ -446,7 +446,7 @@
 <div id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261216a';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261217a';
 import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
 import { awardWin as walletAward } from './wallet.js?v=2';
 
@@ -1125,7 +1125,7 @@ function helpBody() {
     <li>🏹 <b>Thợ săn</b> (từ 10 người): khi bị loại (bị cắn hoặc bị treo cổ) được bắn chết một người trước khi gục (có ${DUR.hunter} giây chọn). Bị đầu độc thì không bắn được.</li>
     <li>🧑‍🌾 <b>Dân làng</b>: không có khả năng đặc biệt, dùng lời nói và lá phiếu.</li>
   </ul>
-  <p class="note">${MIN}–5 người có 1 Sói; 6–8 có 2 Sói và thêm Bảo vệ; 7 người trở lên thêm Trưởng làng; 8 người trở lên thêm Phù thủy; 9–12 có 3 Sói; 10 người trở lên thêm Thợ săn; 13–16 có 4 Sói; 17–${MAX} có 5 Sói. Luôn có 1 Tiên tri. Phòng ${MIN}–${MAX} người.</p>
+  <p class="note">${MIN}–5 người có 1 Sói; 6–9 có 2 Sói; 10–12 có 3 Sói; 13–16 có 4 Sói; 17–${MAX} có 5 Sói. Luôn có 1 Tiên tri; 6 người trở lên thêm Bảo vệ; riêng 7 người có thêm Trưởng làng; 8–9 người chỉ có Tiên tri và Bảo vệ (còn lại là Dân, để ván không kết thúc quá nhanh); 10 người thêm Phù thủy; từ 11 người đủ bộ Trưởng làng, Phù thủy, Thợ săn. Phòng ${MIN}–${MAX} người.</p>
   <h3>🎭 Vai đặc biệt (tùy chọn)</h3>
   <p>Chủ phòng có thể bật thêm vai ở phòng chờ (nút <b>🎭 Vai đặc biệt</b>). Mặc định tắt hết, ván chia vai như bình thường. Vai thêm chỉ bật được khi phòng đủ người.</p>
   <ul>${EXTRA_ORDER.map(k => `<li>${EXTRA_ROLES[k].icon} <b>${ROLE_NAME[k]}</b> (từ ${EXTRA_ROLES[k].min} người): ${esc(EXTRA_ROLES[k].desc)}</li>`).join('')}</ul>
@@ -2833,7 +2833,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '20261219d';
+const APP_V = '20261219e';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

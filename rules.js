@@ -21,12 +21,14 @@ export const EXTRA_ROLES = {
   whitewolf: { min: 10, wolves: 3, icon: '🤍', desc: 'Chơi cùng bầy Sói nhưng thắng một mình. Từ đêm 3, cách một đêm được cắn trộm một Sói. Thắng khi sống sót cuối cùng.' },
 };
 export const MAX_EXTRA_VILL_LEFT = 0;   // vai thêm chỉ thay vào chỗ Dân thường; sau khi thêm phải còn ít nhất chừng này Dân thường (0 = được dùng hết)
-export const wolvesFor = n => n <= 5 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : n <= 16 ? 4 : 5;
+export const wolvesFor = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 12 ? 3 : n <= 16 ? 4 : 5;   // 17/12/2026 (chủ web): 9 người cũng 2 Sói (trước 3)
+/* 17/12/2026 (chủ web): 8–10 người thì BỚT vai chức năng mặc định (trước đây 8 người đã có Tiên tri, Bảo vệ, Trưởng làng, Phù thủy ⇒ Sói qua 1–3 đêm là lộ hết chức năng, ván kết thúc quá nhanh). Giờ: 6 người Tiên tri + Bảo vệ; 7 thêm Trưởng làng; 8–9 chỉ Tiên tri + Bảo vệ; 10 thêm Phù thủy; từ 11 đủ bộ Tiên tri, Bảo vệ, Trưởng làng, Phù thủy, Thợ săn (từ 11). */
+export const specialsFor = n => { const a = ['seer']; if (n >= 6) a.push('guard'); if (n === 7) a.push('chief'); if (n === 10) a.push('witch'); if (n >= 11) a.push('chief', 'witch', 'hunter'); return a; };
 // Xét các vai thêm chủ phòng chọn với n người chơi -> { ok: [vai dùng được], bad: { vai: lý do } }
 export function rolePlan(n, picks) {
   const want = EXTRA_ORDER.filter(k => (picks || []).includes(k)), ok = [], bad = {};
   const wolves = wolvesFor(n);
-  let vill = n - wolves - 1 - (n >= 6 ? 1 : 0) - (n >= 7 ? 1 : 0) - (n >= 8 ? 1 : 0) - (n >= 10 ? 1 : 0), plain = wolves;
+  let vill = n - wolves - specialsFor(n).length, plain = wolves;
   for (const k of want) {
     const d = EXTRA_ROLES[k], nm = ROLE_NAME[k];
     if (n < d.min) { bad[k] = `${nm} cần ít nhất ${d.min} người (phòng đang có ${n}).`; continue; }
@@ -98,7 +100,7 @@ export const REPEAT_W = 0.9;
 export const repeatWVill = n => n <= 12 ? 0.8 : n <= 16 ? 0.65 : n <= 18 ? 0.6 : 0.5;   // Dân đông thì phải lọc mạnh hơn mới giảm lặp được ~10% (đã đo bằng mô phỏng)   // người vừa giữ vai nào ván trước thì xác suất lại nhận đúng vai đó giảm 10% (vai thường: ngược lại, dễ được chia chức năng hơn ~11%); riêng Sói có luật riêng (PREV_WOLF_W)
 export function assignRoles(ids, extras = [], want = [], prev = [], prevRoles = {}) {
   const n = ids.length, wolves = wolvesFor(n);
-  const roles = Array(wolves).fill('wolf'); roles.push('seer'); if (n >= 6) roles.push('guard'); if (n >= 7) roles.push('chief'); if (n >= 8) roles.push('witch'); if (n >= 10) roles.push('hunter');   // đông người thì thêm Phù thủy (từ 8), Thợ săn (từ 10)
+  const roles = Array(wolves).fill('wolf'); roles.push(...specialsFor(n));   // đông người thì thêm Phù thủy (từ 8), Thợ săn (từ 10)
   while (roles.length < n) roles.push('vill');
   for (const k of rolePlan(n, extras).ok) {   // vai thêm: thay Dân (hoặc thay một Sói)
     const d = EXTRA_ROLES[k];
