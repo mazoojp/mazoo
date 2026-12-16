@@ -1101,18 +1101,39 @@ export function collectJobs(F, now) {
   let n = 0; for (const [k, j] of Object.entries(F.fa.j)) if (jobReady(j, now)) { F.inv[j.r] = (F.inv[j.r] || 0) + 1; delete F.fa.j[k]; n++; }
   return n ? ok(`Thu ${n} món từ xưởng.`, { n }) : no('Chưa có món nào xong.');
 }
-/* nhân công: tự bắt sâu, thu hoạch và gieo lại cây vừa thu khi chủ vườn còn trả công */
+/* nhân công: tự bắt sâu, TƯỚI NƯỚC (miễn phí), thu hoạch và gieo lại. 18/12/2026 (chủ web): có nút DỪNG/TIẾP TỤC (dừng thì thời gian thuê còn lại được giữ nguyên, F.wo.pl), CHỌN CÂY để gieo (F.wo.c; trống = gieo lại đúng cây vừa thu, và có chọn cây thì gieo luôn vào ô trống), và dùng PHÂN BÓN 🌿 / SIÊU TỐC ⚡ chỉ khi đã bật (F.wo.f / F.wo.b) VÀ đã mua sẵn phân trong kho (F.fz), không có phân thì không bón. */
+export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}; return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, pl: Math.max(0, +o.pl || 0) }; };
 export function hireWorker(F, days, now) {
-  days = Math.floor(+days); if (!(days >= 1)) return no('Thuê ít nhất 1 ngày.'); const cur = Math.max(F.wk || 0, now);
-  if (cur + days * 24 * HOUR > now + WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày.`);
-  if (!spend(F, days * WORKER_DAY)) return no(`Cần ${days * WORKER_DAY} xu để thuê ${days} ngày.`); F.wk = cur + days * 24 * HOUR; return ok(`Đã thuê nhân công ${days} ngày.`);
+  days = Math.floor(+days); if (!(days >= 1)) return no('Thuê ít nhất 1 ngày.'); const W = woOf(F), paused = W.pl > 0, cur = paused ? W.pl : Math.max((F.wk || 0) - now, 0);
+  if (cur + days * 24 * HOUR > WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày.`);
+  if (!spend(F, days * WORKER_DAY)) return no(`Cần ${days * WORKER_DAY} xu để thuê ${days} ngày.`);
+  if (paused) { F.wo = { ...W, pl: W.pl + days * 24 * HOUR }; return ok(`Đã thuê thêm ${days} ngày (nhân công đang dừng, bấm Tiếp tục để làm việc).`); }
+  F.wk = Math.max(F.wk || 0, now) + days * 24 * HOUR; return ok(`Đã thuê nhân công ${days} ngày.`);
+}
+export function setWorker(F, o) {
+  const W = woOf(F); if (o && 'c' in o) { if (o.c && !CROPS[o.c]) return no('Cây này không có.'); if (o.c && F.lv < CROPS[o.c].lv) return no(`Cần cấp ${CROPS[o.c].lv} mới chọn được ${CROPS[o.c].n}.`); W.c = o.c || ''; }
+  if (o && 'f' in o) W.f = o.f ? 1 : 0; if (o && 'b' in o) W.b = o.b ? 1 : 0; F.wo = W; return ok('Đã lưu cài đặt nhân công.');
+}
+export function pauseWorker(F, now) {
+  const W = woOf(F); if ((F.wk || 0) <= now) return no('Nhân công đang không làm việc.'); F.wo = { ...W, pl: (F.wk - now) + W.pl }; F.wk = 0; return ok('⏸ Đã cho nhân công dừng. Thời gian thuê còn lại được giữ nguyên.');
+}
+export function resumeWorker(F, now) {
+  const W = woOf(F); if (!(W.pl > 0)) return no('Nhân công không ở trạng thái dừng.'); F.wk = Math.max(F.wk || 0, now) + W.pl; F.wo = { ...W, pl: 0 }; return ok('▶️ Nhân công đã làm việc lại.');
 }
 export function workerTick(F, now) {
-  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {} }; if ((F.wk || 0) <= now) return r;
+  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, water: 0, fert: 0, boost: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
+  const W = woOf(F);
   for (let i = 0; i < F.n; i++) {
-    let s = plotState(F, i, now); if (s.s === 'empty' || s.s === 'dead') continue;
+    let s = plotState(F, i, now);
+    if (s.s === 'empty') { if (W.c && F.lv >= CROPS[W.c].lv && plant(F, i, W.c, now).ok) r.planted++; continue; }
+    if (s.s === 'dead') continue;
     for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
-    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); if (F.lv >= CROPS[c].lv) plant(F, i, c, now); } }
+    if (s.s === 'ripe' && !s.soil) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
+    if (s.s === 'grow' && !s.soil) {
+      for (let g = 0; g < WATER_MAX && ((F.p['p' + i] || {}).w || 0) < WATER_MAX; g++) { if (!water(F, i, now).ok) break; r.water++; }   // nước: tự tưới miễn phí
+      if (W.f && (F.fz.fert || 0) > 0 && applyFert(F, i, 'fert', now).ok) r.fert++;   // phân: chỉ bón khi đã bật và đã mua sẵn trong kho
+      if (W.b && (F.fz.boost || 0) > 0 && applyFert(F, i, 'boost', now).ok) r.boost++;
+    }
   }
   return r;
 }

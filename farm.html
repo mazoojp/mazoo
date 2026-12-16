@@ -179,7 +179,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=74';
+import * as R from './farm_rules.js?v=75';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -242,7 +242,7 @@ let down = false; addEventListener('pointerdown', () => { down = true; }, true);
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => Date.now();
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc'];
+const MINE = ['wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -577,7 +577,10 @@ function richHtml() {
   const dec = Object.entries(R.DECOR).map(([k, D]) => `<div class="it"><span class="e2">${D.e}</span><span class="m"><b>${D.n}</b><br><span class="note">Hiện trên bảng tên, ai thăm vườn cũng thấy</span></span>${F.dc[k] ? '<span class="chip">✔ đã có</span>' : btn('buydecor', k, D.cost, 'Mua')}</div>`).join('');
   const tit = `<div class="it"><span class="e2">${T ? T.e : '🏷️'}</span><span class="m"><b>Danh hiệu: ${T ? T.n : 'chưa có'}</b><br><span class="note">Hiện cạnh tên ở chat, xếp hạng, hàng xóm${NT ? ' · tiếp theo: ' + NT.n + ' ' + NT.e : ''}</span></span>${NT ? btn('buytitle', '', NT.cost, 'Lấy danh hiệu') : ''}</div>`;
   const ups = Object.entries(R.UPS).map(([k, U]) => { const cur = R.upLv(F, k), nx = U.lv ? U.lv[cur] : (cur ? null : { cost: U.cost }); return `<div class="it"><span class="e2">${U.e}</span><span class="m"><b>${U.n}${U.lv ? ' · cấp ' + cur + '/' + U.lv.length : ''}</b><br><span class="note">${U.d}</span></span>${nx ? btn('buyup', k, nx.cost, 'Nâng cấp') : '<span class="chip">✔ tối đa</span>'}</div>`; }).join('');
-  const hire = `<div class="it"><span class="e2">🧑‍🌾</span><span class="m"><b>Nhân công</b> · ${fm(R.WORKER_DAY)} xu/ngày<br><span class="note">Tự bắt sâu, thu hoạch và gieo lại cây vừa thu (dùng 1 cây giống trong kho). ${F.wk > t ? '<b>Đang làm, còn ' + fmt(F.wk - t) + '</b>' : 'Đang nghỉ'}</span></span>${[1, 3, 7].map(d => `<button data-a="hire" data-k="${d}" ${F.gold < d * R.WORKER_DAY ? 'disabled' : ''}>${d} ngày</button>`).join('')}</div>`;
+  const W = R.woOf(F), wkOn = F.wk > t, wkPaused = W.pl > 0, cropOpts = Object.entries(CROPS).filter(([, C]) => F.lv >= C.lv).map(([k, C]) => `<option value="${k}" ${W.c === k ? 'selected' : ''}>${C.e} ${C.n} (trong kho ${F.inv[k] || 0})</option>`).join('');
+  const hire = `<div class="it" style="flex-wrap:wrap"><span class="e2">🧑‍🌾</span><span class="m"><b>Nhân công</b> · ${fm(R.WORKER_DAY)} xu/ngày<br><span class="note">Tự bắt sâu, <b>tưới nước (miễn phí)</b>, thu hoạch và gieo lại (mỗi cây gieo dùng 1 cây giống trong kho). ${wkOn ? '<b>Đang làm, còn ' + fmt(F.wk - t) + '</b>' : wkPaused ? '<b>⏸ Đang dừng</b>, còn ' + fmt(W.pl) + ' được giữ lại' : 'Đang nghỉ'}</span></span>${[1, 3, 7].map(d => `<button data-a="hire" data-k="${d}" ${F.gold < d * R.WORKER_DAY ? 'disabled' : ''}>${d} ngày</button>`).join('')}
+    <div class="row" style="gap:8px;flex-wrap:wrap;width:100%;margin-top:6px;align-items:center"><label>🌱 Gieo: <select id="wcrop"><option value="">Cây vừa thu</option>${cropOpts}</select></label><label><input type="checkbox" id="wfert" ${W.f ? 'checked' : ''}> 🌿 Phân bón (đang có ${F.fz.fert || 0})</label><label><input type="checkbox" id="wboost" ${W.b ? 'checked' : ''}> ⚡ Siêu tốc (đang có ${F.fz.boost || 0})</label>${wkOn ? '<button data-a="wpause">⏸ Dừng</button>' : wkPaused ? '<button class="primary" data-a="wresume">▶️ Tiếp tục</button>' : ''}</div>
+    <p class="note" style="width:100%;margin:4px 0 0">Chọn cây để nhân công gieo (cả ô trống); để "Cây vừa thu" thì gieo lại đúng cây vừa thu. Nước tự tưới. Phân chỉ được bón khi bạn bật ô tương ứng <b>và đã mua phân sẵn ở Cửa hàng</b>; không có phân trong kho thì không bón.</p></div>`;
   const card = `<div class="it"><span class="e2">💊</span><span class="m"><b>Thuốc tiêu chảy</b> (thẻ tiêu chảy) · ${fm(R.CARD_PRICE)} xu<br><span class="note">Hết lượt ỉa tự nhiên (${R.DUMP_DAILY} lần/ngày, cách nhau 3 giờ) hoặc đang hồi chiêu thì uống viên này để <b>ỉa liền</b>: không hồi chiêu, không tính vào lượt tự nhiên (tối đa <b>${R.PILL_DAILY} viên mỗi ngày</b>; ỉa tự nhiên thì không tốn viên). Đang có <b>${F.ck || 0}</b>/${R.CARD_MAX} viên</span></span><button data-a="buycard" ${F.gold < R.CARD_PRICE || (F.ck || 0) >= R.CARD_MAX ? 'disabled' : ''}>Mua</button></div>`;
   return `${gearHtml()}<div class="card"><h2>💎 Khoe của</h2><div class="list">${skin}${tit}${dec}</div></div><div class="card"><h2>🛡️ Phòng thủ cao cấp</h2><div class="list">${ups}${card}</div></div><div class="card"><h2>🧑‍🌾 Thuê người làm</h2><div class="list">${hire}</div></div>`;
 }
@@ -862,9 +865,9 @@ async function doLoa() {
 }
 let wkBusy = false;
 function workerLoop() {
-  if (wkBusy || !F || !(F.wk > now())) return; const w = R.workerTick(F, now()); if (!w.idx.length && !w.keys.length) return;
+  if (wkBusy || !F || !(F.wk > now())) return; const w = R.workerTick(F, now()); if (!w.idx.length && !w.keys.length && !w.water && !w.fert && !w.boost && !w.planted) return;
   wkBusy = true; const ex = {}; w.idx.forEach(i => { ex[uPath(pid) + '/st/p' + i] = null; }); w.keys.forEach(k => { ex[uPath(pid) + '/log/' + k + '/done'] = 1; });
-  say(`🧑‍🌾 Nhân công vừa ${w.n ? 'thu ' + w.n + ' nông sản và gieo lại' : 'bắt sâu giúp bạn'}.${Object.keys(w.vips || {}).length ? ' ✨ Nhân công nhặt được ' + R.vipText(w.vips) + ' cho bạn!' : ''}`); if (Object.keys(w.vips || {}).length) setTimeout(() => vipAnnounce(Object.entries(w.vips).map(([k, q]) => [k, q, 'nhờ nhân công thu hoạch'])), 600); saveMine(ex).finally(() => { wkBusy = false; });
+  say(`🧑‍🌾 Nhân công vừa ${[w.n ? 'thu ' + w.n + ' nông sản' : '', w.planted ? 'gieo ' + w.planted + ' ô' : '', w.water ? 'tưới ' + w.water + ' lần' : '', w.fert ? 'bón phân ' + w.fert + ' ô' : '', w.boost ? 'bón siêu tốc ' + w.boost + ' ô' : '', w.keys.length ? 'bắt sâu' : ''].filter(Boolean).join(', ')} giúp bạn.${Object.keys(w.vips || {}).length ? ' ✨ Nhân công nhặt được ' + R.vipText(w.vips) + ' cho bạn!' : ''}`); if (Object.keys(w.vips || {}).length) setTimeout(() => vipAnnounce(Object.entries(w.vips).map(([k, q]) => [k, q, 'nhờ nhân công thu hoạch'])), 600); saveMine(ex).finally(() => { wkBusy = false; });
 }
 const SUBVIEWS = ['mk', 'od', 'log', 'rank', 'rules'], ADMIN_NAME = 'Cánh Hồng Phai', isAdmin = () => pid === nameKey(ADMIN_NAME);
 function giftHtml() {
@@ -1135,6 +1138,8 @@ $app.addEventListener('click', e => {
   else if (a === 'feeddog') act(R.feedDog(F, t));
   else if (a === 'buycard') act(R.buyCard(F));
   else if (a === 'hire') act(R.hireWorker(F, +d.k, t));
+  else if (a === 'wpause') act(R.pauseWorker(F, t));
+  else if (a === 'wresume') act(R.resumeWorker(F, t));
   else if (a === 'buildfa') act(R.buildFactory(F));
   else if (a === 'collectfa') act(R.collectJobs(F, t));
   else if (a === 'mkjob') act(R.startJob(F, d.k, t));
@@ -1382,7 +1387,7 @@ async function chClick(e) {
   chDraw();
 }
 $app.addEventListener('input', e => { if (e.target.id === 'notein') noteDraft = e.target.value; const id = e.target.id; if (MKID[id]) MKD[MKID[id]] = e.target.value; else if (id && id.startsWith('mkb_')) MKD[id] = e.target.value; else if (id && id.startsWith('qsq_')) { const k = id.slice(4), v = Math.max(0, Math.min(F.inv[k] || 0, Math.floor(+e.target.value) || 0)); if (v) QS[k] = v; else delete QS[k]; } });
-$app.addEventListener('change', e => { const id = e.target.id; if (id && id.startsWith('qsq_')) render(); if (MKID[id]) MKD[MKID[id]] = e.target.value; if (id === 'mkx' || id === 'wnx' || id === 'mkc') { e.target.blur(); render(); } });
+$app.addEventListener('change', e => { const id = e.target.id; if (id === 'wcrop') return void act(R.setWorker(F, { c: e.target.value })); if (id === 'wfert') return void act(R.setWorker(F, { f: e.target.checked })); if (id === 'wboost') return void act(R.setWorker(F, { b: e.target.checked })); if (id && id.startsWith('qsq_')) render(); if (MKID[id]) MKD[MKID[id]] = e.target.value; if (id === 'mkx' || id === 'wnx' || id === 'mkc') { e.target.blur(); render(); } });
 window.__farm = { ready: () => !!(F && ready), openRps: () => { CH.open = true; CH.tab = 'rps'; chDraw(); }, accept: (a, c) => { CH.open = true; CH.tab = 'rps'; CH.rt = 'pvp'; chDraw(); return mtAccept(a, c); }, R, get F() { return F; }, get B() { return B; }, pid: () => pid };
 boot();
 </script>
