@@ -181,7 +181,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=102';
+import * as R from './farm_rules.js?v=103';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=2';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -272,7 +272,7 @@ async function saleVerdict(k, x, cache) {
     if (es.some(([tk, e]) => e && e.k === 'buy' && e.c === x.c && Math.abs((+e.g || 0) - g) < 1 && (tk === 'b' + k || (t && Math.abs((+e.t || 0) - t) < 600000)))) return 'ok';
     if (t && now() - t < SALE_WAIT) return 'wait';
     const ts = es.map(([, e]) => +(e && e.t) || 0).filter(Boolean);
-    if (!ts.length || (t && Math.min(...ts) > t)) return 'ok';   // không có nhật ký để đối chiếu, hoặc nhật ký người mua đã trượt qua thời điểm đó
+    if (!ts.length || (t && Math.min(...ts) > t)) return g <= R.SALE_NOPROOF_MAX ? 'ok' : 'bad';   // không có nhật ký để đối chiếu, hoặc nhật ký người mua đã trượt qua thời điểm đó: chỉ cho qua đơn nhỏ (đơn lớn không bằng chứng bị huỷ)
     return 'bad';
   } catch (e) { return 'wait'; }
 }

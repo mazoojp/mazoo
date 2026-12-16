@@ -1318,6 +1318,7 @@ export const MK_MAX_X = 999;
 export const barterOf = m => (m && m.x && THING[m.x] && +m.xq >= 1 ? { x: m.x, xq: Math.floor(+m.xq) } : null);
 export const priceText = m => { const b = barterOf(m); return b ? `${b.xq} ${THING[b.x].e} ${THING[b.x].n}/cái (đổi ngang)` : `${fmN(m.p)} xu/cái`; };
 /* 16/12/2026 CHỐNG BÁN GIẢ (chủ web duyệt 1+2+3): (1) trần giá mỗi cái = MK_PRICE_MULT × giá bán thị trấn (tối thiểu MK_PRICE_MIN; chó/tượng có trần riêng); (2) tài khoản dưới cấp MK_NEWBIE_LV chỉ mua tối đa MK_NEWBIE_BUY xu mỗi đơn; (3) người bán chỉ nhận xu nếu người mua có đủ "lịch sử kiếm tiền" (earn + MK_NEWBIE_BUY ≥ giá đơn) (kiểm ở farm.html saleVerdict). Gốc rễ (không có đăng nhập thật) chưa giải quyết được: kẻ ghi trực tiếp vào dữ liệu vẫn qua mặt được, đây chỉ là lớp chặn. */
+export const SALE_NOPROOF_MAX = 300;   // đơn bán trên mức này mà KHÔNG tìm thấy dấu thanh toán trong nhật ký người mua thì HUỶ (trước đây nhật ký người mua bị cắt/trống là cho qua ⇒ lỗ hổng bản ghi giả)
 export const MK_PRICE_MULT = 20, MK_PRICE_MIN = 100, MK_NEWBIE_LV = 3, MK_NEWBIE_BUY = 200;
 export const maxUnitPrice = c => c === 'dog' ? 8000 : c === 'statue' ? 20000 : Math.min(MK_MAX_PRICE, Math.max(MK_PRICE_MIN, ((THING[c] || {}).price || 0) * MK_PRICE_MULT));
 export function listItem(F, c, q, p, now, x) {
