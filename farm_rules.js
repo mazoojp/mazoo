@@ -1028,30 +1028,42 @@ export const CARD_PRICE = 2000, CARD_MAX = 5;
 export const LOA_COST = 2000, LOA_MAX = 80, LOA_GAP = 30000, BOUNTY_MIN = 100, WORKER_DAY = 3000, WORKER_MAX_DAYS = 7, MK_MAX_PRICE = 1000000;
 const cleanText = (t, max) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const spend = (F, c) => { if (F.gold < c) return false; F.gold -= c; return true; };
-/* ---- NGÂN HÀNG (18/12/2026, chủ web): GỬI / RÚT xu. Tiền trong ngân hàng (F.bk) KHÔNG tính vào bảng xếp hạng (rank.w chỉ lấy F.gold) và không bị rớt khi đi trộm (mọi tiền phạt/ngã chỉ trừ vào ví F.gold); muốn tiêu (mua ở Chợ, Cửa hàng...) phải rút ra ví trước. VAY NẶNG LÃI: F.ln = { p: gốc, o: lãi dồn, t: mốc tính lãi }; mỗi 30 phút tính 10% của SỐ GỐC đã vay (lãi đơn, 20%/giờ), trả lãi trước rồi mới tới gốc; mỗi lần chỉ vay được khi hết nợ cũ. ---- */
-export const BANK_LOAN_EVERY = 30 * MIN, BANK_LOAN_RATE = 0.1, BANK_LOAN_PER_LV = 1000;
+/* ---- NGÂN HÀNG (18/12/2026, chủ web): GỬI / RÚT xu. Tiền trong ngân hàng (F.bk) KHÔNG tính vào bảng xếp hạng (rank.w chỉ lấy F.gold) và không bị rớt khi đi trộm (mọi tiền phạt/ngã chỉ trừ vào ví F.gold); muốn tiêu (mua ở Chợ, Cửa hàng...) phải rút ra ví trước.
+   VAY NẶNG LÃI CÓ HẠN TRẢ: người chơi CHỌN thời hạn (LOAN_TERMS); hạn càng ngắn lãi càng ít, càng dài lãi càng nhiều. Lãi chốt ngay lúc vay: F.ln = { p: gốc, d: tổng nợ còn lại (gốc + lãi), u: giờ hết hạn, tm: số giờ hạn }. Trả được bất cứ lúc nào (trả dần cũng được). HẾT HẠN mà còn nợ thì NGÂN HÀNG TỊCH THU: trừ sạch xu trong ngân hàng rồi trong ví về 0, và từ đó mọi xu có thêm (kể cả gửi vào) cũng bị tịch thu cho tới khi trả đủ số nợ còn thiếu. Mỗi lần chỉ vay khi hết nợ cũ. ---- */
+export const LOAN_TERMS = [{ h: 1, rate: 0.10 }, { h: 3, rate: 0.30 }, { h: 6, rate: 0.60 }, { h: 12, rate: 1.10 }, { h: 24, rate: 2.00 }], BANK_LOAN_PER_LV = 1000;   // tổng lãi theo hạn: 1 giờ +10%, 3 giờ +30%, 6 giờ +60%, 12 giờ +110%, 24 giờ +200% số gốc
+export const loanTerm = h => LOAN_TERMS.find(x => x.h === Math.floor(+h)) || null;
+export const loanInterest = (a, h) => { const T = loanTerm(h); return T ? Math.floor(a * T.rate) : 0; };
 export const loanCap = F => BANK_LOAN_PER_LV * Math.max(1, Math.floor(+(F && F.lv) || 1));
-export const loanOwed = F => (F && F.ln ? Math.max(0, Math.floor(+F.ln.p || 0)) + Math.max(0, Math.floor(+F.ln.o || 0)) : 0);
-export function bankTick(F, now) {   // dồn lãi theo từng mốc 30 phút; trả true nếu có thay đổi
-  const L = F.ln; if (!L || !(+L.p > 0)) return false; const k = Math.floor((now - (+L.t || now)) / BANK_LOAN_EVERY); if (k <= 0) return false;
-  L.o = Math.floor(+L.o || 0) + Math.floor(L.p * BANK_LOAN_RATE) * k; L.t = (+L.t || now) + k * BANK_LOAN_EVERY; return true;
+export const loanOwed = F => (F && F.ln ? Math.max(0, Math.floor(+F.ln.d || 0)) : 0);
+export const loanLeft = (F, now) => (F && F.ln && loanOwed(F) > 0 ? Math.max(0, (+F.ln.u || now) - now) : 0);
+export const loanOverdue = (F, now) => !!(F && F.ln && loanOwed(F) > 0 && now >= (+F.ln.u || 0));
+export function loanSeize(F, now) {   // quá hạn: tịch thu ngân hàng rồi ví, tối đa bằng số nợ; trả số xu bị tịch thu
+  if (!loanOverdue(F, now)) return 0; let need = loanOwed(F), took = 0;
+  const fb = Math.min(need, Math.max(0, Math.floor(+F.bk || 0))); F.bk = Math.floor(+F.bk || 0) - fb; need -= fb; took += fb;
+  const fg = Math.min(need, Math.max(0, Math.floor(+F.gold || 0))); F.gold -= fg; need -= fg; took += fg;
+  F.ln.d = need; if (need <= 0) { F.ln = null; delete F.ln; } return took;
 }
-export const loanNextIn = (F, now) => (F && F.ln && +F.ln.p > 0 ? Math.max(0, (+F.ln.t || now) + BANK_LOAN_EVERY - now) : 0);
+export function bankTick(F, now) {   // chuyển đổi nợ kiểu cũ (nếu có) và tịch thu khi quá hạn; true nếu có thay đổi
+  const L = F.ln; if (!L) return false;
+  if (L.u === undefined) { F.ln = { p: Math.floor(+L.p || 0), d: Math.floor(+L.p || 0) + Math.floor(+L.o || 0), u: now + HOUR, tm: 1 }; return true; }   // nợ kiểu cũ: cho 1 giờ để trả
+  return loanSeize(F, now) > 0;
+}
 const amtOf = a => Math.floor(+a);
 export function bankDeposit(F, a) { a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn gửi (ít nhất 1).'); if (F.gold < a) return no(`Ví bạn chỉ có ${fmN(Math.floor(F.gold))} xu.`); F.gold -= a; F.bk = Math.floor(+F.bk || 0) + a; return ok(`🏦 Đã gửi ${fmN(a)} xu vào ngân hàng (an toàn, không tính xếp hạng). Trong ngân hàng: ${fmN(F.bk)} xu.`); }
 export function bankWithdraw(F, a) { a = amtOf(a); const bk = Math.floor(+F.bk || 0); if (!(a >= 1)) return no('Nhập số xu muốn rút (ít nhất 1).'); if (bk < a) return no(`Trong ngân hàng chỉ có ${fmN(bk)} xu.`); F.bk = bk - a; F.gold += a; clampGold(F); return ok(`💵 Đã rút ${fmN(a)} xu ra ví. Trong ngân hàng còn ${fmN(F.bk)} xu.`); }
-export function bankBorrow(F, a, now) {
+export function bankBorrow(F, a, hours, now) {
   bankTick(F, now); a = amtOf(a); if (!(a >= 1)) return no('Nhập số xu muốn vay (ít nhất 1).');
+  const T = loanTerm(hours); if (!T) return no('Chọn thời hạn trả nợ.');
   if (loanOwed(F) > 0) return no(`Bạn còn nợ ${fmN(loanOwed(F))} xu, trả hết nợ cũ rồi mới vay tiếp được.`);
   const cap = loanCap(F); if (a > cap) return no(`Bạn chỉ vay được tối đa ${fmN(cap)} xu (${BANK_LOAN_PER_LV} xu × cấp ${F.lv || 1}).`);
-  F.gold += a; clampGold(F); F.ln = { p: a, o: 0, t: now }; return ok(`💸 Đã vay ${fmN(a)} xu. Cứ 30 phút tính lãi ${Math.round(BANK_LOAN_RATE * 100)}% số gốc (${fmN(Math.floor(a * BANK_LOAN_RATE))} xu mỗi lần). Trả sớm cho đỡ lãi!`);
+  const lai = loanInterest(a, T.h); F.gold += a; clampGold(F); F.ln = { p: a, d: a + lai, u: now + T.h * HOUR, tm: T.h };
+  return ok(`💸 Đã vay ${fmN(a)} xu, hạn trả ${T.h} giờ: phải trả ${fmN(a + lai)} xu (lãi ${fmN(lai)} = ${Math.round(T.rate * 100)}%). QUÁ HẠN mà chưa trả đủ, ngân hàng sẽ tịch thu hết xu trong ví và trong ngân hàng của bạn!`);
 }
 export function bankRepay(F, a, now) {
   bankTick(F, now); const owed = loanOwed(F); if (!(owed > 0)) return no('Bạn không có khoản nợ nào.');
   a = Math.min(amtOf(a), owed); if (!(a >= 1)) return no('Nhập số xu muốn trả (ít nhất 1).'); if (F.gold < a) return no(`Ví bạn chỉ có ${fmN(Math.floor(F.gold))} xu, rút thêm từ ngân hàng nếu cần.`);
-  F.gold -= a; let left = a; const io = Math.min(left, Math.floor(+F.ln.o || 0)); F.ln.o = Math.floor(+F.ln.o || 0) - io; left -= io; F.ln.p = Math.max(0, Math.floor(+F.ln.p || 0) - left);
-  if (!(loanOwed(F) > 0)) { F.ln = null; delete F.ln; return ok(`🎉 Đã trả ${fmN(a)} xu và hết nợ ngân hàng!`); }
-  return ok(`Đã trả ${fmN(a)} xu. Còn nợ ${fmN(loanOwed(F))} xu (gốc ${fmN(F.ln.p)} + lãi ${fmN(F.ln.o)}).`);
+  F.gold -= a; F.ln.d = owed - a; if (F.ln.d <= 0) { F.ln = null; delete F.ln; return ok(`🎉 Đã trả ${fmN(a)} xu và hết nợ ngân hàng!`); }
+  return ok(`Đã trả ${fmN(a)} xu. Còn nợ ${fmN(F.ln.d)} xu.`);
 }
 /* ---- NHÀ GIAM (18/12/2026, chủ web): công an phát hiện người khai thác lỗi Chợ → vào nhà giam. Án ghi cứng theo tên tài khoản (JAIL_SENTENCES), áp dụng MỘT LẦN khi tài khoản đó vào game (F.jl = { u: giờ ra, d: án ms, p: đã nộp phạt }). Đang bị giam thì không mua bán ở Chợ, không tặng quà, không đi trộm/quậy; vẫn làm vườn nhà mình. Nộp phạt JAIL_BAIL_PER_MIN xu mỗi phút còn lại để ra ngay. ---- */
 export const JAIL_SENTENCES = { oze: 60 * MIN, vu: 30 * MIN }, JAIL_BAIL_PER_MIN = 100;   // oze 1 giờ (số tiền quá lớn); Vũ 30 phút (giảm 30 phút vì có công báo án)
