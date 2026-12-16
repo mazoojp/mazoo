@@ -723,6 +723,16 @@ export function buyGear(F, k) {
   if (gxn(F, k) >= GEAR_MAX) return no(`Chỉ giữ tối đa ${GEAR_MAX} ${G.n}.`); if (F.gold < G.price) return no(`Cần ${G.price} xu.`);
   F.gold -= G.price; F.inv[GEAR_PFX + k] = gxn(F, k) + 1; return ok(`Đã mua ${G.n} ${G.e}, cất trong Kho.`);
 }
+/* 17/12/2026 (chủ web): BÁN LẠI cho hệ thống đồ mua ở Cửa hàng (phân bón, đồ chống trộm cất kho, đồ nghề), đúng GIÁ GỐC: mua bao nhiêu bán bấy nhiêu. k = 'fert'|'boost'|'wash' hoặc khoá trong kho ('it_trap', 'gx_bone'…). */
+export function sellBack(F, k, q) {
+  k = String(k); let have = 0, price = 0, name = '', take = null;
+  if (FERT[k]) { have = F.fz[k] || 0; price = FERT[k].price; name = FERT[k].n; take = n => { F.fz[k] = have - n; if (F.fz[k] <= 0) delete F.fz[k]; }; }
+  else if (k.startsWith(ITEM_PFX) && STOCK_ITEMS.includes(k.slice(ITEM_PFX.length))) { const I = ITEMS[k.slice(ITEM_PFX.length)]; have = F.inv[k] || 0; price = I.price; name = I.n; take = n => { F.inv[k] = have - n; if (F.inv[k] <= 0) delete F.inv[k]; }; }
+  else if (k.startsWith(GEAR_PFX) && GEAR[k.slice(GEAR_PFX.length)]) { const G = GEAR[k.slice(GEAR_PFX.length)]; have = F.inv[k] || 0; price = G.price; name = G.n; take = n => { F.inv[k] = have - n; if (F.inv[k] <= 0) delete F.inv[k]; }; }
+  else return no('Món này không bán lại cho cửa hàng được.');
+  if (!(have > 0)) return no(`Bạn không có ${name} để bán.`);
+  q = Math.max(1, Math.min(Math.floor(+q) || 1, have)); take(q); F.gold += price * q; return ok(`Đã bán lại ${q} ${name} cho cửa hàng, nhận ${price * q} xu (giá gốc).`);
+}
 const useGear = (M, k) => { if (gxn(M, k) <= 0) return false; M.inv[GEAR_PFX + k]--; if (M.inv[GEAR_PFX + k] <= 0) delete M.inv[GEAR_PFX + k]; (M._g = M._g || []).push(k); return true; };
 const fenceKey = (V, M, now) => { if (!active(V, 'fence', now)) return ''; const need = upLv(V, 'tough') ? ['steelcut'] : ['cutter', 'steelcut']; return need.find(k => gxn(M, k) > 0) || null; };   // '' không có rào, null có rào mà thiếu kìm
 const gearStart = (V, M, now) => { M._g = []; const fk = fenceKey(V, M, now); if (fk) useGear(M, fk); };
