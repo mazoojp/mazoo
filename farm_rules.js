@@ -1066,7 +1066,9 @@ export function settleVip(F, now) {
 }
 export function giftPay(F, now, rank) {
   const d = dayOf(now); if (F.g7 === d) return no('Hôm nay bạn đã nhận quà rồi.');
-  F.g7 = d; F.gp = { d, k: '', r: Math.floor(+rank) >= 1 ? Math.min(GIFT_SLOTS, Math.floor(+rank)) : giftTier(F, d) };   // 17/12/2026 (chủ web): phần thưởng NGẪU NHIÊN, không xếp theo thứ tự bấm (rank chỉ dùng cho test) return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
+  F.g7 = d; F.gp = { d, k: '', r: Math.floor(+rank) >= 1 ? Math.min(GIFT_SLOTS, Math.floor(+rank)) : giftTier(F, d) };
+  // phần thưởng NGẪU NHIÊN, không xếp theo thứ tự bấm (rank chỉ dùng cho test)
+  return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
 }
 export function giftOpenBox(F, now, rnd = Math.random) {
   const g = gpOn(F, now); if (!g || F.g7 !== dayOf(now)) return no('Bạn chưa có hộp quà nào để mở.'); if (g.k) return no('Hộp quà hôm nay bạn đã mở rồi.');
