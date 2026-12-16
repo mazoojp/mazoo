@@ -975,7 +975,7 @@ async function doLike(k, v) {
   render(); try { await B.update(u); } catch (e) { say('Chưa lưu được lượt thích (mạng hoặc luật cơ sở dữ liệu).', true); }
 }
 /* 18/12/2026: tin làng đã lỗi thời (ghi sai tên ngân hàng "Banh", lãi gửi 1%/giờ cũ) bị ẩn: luật chat chỉ cho xoá tin quá 7 ngày nên ẩn ở máy người xem. Tin tự xoá khỏi máy chủ sau 7 ngày. */
-const NEWS_HIDE = new Set(['0a_0mxpiwppd_2o18', '0a_0mxpjdf09_zml0', '0a_0mxpjhyh0_cdfi', '0a_0mxpjmtei_mfj2']);
+const NEWS_HIDE = new Set(['0a_mxpscz68_xvj3', '0a_0mxpiwppd_2o18', '0a_0mxpjdf09_zml0', '0a_0mxpjhyh0_cdfi', '0a_0mxpjmtei_mfj2']);
 function newsHtml() {
   const all = Object.entries({ ...(CH.msgs || {}), ...(CH.news || {}) }).filter(([k, m]) => !NEWS_HIDE.has(k)).filter(([, m]) => m && typeof m.x === 'string' && now() - (m.t || 0) < CH_KEEP && !/Phú hộ số 1/.test(m.x) && (R.isLoa(m.x) || m.x.startsWith('🔔 ') || (m.x.startsWith('📣 ') && m.n === ADMIN_NAME))).map(([k, m]) => ({ ...m, _k: k, _adm: m.x.startsWith('📣 ') && m.n === ADMIN_NAME })).sort((a, b) => b.t - a.t);
   const items = [...all.filter(m => m._adm).slice(0, 5), ...all.filter(m => !m._adm).slice(0, 10)];   // tin admin luôn nằm trên đầu (mới nhất trước), rồi tới loa làng và sự kiện
