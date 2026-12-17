@@ -1179,7 +1179,7 @@ export function moveOut(F, v, now) { v = Math.ceil(v); const w = moveWhy(F, v, n
 const thiGia = c => (THING[c] || {}).price || 0;
 /* một giao dịch chợ: pay = xu (hoặc giá trị đồ) người mua đưa, get = thị giá món nhận. Trả [người mua lỗ bao nhiêu, người bán lỗ bao nhiêu] ngoài khoảng bình thường */
 export const tilt = (pay, get) => [Math.max(0, Math.ceil(pay - FAIR * get)), Math.max(0, Math.ceil(get / FAIR - pay))];
-export const tiltOf = (m, q) => { if (!m || m.c === 'dog' || m.c === 'statue') return [0, 0]; const b = barterOf(m); const lo = tilt(q * (b ? b.xq * thiGia(b.x) : +m.p || 0), q * Math.min(MK_MAX_PRICE, thiGia(m.c))); if (!b && thiGia(m.c) > MK_MAX_PRICE) lo[0] = 0; return lo; };   /* món đắt hơn trần giá chợ thì lấy trần làm thị giá */
+export const tiltOf = (m, q) => { if (!m || m.c === 'dog' || m.c === 'statue') return [0, 0]; const o = payOf(m); const lo = tilt(q * (o.p + o.items.reduce((a, i) => a + i.q * thiGia(i.k), 0)), q * Math.min(MK_MAX_PRICE, thiGia(m.c))); if (!o.items.length && thiGia(m.c) > MK_MAX_PRICE) lo[0] = 0; return lo; };   /* món đắt hơn trần giá chợ thì lấy trần làm thị giá */
 export const loanOwed = F => (F && F.ln ? Math.max(0, Math.floor(+F.ln.d || 0)) : 0);
 export const loanLeft = (F, now) => (F && F.ln && loanOwed(F) > 0 ? Math.max(0, (+F.ln.u || now) - now) : 0);
 export const loanOverdue = (F, now) => !!(F && F.ln && loanOwed(F) > 0 && now >= (+F.ln.u || 0));
@@ -1530,10 +1530,10 @@ export function wantPost(F, c, q, p, now, x) {
   F.gold -= cost; F.wl[slot] = { c, q, p, t: now }; return ok(`📢 Đã rao mua ${q} ${THING[c].n}, giá ${p} xu/cái (giữ sẵn ${fmN(cost)} xu).`);
 }
 export function wantCancel(F, slot) {
-  const w = F.wl && F.wl[slot]; if (!w) return no('Tin này không còn.'); if (Object.values(F.fill || {}).some(x => x && (x.s == null || String(x.s) === String(slot)))) return no('Có người vừa bán cho tin này, đơn đang chờ chốt. Đợi vài giây rồi gỡ nhé.'); const b = barterOf(w);
-  if (b) { const back = Math.max(0, w.q) * b.xq; F.inv[b.x] = (F.inv[b.x] || 0) + back; delete F.wl[slot]; return ok(`Đã gỡ tin rao mua, nhận lại ${back} ${THING[b.x].n}.`); }
-  const back = Math.max(0, w.q) * w.p; F.gold += back; clampGold(F); delete F.wl[slot];
-  return ok(`Đã gỡ tin rao mua, nhận lại ${fmN(back)} xu.`);
+  const w = F.wl && F.wl[slot]; if (!w) return no('Tin này không còn.'); if (Object.values(F.fill || {}).some(x => x && (x.s == null || String(x.s) === String(slot)))) return no('Có người vừa bán cho tin này, đơn đang chờ chốt. Đợi vài giây rồi gỡ nhé.');
+  const pay = payOf(w), qn = Math.max(0, w.q), xu = qn * pay.p; F.gold += xu; clampGold(F); for (const i of pay.items) F.inv[i.k] = (F.inv[i.k] || 0) + qn * i.q; delete F.wl[slot];   // 18/12/2026: trả lại cả xu lẫn các món đã giữ sẵn
+  const back = [...(xu ? [`${fmN(xu)} xu`] : []), ...pay.items.map(i => `${fmN(qn * i.q)} ${THING[i.k].n}`)].join(' + ');
+  return ok(`Đã gỡ tin rao mua, nhận lại ${back || '0 xu'}.`);
 }
 export function wantFill(M, w, pending, q, buyerId, myId) {
   { const j = jailNo(M, Date.now()); if (j) return no(j); }
@@ -1541,10 +1541,10 @@ export function wantFill(M, w, pending, q, buyerId, myId) {
   const avail = (w.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn bán.'); if (q > avail) return no(`Người ta chỉ còn cần ${Math.max(0, avail)} cái.`);
   const have = M.inv[w.c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[w.c].n}.`);
   { const t = moveOut(M, tiltOf(w, q)[1], Date.now()); if (t) return no('Giá này rẻ hơn thị giá quá nhiều. ' + t); }
-  M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const b = barterOf(w);
-  if (b) { const n = q * b.xq; M.inv[b.x] = (M.inv[b.x] || 0) + n; return ok(`Đã đổi ${q} ${THING[w.c].n} lấy ${n} ${THING[b.x].n}.`, { q, g: 0, c: w.c, xc: b.x, xn: n }); }
-  const g = q * w.p; M.gold += g; clampGold(M);
-  return ok(`Đã bán ${q} ${THING[w.c].n}, nhận ${fmN(g)} xu.`, { q, g, c: w.c });
+  M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const pay = payOf(w), g = q * pay.p, o = {};
+  M.gold += g; clampGold(M); pay.items.forEach((i, n) => { const get = q * i.q; M.inv[i.k] = (M.inv[i.k] || 0) + get; o[n ? 'yc' : 'xc'] = i.k; o[n ? 'yn' : 'xn'] = get; });
+  const got = [...(g ? [`${fmN(g)} xu`] : []), ...pay.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ');
+  return ok(pay.items.length && !g ? `Đã đổi ${q} ${THING[w.c].n} lấy ${got}.` : `Đã bán ${q} ${THING[w.c].n}, nhận ${got}.`, { q, g, c: w.c, ...o });
 }
 /* LỊCH SỬ MUA BÁN (F.tl, giữ 60 mục mới nhất): k = 'buy' bạn mua của người khác, 'sold' người khác mua của bạn, 'wsell' bạn bán cho tin rao mua của ai đó, 'wbuy' ai đó bán cho tin rao mua của bạn. Khoá cố định theo gốc giao dịch nên nạp lại hai lần không bị ghi đôi */
 export const TL_MAX = 60, SOLD_MAX = 150;   // 17/12/2026: lịch sử BÁN ở Chợ giữ riêng tới 150 dòng (không bị mua/quà đẩy mất); các loại khác 60
@@ -1558,7 +1558,7 @@ const keyTime = k => { const t = parseInt(String(k).slice(0, -6), 36); return t 
 export function settleFills(F) {
   const out = []; F.wl = F.wl || {};
   for (const [fk, x] of Object.entries(F.fill || {})) { const q = Math.min(1e6, Math.max(0, Math.floor(+(x && x.q) || 0))); if (!q || !THING[x.c]) continue;
-    F.inv[x.c] = (F.inv[x.c] || 0) + q; const w = F.wl[x.s]; tlAdd(F, 'f' + fk, { t: +x.t || keyTime(fk) || Date.now(), k: 'wbuy', n: String(x.bn || '?').slice(0, 24), c: x.c, q, g: w && w.p ? q * w.p : 0, ...(w && barterOf(w) ? { xc: barterOf(w).x, xn: q * barterOf(w).xq } : {}) }); if (w && w.c === x.c) { w.q -= q; if (w.q <= 0) delete F.wl[x.s]; } out.push(`${q} ${THING[x.c].n} từ ${x.bn || '?'}`); }
+    F.inv[x.c] = (F.inv[x.c] || 0) + q; const w = F.wl[x.s]; tlAdd(F, 'f' + fk, { t: +x.t || keyTime(fk) || Date.now(), k: 'wbuy', n: String(x.bn || '?').slice(0, 24), c: x.c, q, g: w && w.p ? q * w.p : 0, ...(w ? (() => { const o = {}; payOf(w).items.forEach((i, n) => { o[n ? 'yc' : 'xc'] = i.k; o[n ? 'yn' : 'xn'] = q * i.q; }); return o; })() : {}) }); if (w && w.c === x.c) { w.q -= q; if (w.q <= 0) delete F.wl[x.s]; } out.push(`${q} ${THING[x.c].n} từ ${x.bn || '?'}`); }
   F.fill = {}; return out;
 }
 export function buySlot(F) {
@@ -1568,12 +1568,51 @@ export function buySlot(F) {
 /* bán: giá bằng xu (p) hoặc ĐỔI NGANG lấy món khác (x = món muốn nhận, xq = số cái mỗi 1 cái bán; khi đó p = 0) */
 export const MK_MAX_X = 999;
 export const barterOf = m => (m && m.x && THING[m.x] && +m.xq >= 1 ? { x: m.x, xq: Math.floor(+m.xq) } : null);
-export const priceText = m => { const b = barterOf(m), A = THING[m && m.c] || { e: '', n: 'món này' }; return b ? `1 ${A.e} ${A.n} = ${b.xq} ${THING[b.x].e} ${THING[b.x].n} (đổi)` : `${fmN(m.p)} xu mỗi cái`; };   // 17/12/2026: viết lại cho dễ hiểu: 1 Nấm = 2 Mật ong
+/* 18/12/2026 (chủ web): TIN RAO CÓ TỐI ĐA 3 Ô TRẢ/NHẬN CÙNG LÚC: xu (p, mỗi 1 cái, có thể 0) + món thứ nhất (x, xq) + món thứ hai (y, yq). Ví dụ 1 thảo mộc = 50 xu + 1 ớt bột; hoặc 1 ớt bột = 1 bột mì + 1 mật ong. Tin cũ (chỉ xu, hoặc chỉ một món) vẫn chạy như trước. */
+export const payOf = m => { const items = []; if (m) for (const [kk, qq] of [['x', 'xq'], ['y', 'yq']]) { const k = m[kk], n = Math.floor(+m[qq]); if (k && THING[k] && n >= 1 && k !== m.c && !items.some(i => i.k === k)) items.push({ k, q: Math.min(MK_MAX_X, n) }); } return { p: Math.max(0, Math.floor(+(m && m.p)) || 0), items }; };
+export const hasPay = m => { const o = payOf(m); return o.p >= 1 || o.items.length > 0 || !!(m && m.fr); };   // m.fr = 1: tin TẶNG MIỄN PHÍ (đăng chủ ý bỏ trống cả 3 ô)
+export const isFree = m => !!(m && m.fr) && !hasPayReal(m);
+const hasPayReal = m => { const o = payOf(m); return o.p >= 1 || o.items.length > 0; };
+export const payRow = m => { const o = payOf(m); return { ...(m && m.fr ? { fr: 1 } : {}), ...(o.items[0] ? { x: o.items[0].k, xq: o.items[0].q } : {}), ...(o.items[1] ? { y: o.items[1].k, yq: o.items[1].q } : {}) }; };
+export const xo = r => ({ ...(r.xc ? { xc: r.xc, xn: r.xn } : {}), ...(r.yc ? { yc: r.yc, yn: r.yn } : {}) });
+export const xText = e => [['xc', 'xn'], ['yc', 'yn']].filter(([a]) => e && e[a] && THING[e[a]]).map(([a, b]) => `${fmN(Math.floor(+e[b]) || 0)} ${THING[e[a]].e} ${THING[e[a]].n}`).join(' + ');
+export const heldText = w => { const o = payOf(w); return [...(o.p ? [`${fmN(w.q * o.p)} xu`] : []), ...o.items.map(i => `${fmN(w.q * i.q)} ${THING[i.k].n}`)].join(' + ') || '0 xu'; };
+export const itemsText = (o, q = 1) => (o.items || []).map(i => `${i.q * q} ${THING[i.k].e} ${THING[i.k].n}`).join(' + ');
+export const priceText = m => { const o = payOf(m), A = THING[m && m.c] || { e: '', n: 'món này' }; if (!o.items.length && o.p < 1 && m && m.fr) return '🎁 TẶNG MIỄN PHÍ'; if (!o.items.length) return `${fmN(o.p)} xu mỗi cái`; const parts = [...(o.p >= 1 ? [`${fmN(o.p)} xu`] : []), ...o.items.map(i => `${i.q} ${THING[i.k].e} ${THING[i.k].n}`)]; return `1 ${A.e} ${A.n} = ${parts.join(' + ')}${o.p >= 1 ? '' : ' (đổi)'}`; };   // 17/12/2026: viết lại cho dễ hiểu: 1 Nấm = 2 Mật ong
 /* 16/12/2026 CHỐNG BÁN GIẢ (chủ web duyệt 1+2+3): (1) trần giá mỗi cái = MK_PRICE_MULT × giá bán thị trấn (tối thiểu MK_PRICE_MIN; chó/tượng có trần riêng); (2) tài khoản dưới cấp MK_NEWBIE_LV chỉ mua tối đa MK_NEWBIE_BUY xu mỗi đơn; (3) người bán chỉ nhận xu nếu người mua có đủ "lịch sử kiếm tiền" (earn + MK_NEWBIE_BUY ≥ giá đơn) (kiểm ở farm.html saleVerdict). Gốc rễ (không có đăng nhập thật) chưa giải quyết được: kẻ ghi trực tiếp vào dữ liệu vẫn qua mặt được, đây chỉ là lớp chặn. */
 export const SALE_NOPROOF_MAX = 300;   // đơn bán trên mức này mà KHÔNG tìm thấy dấu thanh toán trong nhật ký người mua thì HUỶ (trước đây nhật ký người mua bị cắt/trống là cho qua ⇒ lỗ hổng bản ghi giả)
 export const MK_PRICE_MULT = 20, MK_PRICE_MIN = 100, MK_NEWBIE_LV = 3, MK_NEWBIE_BUY = 200;
 export const MATS_MAX_X = 100;   // 18/12/2026 (chủ web): giá rao tối đa của nguyên liệu rơi = 100 lần giá gốc (mật ong 33 → 3.300 xu/cái)
 export const maxUnitPrice = c => c === 'dog' ? 8000 : c === 'statue' ? 20000 : MATS[c] ? MATS[c].price * MATS_MAX_X : Math.min(MK_MAX_PRICE, Math.max(MK_PRICE_MIN, ((THING[c] || {}).price || 0) * MK_PRICE_MULT));
+/* 18/12/2026: đăng bán / rao mua với tối đa 3 ô: xu + món 1 + món 2 (pay = { p, x, xq, y, yq }) */
+function payChecks(c, pay, free) {
+  const p = Math.floor(+pay.p) || 0, items = [];
+  for (const [kk, qq] of [['x', 'xq'], ['y', 'yq']]) { const k = pay[kk]; if (!k) continue; const n = Math.floor(+pay[qq]); if (!sellable(k) || k === c) return { e: 'Món trả/nhận phải khác món đang rao.' }; if (items.some(i => i.k === k)) return { e: 'Hai món trả/nhận phải khác nhau.' }; if (!(n >= 1)) return { e: `Nhập số ${THING[k].n} (ít nhất 1).` }; if (n > MK_MAX_X) return { e: `Mỗi món tối đa ${MK_MAX_X} cái.` }; items.push({ k, q: n }); }
+  if (p < 0) return { e: 'Số xu không hợp lệ.' }; if (p < 1 && !items.length) { if (!free) return { e: 'Nhập số xu hoặc chọn ít nhất một món. Muốn tặng miễn phí thì bấm nút 🎁 Tặng miễn phí.' }; return { p: 0, items, ent: { p: 0, fr: 1 } }; }
+  if (p > MK_MAX_PRICE) return { e: `Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.` }; if (p > maxUnitPrice(c)) return { e: `Giá ${THING[c].n} tối đa ${fmN(maxUnitPrice(c))} xu/cái (gấp ${MATS[c] ? MATS_MAX_X : MK_PRICE_MULT} lần giá thị trấn).` };
+  return { p, items, ent: { p, ...(items[0] ? { x: items[0].k, xq: items[0].q } : {}), ...(items[1] ? { y: items[1].k, yq: items[1].q } : {}) } };
+}
+export function listItem2(F, c, q, pay, now, free) {
+  q = Math.floor(+q); if (!sellable(c)) return no('Chọn món để bán.'); if (!(q >= 1)) return no('Nhập số lượng muốn bán.');
+  const v = payChecks(c, pay || {}, !!free); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
+  { const w = moveWhy(F, tiltOf(ent, q)[1], now); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
+  if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
+  const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
+  F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; F.ml[slot] = ent;
+  return ok(v.ent.fr ? `🎁 Đã đăng TẶNG MIỄN PHÍ ${q} ${THING[c].n} (ô ${slot + 1}). Ai bấm nhận thì lấy, bạn không nhận lại gì.` : `Đã đăng bán ${q} ${THING[c].n}, ${priceText({ c, ...v.ent })} (ô ${slot + 1}).`);
+}
+export function wantPost2(F, c, q, pay, now) {
+  q = Math.floor(+q); if (!sellable(c)) return no('Chọn món cần mua.'); if (!(q >= 1)) return no('Nhập số lượng cần mua.'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
+  const v = payChecks(c, pay || {}); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
+  { const w = moveWhy(F, tiltOf(ent, q)[0], now); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  F.wl = F.wl || {}; let slot = -1; for (let k = 0; k < WANT_SLOTS; k++) if (!F.wl[k]) { slot = k; break; }
+  if (slot < 0) return no(`Bạn đang rao mua đủ ${WANT_SLOTS} tin rồi. Gỡ bớt một tin trước nhé.`);
+  const cost = q * v.p; if (F.gold < cost) return no(`Rao mua cần giữ sẵn ${fmN(cost)} xu, bạn chưa đủ.`);
+  for (const i of v.items) { const need = q * i.q, have = F.inv[i.k] || 0; if (have < need) return no(`Rao mua cần giữ sẵn ${fmN(need)} ${THING[i.k].n}, bạn chỉ có ${have}.`); }
+  F.gold -= cost; for (const i of v.items) { F.inv[i.k] -= q * i.q; if (F.inv[i.k] <= 0) delete F.inv[i.k]; } F.wl[slot] = ent;
+  return ok(`📢 Đã rao mua ${q} ${THING[c].n}, trả ${[...(v.p ? [`${fmN(v.p)} xu`] : []), ...v.items.map(i => `${i.q} ${THING[i.k].n}`)].join(' + ')} mỗi cái (giữ sẵn ${[...(cost ? [`${fmN(cost)} xu`] : []), ...v.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ')}).`);
+}
 export function listItem(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món để bán.');
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái muốn đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).');
@@ -1594,10 +1633,10 @@ const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   { const j = jailNo(M, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > listTtl(mk)) return no('Tin rao này đã quá 1 giờ nên hết hạn, không mua được nữa.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
-  if (!barterOf(mk) && !(Number.isFinite(+mk.p) && +mk.p >= 1)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
+  if (!hasPay(mk)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
-  if (!barterOf(mk) && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
-  if ((M.lv || 1) < MK_NEWBIE_LV && !barterOf(mk) && q * (+mk.p || 0) > MK_NEWBIE_BUY) return no(`Tài khoản dưới cấp ${MK_NEWBIE_LV} chỉ mua tối đa ${MK_NEWBIE_BUY} xu mỗi đơn.`);
+  if (+mk.p > 0 && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
+  if ((M.lv || 1) < MK_NEWBIE_LV && !payOf(mk).items.length && q * (+mk.p || 0) > MK_NEWBIE_BUY) return no(`Tài khoản dưới cấp ${MK_NEWBIE_LV} chỉ mua tối đa ${MK_NEWBIE_BUY} xu mỗi đơn.`);
   if (mk.c === 'statue' || mk.c === 'dog') { const w = tradeWhy(M); if (w) return no(w); }
   { const v = tiltOf(mk, q)[0], w = v > 0 && moveWhy(M, v, Date.now()); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá. ` + w); }
   if (mk.c === 'statue') {   // tượng: mua về cất vào Kho (ghi rõ tượng nhà ai, cấp mấy)
@@ -1612,20 +1651,22 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
     const nk = 'd' + (Date.now() % 1e9).toString(36) + Math.random().toString(36).slice(2, 5); M.dk[nk] = { o: String(mk.o || '?').slice(0, 24), oid: String(mk.vo || ''), t: Date.now(), lv: +mk.lv || 0, gl: +mk.gl || 0, ul: +mk.ul || 0, ...(DOGTY[mk.ty] ? { ty: mk.ty } : {}) };
     return ok(`Đã mua chó nhà ${mk.o || '?'} với ${cost} xu, chó vào kho chó của bạn. Vào tab Kho, bấm 🏠 Nuôi để đón chó về nhà!`, { cost, c: 'dog', q: 1, dogKey: nk, srcKey: mk.dk });
   }
-  const b = barterOf(mk);
-  if (b) { const need = q * b.xq, have = M.inv[b.x] || 0; if (have < need) return no(`Cần ${need} ${THING[b.x].n} để đổi, bạn chỉ có ${have}.`);
-    M.inv[b.x] = have - need; if (M.inv[b.x] <= 0) delete M.inv[b.x]; M.inv[mk.c] = (M.inv[mk.c] || 0) + q; moveOut(M, tiltOf(mk, q)[0], Date.now());
-    return ok(`Đã đổi ${need} ${THING[b.x].n} lấy ${q} ${THING[mk.c].n}.`, { cost: 0, c: mk.c, q, xc: b.x, xn: need }); }
-  const cost = q * mk.p; if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost; M.inv[mk.c] = (M.inv[mk.c] || 0) + q; moveOut(M, tiltOf(mk, q)[0], Date.now());
-  return ok(`Đã mua ${q} ${THING[mk.c].n} với ${cost} xu.`, { cost, c: mk.c, q });
+  const pay = payOf(mk), xu = q * pay.p;   // 18/12/2026: trả đủ cả xu lẫn tối đa 2 món
+  if (M.gold < xu) return no(`Cần ${fmN(xu)} xu.`);
+  for (const i of pay.items) { const need = q * i.q, have = M.inv[i.k] || 0; if (have < need) return no(`Cần ${fmN(need)} ${THING[i.k].n} để mua, bạn chỉ có ${have}.`); }
+  if (xu) M.gold -= xu; const o = {};
+  pay.items.forEach((i, n) => { const need = q * i.q; M.inv[i.k] -= need; if (M.inv[i.k] <= 0) delete M.inv[i.k]; o[n ? 'yc' : 'xc'] = i.k; o[n ? 'yn' : 'xn'] = need; });
+  M.inv[mk.c] = (M.inv[mk.c] || 0) + q; moveOut(M, tiltOf(mk, q)[0], Date.now());
+  const what = [...(xu ? [`${fmN(xu)} xu`] : []), ...pay.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ');
+  return ok(!pay.items.length && !xu ? `🎁 Bạn nhận miễn phí ${q} ${THING[mk.c].n}.` : pay.items.length && !xu ? `Đã đổi ${what} lấy ${q} ${THING[mk.c].n}.` : `Đã mua ${q} ${THING[mk.c].n} với ${what}.`, { cost: xu, c: mk.c, q, ...o });
 }
 export function settleSales(F) {
   let g = 0, q = 0, xi = 0; const per = {}; F.ml = F.ml || {}; const agg = {};   // agg: gộp theo người mua + món để báo buổi sáng
   for (const [sk, x] of Object.entries(F.sale || {})) {
     const gg = Math.max(0, +(x && x.g) || 0), qq = Math.max(0, +(x && x.q) || 0); g += gg; q += qq;
-    if (x && THING[x.c]) { const ak = String(x.bn || '?') + '|' + x.c + '|' + (x.xc || ''); const o = agg[ak] || (agg[ak] = { n: String(x.bn || '?').slice(0, 24), c: x.c, q: 0, g: 0, xc: x.xc || '', xn: 0 }); o.q += qq; o.g += gg; o.xn += Math.floor(+x.xn) || 0; }
-    if (x && THING[x.c]) tlAdd(F, 's' + sk, { t: +x.t || keyTime(sk) || Date.now(), k: 'sold', n: String(x.bn || '?').slice(0, 24), c: x.c, q: qq, g: gg, ...(x.xc && THING[x.xc] ? { xc: x.xc, xn: Math.floor(+x.xn) || 0 } : {}) });
-    if (x && x.xc && THING[x.xc]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x.xn) || 0)); if (xn) { F.inv[x.xc] = (F.inv[x.xc] || 0) + xn; xi += xn; } }
+    if (x && THING[x.c]) { const ak = String(x.bn || '?') + '|' + x.c + '|' + (x.xc || '') + '|' + (x.yc || ''); const o = agg[ak] || (agg[ak] = { n: String(x.bn || '?').slice(0, 24), c: x.c, q: 0, g: 0, xc: x.xc || '', xn: 0, yc: x.yc || '', yn: 0 }); o.q += qq; o.g += gg; o.xn += Math.floor(+x.xn) || 0; o.yn += Math.floor(+x.yn) || 0; }
+    if (x && THING[x.c]) tlAdd(F, 's' + sk, { t: +x.t || keyTime(sk) || Date.now(), k: 'sold', n: String(x.bn || '?').slice(0, 24), c: x.c, q: qq, g: gg, ...(x.xc && THING[x.xc] ? { xc: x.xc, xn: Math.floor(+x.xn) || 0 } : {}), ...(x.yc && THING[x.yc] ? { yc: x.yc, yn: Math.floor(+x.yn) || 0 } : {}) });
+    for (const [kc, kn] of [['xc', 'xn'], ['yc', 'yn']]) if (x && x[kc] && THING[x[kc]]) { const xn = Math.min(1e6, Math.max(0, Math.floor(+x[kn]) || 0)); if (xn) { F.inv[x[kc]] = (F.inv[x[kc]] || 0) + xn; xi += xn; } }
     const ks = Object.keys(F.ml), k = x && x.s != null ? (F.ml[x.s] && F.ml[x.s].c === x.c ? String(x.s) : undefined) : (ks.find(i => F.ml[i] && F.ml[i].c === (x && x.c)) ?? (ks.length === 1 ? ks[0] : undefined));   // đơn cũ không ghi ô thì khớp theo loại hàng; đơn có ghi ô mà ô đã trống (chó, tượng đã giao đi) thì thôi, KHÔNG trừ sang tin khác
     if (k != null) per[k] = (per[k] || 0) + qq;
   }
@@ -2179,4 +2220,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...(barterOf(v) || {}), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
