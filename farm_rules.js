@@ -1451,8 +1451,9 @@ export const slotCost = F => { const n = slotsOf(F) - MK_SLOTS_BASE; return n < 
 /* 18/12/2026 (chủ web): TIN RAO TRÊN CHỢ QUÁ 24 GIỜ KHÔNG AI MUA THÌ TỰ XOÁ (hàng/xu hoàn về chủ tin khi chủ vào game). Người xem chợ không thấy và không mua được tin quá hạn (rank.ml/wl có lt = giờ đăng). */
 export const LIST_TTL = HOUR;   // 16/12/2026 (chủ web): đơn RAO BÁN chỉ sống 1 GIỜ rồi tự gỡ khỏi chợ, hàng trả về kho (trước là 24 giờ)
 /* 18/12/2026 (chủ web): BỎ HẠN tin rao trên chợ: rao bán và rao mua treo tới khi chủ gỡ hoặc có người mua/bán hết. NGOẠI LỆ giữ 1 giờ (LIST_TTL): rao bán TƯỢNG và CHÓ, vì đây là đồ bị trộm đem bán, hết giờ thì trả về chủ cũ/chùa. */
-export const WANT_TTL = Infinity;
-export const listTtl = m => (m && (m.c === 'dog' || m.c === 'statue') ? LIST_TTL : Infinity);
+export const DAY_TTL = 24 * HOUR;   // 18/12/2026 (chủ web): tin rao bán và rao mua TỰ HẾT HẠN ĐÚNG 1 NGÀY (24 giờ) rồi gỡ khỏi chợ (hàng/xu giữ sẵn trả về chủ tin); NGOẠI LỆ: rao bán CHÓ và TƯỢNG (đồ trộm) vẫn 1 giờ (LIST_TTL)
+export const WANT_TTL = DAY_TTL;
+export const listTtl = m => (m && (m.c === 'dog' || m.c === 'statue') ? LIST_TTL : DAY_TTL);
 export const listExpired = (v, now = Date.now(), ttl = listTtl(v)) => { const t = +(v && (v.lt || 0)) || 0; return t > 0 && now - t > ttl; };
 /* 17/12/2026 (chủ web) CHÙA: tượng TRỘM nằm trong Kho kẻ trộm quá PAGODA_H giờ mà không được chưng/rao bán, hoặc rao bán hết hạn không ai mua, thì VỀ CHÙA (đánh dấu c:1 trong Kho CHỦ GỐC). Chủ lấy về bằng 🛺 xe rùa (collectChua). Tượng nhà mình đang chưng ở vườn người khác thì qua đó đẩy về bằng xe rùa (pushStatueHome). Hỏi vị trí tượng ở gian ⛩️ Chùa (tab Chợ). */
 export const PAGODA_H = 8, DOG_PAGODA_D = 7;   // 17/12/2026 (chủ web): CHÓ trộm quá 7 ngày không nuôi/rao bán cũng về chùa
@@ -1632,7 +1633,7 @@ export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return n
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export function marketBuy(M, mk, pending, q, sellerId, myId) {
   { const j = jailNo(M, Date.now()); if (j) return no(j); }
-  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > listTtl(mk)) return no('Tin rao này đã quá 1 giờ nên hết hạn, không mua được nữa.'); if (sellerId === myId) return no('Không tự mua hàng của mình.');
+  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > listTtl(mk)) return no(`Tin rao này đã quá ${listTtl(mk) >= DAY_TTL ? '1 ngày' : '1 giờ'} nên hết hạn, không mua được nữa.`); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   if (!hasPay(mk)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
   if (+mk.p > 0 && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
