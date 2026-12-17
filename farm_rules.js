@@ -1414,7 +1414,7 @@ export const WORKER_BUY_CAP = 10000;
 const workerFert = (F, W, k, i, now, r) => {
   const X = FERT[k], p = F.p['p' + i]; if (!X || !p || F.lv < X.lv) return false;
   if ((F.fz[k] || 0) > 0) return applyFert(F, i, k, now).ok;
-  if (!W.ab) return false; const price = fertCost(k, p.c); if (fertGain(k, p.c) < price) return false;
+  if (!W.ab) return false; const price = fertCost(k, p.c);   // 18/12/2026 (chủ web chọn phương án 2): đã chọn loại phân và bật 💰 thì nhân công BÓN LUÔN, KỂ CẢ BÓN LỖ (cây rẻ); vẫn trong hạn mức WORKER_BUY_CAP xu mỗi ngày và ví phải đủ xu
   const d = dayOf(now), ad = W.ad && W.ad.d === d ? W.ad : { d, n: 0 }; if (ad.n + price > WORKER_BUY_CAP || F.gold < price) return false;
   if (!applyFert(F, i, k, now).ok) return false; F.wo = { ...woOf(F), ad: { d, n: ad.n + price } }; W.ad = F.wo.ad; r.bought++; return true;
 };
