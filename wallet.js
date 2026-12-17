@@ -7,7 +7,7 @@ export const WALLET = {
   DAILY_CAP: 0,                                                          // 0 = không giới hạn xu chung nhận từ thắng ván (chỉ giới hạn khi ĐỔI sang game riêng: EXCHANGE_DAILY)
   KEEP: 12,                                                              // số lịch sử giữ lại
   EXCHANGE: { farm: { rate: 1, name: 'Nông Trại Vui' } },                // 1 xu chung = rate xu của trò
-  EXCHANGE_DAILY: 1000,                                                  // mỗi ngày (giờ VN) chỉ đổi được tối đa bấy nhiêu xu chung sang các game khác
+  EXCHANGE_DAILY: 0,                                                     // 0 = không giới hạn đổi xu chung sang game khác (đặt số > 0 để giới hạn mỗi ngày giờ VN)
 };
 export const GAME_NAME = { masoi: 'Ma sói', caro: 'Cờ caro', sh: 'Săn Bóng', ty: 'Cờ tỷ phú', kh: 'Khai Hoang', typ: 'Gõ Nhanh' };
 export const dayVN = t => Math.floor((t + 7 * 3600e3) / (24 * 3600e3));
@@ -42,7 +42,7 @@ export async function awardMasoi(B, code, g, now = Date.now()) {
 }
 /* quy đổi: trả về { ok, amount, got, left } (hàm thuần trên số dư) */
 export const exchangedToday = (w, now) => (w && w.xd === dayVN(now) ? Math.max(0, +w.xe || 0) : 0);
-export const exchangeLeft = (w, now) => Math.max(0, WALLET.EXCHANGE_DAILY - exchangedToday(w, now));
+export const exchangeLeft = (w, now) => WALLET.EXCHANGE_DAILY > 0 ? Math.max(0, WALLET.EXCHANGE_DAILY - exchangedToday(w, now)) : Infinity;
 export function planExchange(w, amount, to = 'farm', now = Date.now()) {
   const ex = WALLET.EXCHANGE[to]; if (!ex) return { ok: false, m: 'Không đổi được sang trò này.' };
   amount = Math.floor(+amount); const bal = Math.max(0, +(w && w.c) || 0), left = exchangeLeft(w, now);
