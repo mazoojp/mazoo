@@ -462,6 +462,7 @@ export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [
 export const ORDER_P0 = 17.6;   // 16/12/2026: nâng từ 15,5 vì số nguyên liệu mỗi đơn tăng (2–4 thay 1–3), giữ nguyên kinh nghiệm trung bình mỗi đơn
 export const XP_FLAT_LV = 20;   // 18/12/2026 (chủ web): TỪ CẤP 20 kinh nghiệm cơ bản mỗi đơn GIỮ ĐỀU (không tăng % theo cấp); mỗi cấp cần xp tăng 8% nên cấp càng cao càng phải giao NHIỀU ĐƠN hơn mới lên cấp. Đơn đòi hàng khó (hàng xưởng đắt) thì nhân thêm kinh nghiệm (orderXpOf)
 const orderXp0 = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
+export const ORDER_GOLD_X = 0.9;   // 18/12/2026 (tính đường dài): TIỀN đơn giảm còn 90% chứ không 70%: ở 70% tiền đơn thấp hơn bán thẳng hàng cho hệ thống (cấp 35: bằng 85%) nên không ai giao đơn nữa
 export const ORDER_REWARD_X = 0.7;   // 18/12/2026 (chủ web): GIAO ĐƠN TỨC THÌ nên GIẢM THƯỞNG còn 70% (tiền và kinh nghiệm mỗi đơn) để giao được nhiều đơn mà không lên cấp/giàu quá nhanh; cấp càng cao càng phải giao nhiều đơn
 export const orderXp = lv => Math.max(5, Math.round(orderXp0(Math.min(lv, XP_FLAT_LV)) * ORDER_REWARD_X / 5) * 5);
 export const ordersNeeded = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / orderXp(lv);   // số đơn (mức trung bình) để lên một cấp
@@ -1044,7 +1045,7 @@ export function genOrder(F, n) {
     if (gl.length) { const k = balSort(F, gl, rnd)[0], q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * GOODS[k].price; balUse(F, k); }
   }
   const v = (F.lv || 1) <= 2 ? 1 : Math.round((1 - ORDER_VAR + rnd() * 2 * ORDER_VAR) * 100) / 100;   // v = hệ số tiền; kinh nghiệm theo (2 − v)
-  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) * v * ORDER_REWARD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}) };
+  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) * v * ORDER_GOLD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
 /* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
@@ -1076,6 +1077,11 @@ export function rerollOrder(F, slot, now) {
   const w = rerollWaitMs(F.lv); B.rc = B.rc && typeof B.rc === 'object' ? B.rc : {}; B.rc[slot] = now + w; delete B.o[slot];
   return ok(`🔄 Đã bỏ đơn của ${o.who}, đơn mới sẽ có sau ${Math.round(w / MIN)} phút.`);
 }
+/* 18/12/2026 (chủ web: đơn nhiều mà không tính là lên cấp nhanh lắm): PHANH KINH NGHIỆM THEO SỐ ĐƠN TRONG NGÀY (giờ Việt Nam): 10 đơn thường đầu 100%, đơn 11–20 50%, từ đơn 21 25%. TIỀN không giảm. Đơn VIP không tính, không giảm. F.ob.dn = { d: ngày, n: số đơn đã giao }. */
+export const ORDER_DAY_XP = [[10, 1], [20, 0.5], [Infinity, 0.25]];
+export const ordersToday = (F, now) => { const x = F.ob && F.ob.dn; return x && x.d === dayOf(now) ? Math.max(0, Math.floor(+x.n) || 0) : 0; };
+export const orderDayMul = (F, now) => { const n = ordersToday(F, now); return ORDER_DAY_XP.find(([m]) => n < m)[1]; };
+export const orderXpNow = (F, o, now) => Math.max(5, Math.round(orderXpOf(F.lv, o) * orderDayMul(F, now) / 5) * 5);
 export function sendOrder(F, slot, now, rnd = Math.random) {
   { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F, now); if (B.sh && ORDER_SHIP_MS <= 0) settleShip(F, now, rnd);   // đơn đang giao từ trước khi đổi sang giao tức thì thì chốt luôn
@@ -1083,7 +1089,7 @@ export function sendOrder(F, slot, now, rnd = Math.random) {
   const o = B.o[slot]; if (!o) return no('Đơn này không có.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${(THING[k] || MATS[k] || { n: k }).n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
-  o.xp = orderXpOf(F.lv, o); B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
+  o.xp = orderXpNow(F, o, now); B.dn = { d: dayOf(now), n: ordersToday(F, now) + 1 }; B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
   if (ORDER_SHIP_MS <= 0) { const sd = settleShip(F, now, rnd); return ok(`📦 Đã giao đơn của ${o.who}: +${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm${sd && sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}!`, sd || {}); }
   return ok(`📦 Đã gửi đơn của ${o.who}, ${Math.round(ORDER_SHIP_MS / MIN)} phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm).`);
 }
@@ -1353,7 +1359,8 @@ export const VF_MAT_RATIO = 1,   // 18/12/2026 (chủ web: tăng nguyên liệu)
 /* 18/12/2026 (chủ web): mỗi xưởng một cấp mở: Mứt cấp 8, Bánh cấp 10, Sữa cấp 12 (lv = cấp người chơi tối thiểu để mua suất) */
 export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 1000 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 1500 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 2000 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 14, xu: 8000, xpd: 2500 },
   mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 1000 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 1500 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 2000 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 14, xu: 8000, xpd: 2500 },
-  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 30, xu: 10000, xpd: 2500 }, flan: { n: 'Xưởng Bánh flan', e: '🍮', goods: ['flan'], lv: 30, xu: 8000, xpd: 2500 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 30, xu: 12000, xpd: 2500 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 30, xu: 12000, xpd: 2500 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 30, xu: 20000, xpd: 3000 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 30, xu: 30000, xpd: 3000 } };
+  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 30, xu: 10000, xpd: 250 }, flan: { n: 'Xưởng Bánh flan', e: '🍮', goods: ['flan'], lv: 30, xu: 8000, xpd: 250 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 30, xu: 12000, xpd: 250 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 30, xu: 12000, xpd: 250 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 30, xu: 20000, xpd: 300 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 30, xu: 30000, xpd: 300 } };
+/* xpd của Xưởng Làng 3 để THẤP (250–300): một người giữ tối đa 4 phần × 6 xưởng nên 2.500–3.000 như lúc đầu là 64.000 kinh nghiệm/ngày = 7 cấp mỗi ngày ở cấp 30 */
 export const VF_G3 = ['gio', 'flan', 'bbao', 'kem', 'tiec', 'hqua'];   // 18/12/2026 (chủ web): XƯỞNG LÀNG 3 = 6 xưởng mới, mỗi xưởng ứng với một món mới   // 17/12/2026 (chủ web): thêm xưởng làng THỨ HAI cho Mứt/Bánh/Sữa (cùng món, cùng giá, 12 suất mới cho người khác đăng ký, đủ 12 suất thì chạy như xưởng 1). Món ảo 'jam2'... chỉ là khoá riêng của xưởng 2, hàng nhận về vẫn là jam/cake/pie/cheese (vfBase)
 export const vfBase = g => (/^(jam|cake|pie|cheese|wine)2$/.test(g) ? g.slice(0, -1) : g);   // 17/12/2026: thêm Xưởng Rượu (cấp 14, 8.000 xu/suất, +2.500 kinh nghiệm/ngày)
 /* 18/12/2026 (chủ web): giá mỗi suất (xu) tăng dần theo xưởng: Mứt 2.000, Bánh 4.000, Sữa 6.000 (xưởng 3 cao nhất). Nguyên liệu mỗi suất vẫn tính theo VF_PART_XU (2.000 xu) nên không đổi. */
