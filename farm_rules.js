@@ -1332,7 +1332,7 @@ export function collectJobs(F, now) {
   return n ? ok(`Thu ${n} món từ xưởng.`, { n }) : no('Chưa có món nào xong.');
 }
 /* nhân công: tự bắt sâu, TƯỚI NƯỚC (miễn phí), thu hoạch và gieo lại. 18/12/2026 (chủ web): có nút DỪNG/TIẾP TỤC (dừng thì thời gian thuê còn lại được giữ nguyên, F.wo.pl), CHỌN CÂY để gieo (F.wo.c; trống = gieo lại đúng cây vừa thu, và có chọn cây thì gieo luôn vào ô trống), và dùng PHÂN BÓN 🌿 / SIÊU TỐC ⚡ chỉ khi đã bật (F.wo.f / F.wo.b) VÀ đã mua sẵn phân trong kho (F.fz), không có phân thì không bón. */
-export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
+export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, sp: o.sp ? 1 : 0, ab: o.ab ? 1 : 0, ad: o.ad && typeof o.ad === 'object' ? { d: +o.ad.d || 0, n: +o.ad.n || 0 } : { d: 0, n: 0 }, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
 export function hireWorker(F, days, now) {
   days = Math.floor(+days); if (!(days >= 1)) return no('Thuê ít nhất 1 ngày.'); const W = woOf(F), paused = W.pl > 0, cur = paused ? W.pl : Math.max((F.wk || 0) - now, 0);
   if (cur + days * 24 * HOUR > WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày.`);
@@ -1342,7 +1342,7 @@ export function hireWorker(F, days, now) {
 }
 export function setWorker(F, o) {
   const W = woOf(F); if (o && 'c' in o) { if (o.c && !CROPS[o.c]) return no('Cây này không có.'); if (o.c && F.lv < CROPS[o.c].lv) return no(`Cần cấp ${CROPS[o.c].lv} mới chọn được ${CROPS[o.c].n}.`); W.c = o.c || ''; }
-  for (const k of ['f', 'b', 'w', 's', 'h']) if (o && k in o) W[k] = o[k] ? 1 : 0;
+  for (const k of ['f', 'b', 'sp', 'ab', 'w', 's', 'h']) if (o && k in o) W[k] = o[k] ? 1 : 0;
   F.wo = W; return ok('Đã lưu cài đặt nhân công.');
 }
 export function stopWorker(F, now) {
@@ -1354,18 +1354,31 @@ export function pauseWorker(F, now) {
 export function resumeWorker(F, now) {
   const W = woOf(F); if (!(W.pl > 0)) return no('Nhân công không ở trạng thái dừng.'); F.wk = Math.max(F.wk || 0, now) + W.pl; F.wo = { ...W, pl: 0 }; return ok('▶️ Nhân công đã làm việc lại.');
 }
+/* 17/12/2026 (chủ web): NHÂN CÔNG TỰ MUA PHÂN khi hết, để treo máy qua đêm cày cây ngắn hạn. Chỉ mua khi LỜI: 🌿 phân bón mua khi giá trị quả thêm (fertMore × giá cây) ≥ giá phân; 💨 tăng tốc mua khi ~11% giá trị một lứa (thêm lứa nhờ lớn nhanh) ≥ giá phân. Mỗi ngày (giờ Việt Nam) tối đa WORKER_BUY_CAP xu; tiền lấy từ ví, không đụng ngân hàng. Chỉ phân thường và tăng tốc, KHÔNG tự mua phân siêu tốc (đắt). */
+export const WORKER_BUY_CAP = 10000;
+const autoBuy = (F, W, k, c, now) => {
+  const X = FERT[k], C = CROPS[c]; if (!X || !C || !W.ab || F.lv < X.lv || (F.fz[k] || 0) > 0) return false;
+  const rev = C.y * C.price, worth = k === 'fert' ? fertMore(c) * C.price : Math.round(rev * 0.11); if (worth < X.price) return false;
+  const d = dayOf(now), ad = W.ad && W.ad.d === d ? W.ad : { d, n: 0 }; if (ad.n + X.price > WORKER_BUY_CAP || F.gold < X.price) return false;
+  F.gold -= X.price; F.fz[k] = (F.fz[k] || 0) + 1; F.wo = { ...woOf(F), ad: { d, n: ad.n + X.price } }; W.ad = F.wo.ad; return true;
+};
 export function workerTick(F, now) {
-  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
+  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, speed: 0, bought: 0, bugs: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
   const W = woOf(F);
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now);
     if (s.s === 'empty') { if (W.h && W.c && F.lv >= CROPS[W.c].lv && plant(F, i, W.c, now).ok) r.planted++; continue; }
     if (s.s === 'dead') continue;
-    if (W.s) for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
+    if (W.s) for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.bugs++; r.keys.push(...k.keys); s = plotState(F, i, now); }
     if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now, Math.random, Object.keys(r.vips).length > 0); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; for (const [k, q] of Object.entries(h.mats || {})) r.mats[k] = (r.mats[k] || 0) + q;   /* 17/12/2026: nhân công thu hoạch cũng NHẶT nguyên liệu và vật phẩm đặc biệt rơi ra như người thường, và được báo lại; như thu nhanh, mỗi lượt tối đa 1 vật phẩm đặc biệt */ r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
     if (s.s === 'grow' && !s.soil) {
       if (W.w) for (let g = 0; g < WATER_MAX && ((F.p['p' + i] || {}).w || 0) < WATER_MAX; g++) { if (!water(F, i, now).ok) break; r.water++; }   // nước: tự tưới miễn phí (tắt được)
-      if (W.f && (F.fz.fert || 0) > 0 && applyFert(F, i, 'fert', now).ok) r.fert++;   // phân: chỉ bón khi đã bật và đã mua sẵn trong kho
+      { const pc = (F.p['p' + i] || {}).c, pp = F.p['p' + i] || {};
+        if (W.f && pc && !pp.f && (F.fz.fert || 0) <= 0 && autoBuy(F, W, 'fert', pc, now)) r.bought++;
+        if (W.f && (F.fz.fert || 0) > 0 && applyFert(F, i, 'fert', now).ok) r.fert++;   // phân: chỉ bón khi đã bật và đã mua sẵn trong kho (hoặc nhân công tự mua nếu bật 🛒)
+        const useBoost = W.b && (F.fz.boost || 0) > 0;   // siêu tốc có sẵn thì dùng siêu tốc, không bón tăng tốc (hai loại không dùng chung)
+        if (W.sp && !useBoost && pc && !pp.sp && !pp.b && (F.fz.speed || 0) <= 0 && autoBuy(F, W, 'speed', pc, now)) r.bought++;
+        if (W.sp && !useBoost && (F.fz.speed || 0) > 0 && applyFert(F, i, 'speed', now).ok) r.speed++; }
       if (W.b && (F.fz.boost || 0) > 0 && applyFert(F, i, 'boost', now).ok) r.boost++;
     }
   }
