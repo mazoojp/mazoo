@@ -160,6 +160,44 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 40000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
+/* 18/12/2026 (chủ web: "24 ô bằng tiền, ô thứ 25 phải đấu giá"): mở bằng xu tối đa LAND_MAX = MAX_PLOTS (24) ô; từ ô 25 chỉ có qua ĐẤU GIÁ. (Vật liệu mở đất Sổ đỏ/Cọc mốc/Búa làm thử cùng ngày đã BỎ, chưa từng lên web.) */
+export const LAND_MAX = MAX_PLOTS;
+/* 18/12/2026 (chủ web): ĐẤU GIÁ Ô ĐẤT mỗi ngày. Chỉ ai có 🎟️ VÉ MỜI (rơi khi thu hàng ở xưởng nhà, AU_TICKET_P mỗi món; không rao chợ, không tặng) mới vào phiên được (vào phiên tốn 1 vé). Phiên mở AU_OPEN_H giờ, đóng AU_CLOSE_H giờ (giờ VN); ra giá trong AU_EXT cuối thì phiên kéo dài thêm AU_EXT. Mỗi lần ra giá phải cao hơn giá đang dẫn ít nhất AU_STEP (và ít nhất AU_STEP_MIN xu). 18/12 (chủ web chốt lại): phiên 8h–15h; ra giá TRỪ THẲNG TIỀN TRONG TÚI (F.gold, không dùng tiền ngân hàng, không đấu bằng vật phẩm), lần sau của cùng người chỉ trừ thêm PHẦN CHÊNH (lần 1 50k trừ 50k, lần 2 70k trừ thêm 20k); xu chỉ hoàn khi phiên CHỐT mà mình không thắng. Người ra giá cao nhất lúc đóng phiên THẮNG: xu bị đốt; vườn CHƯA mở hết ô mua được (LAND_MAX) thì ô thắng tính vào ô mua được (như mua thêm 1 ô, ô kế tiếp vẫn giá/vật liệu như thường); vườn ĐÃ ĐẦY thì cộng thêm 1 Ô ĐẤU GIÁ (F.xa) ngoài số đó. Tối đa AU_MAX_X ô đấu giá mỗi người. Dữ liệu phiên: farm/dg = { d: ngày, b: giá dẫn, w: mã người dẫn, n: tên, e: giờ đóng, k: số lần ra giá, r: {mã: tên người vào phiên}, l: kết quả phiên trước {d,w,n,b}, x: 1 khi đã báo kết quả }. Phần giữ xu của từng người: F.au = { j: ngày đã vào phiên, p: xu đang giữ }. */
+export const AU_TICKET = 'vedg', AU_TICKET_P = 0.03, AU_OPEN_H = 8, AU_CLOSE_H = 15, AU_EXT = 5 * MIN, AU_MIN = 20000, AU_STEP = 0.05, AU_STEP_MIN = 1000, AU_MAX_X = 10;
+THING[AU_TICKET] = { n: 'Vé mời đấu giá đất', e: '🎟️', price: 0, noNpc: true, nt: true, hint: 'vào phiên đấu giá ô đất mỗi ngày, không rao chợ, không tặng' };
+const auBase = d => d * 24 * HOUR - 7 * HOUR;   // 00:00 giờ Việt Nam của ngày d
+export const auOpenAt = d => auBase(d) + AU_OPEN_H * HOUR, auCloseAt = d => auBase(d) + AU_CLOSE_H * HOUR;
+export const auFresh = d => ({ d, b: 0, w: '', n: '', e: auCloseAt(d), k: 0, r: {} });
+/* phiên của hôm nay + kết quả phiên trước, từ dữ liệu farm/dg (có thể còn là phiên của ngày cũ) */
+/* h = sổ người thắng theo ngày {ngày: mã} (giữ AU_KEEP ngày) để người thắng vắng mặt nhiều ngày vẫn nhận được ô */
+export const AU_KEEP = 30;
+const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.w && dg.d < d) h[dg.d] = dg.w; return h; };
+export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), l: last, h: auHist(dg, d) }, last }; }
+export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e;
+export const auMinBid = cur => (cur.b > 0 ? Math.max(cur.b + AU_STEP_MIN, Math.ceil(cur.b * (1 + AU_STEP) / 100) * 100) : AU_MIN);
+export const auPlots = F => Math.max(0, Math.floor(+F.xa || 0));
+export const plotBase = F => (F.n || START_PLOTS) - auPlots(F);   // số ô mua bằng xu/vật liệu (không tính ô đấu giá)
+export function auJoin(F, id, dg, now) {
+  const { cur } = auCur(dg, now); if (now < auOpenAt(cur.d)) return no(`Phiên đấu giá hôm nay mở lúc ${AU_OPEN_H}:00 (giờ Việt Nam).`); if (!auIsOpen(cur, now)) return no('Phiên đấu giá hôm nay đã đóng, mai quay lại nhé.');
+  if (F.au && F.au.j === cur.d) return no('Bạn đã vào phiên hôm nay rồi, cứ ra giá thôi.'); if (plotBase(F) >= LAND_MAX && auPlots(F) >= AU_MAX_X) return no(`Vườn bạn đã có tối đa ô đất (thêm ${AU_MAX_X} ô đấu giá).`);
+  if ((F.inv[AU_TICKET] || 0) < 1) return no('Cần 🎟️ Vé mời đấu giá đất. Vé rơi khi thu hàng ở xưởng nhà hoặc nhận hàng ở xưởng làng.');
+  F.inv[AU_TICKET]--; if (F.inv[AU_TICKET] <= 0) delete F.inv[AU_TICKET]; F.au = { j: cur.d, p: Math.max(0, +(F.au && F.au.p) || 0) }; cur.r[id] = String(F.name || '').slice(0, 24);
+  return ok(`🎟️ Bạn đã vào phiên đấu giá ô đất hôm nay. Giá khởi điểm ${fmN(AU_MIN)} xu.`, { dg: cur });
+}
+export function auBid(F, id, dg, amt, now) {
+  const { cur } = auCur(dg, now); amt = Math.floor(+amt); if (!F.au || F.au.j !== cur.d) return no('Bạn chưa vào phiên hôm nay (cần 1 🎟️ vé mời).'); if (!auIsOpen(cur, now)) return no('Phiên đấu giá đang đóng.');
+  const min = auMinBid(cur); if (cur.w === id) return no(`Bạn đang dẫn đầu với ${fmN(cur.b)} xu rồi.`); if (!(amt >= min)) return no(`Phải ra giá ít nhất ${fmN(min)} xu.`); if (amt > 1e8) return no('Giá quá lớn.');
+  const held = Math.max(0, +F.au.p || 0), pay = amt - held; if (F.gold < pay) return no(`Lần này cần trừ thêm ${fmN(pay)} xu tiền mặt trong túi (đã trả ${fmN(held)} xu trước), bạn chỉ có ${fmN(Math.floor(F.gold))} xu. Tiền trong ngân hàng không dùng để đấu giá được.`);
+  F.gold -= pay; F.au.p = amt; const prev = cur.n; cur.b = amt; cur.w = id; cur.n = String(F.name || '').slice(0, 24); cur.k = (cur.k || 0) + 1; if (cur.e - now < AU_EXT) cur.e = now + AU_EXT;
+  return ok(`🔨 Bạn ra giá ${fmN(amt)} xu, đang dẫn đầu! Đã trừ ${fmN(pay)} xu tiền mặt${held ? ` (trước đó đã trả ${fmN(held)} xu)` : ''}. Thua phiên thì hoàn lại đủ.`, { dg: cur, prev, news: [`🔨 Đấu giá đất: ${F.name} ra giá ${fmN(amt)} xu${prev && prev !== cur.n ? `, vượt ${prev}` : ''}!`] });
+}
+/* chốt phần của một người KHI PHIÊN ĐÃ ĐÓNG: thua thì hoàn đủ xu đã trả; thắng thì thêm 1 ô (chưa đầy: tính vào ô mua được; đầy: ô đấu giá F.xa). Phiên còn mở thì giữ nguyên (ra giá lại chỉ trừ phần chênh). */
+export function auSettle(F, id, dg, now) {
+  if (!F.au || !(F.au.p > 0)) return null; const { cur, last } = auCur(dg, now), j = F.au.j, p = F.au.p;
+  const lost = () => { F.gold += p; F.au.p = 0; return { refund: p }; }, won = () => { F.au.p = 0; const full = plotBase(F) >= LAND_MAX; if (full) F.xa = auPlots(F) + 1; F.n = (F.n || START_PLOTS) + 1; return { won: p, d: j, full }; };
+  if (cur.d === j) { if (now < cur.e) return null; return cur.w === id ? won() : lost(); }
+  return (last && last.d === j && last.w === id) || (cur.h && cur.h[j] === id) ? won() : lost();
+}
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
 export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.005;
 /* chặn gian lận VIP: mỗi lần thu chuồng xét tối đa 64 sản phẩm (chuồng gà chứa nhiều nhất 8×8), xác suất mỗi sản phẩm tối đa 0,3%, nhận tối đa 2 vật phẩm VIP mỗi lần */
@@ -410,6 +448,18 @@ export const pooZ = z => Math.max(0, Math.min(POO_SZ.length - 1, Math.floor(+z) 
 export const pooCost = z => POO_SZ[pooZ(z)].cost;
 export const pooSize = (F, i, p) => !!F && !!p ? fxOn(F, 'poo', e => e.i === i && (e.t || 0) >= p.at).reduce((m, [, e]) => Math.max(m, pooZ(e.z)), 0) : 0;
 export const clearCost = () => Math.floor(PRANKS.dump.cost / 2);   // dọn xác cây (ỉa bậy) = nửa tiền ỉa
+/* 18/12/2026 (chủ web): TRỒNG 1 LƯỢT vào mọi ô trống (đúng luật gieo từng ô: tốn 1 cây giống mỗi ô, bỏ qua ô đang bị ô nhiễm) và NHỔ BỎ từng ô (cây đang trồng bị bỏ, không hoàn giống) */
+export function plantAll(F, c, now) {
+  const C = CROPS[c]; if (!C) return no('Chọn một loại giống để gieo.'); if (F.lv < C.lv) return no(`Cần cấp ${C.lv} mới trồng được ${C.n}.`);
+  let n = 0, ban = 0, empty = 0; for (let i = 0; i < F.n; i++) { if (F.p['p' + i]) continue; empty++; if (dumpBan(F, i, now) > 0) { ban++; continue; } if ((F.inv[c] || 0) >= 1 && plant(F, i, c, now).ok) n++; }
+  if (!empty) return no('Không còn ô trống nào.'); if (!n) return no((F.inv[c] || 0) < 1 ? `Hết giống ${C.n} trong kho.` : 'Các ô trống đang bị ô nhiễm, chưa trồng được.');
+  const left = empty - n - ban; return ok(`🌱 Đã gieo ${C.n} vào ${n} ô (dùng ${n} ${C.n} trong kho làm giống).${left > 0 ? ` Còn ${left} ô trống vì hết giống.` : ''}${ban ? ` ${ban} ô đang bị ô nhiễm chưa trồng được.` : ''}`, { n });
+}
+export function uproot(F, i, now) {
+  const p = F.p['p' + i]; if (i < 0 || i >= F.n) return no('Ô này chưa mở.'); if (!p) return no('Ô này đang trống.');
+  const s = plotState(F, i, now); if (s.s === 'dead') return no('Cây chết rồi, chạm ô để dọn xác.'); if (s.soil) return no('Ô có phân, dọn phân trước đã rồi mới nhổ.');
+  const C = CROPS[p.c] || { n: 'cây' }; delete F.p['p' + i]; return ok(`🪓 Đã nhổ bỏ ${C.n} ở ô ${i + 1}. Ô trống rồi, gieo lại được.`);
+}
 export function cleanSoil(F, i, now) {
   const p = F.p['p' + i]; if (!p || !soiled(F, i, p)) return no('Ô này sạch rồi.');
   const es = pooEntries(F, i, p), z = pooZ(es[0][1].z), gp = gpOn(F, now), freeTp = !!(gp && gp.tp > 0), cc = freeTp ? 0 : Math.floor(pooCost(z) / 2);
@@ -547,8 +597,9 @@ export function sellAll(F) {
   return no(other ? 'Không có nông sản trồng được để bán nhanh. Nguyên liệu và vật phẩm khác thì vào Kho bán từng món.' : 'Kho đang trống.');
 }
 export function unlockPlot(F) {
-  if (F.n >= MAX_PLOTS) return no('Đã mở hết ô.');
-  const c = plotCost(F.n); if (F.gold < c) return no(`Cần ${c} xu để mở ô mới.`);
+  const bn = (F.n || START_PLOTS) - auPlots(F); if (bn >= LAND_MAX) return no(`Đã mở hết ${LAND_MAX} ô mua bằng xu. Muốn thêm đất thì vào Chợ › 🔨 Đấu giá đất.`);
+  const c = plotCost(bn);
+  if (F.gold < c) return no(`Cần ${c} xu để mở ô mới.`);
   F.gold -= c; F.n++; return ok('Đã mở thêm một ô đất.');
 }
 /* chó giữ nhà: mua MỘT lần, sống mãi nếu được cho ăn. F.dog = thời điểm hết no. Còn no thì canh nhà; đói thì không canh; đói quá DOG_STARVE thì chết (phải mua lại, cấp nâng cấp vẫn giữ). */
@@ -1431,7 +1482,7 @@ export const VF_XP_AGAIN = 0.25;
 export function vfOpenText(k, round) {
   const T = VF_TYPES[k], xp1 = Math.round(vfXpd(k, round) / vfDiv(k));
   const outs = T.goods.map(g => { const G = GOODS[vfBase(g)], o = vfOut(g); return `${o} ${G.e} ${G.n}`; });
-  return `🏗️ ${T.e} ${T.n}${round ? ' đợt ' + (round + 1) : ''} đã bán hết ${vfSlots(k)} suất và MỞ CỬA! Mỗi suất nhận ${outs.join(' hoặc ')} (giao dần ${VF_DAYS} ngày, mỗi ngày khoảng 1/3) + ${fmN(xp1)} kinh nghiệm mỗi ngày. Ai đã góp thì vào Chuồng bấm 🏭 Nhận hàng mỗi ngày, quên ngày nào thì hôm sau nhận dồn.`;
+  return `🏗️ ${T.e} ${T.n}${round ? ' đợt ' + (round + 1) : ''} đã bán hết ${vfSlots(k)} suất và MỞ CỬA! Mỗi suất nhận ${outs.join(' hoặc ')} (giao dần ${VF_DAYS} ngày, mỗi ngày khoảng 1/3) + ${fmN(xp1)} kinh nghiệm mỗi ngày. Ai đã góp thì vào tab Xưởng bấm 🏭 Nhận hàng mỗi ngày, quên ngày nào thì hôm sau nhận dồn.`;
 }
 export function vfResellText(k, round) {
   const T = VF_TYPES[k], d = vfDiv(k), xp1 = Math.round(vfXpd(k, round) / d), xpMax = Math.round(vfXpd(k, round) * vfMaxPer(k) / d);
@@ -1472,7 +1523,8 @@ export function vfBuy(F, g, sold, now, ver = VF_VER, round = 0) {
   return ok(`🏗️ Bạn mua 1 suất ${VF_TYPES[k].n} (${fmN(price)} xu + nguyên liệu), sẽ nhận về ${out} ${GOODS[vfBase(g)].n} ${GOODS[vfBase(g)].e}. Bạn có ${V.s[k]}/${vfMaxPer(k)} suất ở xưởng này.${left <= 0 ? ' 🎉 Bán hết suất, xưởng mở cửa!' : ` Còn ${left} suất.`}`, { type: k, opened: left <= 0 });
 }
 /* openAt: {loại: lúc xưởng mở cửa}; ngày trước khi mở không được tính. Bỏ trống (chế độ thử) thì tính từ ngày góp vốn */
-export function vfClaim(F, sold, now, openAt) {
+export const AU_TICKET_VF = 0.15;   // 18/12/2026: mỗi xưởng làng giao hàng (mỗi lần bấm Nhận) có 15% rơi 1 vé mời đấu giá đất
+export function vfClaim(F, sold, now, openAt, rnd = Math.random) {
   const V = F.vf; if (!V || !Object.values(V.s || {}).some(n => n > 0)) return no('Bạn chưa đầu tư vào Xưởng làng nào.');
   /* 17/12/2026 (người chơi báo: góp Sữa, bấm nhận sớm thì không nhận được phô mai): mốc nhận tính RIÊNG TỪNG XƯỞNG (V.dk[loại] = ngày nhận gần nhất của xưởng đó) thay vì một mốc chung V.d, và NGÀY XƯỞNG MỞ cũng tính là một ngày có hàng. Bấm Nhận lấy hết hàng của mọi xưởng đang mở đã tới hạn; xưởng mở sau lúc nhận xưởng khác vẫn nhận được ngay. V.d cũ chỉ còn dùng cho xưởng chưa có mốc riêng và đã mở TRƯỚC ngày V.d. */
   const today = dayOf(now), openDay = k => (openAt ? (openAt[k] == null ? today : dayOf(+openAt[k] || 0)) : 0), lastOf = k => { const o = openDay(k); if (V.dk && V.dk[k] != null) return +V.dk[k] || 0; if (!openAt) return V.d || today; return (V.d || 0) > o ? V.d : -1; };
@@ -1486,7 +1538,8 @@ export function vfClaim(F, sold, now, openAt) {
   if (xpTot > 0) addXp(F, xpTot);
   const byK = {}; for (const g of opened) { const k = vfTypeOf(g); (byK[k] = byK[k] || []).push(g); }
   const lines = Object.entries(byK).map(([k, gs]) => { const left = gs.map(g => (V.q || {})[g] || 0).reduce((a, x) => a + x, 0), dLeft = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)); return `${VF_TYPES[k].n}: ${gs.map(g => `${gotK[g]} ${GOODS[vfBase(g)].e} ${GOODS[vfBase(g)].n}`).join(', ')}${left > 0 ? ` (còn ${left} món${dLeft > 0 ? `, ${dLeft} ngày nữa` : ''})` : ' (đã nhận hết)'}`; });
-  return ok(`🏭 Xưởng làng giao hàng vào Kho: ${lines.join(' · ')}.${xpTot > 0 ? ` 🎁 +${fmN(xpTot)} kinh nghiệm (${xpLines.join('; ')}).` : ''}`, { got, xp: xpTot });
+  let tk = 0; for (const k of Object.keys(byK)) if (rnd() < AU_TICKET_VF) tk++; if (tk) F.inv[AU_TICKET] = (F.inv[AU_TICKET] || 0) + tk;
+  return ok(`🏭 Xưởng làng giao hàng vào Kho: ${lines.join(' · ')}.${tk ? ` 🎟️ Nhặt được ${tk} vé mời đấu giá đất!` : ''}${xpTot > 0 ? ` 🎁 +${fmN(xpTot)} kinh nghiệm (${xpLines.join('; ')}).` : ''}`, { got, xp: xpTot, tk });
 }
 /* 17/12/2026 (chủ web): XƯỞNG LÀM LẦN LƯỢT. Các ô là chỗ XẾP HÀNG: bỏ món vào ô, xưởng làm từng món một, món trước xong món sau mới bắt đầu (j.st = lúc bắt đầu làm; mẻ cũ chưa có st thì coi như bắt đầu lúc j.at). */
 export const jobStart = j => (j.st != null ? +j.st : +j.at) || 0;
@@ -1505,9 +1558,10 @@ export function startJob(F, rk, now) {
   const slot = Array.from({ length: T.costs.length }, (_, i) => 'j' + i).find(k => !S.j[k]); const last = Object.values(S.j).reduce((m, j) => Math.max(m, jobEnd(j) === Infinity ? 0 : jobEnd(j)), 0), st = Math.max(now, last); S.j[slot] = { r: rk, at: now, st, tm: Math.round(Rc.time * (1 - facCut(F, ft))) };
   return ok(st > now ? `Đã xếp ${GOODS[rk].n} ${GOODS[rk].e} vào hàng chờ, xưởng làm xong món trước sẽ làm món này.` : `Bắt đầu làm ${GOODS[rk].n} ${GOODS[rk].e}.`);
 }
-export function collectJobs(F, now) {
-  let n = 0; for (const ft of Object.keys(FACS)) { const S = facPeek(F, ft); for (const [k, j] of Object.entries(S.j || {})) if (jobReady(j, now)) { F.inv[j.r] = (F.inv[j.r] || 0) + 1; delete S.j[k]; n++; } }
-  return n ? ok(`Thu ${n} món từ xưởng.`, { n }) : no('Chưa có món nào xong.');
+export function collectJobs(F, now, rnd = Math.random) {
+  let n = 0; const drop = {}; for (const ft of Object.keys(FACS)) { const S = facPeek(F, ft); for (const [k, j] of Object.entries(S.j || {})) if (jobReady(j, now)) { F.inv[j.r] = (F.inv[j.r] || 0) + 1; delete S.j[k]; n++; if (rnd() < AU_TICKET_P) { F.inv[AU_TICKET] = (F.inv[AU_TICKET] || 0) + 1; drop[AU_TICKET] = (drop[AU_TICKET] || 0) + 1; } } }
+  const dl = Object.entries(drop).map(([d, q]) => `${q > 1 ? q + ' ' : ''}${THING[d].e} ${THING[d].n}`).join(', ');
+  return n ? ok(`Thu ${n} món từ xưởng.${dl ? ` 🎉 Nhặt được ${dl} (xem ở Kho; dùng vào phiên đấu giá đất ở Chợ)!` : ''}`, { n, drop, ...(dl ? { news: [`🟫 ${F.name} thu hàng xưởng nhặt được ${dl}!`] } : {}) }) : no('Chưa có món nào xong.');
 }
 /* nhân công: tự bắt sâu, TƯỚI NƯỚC (miễn phí), thu hoạch và gieo lại. 18/12/2026 (chủ web): có nút DỪNG/TIẾP TỤC (dừng thì thời gian thuê còn lại được giữ nguyên, F.wo.pl), CHỌN CÂY để gieo (F.wo.c; trống = gieo lại đúng cây vừa thu, và có chọn cây thì gieo luôn vào ô trống), và dùng PHÂN BÓN 🌿 / SIÊU TỐC ⚡ chỉ khi đã bật (F.wo.f / F.wo.b) VÀ đã mua sẵn phân trong kho (F.fz), không có phân thì không bón. */
 export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, sp: o.sp ? 1 : 0, sq: o.sq ? 1 : 0, ab: o.ab ? 1 : 0, ad: o.ad && typeof o.ad === 'object' ? { d: +o.ad.d || 0, n: +o.ad.n || 0 } : { d: 0, n: 0 }, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
@@ -1755,7 +1809,7 @@ export function wantPost2(F, c, q, pay, now) {
   return ok(`📢 Đã rao mua ${q} ${THING[c].n}, trả ${[...(v.p ? [`${fmN(v.p)} xu`] : []), ...v.items.map(i => `${i.q} ${THING[i.k].n}`)].join(' + ')} mỗi cái (giữ sẵn ${[...(cost ? [`${fmN(cost)} xu`] : []), ...v.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ')}).`);
 }
 export function listItem(F, c, q, p, now, x) {
-  q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món để bán.');
+  q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món để bán.'); if (THING[c].nt) return no(`${THING[c].n} không rao bán hay đổi được, phải tự nhặt.`);
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái muốn đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).');
   let ent;
   if (x) { if (!sellable(x) || x === c) return no('Chọn món muốn đổi lấy (khác món đang bán).'); if (p > MK_MAX_X) return no(`Đổi tối đa ${MK_MAX_X} cái mỗi lần.`); ent = { c, q, p: 0, x, xq: p, t: now }; }
@@ -1821,7 +1875,7 @@ export function sendGift(F, c, q, now = Date.now()) {
   { const j = jailNo(F, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!(q >= 1)) return no('Nhập số lượng.');
   if (c === 'gold') { if (F.gold < q) return no('Không đủ xu để tặng.'); const w = moveOut(F, q, now); if (w) return no(w); spend(F, q); return ok(`Đã gửi ${q} xu.`, { c, q }); }
-  if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
+  if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); if (THING[c].nt) return no(`${THING[c].n} không tặng được, phải tự nhặt.`); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; return ok(`Đã gửi ${q} ${THING[c].n}.`, { c, q });
 }
 export function takeGifts(F) {
