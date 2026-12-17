@@ -61,7 +61,7 @@ export const RECIPES = {
   cheese: { need: { milk: 6 }, time: 90 * MIN },
   pie: { need: { pumpkin: 4, egg: 4 }, time: 120 * MIN },
 };
-export const FACTORY = [{ cost: 20000 }, { cost: 60000 }, { cost: 200000 }];   // cấp 1, 2, 3 = số chỗ làm cùng lúc
+export const FACTORY = [20000, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 40000].map(cost => ({ cost }));   // cấp N = N ô xếp hàng (làm lần lượt từng món), tối đa 9; càng nhiều ô giá mở càng cao (17/12/2026, chủ web: trước chỉ 3 ô)
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
 export const MATS = {
   herb: { n: 'Gói thảo mộc', e: '🍵', price: 8 },
@@ -967,17 +967,21 @@ export function genOrder(F, n) {
   let itemVal = 0; const its = pools.items || [];
   if (its.length && rnd() < (its.some(i => i.owned) ? 0.6 : 0.3)) {   // 30–60% đơn có thêm đồ chăn nuôi/xưởng; đơn lớn có thể kèm 2 loại
     const pk = its.slice(); for (let j = pk.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [pk[j], pk[k]] = [pk[k], pk[j]]; }
-    pk.slice(0, pk.length >= 2 && rnd() < 0.25 ? 2 : 1).forEach(({ k }) => { const q = itemQty(k, rnd); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; });
+    pk.slice(0, pk.length >= 2 && rnd() < 0.25 ? 2 : 1).forEach(({ k }) => { const q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; });
   }
   const ex = (pools.ext || []).filter(k => !need[k]);
   if (ex.length && rnd() < 0.45) {   // 45% đơn có thêm 1 món đủ cấp làm nhưng chưa làm/chưa mở (tự làm hoặc mua ở Chợ)
     const k = ex[Math.floor(rnd() * ex.length)];
-    if (CROPS[k]) { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; } else { const q = itemQty(k, rnd); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; }
+    if (CROPS[k]) { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; } else { const q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; }
   }
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) / 10) * 10, n };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
-const itemQty = (k, rnd) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return lo + Math.floor(rnd() * sp); };
+/* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
+const goodsBonus = (k, lv) => { const cheap = GOODS[k].price <= 150, L = Math.floor(+lv) || 1, d = L - 19; if (L < 14) return cheap ? -2 : -1;   // dưới cấp 14 (mới có xưởng) đòi NHẸ: Mứt 1–2, bánh 1 (chủ web 17/12)
+  if (cheap) return L >= 20 ? Math.min(8, 3 + Math.floor((L - 20) / 2)) : 0;   // 17/12/2026 (chủ web): Mứt dâu từ cấp 20 TĂNG MẠNH: +3 ở cấp 20, rồi +1 mỗi 2 cấp, tối đa +8 (cân với sức làm của xưởng)
+  return d <= 0 ? 0 : Math.min(3, Math.ceil(d / 8)); };
+const itemQty = (k, rnd, lv) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return Math.max(1, lo + Math.floor(rnd() * sp) + (GOODS[k] ? goodsBonus(k, lv) : 0)); };
 /* số cây kèm trong đơn: cây rẻ nhiều, cây đắt ít (mul = 1 đơn thường, 2 đơn VIP) */
 export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [4, 3] : p <= 75 ? [3, 3] : p <= 400 ? [2, 2] : [1, 2]; return (lo + Math.floor(rnd() * sp)) * mul; };   // 16/12/2026: tăng số trái cây kèm theo
 export function ensureOrders(F) {
@@ -1248,7 +1252,7 @@ export const bountySum = o => Object.values(o || {}).reduce((a, b) => a + Math.m
 /* xưởng chế biến */
 export function buildFactory(F) {
   const nx = FACTORY[F.fa.lv || 0]; if (!nx) return no('Xưởng đã nâng tối đa.');
-  if (!spend(F, nx.cost)) return no(`Cần ${nx.cost} xu.`); F.fa.lv = (F.fa.lv || 0) + 1; return ok(F.fa.lv === 1 ? 'Đã xây xưởng chế biến! 🏭' : `Xưởng lên cấp ${F.fa.lv}: làm được ${F.fa.lv} món cùng lúc.`);
+  if (!spend(F, nx.cost)) return no(`Cần ${nx.cost} xu.`); F.fa.lv = (F.fa.lv || 0) + 1; return ok(F.fa.lv === 1 ? 'Đã xây xưởng chế biến! 🏭' : `Xưởng có thêm ô xếp hàng: giờ xếp được ${F.fa.lv} món chờ làm lần lượt.`);
 }
 /* ---- XƯỞNG LÀNG (18/12/2026, chủ web chốt lại): 3 LOẠI xưởng (VF_TYPES: Mứt, Bánh, Sữa), MỖI LOẠI CHỈ MỞ MỘT CÁI TRONG CẢ LÀNG. Mỗi xưởng có VF_SLOTS suất; một SUẤT = VF_PART_XU xu + nguyên liệu của một món trị giá khoảng VF_MAT_RATIO × số xu (hiện bằng số xu) (VF_BATCHES[món] mẻ). Mỗi người được đầu tư vào NHIỀU loại xưởng nhưng mỗi xưởng tối đa 1/3 số suất (VF_MAX_PER). Bán hết suất thì xưởng mở (không nâng cấp). Xu góp bị đốt. Nguyên liệu nộp được xưởng chế biến dần thành hàng của chính người góp: mỗi ngày VF_RATE số mẻ đã góp, bấm Nhận hàng mỗi ngày. F.vf = { s: {loại: số suất}, c: tổng xu, b: {món: mẻ đã góp}, q: {món: mẻ chờ}, d: ngày nhận gần nhất }; dòng xếp hạng rank/<id>/vf = F.vf.s (số suất đã bán của một xưởng = tổng các dòng). ---- */
 export const VF_MAT_RATIO = 1,   // 18/12/2026 (chủ web: tăng nguyên liệu): nguyên liệu mỗi suất trị giá = VF_MAT_RATIO × số xu (trước là 0,5)
@@ -1311,13 +1315,17 @@ export function vfClaim(F, sold, now, openAt) {
   if (xpTot > 0) addXp(F, xpTot);
   return ok(`🏭 Xưởng làng giao hàng: ${Object.entries(got).map(([g, n]) => `${n} ${GOODS[g].e} ${GOODS[g].n}`).join(', ')}.${xpTot > 0 ? ` 🎁 Phần thưởng: +${fmN(xpTot)} kinh nghiệm (${xpLines.join(', ')}).` : ''}`, { got, xp: xpTot });
 }
-export const jobReady = (j, now) => !!RECIPES[j.r] && now >= j.at + RECIPES[j.r].time;
+/* 17/12/2026 (chủ web): XƯỞNG LÀM LẦN LƯỢT. Các ô là chỗ XẾP HÀNG: bỏ món vào ô, xưởng làm từng món một, món trước xong món sau mới bắt đầu (j.st = lúc bắt đầu làm; mẻ cũ chưa có st thì coi như bắt đầu lúc j.at). */
+export const jobStart = j => (j.st != null ? +j.st : +j.at) || 0;
+export const jobEnd = j => (RECIPES[j.r] ? jobStart(j) + RECIPES[j.r].time : Infinity);
+export const jobReady = (j, now) => !!RECIPES[j.r] && now >= jobEnd(j);
 export function startJob(F, rk, now) {
   const Rc = RECIPES[rk]; if (!Rc) return no('Không có công thức này.'); const lv = F.fa.lv || 0; if (!lv) return no('Chưa có xưởng.');
-  if (Object.keys(F.fa.j).length >= lv) return no('Xưởng đang kín chỗ, thu hàng xong hoặc nâng cấp xưởng.');
+  if (Object.keys(F.fa.j).length >= lv) return no('Hàng chờ của xưởng đã đầy ô, thu hàng xong hoặc mở thêm ô.');
   for (const [c, n] of Object.entries(Rc.need)) if ((F.inv[c] || 0) < n) return no(`Thiếu nguyên liệu: cần ${n} ${THING[c].n}.`);
   for (const [c, n] of Object.entries(Rc.need)) { F.inv[c] -= n; if (F.inv[c] <= 0) delete F.inv[c]; }
-  const slot = ['j0', 'j1', 'j2'].find(k => !F.fa.j[k]); F.fa.j[slot] = { r: rk, at: now }; return ok(`Bắt đầu làm ${GOODS[rk].n} ${GOODS[rk].e}.`);
+  const slot = Array.from({ length: FACTORY.length }, (_, i) => 'j' + i).find(k => !F.fa.j[k]); const last = Object.values(F.fa.j).reduce((m, j) => Math.max(m, jobEnd(j) === Infinity ? 0 : jobEnd(j)), 0), st = Math.max(now, last); F.fa.j[slot] = { r: rk, at: now, st };
+  return ok(st > now ? `Đã xếp ${GOODS[rk].n} ${GOODS[rk].e} vào hàng chờ, xưởng làm xong món trước sẽ làm món này.` : `Bắt đầu làm ${GOODS[rk].n} ${GOODS[rk].e}.`);
 }
 export function collectJobs(F, now) {
   let n = 0; for (const [k, j] of Object.entries(F.fa.j)) if (jobReady(j, now)) { F.inv[j.r] = (F.inv[j.r] || 0) + 1; delete F.fa.j[k]; n++; }
@@ -1347,14 +1355,14 @@ export function resumeWorker(F, now) {
   const W = woOf(F); if (!(W.pl > 0)) return no('Nhân công không ở trạng thái dừng.'); F.wk = Math.max(F.wk || 0, now) + W.pl; F.wo = { ...W, pl: 0 }; return ok('▶️ Nhân công đã làm việc lại.');
 }
 export function workerTick(F, now) {
-  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, water: 0, fert: 0, boost: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
+  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
   const W = woOf(F);
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now);
     if (s.s === 'empty') { if (W.h && W.c && F.lv >= CROPS[W.c].lv && plant(F, i, W.c, now).ok) r.planted++; continue; }
     if (s.s === 'dead') continue;
     if (W.s) for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.keys.push(...k.keys); s = plotState(F, i, now); }
-    if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
+    if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now, Math.random, Object.keys(r.vips).length > 0); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; for (const [k, q] of Object.entries(h.mats || {})) r.mats[k] = (r.mats[k] || 0) + q;   /* 17/12/2026: nhân công thu hoạch cũng NHẶT nguyên liệu và vật phẩm đặc biệt rơi ra như người thường, và được báo lại; như thu nhanh, mỗi lượt tối đa 1 vật phẩm đặc biệt */ r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
     if (s.s === 'grow' && !s.soil) {
       if (W.w) for (let g = 0; g < WATER_MAX && ((F.p['p' + i] || {}).w || 0) < WATER_MAX; g++) { if (!water(F, i, now).ok) break; r.water++; }   // nước: tự tưới miễn phí (tắt được)
       if (W.f && (F.fz.fert || 0) > 0 && applyFert(F, i, 'fert', now).ok) r.fert++;   // phân: chỉ bón khi đã bật và đã mua sẵn trong kho
