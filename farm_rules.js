@@ -76,7 +76,8 @@ export const GOODS = {   // hàng chế biến ở xưởng
 export const ORDER_GOODS_LV = { jam: 20, pie: 20, cake: 20, cheese: 20 };   // 18/12/2026 (chủ web): HÀNG XƯỞNG CHỈ XUẤT HIỆN TRONG ĐƠN TỪ CẤP 20 (dưới cấp 20 đơn không đòi hàng xưởng dù đã xây xưởng), và GẮN THEO CẤP: 4 món cũ từ cấp 20, món mới có RECIPES[g].lv (26–32). Món cấp thấp vẫn xoay vòng chen cùng món cấp cao.
 export const goodsLv = g => ((RECIPES[g] && RECIPES[g].lv) || ORDER_GOODS_LV[g] || 0);
 export const ORDER_FAC_LV = 20, FAC_FORCE_P = 0.75;   // 18/12/2026 (chủ web): CẤP CÀNG CAO TỈ LỆ ĐƠN CÓ HÀNG XƯỞNG CÀNG CAO (cấp 20 ~84%, 28 ~90%, 30 ~97%, 36+ 100%): xác suất ép thêm 1 món vào đơn chưa có hàng xưởng (facForceP)
-export const facForceP = lv => (lv < 28 ? FAC_FORCE_P : lv < 30 ? 0.85 : lv < 36 ? 0.95 : 1);
+export const facForceP = lv => (lv >= ORDER_FAC_LV ? 1 : 0);   // 18/12/2026 (chủ web): LÀM CHẬM NHỊP GIAO ĐƠN BẰNG HÀNG XƯỞNG (giống Hay Day: thời gian làm hàng là thứ giữ nhịp): từ cấp 20 ĐƠN NÀO CŨNG có ít nhất 1 món xưởng
+export const FAC_TWO_P = lv => (lv >= 35 ? 0.7 : lv >= 30 ? 0.55 : lv >= 25 ? 0.4 : 0.25);   // xác suất đơn đòi thêm món xưởng THỨ HAI (khác món đầu)
 export const ORDER_SKIP = [];   // 18/12/2026 (chủ web): Xưởng Rượu cấp 25 nên Rượu nho vào đơn hàng từ cấp 25 (trước đây bị loại)   // 17/12/2026: Rượu nho chỉ để bán/xưởng làng, đơn hàng KHÔNG đòi (giữ cân bằng giờ công xưởng)
 export const RECIPES = {
   jam: { need: { strawberry: 12 }, time: 135 * MIN },
@@ -222,7 +223,9 @@ export const NPCS = [
 
 /* Kinh nghiệm để lên cấp: dưới cấp 10 như cũ ((cấp−1)²·20). Từ cấp 10 mỗi cấp cần nhiều hơn hẳn: 2000 xp để lên cấp 11, mỗi cấp sau tăng thêm 8% (≈ 1 cấp/ngày với người chơi đều tay). Chỉnh ở đây. */
 export const SLOW_FROM = 10, SLOW_BASE = 2000, SLOW_GROW = 1.08;
-export const stepXp = k => Math.round(SLOW_BASE * Math.pow(SLOW_GROW, k - SLOW_FROM) / 10) * 10;   // xp cần để từ cấp k lên k+1 (k ≥ 10)
+/* 18/12/2026 (chủ web): PHANH LÊN CẤP = TĂNG KINH NGHIỆM CẦN từ cấp 25 (lúc đó chưa ai tới cấp 25 nên không ai bị đổi cấp): cấp 25 ×1,05, mỗi cấp thêm 0,05 tới cấp 34 ×1,5 (vừa phải vì hàng xưởng cũng đã giữ nhịp 4–6 đơn/ngày); từ cấp 35 mỗi cấp cần thêm đều HARD_ADD (tăng đều như Hay Day, không tăng theo cấp số nhân) */
+export const HARD_FROM = 25, HARD_TOP = 34, HARD_ADD = 1000;
+export const stepXp = k => { const b = x => SLOW_BASE * Math.pow(SLOW_GROW, x - SLOW_FROM) * (x >= HARD_FROM ? 1 + 0.05 * (x - HARD_FROM + 1) : 1); return Math.round((k <= HARD_TOP ? b(k) : b(HARD_TOP) + HARD_ADD * (k - HARD_TOP)) / 10) * 10; };   // xp cần để từ cấp k lên k+1 (k ≥ 10)
 export const xpFor = lv => { let x = (Math.min(lv, SLOW_FROM) - 1) ** 2 * 20; for (let k = SLOW_FROM; k < lv; k++) x += stepXp(k); return x; };
 export const lvOf = xp => { xp = Math.max(0, xp || 0); const lo = xpFor(SLOW_FROM); if (xp < lo) return 1 + Math.floor(Math.sqrt(xp / 20)); let lv = SLOW_FROM, x = lo; while (lv < 200 && x + stepXp(lv) <= xp) { x += stepXp(lv); lv++; } return lv; };
 export const plotCost = n => 120 * (n - START_PLOTS + 1) * (n - START_PLOTS + 1);   // ô thứ n+1
@@ -458,7 +461,7 @@ export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : 
 const cropW = k => { if (GOODS[k]) return Math.min(6, 1.5 + GOODS[k].price / 400);   // 18/12/2026: hàng xưởng càng khó/đắt kinh nghiệm càng cao (mứt 1,9 ... heo quay/hộp quà 6)
   if (!CROPS[k]) { const p = (PRODUCTS[k] || GOODS[k]).price; return p <= 20 ? 1 : p <= 150 ? 1.5 : 2; }   // đồ chăn nuôi/xưởng: trọng số nhẹ (giá đã tăng nhiều)
   const p = CROPS[k].price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
-export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] || PRODUCTS[k] || GOODS[k] ? cropW(k) : 1) * (+q || 0), 0);
+export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] || PRODUCTS[k] || GOODS[k] ? cropW(k) : 1) * (o.dk === k ? Math.min(+q || 0, 4) : +q || 0), 0);   // món dọn kho (o.dk) chỉ tính tối đa 4 cái để số lượng lớn không làm kinh nghiệm phình ra
 export const ORDER_P0 = 17.6;   // 16/12/2026: nâng từ 15,5 vì số nguyên liệu mỗi đơn tăng (2–4 thay 1–3), giữ nguyên kinh nghiệm trung bình mỗi đơn
 export const XP_FLAT_LV = 20;   // 18/12/2026 (chủ web): TỪ CẤP 20 kinh nghiệm cơ bản mỗi đơn GIỮ ĐỀU (không tăng % theo cấp); mỗi cấp cần xp tăng 8% nên cấp càng cao càng phải giao NHIỀU ĐƠN hơn mới lên cấp. Đơn đòi hàng khó (hàng xưởng đắt) thì nhân thêm kinh nghiệm (orderXpOf)
 const orderXp0 = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
@@ -1010,9 +1013,10 @@ export function ordQHi(lv) {   // không bao giờ giảm khi lên cấp, tăng 
 export const ordQLo = lv => Math.max(2, Math.round(ordQHi(lv) * 0.5));
 export const ordQMean = lv => (ordQLo(lv) + ordQHi(lv)) / 2;
 export const ORD_XP_FOLLOW = 0.6;   // 17/12/2026 (chủ web): kinh nghiệm mỗi đơn cũng tăng NHẸ theo số nguyên liệu: điểm chuẩn chỉ tăng 60% so với điểm thật nên đơn to hơn của cấp cao cho thêm ~10% kinh nghiệm so với trước
-const facPts = lv => { if (lv < ORDER_FAC_LV) return 0; const gs = Object.keys(RECIPES).filter(g => GOODS[g] && !ORDER_SKIP.includes(g) && goodsLv(g) <= lv); if (!gs.length) return 0; const w = gs.reduce((x, g) => x + cropW(g) * (GOODS[g].price > 1500 ? 1 : 1.4), 0) / gs.length; return (0.35 + 0.65 * facForceP(lv)) * w; };   // 18/12/2026: điểm hàng xưởng TRUNG BÌNH mỗi đơn, cộng vào điểm chuẩn để đơn trung bình vẫn cho đúng kinh nghiệm cơ bản (đơn hàng khó hơn mức TB thì cao hơn, dễ hơn thì thấp hơn)
+const facPts = lv => { if (lv < ORDER_FAC_LV) return 0; const gs = Object.keys(RECIPES).filter(g => GOODS[g] && !ORDER_SKIP.includes(g) && goodsLv(g) <= lv); if (!gs.length) return 0; const w = gs.reduce((x, g) => x + cropW(g) * (GOODS[g].price > 1500 ? 1 : 1.4), 0) / gs.length; return (1 + FAC_TWO_P(lv)) * w; };   // 18/12/2026: điểm hàng xưởng TRUNG BÌNH mỗi đơn, cộng vào điểm chuẩn để đơn trung bình vẫn cho đúng kinh nghiệm cơ bản (đơn hàng khó hơn mức TB thì cao hơn, dễ hơn thì thấp hơn)
 export const orderP0 = lv => ORDER_P0 + 3 * (ordQMean(lv || 1) - 3) * ORD_XP_FOLLOW + facPts(lv || 1);   // điểm chuẩn tăng theo số nguyên liệu mỗi đơn của cấp đó
 /* 18/12/2026 (chủ web): CHIA ĐỀU VÀ XOAY VÒNG trái cây + sản phẩm (chuồng, xưởng) trong đơn: F.ob.u = { món: số lần đã vào đơn }; mỗi lần chọn món cho đơn mới, ưu tiên món ÍT ra nhất (ngang nhau thì ngẫu nhiên) nên đi hết một vòng mọi loại rồi mới lặp lại. Món chưa từng ra (cây mới mở, món xưởng mới) bắt đầu bằng mức thấp nhất đang có, không "tràn" đơn. */
+export const DK_P = 0.4, DK_MIN = 60, DK_PRICE = 120;
 function balSort(F, keys, rnd) {
   const a = keys.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; }
   if (!(F.ob && typeof F.ob === 'object')) return a;
@@ -1044,8 +1048,17 @@ export function genOrder(F, n) {
     const gl = [...its.filter(i => GOODS[i.k]).map(i => i.k), ...ex.filter(k => GOODS[k])];
     if (gl.length) { const k = balSort(F, gl, rnd)[0], q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * GOODS[k].price; balUse(F, k); }
   }
+  if ((F.lv || 1) >= ORDER_FAC_LV && Object.keys(need).filter(k => GOODS[k]).length === 1 && rnd() < FAC_TWO_P(F.lv)) {   // món xưởng thứ hai
+    const gl = [...its.map(i => i.k), ...(pools.ext || [])].filter(k => GOODS[k] && !need[k]);
+    if (gl.length) { const k = balSort(F, gl, rnd)[0], q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * GOODS[k].price; balUse(F, k); }
+  }
+  /* 18/12/2026 (chủ web: người chơi phải xả đồ trong kho): MÓN DỌN KHO: đơn hỏi mua số lượng lớn món rẻ người chơi đang tích nhiều nhất (từ DK_MIN cái), chừng 15% số đang có (8–30 cái), trả ~117% giá bán thẳng */
+  let dk = ''; if ((F.lv || 1) >= 5 && rnd() < DK_P) {
+    const big = Object.keys(F.inv || {}).filter(k => !need[k] && (CROPS[k] || PRODUCTS[k]) && (CROPS[k] || PRODUCTS[k]).price <= DK_PRICE && F.inv[k] >= DK_MIN).sort((x, y) => F.inv[y] - F.inv[x]).slice(0, 4);
+    if (big.length) { dk = big[Math.floor(rnd() * big.length)]; const q = Math.max(8, Math.min(30, Math.round(F.inv[dk] * 0.15))); need[dk] = q; itemVal += q * (CROPS[dk] || PRODUCTS[dk]).price; }
+  }
   const v = (F.lv || 1) <= 2 ? 1 : Math.round((1 - ORDER_VAR + rnd() * 2 * ORDER_VAR) * 100) / 100;   // v = hệ số tiền; kinh nghiệm theo (2 − v)
-  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) * v * ORDER_GOLD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}) };
+  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) * v * ORDER_GOLD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
 /* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
@@ -1077,8 +1090,7 @@ export function rerollOrder(F, slot, now) {
   const w = rerollWaitMs(F.lv); B.rc = B.rc && typeof B.rc === 'object' ? B.rc : {}; B.rc[slot] = now + w; delete B.o[slot];
   return ok(`🔄 Đã bỏ đơn của ${o.who}, đơn mới sẽ có sau ${Math.round(w / MIN)} phút.`);
 }
-/* 18/12/2026 (chủ web: "đổi cách phanh khác"): BỎ kiểu trừ kinh nghiệm theo số đơn trong ngày. PHANH MỚI: giao xong thì Ô ĐÓ chờ orderRefillMs mới có đơn mới (12 phút ở cấp 1, tới 30 phút từ cấp 23), các ô khác vẫn giao được ngay. Đơn nào cũng đủ 100% tiền và kinh nghiệm. F.ob.dn = { d: ngày, n: số đơn đã giao } chỉ để hiện. */
-export const orderRefillMs = lv => Math.min(30 * MIN, 2 * rerollWaitMs(lv));
+/* 18/12/2026 (chủ web: "đổi cách phanh khác"): BỎ kiểu trừ kinh nghiệm theo số đơn trong ngày. Phanh lên cấp giờ nằm ở stepXp (tăng kinh nghiệm cần từ cấp 25); giao xong có đơn mới NGAY như Hay Day, chỉ BỎ ĐƠN mới phải chờ. Đơn nào cũng đủ 100% tiền và kinh nghiệm. F.ob.dn = { d: ngày, n: số đơn đã giao } chỉ để hiện. */
 export const ordersToday = (F, now) => { const x = F.ob && F.ob.dn; return x && x.d === dayOf(now) ? Math.max(0, Math.floor(+x.n) || 0) : 0; };
 export function sendOrder(F, slot, now, rnd = Math.random) {
   { const j = jailNo(F, now); if (j) return no(j); }
@@ -1153,7 +1165,7 @@ export function settleShip(F, now, rnd = Math.random) {
   if (!F.ob || !F.ob.sh) return null; const sh = F.ob.sh; if (now < (+sh.t || 0) + ORDER_SHIP_MS) return null;
   const o = sh.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = o.xp != null ? Math.max(0, Math.floor(+o.xp) || 0) : orderXp(F.lv);
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.sh = null; F.ob.o = F.ob.o || {};
-  F.ob.rc = F.ob.rc && typeof F.ob.rc === 'object' ? F.ob.rc : {}; F.ob.rc[sh.slot] = now + orderRefillMs(F.lv); F.ob.d = (F.ob.d || 0) + 1;   // ô vừa giao chờ rồi ensureOrders mới tạo đơn mới
+  F.ob.o[sh.slot] = genOrder(F, F.ob.s++); F.ob.d = (F.ob.d || 0) + 1;
   const seal = rnd() < SEAL_RATE; if (seal) F.inv.seal = (F.inv.seal || 0) + 1;
   return { gold, xp, who: o.who || 'khách', vip: false, seal };
 }
