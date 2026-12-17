@@ -72,13 +72,19 @@ export const MATS = {
   flour: { n: 'Túi bột mì', e: '🛍️', price: 7 },
 };
 export const THING = { ...CROPS, ...PRODUCTS, ...GOODS, ...MATS };
-export const FERT = {   // phân bón: mua dự trữ (F.fz), dùng cho cây đang lớn. Có lợi nhất với cây đắt tiền.
-  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm quả (ít nhất +1). Cây càng cao cấp thì thêm càng ít: cây cấp 1 thêm 30%, mỗi cấp bớt 0,5%, cây cấp 25 còn 18%. Mỗi ô bón một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
-  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 1500, d: 'Cây lớn nhanh hơn 35%. Mỗi ô dùng một lần. Đã mua phân thì dùng KHÔNG mất thêm phí.' },
-  speed: { n: 'Phân tăng tốc', e: '💨', lv: 3, price: 60, d: 'Phân tốc độ thường, giá rẻ: cây lớn nhanh hơn 10%. Mỗi ô dùng một lần. KHÔNG dùng chung với ⚡ Phân siêu tốc trên cùng một ô (dùng chung được với 🌿 Phân bón thêm quả).' },
+export const FERT = {   // 17/12/2026 (chủ web): LÀM LẠI PHẦN PHÂN. Không cần mua dự trữ nữa: chọn loại phân rồi chạm vào ô, xu bị TRỪ THẲNG theo từng lần bón (còn phân cũ trong kho F.fz thì dùng hết trước, miễn phí). Giá TĂNG THEO GIÁ TRỊ CÂY (một lứa = sản lượng × giá bán) nên cây rẻ bón rất rẻ, cây đắt bón mới tốn: giá = max(giá sàn, tỉ lệ × giá trị một lứa).
+  fert: { n: 'Phân bón', e: '🌿', lv: 3, price: 25, d: 'Cây đang lớn thu thêm quả (ít nhất +1). Cây càng cao cấp thì thêm càng ít: cây cấp 1 thêm 30%, mỗi cấp bớt 0,5%, cây cấp 25 còn 18%. Giá cố định 25 xu mỗi lần bón. Mỗi ô bón một lần, dùng chung được với phân tăng tốc.' },
+  speed: { n: 'Phân tăng tốc I', e: '💨', lv: 3, price: 50, cut: 0.10, rate: 0.04, d: 'Cây lớn nhanh hơn 10%. Giá = 4% giá trị một lứa (tối thiểu 50 xu).' },
+  speed2: { n: 'Phân tăng tốc II', e: '🚀', lv: 4, price: 125, cut: 0.20, rate: 0.10, d: 'Cây lớn nhanh hơn 20%. Giá = 10% giá trị một lứa (tối thiểu 125 xu).' },
+  boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 375, cut: 0.30, rate: 0.24, d: 'Cây lớn nhanh hơn 30%. Giá = 24% giá trị một lứa (tối thiểu 375 xu).' },
   wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
-export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.35, SPEED_CUT = 0.10;
+export const SPEED_KEYS = ['speed', 'speed2', 'boost'], SPEED_FLAG = { speed: 'sp', speed2: 'sq', boost: 'b' };   // mỗi ô chỉ dùng MỘT loại phân tăng tốc
+/* giá một lần bón: phân thêm quả cố định; phân tăng tốc theo giá trị một lứa của cây (cây rẻ thì chạm giá sàn) */
+export const cropRev = c => (CROPS[c] ? CROPS[c].y * CROPS[c].price : 0);
+export const fertCost = (k, c) => { const X = FERT[k]; if (!X) return 0; if (!X.rate) return X.price; return Math.max(X.price, Math.round(X.rate * cropRev(c) / 5) * 5); };
+export const fertGain = (k, c) => (k === 'fert' ? fertMore(c) * ((CROPS[c] || {}).price || 0) : Math.round((FERT[k].cut || 0) * cropRev(c)));   // giá trị đem lại (xu) để biết có lời không
+export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.30, SPEED2_CUT = 0.20, SPEED_CUT = 0.10;
 export const FERT_FEE = { fert: 0, boost: 0 };   // 16/12/2026 (chủ web): mua phân rồi thì bón KHÔNG tốn phí nữa (trước đây phí 10%/15% giá hạt của cây)
 export const fertFee = (k, c) => Math.floor(((CROPS[c] || {}).seed || 0) * (FERT_FEE[k] || 0));
 export const ITEMS = {
@@ -234,7 +240,7 @@ export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < N
 export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
-export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (p.b ? 1 - BOOST_CUT : 1) * (p.sp ? 1 - SPEED_CUT : 1) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * Math.max(GROW_FLOOR, f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
+export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (1 - (p.b ? BOOST_CUT : p.sq ? SPEED2_CUT : p.sp ? SPEED_CUT : 0)) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * Math.max(GROW_FLOOR, f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
 export const ripeAt = p => p.at + growMs(p);
 export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
@@ -242,7 +248,7 @@ export function plotState(F, i, now) {
   if (!p || !CROPS[p.c]) return { s: 'empty', ban: Math.max(0, dumpBan(F, i, now)) };
   if (dead(F, i, p)) return { s: 'dead', c: p.c };
   const g = growMs(p), t = now - p.at, ripe = t >= g, bug = hasBug(i, p, now, F);
-  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, nb: bugCount(i, p, now, F), np: pooCount(F, i, p), w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, sp: p.sp ? 1 : 0, soil: soiled(F, i, p) };
+  return { s: ripe ? 'ripe' : 'grow', c: p.c, prog: Math.min(1, t / g), left: Math.max(0, p.at + g - now), bug: !ripe && bug, bugLate: ripe && bug, nb: bugCount(i, p, now, F), np: pooCount(F, i, p), w: p.w || 0, f: p.f ? 1 : 0, b: p.b ? 1 : 0, sp: p.sp ? 1 : 0, sq: p.sq ? 1 : 0, soil: soiled(F, i, p) };
 }
 export const stolenOn = (F, i) => Object.values(F.st['p' + i] || {}).reduce((a, b) => a + (+b || 0), 0);
 /* 17/12/2026 (chủ web): cây càng cao cấp thì phân bón càng ít tác dụng: FERT_YIELD ở cây cấp 1, mỗi cấp cây bớt 0,5% (17/12/2026, chủ web: trước đây 1%). p.f = 2: bón theo luật này; p.f = 1: ô đã bón từ trước, giữ nguyên 30% như lúc bón */
@@ -397,21 +403,14 @@ export function applyFert(F, i, k, now) {
   if (s.s === 'dead') return no('Cây chết rồi, dọn xác đi.');
   if (s.s === 'ripe') return no('Cây đã chín rồi, bón phân muộn mất rồi.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
-  const flag = k === 'fert' ? 'f' : k === 'speed' ? 'sp' : 'b'; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
-  if ((k === 'speed' && p.b) || (k === 'boost' && p.sp)) return no('⚡ Phân siêu tốc và 💨 Phân tăng tốc không dùng chung trên một ô.');
-  if ((F.fz[k] || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
-  const fee = fertFee(k, p.c); if (F.gold < fee) return no(`Phí dùng ${X.n} cho ${CROPS[p.c].n.toLowerCase()} là ${fee} xu, bạn chưa đủ.`);
-  F.gold -= fee; F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; p[flag] = k === 'fert' ? 2 : 1; addXp(F, 1);
-  return ok(fee ? `Đã bón phân (phí −${fee} xu)` : '', { fee });   // 17/12/2026 (chủ web): bón phân xong KHÔNG hiện thông báo gì
+  const flag = k === 'fert' ? 'f' : SPEED_FLAG[k]; if (p[flag]) return no('Ô này đã bón loại phân này rồi.');
+  if (SPEED_KEYS.includes(k) && (p.b || p.sp || p.sq)) return no('Mỗi ô chỉ dùng một loại phân tăng tốc (đã bón rồi).');
+  const stock = (F.fz[k] || 0) > 0, fee = stock ? 0 : fertCost(k, p.c);   // còn phân cũ trong kho thì dùng trước (miễn phí), hết thì TRỪ THẲNG xu
+  if (F.gold < fee) return no(`${X.n} cho ${CROPS[p.c].n.toLowerCase()} giá ${fee} xu, bạn chưa đủ xu.`);
+  F.gold -= fee; if (stock) { F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; } p[flag] = k === 'fert' ? 2 : 1; addXp(F, 1);
+  return ok('', { fee });   // 17/12/2026 (chủ web): bón phân xong KHÔNG hiện thông báo gì
 }
-export function buyFert(F, k, q) {
-  const X = FERT[k]; if (!X) return no('Không có loại phân này.');
-  if (F.lv < X.lv) return no(`Cần cấp ${X.lv} mới mua được ${X.n}.`);
-  const have = F.fz[k] || 0; q = Math.max(1, Math.min(q | 0 || 1, FERT_MAX - have, Math.floor(F.gold / X.price)));
-  if (have >= FERT_MAX) return no(`Kho phân đã đầy (${FERT_MAX}).`);
-  if (F.gold < X.price) return no('Không đủ xu.');
-  F.gold -= X.price * q; F.fz[k] = have + q; return ok(`Đã mua ${q} ${X.n}.`);
-}
+export function buyFert(F, k, q) { return no('Phân bón không cần mua nữa: chọn loại phân ở tab Vườn rồi chạm vào ô, xu được trừ thẳng khi bón.'); }   // 17/12/2026 (chủ web)
 /* kinh nghiệm: trồng trọt chỉ ra ÍT (1/5 so với trước); lên cấp chủ yếu nhờ làm đơn hàng (mỗi đơn = 1/ORDER_N bậc cấp hiện tại, giao đủ trong ngày ≈ một cấp) */
 export const CROP_XP_RATE = 0.2;
 export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
@@ -1332,7 +1331,7 @@ export function collectJobs(F, now) {
   return n ? ok(`Thu ${n} món từ xưởng.`, { n }) : no('Chưa có món nào xong.');
 }
 /* nhân công: tự bắt sâu, TƯỚI NƯỚC (miễn phí), thu hoạch và gieo lại. 18/12/2026 (chủ web): có nút DỪNG/TIẾP TỤC (dừng thì thời gian thuê còn lại được giữ nguyên, F.wo.pl), CHỌN CÂY để gieo (F.wo.c; trống = gieo lại đúng cây vừa thu, và có chọn cây thì gieo luôn vào ô trống), và dùng PHÂN BÓN 🌿 / SIÊU TỐC ⚡ chỉ khi đã bật (F.wo.f / F.wo.b) VÀ đã mua sẵn phân trong kho (F.fz), không có phân thì không bón. */
-export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, sp: o.sp ? 1 : 0, ab: o.ab ? 1 : 0, ad: o.ad && typeof o.ad === 'object' ? { d: +o.ad.d || 0, n: +o.ad.n || 0 } : { d: 0, n: 0 }, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
+export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, sp: o.sp ? 1 : 0, sq: o.sq ? 1 : 0, ab: o.ab ? 1 : 0, ad: o.ad && typeof o.ad === 'object' ? { d: +o.ad.d || 0, n: +o.ad.n || 0 } : { d: 0, n: 0 }, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
 export function hireWorker(F, days, now) {
   days = Math.floor(+days); if (!(days >= 1)) return no('Thuê ít nhất 1 ngày.'); const W = woOf(F), paused = W.pl > 0, cur = paused ? W.pl : Math.max((F.wk || 0) - now, 0);
   if (cur + days * 24 * HOUR > WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày.`);
@@ -1342,7 +1341,7 @@ export function hireWorker(F, days, now) {
 }
 export function setWorker(F, o) {
   const W = woOf(F); if (o && 'c' in o) { if (o.c && !CROPS[o.c]) return no('Cây này không có.'); if (o.c && F.lv < CROPS[o.c].lv) return no(`Cần cấp ${CROPS[o.c].lv} mới chọn được ${CROPS[o.c].n}.`); W.c = o.c || ''; }
-  for (const k of ['f', 'b', 'sp', 'ab', 'w', 's', 'h']) if (o && k in o) W[k] = o[k] ? 1 : 0;
+  for (const k of ['f', 'b', 'sp', 'sq', 'ab', 'w', 's', 'h']) if (o && k in o) W[k] = o[k] ? 1 : 0;
   F.wo = W; return ok('Đã lưu cài đặt nhân công.');
 }
 export function stopWorker(F, now) {
@@ -1354,13 +1353,14 @@ export function pauseWorker(F, now) {
 export function resumeWorker(F, now) {
   const W = woOf(F); if (!(W.pl > 0)) return no('Nhân công không ở trạng thái dừng.'); F.wk = Math.max(F.wk || 0, now) + W.pl; F.wo = { ...W, pl: 0 }; return ok('▶️ Nhân công đã làm việc lại.');
 }
-/* 17/12/2026 (chủ web): NHÂN CÔNG TỰ MUA PHÂN khi hết, để treo máy qua đêm cày cây ngắn hạn. Chỉ mua khi LỜI: 🌿 phân bón mua khi giá trị quả thêm (fertMore × giá cây) ≥ giá phân; 💨 tăng tốc mua khi ~11% giá trị một lứa (thêm lứa nhờ lớn nhanh) ≥ giá phân. Mỗi ngày (giờ Việt Nam) tối đa WORKER_BUY_CAP xu; tiền lấy từ ví, không đụng ngân hàng. Chỉ phân thường và tăng tốc, KHÔNG tự mua phân siêu tốc (đắt). */
+/* NHÂN CÔNG BÓN PHÂN: dùng phân còn trong kho trước; hết thì (nếu bật 💰 tự trả tiền) trừ xu thẳng, chỉ khi LỜI (giá trị đem lại ≥ giá) và trong hạn mức WORKER_BUY_CAP xu mỗi ngày (giờ Việt Nam), tiền lấy từ ví. Mỗi ô chỉ một loại phân tăng tốc. */
 export const WORKER_BUY_CAP = 10000;
-const autoBuy = (F, W, k, c, now) => {
-  const X = FERT[k], C = CROPS[c]; if (!X || !C || !W.ab || F.lv < X.lv || (F.fz[k] || 0) > 0) return false;
-  const rev = C.y * C.price, worth = k === 'fert' ? fertMore(c) * C.price : Math.round(rev * 0.11); if (worth < X.price) return false;
-  const d = dayOf(now), ad = W.ad && W.ad.d === d ? W.ad : { d, n: 0 }; if (ad.n + X.price > WORKER_BUY_CAP || F.gold < X.price) return false;
-  F.gold -= X.price; F.fz[k] = (F.fz[k] || 0) + 1; F.wo = { ...woOf(F), ad: { d, n: ad.n + X.price } }; W.ad = F.wo.ad; return true;
+const workerFert = (F, W, k, i, now, r) => {
+  const X = FERT[k], p = F.p['p' + i]; if (!X || !p || F.lv < X.lv) return false;
+  if ((F.fz[k] || 0) > 0) return applyFert(F, i, k, now).ok;
+  if (!W.ab) return false; const price = fertCost(k, p.c); if (fertGain(k, p.c) < price) return false;
+  const d = dayOf(now), ad = W.ad && W.ad.d === d ? W.ad : { d, n: 0 }; if (ad.n + price > WORKER_BUY_CAP || F.gold < price) return false;
+  if (!applyFert(F, i, k, now).ok) return false; F.wo = { ...woOf(F), ad: { d, n: ad.n + price } }; W.ad = F.wo.ad; r.bought++; return true;
 };
 export function workerTick(F, now) {
   const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, speed: 0, bought: 0, bugs: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
@@ -1373,13 +1373,13 @@ export function workerTick(F, now) {
     if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now, Math.random, Object.keys(r.vips).length > 0); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; for (const [k, q] of Object.entries(h.mats || {})) r.mats[k] = (r.mats[k] || 0) + q;   /* 17/12/2026: nhân công thu hoạch cũng NHẶT nguyên liệu và vật phẩm đặc biệt rơi ra như người thường, và được báo lại; như thu nhanh, mỗi lượt tối đa 1 vật phẩm đặc biệt */ r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
     if (s.s === 'grow' && !s.soil) {
       if (W.w) for (let g = 0; g < WATER_MAX && ((F.p['p' + i] || {}).w || 0) < WATER_MAX; g++) { if (!water(F, i, now).ok) break; r.water++; }   // nước: tự tưới miễn phí (tắt được)
-      { const pc = (F.p['p' + i] || {}).c, pp = F.p['p' + i] || {};
-        if (W.f && pc && !pp.f && (F.fz.fert || 0) <= 0 && autoBuy(F, W, 'fert', pc, now)) r.bought++;
-        if (W.f && (F.fz.fert || 0) > 0 && applyFert(F, i, 'fert', now).ok) r.fert++;   // phân: chỉ bón khi đã bật và đã mua sẵn trong kho (hoặc nhân công tự mua nếu bật 🛒)
-        const useBoost = W.b && (F.fz.boost || 0) > 0;   // siêu tốc có sẵn thì dùng siêu tốc, không bón tăng tốc (hai loại không dùng chung)
-        if (W.sp && !useBoost && pc && !pp.sp && !pp.b && (F.fz.speed || 0) <= 0 && autoBuy(F, W, 'speed', pc, now)) r.bought++;
-        if (W.sp && !useBoost && (F.fz.speed || 0) > 0 && applyFert(F, i, 'speed', now).ok) r.speed++; }
-      if (W.b && (F.fz.boost || 0) > 0 && applyFert(F, i, 'boost', now).ok) r.boost++;
+      { const pp = F.p['p' + i] || {};
+        if (W.f && !pp.f && workerFert(F, W, 'fert', i, now, r)) r.fert++;
+        if (!(pp.b || pp.sp || pp.sq)) {   // chọn MỘT loại tăng tốc, ưu tiên loại mạnh nhất đang bật
+          if (W.b && workerFert(F, W, 'boost', i, now, r)) r.boost++;
+          else if (W.sq && workerFert(F, W, 'speed2', i, now, r)) r.speed++;
+          else if (W.sp && workerFert(F, W, 'speed', i, now, r)) r.speed++;
+        } }
     }
   }
   return r;
