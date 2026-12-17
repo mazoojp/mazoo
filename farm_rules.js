@@ -1283,7 +1283,10 @@ export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'],
 export const vfBase = g => (/^(jam|cake|pie|cheese|wine)2$/.test(g) ? g.slice(0, -1) : g);   // 17/12/2026: thêm Xưởng Rượu (cấp 14, 8.000 xu/suất, +2.500 kinh nghiệm/ngày)
 /* 18/12/2026 (chủ web): giá mỗi suất (xu) tăng dần theo xưởng: Mứt 2.000, Bánh 4.000, Sữa 6.000 (xưởng 3 cao nhất). Nguyên liệu mỗi suất vẫn tính theo VF_PART_XU (2.000 xu) nên không đổi. */
 /* 16/12/2026 (chủ web): mỗi ngày xưởng chạy (VF_DAYS ngày), người đầu tư nhận thêm KINH NGHIỆM tuỳ xưởng: Mứt 1.000, Bánh 1.500, Sữa 2.000 (xpd), một lần mỗi xưởng mỗi ngày, không phụ thuộc số suất. */
-export const vfPrice = k => (VF_TYPES[k] && VF_TYPES[k].xu) || VF_PART_XU;
+/* 18/12/2026 (chủ web): CHIA NHỎ SUẤT cho MỌI xưởng làng: mỗi suất cũ chia thành VF_DIV = 4 suất nhỏ (xưởng 48 suất, mỗi người tối đa 1/3 = 16 suất nhỏ); xu và nguyên liệu mỗi suất nhỏ bằng 1/4, kinh nghiệm cũng 1/4 mỗi suất nhỏ. Người đã góp từ trước: số suất cũ được ĐỔI × 4 thành suất nhỏ (tools/migrate_vf_chia_nho.mjs), tiền/nguyên liệu/hàng nhận về của họ không đổi. */
+export const VF_DIV = { mut: 4, banh: 4, sua: 4, ruou: 4, mut2: 4, banh2: 4, sua2: 4, ruou2: 4 };
+export const vfDiv = k => VF_DIV[k] || 1;
+export const vfPrice = k => { const T = VF_TYPES[k], d = vfDiv(k); return Math.round(((T && T.xu) || VF_PART_XU) / d); };
 export const VF_MIN_LV = Math.min(...Object.values(VF_TYPES).map(T => T.lv));
 export const vfTypeOf = g => Object.keys(VF_TYPES).find(k => VF_TYPES[k].goods.includes(g)) || '';
 export const VF_BATCHES = Object.fromEntries(Object.entries(RECIPES).map(([g, Rc]) => [g, Math.max(1, Math.round((VF_PART_XU * VF_MAT_RATIO) / Object.entries(Rc.need).reduce((a, [k, q]) => a + q * ((THING[k] || {}).price || 0), 0)))]));
@@ -1297,9 +1300,10 @@ export const VF_VER = 2;
 export const VF_X = {
   mut2: null, banh2: null, sua2: null, mut: { honey: 40, herb: 20 }, banh: { flour: 50, honey: 30, oil: 20 }, sua: { mushroom: 40, oil: 30, chili: 30 }, ruou: { honey: 40, herb: 25, oil: 20 } };
 VF_X.mut2 = VF_X.mut; VF_X.banh2 = VF_X.banh; VF_X.sua2 = VF_X.sua; VF_X.ruou2 = VF_X.ruou;   // nguyên liệu rơi thêm mỗi suất (bản 2)
-export const vfNeed = (g, ver = VF_VER) => ({ ...Object.fromEntries(Object.entries(RECIPES[vfBase(g)].need).map(([k, q]) => [k, q * VF_BATCHES[vfBase(g)]])), ...(ver >= 2 ? (VF_X[vfTypeOf(g)] || {}) : {}) });
+const vfNeed0 = (g, ver) => ({ ...Object.fromEntries(Object.entries(RECIPES[vfBase(g)].need).map(([k, q]) => [k, q * VF_BATCHES[vfBase(g)]])), ...(ver >= 2 ? (VF_X[vfTypeOf(g)] || {}) : {}) });
+export const vfNeed = (g, ver = VF_VER) => { const o = vfNeed0(g, ver), d = vfDiv(vfTypeOf(g)); return d === 1 ? o : Object.fromEntries(Object.entries(o).map(([k, q]) => [k, Math.max(1, Math.round(q / d))])); };
 export const vfXValue = k => Object.entries(VF_X[k] || {}).reduce((a, [m, q]) => a + q * ((THING[m] || {}).price || 0), 0);
-export const vfOut = (g, ver = VF_VER) => ver >= 2 ? Math.max(VF_OUT[vfBase(g)], Math.round(VF_ROI * (vfPrice(vfTypeOf(g)) + vfMatValue(g) + vfXValue(vfTypeOf(g))) / GOODS[vfBase(g)].price)) : VF_OUT[vfBase(g)];   // bản 2: vốn gồm cả nguyên liệu rơi nên số món nhận về tăng tương ứng (~130% vốn)
+export const vfOut = (g, ver = VF_VER) => vfDiv(vfTypeOf(g)) > 1 ? Math.max(1, Math.round(VF_ROI * (vfPrice(vfTypeOf(g)) + Object.entries(vfNeed(g, ver)).reduce((a, [x, q]) => a + q * ((THING[x] || {}).price || 0), 0)) / GOODS[vfBase(g)].price)) : ver >= 2 ? Math.max(VF_OUT[vfBase(g)], Math.round(VF_ROI * (vfPrice(vfTypeOf(g)) + vfMatValue(g) + vfXValue(vfTypeOf(g))) / GOODS[vfBase(g)].price)) : VF_OUT[vfBase(g)];   // bản 2: vốn gồm cả nguyên liệu rơi nên số món nhận về tăng tương ứng (~130% vốn)
 export const vfVer = (rank, F, myId, sold, k) => {   // phiên bản yêu cầu hiện hành của xưởng k
   if (!((sold && sold[k]) > 0)) return VF_VER; let v = VF_VER;
   for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && +r.vf[k] > 0) v = Math.min(v, (r.vv && +r.vv[k]) || 1);
@@ -1307,23 +1311,24 @@ export const vfVer = (rank, F, myId, sold, k) => {   // phiên bản yêu cầu 
   return v;
 };
 /* số suất đã bán của từng loại xưởng = tổng các dòng xếp hạng (người khác) + phần của chính mình; mỗi loại không vượt VF_SLOTS */
-export const vfSold = (rank, F, myId) => { const o = {}; for (const k of Object.keys(VF_TYPES)) { let t = 0; for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && typeof r.vf === 'object') t += Math.max(0, Math.floor(+r.vf[k] || 0)); t += Math.max(0, Math.floor(+(F && F.vf && F.vf.s && F.vf.s[k]) || 0)); o[k] = Math.min(VF_SLOTS, t); } return o; };
-export const vfOpen = (sold, k) => ((sold && sold[k]) || 0) >= VF_SLOTS;
+export const vfSold = (rank, F, myId) => { const o = {}; for (const k of Object.keys(VF_TYPES)) { let t = 0; for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && typeof r.vf === 'object') t += Math.max(0, Math.floor(+r.vf[k] || 0)); t += Math.max(0, Math.floor(+(F && F.vf && F.vf.s && F.vf.s[k]) || 0)); o[k] = Math.min(vfSlots(k), t); } return o; };
+export const vfSlots = k => VF_SLOTS * vfDiv(k), vfMaxPer = k => VF_MAX_PER * vfDiv(k);
+export const vfOpen = (sold, k) => ((sold && sold[k]) || 0) >= vfSlots(k);
 export function vfBuy(F, g, sold, now, ver = VF_VER) {
   const k = vfTypeOf(g); if (!k) return no('Chọn món để góp nguyên liệu.'); { const j = jailNo(F, now); if (j) return no(j); }
   if ((F.lv || 1) < VF_TYPES[k].lv) return no(`Cần cấp ${VF_TYPES[k].lv} mới đầu tư vào ${VF_TYPES[k].n}.`);
   if (loanOwed(F) > 0) return no('Bạn đang nợ ngân hàng, trả hết nợ rồi mới đầu tư được.');
-  if (((sold && sold[k]) || 0) >= VF_SLOTS) return no(`${VF_TYPES[k].n} đã bán hết ${VF_SLOTS} suất rồi.`);
+  if (((sold && sold[k]) || 0) >= vfSlots(k)) return no(`${VF_TYPES[k].n} đã bán hết ${vfSlots(k)} suất rồi.`);
   const V = F.vf && typeof F.vf === 'object' ? F.vf : { s: {}, c: 0, b: {}, q: {}, d: 0 };
-  const fam = k.replace(/2$/, ''), famN = [fam, fam + '2'].reduce((a, x) => a + ((V.s || {})[x] || 0), 0);   // xưởng 1 + xưởng 2 cùng loại tính CHUNG: tối đa VF_MAX_PER suất
-  if (famN >= VF_MAX_PER) return no(((V.s || {})[k] || 0) >= VF_MAX_PER ? `Mỗi người chỉ được tối đa ${VF_MAX_PER} suất (1/3) ở ${VF_TYPES[k].n}.` : `Bạn đã đủ ${VF_MAX_PER} suất ${VF_TYPES[fam].n.replace('Xưởng ', '')} (tính chung xưởng 1 và xưởng 2), không mua thêm được.`);
+  const fam = k.replace(/2$/, ''), famU = [fam, fam + '2'].reduce((a, x) => a + ((V.s || {})[x] || 0) / vfDiv(x), 0);   // xưởng 1 + xưởng 2 cùng loại tính CHUNG theo ĐƠN VỊ SUẤT CŨ: tối đa VF_MAX_PER (1/3 một xưởng)
+  if (famU + 1 / vfDiv(k) > VF_MAX_PER + 1e-9) return no(((V.s || {})[k] || 0) >= vfMaxPer(k) ? `Mỗi người chỉ được tối đa ${vfMaxPer(k)} suất (1/3) ở ${VF_TYPES[k].n}.` : `Bạn đã góp đủ phần tối đa (1/3) cho ${VF_TYPES[fam].n.replace('Xưởng ', '')} (tính chung xưởng 1 và xưởng 2), không mua thêm được.`);
   const price = vfPrice(k); if (F.gold < price) return no(`Một suất ${VF_TYPES[k].n} cần ${fmN(price)} xu, bạn chưa đủ.`);
   const need = vfNeed(g, ver), lack = Object.entries(need).filter(([x, q]) => (F.inv[x] || 0) < q).map(([x, q]) => `${q - (F.inv[x] || 0)} ${THING[x].n}`);
   if (lack.length) return no('Còn thiếu nguyên liệu: ' + lack.join(', ') + '.');
   F.gold -= price; for (const [x, q] of Object.entries(need)) { F.inv[x] -= q; if (F.inv[x] <= 0) delete F.inv[x]; }
   V.s = { ...(V.s || {}) }; V.s[k] = (V.s[k] || 0) + 1; V.c = (V.c || 0) + price; V.b = { ...(V.b || {}) }; V.q = { ...(V.q || {}) }; const out = vfOut(g, ver); V.rv = { ...(V.rv || {}) }; V.rv[k] = Math.min(V.rv[k] || ver, ver); V.b[g] = (V.b[g] || 0) + out; V.q[g] = (V.q[g] || 0) + out; if (!V.d) V.d = dayOf(now); F.vf = V;
-  const left = VF_SLOTS - (((sold && sold[k]) || 0) + 1);
-  return ok(`🏗️ Bạn mua 1 suất ${VF_TYPES[k].n} (${fmN(price)} xu + nguyên liệu), sẽ nhận về ${out} ${GOODS[vfBase(g)].n} ${GOODS[vfBase(g)].e}. Bạn có ${V.s[k]}/${VF_MAX_PER} suất ở xưởng này.${left <= 0 ? ' 🎉 Bán hết suất, xưởng mở cửa!' : ` Còn ${left} suất.`}`, { type: k, opened: left <= 0 });
+  const left = vfSlots(k) - (((sold && sold[k]) || 0) + 1);
+  return ok(`🏗️ Bạn mua 1 suất ${VF_TYPES[k].n} (${fmN(price)} xu + nguyên liệu), sẽ nhận về ${out} ${GOODS[vfBase(g)].n} ${GOODS[vfBase(g)].e}. Bạn có ${V.s[k]}/${vfMaxPer(k)} suất ở xưởng này.${left <= 0 ? ' 🎉 Bán hết suất, xưởng mở cửa!' : ` Còn ${left} suất.`}`, { type: k, opened: left <= 0 });
 }
 /* openAt: {loại: lúc xưởng mở cửa}; ngày trước khi mở không được tính. Bỏ trống (chế độ thử) thì tính từ ngày góp vốn */
 export function vfClaim(F, sold, now, openAt) {
@@ -1336,7 +1341,7 @@ export function vfClaim(F, sold, now, openAt) {
   const xpGot = {}; for (const g of opened) { const k = vfTypeOf(g); if (xpGot[k] != null) continue; const left = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)), dk = Math.min(dOf(k), left); xpGot[k] = dk; }
   const got = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * dOf(vfTypeOf(g))); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[vfBase(g)] = (F.inv[vfBase(g)] || 0) + take; got[vfBase(g)] = (got[vfBase(g)] || 0) + take; }
   V.d = today; V.dk = { ...(V.dk || {}) }; for (const g of opened) V.dk[vfTypeOf(g)] = today; V.dd = { ...(V.dd || {}) }; const xpLines = []; let xpTot = 0;
-  for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const x = VF_TYPES[k].xpd * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${dk} ngày × ${fmN(VF_TYPES[k].xpd)}`); }
+  for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const mine = (V.s || {})[k] || 0, perDay = Math.round(VF_TYPES[k].xpd * mine / vfDiv(k)), x = perDay * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${dk} ngày × ${fmN(perDay)}`); }   /* 18/12/2026 (chủ web): kinh nghiệm TƯƠNG ỨNG PHẦN ĐÃ GÓP: xpd là mức cho trọn 1 suất cỡ cũ; mỗi suất nhỏ (chia vfDiv) được xpd/vfDiv mỗi ngày, góp bao nhiêu suất thì nhân bấy nhiêu (trước đây mỗi xưởng một mức cố định, không tính theo số suất) */
   if (xpTot > 0) addXp(F, xpTot);
   return ok(`🏭 Xưởng làng giao hàng: ${Object.entries(got).map(([g, n]) => `${n} ${GOODS[g].e} ${GOODS[g].n}`).join(', ')}.${xpTot > 0 ? ` 🎁 Phần thưởng: +${fmN(xpTot)} kinh nghiệm (${xpLines.join(', ')}).` : ''}`, { got, xp: xpTot });
 }
