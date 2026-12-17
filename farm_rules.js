@@ -64,11 +64,11 @@ export const GOODS = {   // hàng chế biến ở xưởng
 /* 18/12/2026 (chủ web): NGUYÊN LIỆU TĂNG GẤP ĐÔI nhưng mỗi mẻ vẫn ra 1 thành phẩm, thành phẩm TĂNG GIÁ gấp đôi (giữ nguyên tỉ lệ lời, lời tuyệt đối gấp đôi). Cùng ngày: THỜI GIAN LÀM TĂNG GẤP 3 (sản lượng mỗi giờ giảm còn 1/3) nên lời mỗi giờ ≈ 2/3 so với trước khi chỉnh. */
 export const ORDER_SKIP = ['wine'];   // 17/12/2026: Rượu nho chỉ để bán/xưởng làng, đơn hàng KHÔNG đòi (giữ cân bằng giờ công xưởng)
 export const RECIPES = {
-  jam: { need: { strawberry: 12 }, time: 45 * MIN },
-  cake: { need: { egg: 8, milk: 4 }, time: 60 * MIN },
-  cheese: { need: { milk: 6 }, time: 90 * MIN },
-  pie: { need: { pumpkin: 4, egg: 4 }, time: 120 * MIN },
-  wine: { need: { grape: 12 }, time: 150 * MIN },
+  jam: { need: { strawberry: 12 }, time: 135 * MIN },
+  cake: { need: { egg: 8, milk: 4 }, time: 270 * MIN },
+  cheese: { need: { milk: 6 }, time: 340 * MIN },
+  pie: { need: { pumpkin: 4, egg: 4 }, time: 225 * MIN },
+  wine: { need: { grape: 12 }, time: 450 * MIN },
 };
 export const FACTORY = [20000, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 40000].map(cost => ({ cost }));   // cấp N = N ô xếp hàng (làm lần lượt từng món), tối đa 9; càng nhiều ô giá mở càng cao (17/12/2026, chủ web: trước chỉ 3 ô)
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
@@ -998,9 +998,10 @@ export function genOrder(F, n) {
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
 /* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
-const goodsBonus = (k, lv) => { const cheap = GOODS[k].price <= 150, L = Math.floor(+lv) || 1, d = L - 19; if (L < 14) return cheap ? -2 : -1;   // dưới cấp 14 (mới có xưởng) đòi NHẸ: Mứt 1–2, bánh 1 (chủ web 17/12)
-  if (cheap) return L >= 20 ? Math.min(8, 3 + Math.floor((L - 20) / 2)) : 0;   // 17/12/2026 (chủ web): Mứt dâu từ cấp 20 TĂNG MẠNH: +3 ở cấp 20, rồi +1 mỗi 2 cấp, tối đa +8 (cân với sức làm của xưởng)
-  return d <= 0 ? 0 : Math.min(3, Math.ceil(d / 8)); };
+const goodsBonus = (k, lv) => { const cheap = GOODS[k].price <= 150, L = Math.floor(+lv) || 1;   // 18/12/2026 (chủ web): xưởng nhà LÀM LÂU HƠN xưởng làng (mứt 2 giờ 15, bánh kem 4 giờ 30, bánh bí 3 giờ 45, phô mai 5 giờ 40: cao hơn xưởng làng khoảng 25%) nên số hàng xưởng trong đơn GIẢM tương ứng để vẫn kịp làm trong ngày (5 đơn/ngày ≤ ~16 giờ công xưởng)
+  if (L < 14) return cheap ? -2 : -1;   // dưới cấp 14 (mới có xưởng) đòi NHẸ: Mứt 1–2, bánh 1
+  if (cheap) return L >= 28 ? 0 : -1;   // Mứt: cấp 14–27 đòi 1–3, từ cấp 28 đòi 2–4
+  return L >= 36 ? 0 : -1; };   // bánh/phô mai: dưới cấp 36 đòi 1, từ cấp 36 đòi 1–2
 const itemQty = (k, rnd, lv) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return Math.max(1, lo + Math.floor(rnd() * sp) + (GOODS[k] ? goodsBonus(k, lv) : 0)); };
 /* số cây kèm trong đơn: cây rẻ nhiều, cây đắt ít (mul = 1 đơn thường, 2 đơn VIP) */
 export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [4, 3] : p <= 75 ? [3, 3] : p <= 400 ? [2, 2] : [1, 2]; return (lo + Math.floor(rnd() * sp)) * mul; };   // 16/12/2026: tăng số trái cây kèm theo
@@ -1347,14 +1348,17 @@ export function vfClaim(F, sold, now, openAt) {
 }
 /* 17/12/2026 (chủ web): XƯỞNG LÀM LẦN LƯỢT. Các ô là chỗ XẾP HÀNG: bỏ món vào ô, xưởng làm từng món một, món trước xong món sau mới bắt đầu (j.st = lúc bắt đầu làm; mẻ cũ chưa có st thì coi như bắt đầu lúc j.at). */
 export const jobStart = j => (j.st != null ? +j.st : +j.at) || 0;
-export const jobEnd = j => (RECIPES[j.r] ? jobStart(j) + RECIPES[j.r].time : Infinity);
+/* 18/12/2026: xưởng nhà làm lâu hơn. Mẻ xếp từ trước đó (chưa có j.tm) giữ thời gian cũ; mẻ mới ghi j.tm = thời gian lúc xếp. */
+export const OLD_JOB_MS = { jam: 45 * MIN, cake: 60 * MIN, cheese: 90 * MIN, pie: 120 * MIN };
+export const jobTime = j => (+j.tm > 0 ? +j.tm : OLD_JOB_MS[j.r] || (RECIPES[j.r] || {}).time || 0);
+export const jobEnd = j => (RECIPES[j.r] ? jobStart(j) + jobTime(j) : Infinity);
 export const jobReady = (j, now) => !!RECIPES[j.r] && now >= jobEnd(j);
 export function startJob(F, rk, now) {
   const Rc = RECIPES[rk]; if (!Rc) return no('Không có công thức này.'); const lv = F.fa.lv || 0; if (!lv) return no('Chưa có xưởng.');
   if (Object.keys(F.fa.j).length >= lv) return no('Hàng chờ của xưởng đã đầy ô, thu hàng xong hoặc mở thêm ô.');
   for (const [c, n] of Object.entries(Rc.need)) if ((F.inv[c] || 0) < n) return no(`Thiếu nguyên liệu: cần ${n} ${THING[c].n}.`);
   for (const [c, n] of Object.entries(Rc.need)) { F.inv[c] -= n; if (F.inv[c] <= 0) delete F.inv[c]; }
-  const slot = Array.from({ length: FACTORY.length }, (_, i) => 'j' + i).find(k => !F.fa.j[k]); const last = Object.values(F.fa.j).reduce((m, j) => Math.max(m, jobEnd(j) === Infinity ? 0 : jobEnd(j)), 0), st = Math.max(now, last); F.fa.j[slot] = { r: rk, at: now, st };
+  const slot = Array.from({ length: FACTORY.length }, (_, i) => 'j' + i).find(k => !F.fa.j[k]); const last = Object.values(F.fa.j).reduce((m, j) => Math.max(m, jobEnd(j) === Infinity ? 0 : jobEnd(j)), 0), st = Math.max(now, last); F.fa.j[slot] = { r: rk, at: now, st, tm: Rc.time };
   return ok(st > now ? `Đã xếp ${GOODS[rk].n} ${GOODS[rk].e} vào hàng chờ, xưởng làm xong món trước sẽ làm món này.` : `Bắt đầu làm ${GOODS[rk].n} ${GOODS[rk].e}.`);
 }
 export function collectJobs(F, now) {
