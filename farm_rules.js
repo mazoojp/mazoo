@@ -97,7 +97,7 @@ export const ITEMS = {
   dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi, nhưng cửa hàng chỉ bán 1 con mỗi tuần. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Chó bị trộm thì phải lên Chợ mua lại. Nâng cấp để cắn trúng nhiều hơn.' },
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
   fence: { n: 'Rào tre', e: '🎋', lv: 6, price: 120, dur: HOUR, d: 'Khoá vườn: không ai trộm hay phá được. Nâng cấp để rào giữ lâu hơn (cấp 0: 1 giờ, cấp 5: 6 giờ).' },
-  rush: { n: 'Phiếu hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Giao NGAY đơn thường đang trên đường (khỏi đợi 30 phút), hoặc rút ngắn 6 giờ cho đơn VIP đang giao. Mua cất trong Kho, dùng ở tab Đơn hàng. Mỗi ngày dùng tối đa 3 lần.' },
+  rush: { n: 'Phí ship hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Giao NGAY đơn thường đang trên đường (khỏi đợi 30 phút), hoặc rút ngắn 6 giờ cho đơn VIP đang giao. Không cần mua trước: dùng thẳng ở tab Đơn hàng, trả PHÍ SHIP HỎA TỐC theo giá trị đơn (lần 1–5 trong ngày 10% thưởng của đơn, lần 6–15 20%, lần 16–25 40%; tối thiểu 50 xu). Mỗi ngày tối đa 25 lần.' },
   cart: { n: 'Xe rùa', e: '🛺', lv: 10, price: 3000, cart: true, d: 'Xe rùa đẩy tượng về: dùng 1 cái mỗi chuyến để (1) lấy tượng nhà mình từ ⛩️ Chùa (tab Chợ) về Kho, hoặc (2) qua vườn người khác đẩy tượng nhà mình đang chưng ở đó về Kho. Mua cất trong Kho.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
@@ -527,6 +527,7 @@ export function feedDog(F, now) {
 }
 export function buyItem(F, k, now) {
   const I = ITEMS[k]; if (!I) return no('Không có món này.');
+  if (I.rush) return no('Ship hỏa tốc không cần mua phiếu nữa: dùng thẳng ở tab Đơn hàng, trả phí ship theo giá trị đơn.');
   if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới mua được ${I.n}.`);
   if (k === 'dog') { const blk = dogShopBlock(F, now), st0 = dogState(F, now); if (blk && st0.s !== 'fed' && st0.s !== 'hungry') return no(blk); }
   if (F.gold < I.price) return no('Không đủ xu.');
@@ -540,20 +541,26 @@ export function buyItem(F, k, now) {
 /* DÙNG vật phẩm chống trộm lấy từ Kho: bẫy kẹp (đặt vào vườn, tối đa 3 cái đang đặt), bù nhìn và rào tre (bật theo thời gian, cộng dồn tối đa 3 lần). */
 /* 17/12/2026: PHIẾU HỎA TỐC: dùng cho đơn đang giao. which='order' (đơn thường: giao ngay) hoặc 'vip' (rút ngắn VIP_RUSH_MS). Chốt thưởng ở vòng settleShip/settleVip bình thường. */
 export const VIP_RUSH_MS = 6 * HOUR;
-/* 17/12/2026 (chủ web): giao hàng hỏa tốc tối đa RUSH_DAILY = 3 lần mỗi ngày (giờ Việt Nam), tính chung đơn thường và đơn VIP */
-export const RUSH_DAILY = 3;
+/* 17/12/2026 (chủ web): ship hỏa tốc tối đa RUSH_DAILY = 25 lần mỗi ngày (giờ Việt Nam), tính chung đơn thường và đơn VIP */
+export const RUSH_TIERS = [[5, 0.10], [15, 0.20], [25, 0.40]], RUSH_MIN = 50, RUSH_DAILY = RUSH_TIERS[RUSH_TIERS.length - 1][0], RUSH_PCT = RUSH_TIERS[0][1], RUSH_PCT2 = RUSH_TIERS[1][1], RUSH_FIRST = RUSH_TIERS[0][0];   // 17/12/2026 (chủ web): tối đa 25 lần/ngày; PHÍ SHIP HỎA TỐC theo GIÁ TRỊ ĐƠN và theo số lần trong ngày: lần 1–5 thu 10%, lần 6–15 thu 20%, lần 16–25 thu 40% tiền thưởng của đơn của đơn đang giao, tối thiểu RUSH_MIN xu; không cần mua phiếu trước, phiếu cũ còn trong kho thì dùng trước (miễn phí)
 export const rushUsed = (F, now) => (F.rq && F.rq.d === dayOf(now) ? (+F.rq.n || 0) : 0);
+export const rushPct = (F, now) => { const n = rushUsed(F, now); return (RUSH_TIERS.find(([upTo]) => n < upTo) || RUSH_TIERS[RUSH_TIERS.length - 1])[1]; };
+export const rushFee = (F, which, now) => { const B = ensureOrders(F), o = which === 'vip' ? (B.vs && B.vs.o) : (B.sh && B.sh.o); return Math.max(RUSH_MIN, Math.round(Math.max(0, Math.floor(+(o && o.gold)) || 0) * rushPct(F, now))); };
 export function useRush(F, which, now) {
-  if (rushUsed(F, now) >= RUSH_DAILY) return no(`Hôm nay đã dùng hỏa tốc đủ ${RUSH_DAILY} lần, mai dùng tiếp nhé.`);
-  const I = ITEMS.rush, key = ITEM_PFX + 'rush'; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < I.lv) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
-  const B = ensureOrders(F);
-  if (which === 'vip') { const vs = B.vs; if (!vs || now >= (+vs.t || 0) + VIP_SHIP_MS) return no('Không có đơn VIP nào đang giao.'); vs.t = (+vs.t || 0) - VIP_RUSH_MS; F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; F.rq = { d: dayOf(now), n: rushUsed(F, now) + 1 }; return ok(`🚀 Đã dùng ${I.n}: đơn VIP được rút ngắn 6 giờ (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ).`); }
-  const sh = B.sh; if (!sh || now >= (+sh.t || 0) + ORDER_SHIP_MS) return no('Không có đơn thường nào đang giao.');
-  sh.t = now - ORDER_SHIP_MS; F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; F.rq = { d: dayOf(now), n: rushUsed(F, now) + 1 }; return ok(`🚀 Đã dùng ${I.n}: đơn của ${(sh.o || {}).who || 'khách'} được giao ngay!`);
+  if (rushUsed(F, now) >= RUSH_DAILY) return no(`Hôm nay đã ship hỏa tốc đủ ${RUSH_DAILY} lần, mai dùng tiếp nhé.`);
+  const I = ITEMS.rush, key = ITEM_PFX + 'rush'; if (F.lv < I.lv) return no(`Cần cấp ${I.lv} mới ship hỏa tốc được.`);
+  const B = ensureOrders(F), vip = which === 'vip';
+  if (vip) { const vs = B.vs; if (!vs || now >= (+vs.t || 0) + VIP_SHIP_MS) return no('Không có đơn VIP nào đang giao.'); }
+  else { const sh = B.sh; if (!sh || now >= (+sh.t || 0) + ORDER_SHIP_MS) return no('Không có đơn thường nào đang giao.'); }
+  const stock = (F.inv[key] || 0) > 0, fee = stock ? 0 : rushFee(F, vip ? 'vip' : 'order', now); if (!stock && F.gold < fee) return no(`Phí ship hỏa tốc đơn này là ${fee} xu (${Math.round(rushPct(F, now) * 100)}% giá trị đơn), bạn chưa đủ xu.`);
+  if (stock) { F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; } else F.gold -= fee;
+  F.rq = { d: dayOf(now), n: rushUsed(F, now) + 1 };
+  if (vip) { B.vs.t = (+B.vs.t || 0) - VIP_RUSH_MS; return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu cũ)'}: đơn VIP được rút ngắn 6 giờ (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ).`); }
+  B.sh.t = now - ORDER_SHIP_MS; return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu cũ)'}: đơn của ${(B.sh.o || {}).who || 'khách'} được giao ngay!`);
 }
 export function useItem(F, k, now) {
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
-  if (k === 'rush') return no('🚀 Phiếu hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
+  if (k === 'rush') return no('🚀 Ship hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
   if (k === 'cart') return no('🛺 Xe rùa dùng ở ⛩️ Chùa (tab Chợ) hoặc khi qua vườn người khác đẩy tượng nhà mình về.');
   if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
   if (I.cnt) { if ((F[k] || 0) >= I.max) return no(`Vườn đã đặt đủ ${I.max} ${I.n} rồi.`); F[k] = (F[k] || 0) + 1; }
@@ -721,7 +728,7 @@ for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price:
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
 export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart'], GUARD_STOCK = ['trap', 'scare', 'fence'];
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
-for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
+for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: k === 'rush' ? 'Phiếu miễn phí ship hỏa tốc' : ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
 export const boneKey = tier => (tier <= 1 ? 'bone' : 'bone' + Math.min(8, tier));
 export const boneFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8; t++) { const k = boneKey(t); if (gxn(M, k) > 0) return k; } return ''; };   // dùng thịt nướng thấp nhất đủ mạnh
