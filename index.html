@@ -840,7 +840,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=166" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=167" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -2853,7 +2853,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '202612171217';
+const APP_V = '202612171221';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {
@@ -2954,6 +2954,8 @@ function chFix(id, key, snap, keys) {
   st.last = lastK; chBtn(id, key);
 }
 function chDown(id, key) { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; CHS[key].n = 0; chBtn(id, key); }
+/* 18/12/2026 (chủ web): nút ✕ xoá TIN HỆ THỐNG trong bong bóng chat trang chính (cùng khoá farm_tin_an với khung chat trong game; chỉ ẩn trên máy người bấm) */
+const FC_DISM = (() => { try { return new Set(JSON.parse(localStorage.getItem('farm_tin_an') || '[]')); } catch (e) { return new Set(); } })(), fcDismAdd = k => { FC_DISM.add(k); try { localStorage.setItem('farm_tin_an', JSON.stringify([...FC_DISM].slice(-400))); } catch (e) {} }, fcIsSys = m => !!m && typeof m.x === 'string' && !m.x.startsWith('📢LOA ') && (m.n === 'Hệ thống' || m.x.startsWith('🔔 '));
 function fcDraw() {
   let el = document.getElementById('fcw');
   if (!fcShow()) { if (el) el.remove(); window.__fcOn = false; return; }
@@ -2972,7 +2974,7 @@ function fcDraw() {
   if (FC.open) {
     const hd = `<div class="hd"><button class="${FC.tab === 'chat' ? 'on' : ''}" data-fc="tab" data-k="chat">💬 Chat</button><button class="${FC.tab === 'rps' ? 'on' : ''}" data-fc="tab" data-k="rps">✊ Oẳn tù tì</button><span class="sp"></span>${DM.off ? '<button data-dm="on" title="Bật lại chat riêng">💌 Bật chat riêng</button>' : ''}<button data-fc="close" title="Đóng">✕</button></div>`;
     if (FC.tab === 'chat') {
-      const ms = Object.entries(FC.msgs).filter(([, m]) => m && m.x).map(([k, m]) => { const mm = FC_TAG.exec(m.x), txt = mm ? m.x.replace(FC_TAG, '') : m.x, canAcc = mm && auth && m.n !== myN && Date.now() - m.t < 300000 && (!mm[4] || mm[4] === auth.key); if (typeof m.x === 'string' && m.x.startsWith('📢LOA ')) return `<div class="m" style="background:#ffe58a55;border-left:4px solid #e0a812;padding:4px 6px;border-radius:6px;font-weight:700"><small>${tm(m.t)}</small> 📢 <b>${esc(m.n || '?')}:</b> ${esc(m.x.slice(6))}</div>`; const pq = parseMsg(m.x), rpb = `<button data-fc="rp" data-n="${esc(m.n || '?')}" data-x="${esc(parseMsg(txt).b.slice(0, 40))}" title="Trả lời tin này" style="min-height:0;padding:0 4px;border:0;background:none;opacity:.6;cursor:pointer">↩</button>`, qt = pq.n ? `<div class="qt"><b>${esc(pq.n)}</b>${esc(pq.x)}</div>` : ''; return `<div class="m ${m.n === myN ? 'me' : ''}"><small>${tm(m.t)}</small> <b>${esc(m.n || '?')}:</b>${rpb}${qt}${esc(parseMsg(txt).b)}${canAcc ? ` <button data-fc="acc" data-a="${esc(mm[1])}" data-id="${esc(mm[2])}">⚔️ Nhận kèo ${esc(mm[3])} xu</button>` : ''}</div>`; }).join('') || '<div class="note">Chưa có tin nào. Chào cả làng đi nào! 👋</div>';
+      const ms = Object.entries(FC.msgs).filter(([k, m]) => m && m.x && !FC_DISM.has(k)).map(([k, m]) => { const mm = FC_TAG.exec(m.x), txt = mm ? m.x.replace(FC_TAG, '') : m.x, canAcc = mm && auth && m.n !== myN && Date.now() - m.t < 300000 && (!mm[4] || mm[4] === auth.key); if (typeof m.x === 'string' && m.x.startsWith('📢LOA ')) return `<div class="m" style="background:#ffe58a55;border-left:4px solid #e0a812;padding:4px 6px;border-radius:6px;font-weight:700"><small>${tm(m.t)}</small> 📢 <b>${esc(m.n || '?')}:</b> ${esc(m.x.slice(6))}</div>`; const pq = parseMsg(m.x), rpb = `<button data-fc="rp" data-n="${esc(m.n || '?')}" data-x="${esc(parseMsg(txt).b.slice(0, 40))}" title="Trả lời tin này" style="min-height:0;padding:0 4px;border:0;background:none;opacity:.6;cursor:pointer">↩</button>${fcIsSys(m) ? `<button data-fc="dis" data-k="${esc(k)}" title="Xoá tin hệ thống này" style="min-height:0;padding:0 4px;border:0;background:none;opacity:.6;cursor:pointer">✕</button>` : ''}`, qt = pq.n ? `<div class="qt"><b>${esc(pq.n)}</b>${esc(pq.x)}</div>` : ''; return `<div class="m ${m.n === myN ? 'me' : ''}"><small>${tm(m.t)}</small> <b>${esc(m.n || '?')}:</b>${rpb}${qt}${esc(parseMsg(txt).b)}${canAcc ? ` <button data-fc="acc" data-a="${esc(mm[1])}" data-id="${esc(mm[2])}">⚔️ Nhận kèo ${esc(mm[3])} xu</button>` : ''}</div>`; }).join('') || '<div class="note">Chưa có tin nào. Chào cả làng đi nào! 👋</div>';
       body = `${hd}<div class="ml" id="fcml">${ms}</div><button class="newmsg" id="fcml_new" data-fc="down" style="display:none"></button>${FC.err ? `<div class="note" style="color:#EC4920">${esc(FC.err)}</div>` : ''}${auth && FC.reply ? `<div class="note" style="display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↩ Trả lời <b>${esc(FC.reply.n)}</b>: ${esc(FC.reply.x)}</span><button data-fc="rpx" style="min-height:26px;padding:0 8px;border:1px solid var(--bd);background:var(--surf2);color:var(--text);border-radius:8px;cursor:pointer">✕</button></div>` : ''}${auth ? `<div class="ft"><input id="fcin" maxlength="200" placeholder="Nhắn cho cả làng…" autocomplete="off"><button data-fc="send" style="background:#1371E2;color:#fff;border-color:#1371E2">Gửi</button></div>` : `<div class="ft"><button class="go" data-fc="login" style="flex:1">Đăng nhập (tab Cờ caro) để nhắn</button></div>`}`;
     } else body = `${hd}<div class="note" style="padding:12px">✊✋✌️ Oẳn tù tì cược xu (với Bác Ba hoặc thách người chơi thật) chơi trong <b>Nông Trại Vui</b>.<br><br><button class="go" data-fc="rps" style="background:#1371E2;color:#fff;border-color:#1371E2">Mở oẳn tù tì trong Nông Trại</button></div>`;
   }
@@ -3011,6 +3013,7 @@ function fcClick(e) {
   if (c === 'toggle') { FC.open = !FC.open; if (FC.open) { fcMarkSeen(); DM.open = false; CHS.fc.fresh = true; } } else if (c === 'close') FC.open = false;
   else if (c === 'tab') { FC.tab = b.dataset.k; FC.err = ''; }
   else if (c === 'send') return fcSend();
+  else if (c === 'dis') { fcDismAdd(b.dataset.k); fcDraw(); return; }
   else if (c === 'rp') { FC.reply = { n: b.dataset.n, x: b.dataset.x }; fcDraw(); const i = document.getElementById('fcin'); if (i) i.focus(); return; }
   else if (c === 'rpx') FC.reply = null;
   else if (c === 'login') { FC.open = false; game = 'caro'; render(); }
