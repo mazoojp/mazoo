@@ -1361,6 +1361,16 @@ export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.w
 /* 17/12/2026 (chủ web: tính lại giá thuê cho hợp lý): GIÁ THUÊ MỖI NGÀY THEO CẤP = 8 × cấp² (làm tròn 50, tối thiểu 100, tính tối đa đến cấp 30). Trước đây giá chung 3.000 xu: quá đắt với người cấp thấp (kiếm trung vị ~270 xu/ngày ở cấp 1–5, ~2.400 ở cấp 6–9), quá rẻ với cấp cao. Giá mới ≈ 20% thu nhập trung vị mỗi ngày của cấp đó. */
 export const workerDay = lv => Math.max(100, Math.round(8 * Math.min(30, Math.max(1, Math.floor(+lv) || 1)) ** 2 / 50) * 50);
 /* 17/12/2026 (chủ web: cân đối tiện lợi và lợi nhuận, KHÔNG lợi hơn tự trồng bằng tay, cho thuê THEO GIỜ): thuê theo GIỜ (giá giờ = giá ngày theo cấp / 24, tối thiểu 5 xu) + HOA HỒNG WORKER_CUT = 20% giá trị nông sản nhân công thu hoạch (trừ thẳng vào ví lúc thu). Nhờ hoa hồng, mỗi giờ nhân công làm chỉ ăn tối đa 80% so với chính bạn đứng thu hoạch giờ đó, nên tự làm luôn lợi hơn; nhân công chỉ hơn ở chỗ làm lúc bạn vắng. */
+/* 18/12/2026 (chủ web): ⭐ YÊU THÍCH hàng xóm. F.fv = {mã người: giờ thêm}, tối đa FAV_MAX; server cộng/trừ bộ đếm công khai farm/fav/<mã> để có bảng top 3 được yêu thích nhất. */
+export const FAV_MAX = 100;
+export function favToggle(F, id, self, exists) {
+  id = String(id || '').slice(0, 60); if (!id) return no('Chọn người cần lưu.'); if (id === self) return no('Không tự yêu thích chính mình được.');
+  F.fv = F.fv && typeof F.fv === 'object' ? F.fv : {};
+  if (F.fv[id]) { delete F.fv[id]; return ok('Đã bỏ khỏi danh sách yêu thích.', { on: false }); }
+  if (!exists) return no('Người chơi này không còn nữa.'); if (Object.keys(F.fv).length >= FAV_MAX) return no(`Danh sách yêu thích tối đa ${FAV_MAX} người.`);
+  F.fv[id] = Date.now(); return ok('⭐ Đã thêm vào yêu thích.', { on: true });
+}
+export const favTop = (cnt, rank, n = 3) => Object.entries(cnt || {}).filter(([id, v]) => +v > 0 && rank && rank[id]).sort((a, b) => b[1] - a[1] || (rank[b[0]].s || 0) - (rank[a[0]].s || 0)).slice(0, n).map(([id, v]) => ({ id, n: +v, name: rank[id].n }));
 export const WORKER_CUT = 0.20;
 export const workerHour = lv => Math.max(5, Math.round(workerDay(lv) / 24 / 5) * 5);
 export function hireWorker(F, hours, now) {
