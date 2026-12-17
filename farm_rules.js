@@ -1174,11 +1174,12 @@ export const TRADE_LV = 5, MOVE_PER_LV = 1000, MOVE_NEW = 100, FAIR = 3;
 export const tradeWhy = F => ((F.lv || 1) < TRADE_LV ? `Cần cấp ${TRADE_LV} mới làm được việc này (để chặn tài khoản phụ).` : loanOwed(F) > 0 ? 'Bạn đang nợ ngân hàng, trả hết nợ rồi mới làm được việc này.' : '');
 export const moveCap = F => { const lv = Math.floor(+F.lv) || 1; return loanOwed(F) > 0 ? 0 : lv < TRADE_LV ? MOVE_NEW : lv * MOVE_PER_LV; };
 export const moveLeft = (F, now) => Math.max(0, moveCap(F) - (F.qv && F.qv.d === dayOf(now) ? +F.qv.n || 0 : 0));
-export function moveWhy(F, v, now) { if (!(v > 0)) return ''; if (loanOwed(F) > 0) return tradeWhy(F); const l = moveLeft(F, now); return v > l ? ((F.lv || 1) < TRADE_LV ? `Dưới cấp ${TRADE_LV} mỗi ngày chỉ chuyển cho người khác được ${MOVE_NEW} xu (còn ${fmN(l)}, tính cả giá trị đồ).` : `Hôm nay bạn chỉ còn chuyển được cho người khác ${fmN(l)} xu (mỗi ngày tối đa cấp × ${fmN(MOVE_PER_LV)}, tính cả giá trị đồ).`) : ''; }
-export function moveOut(F, v, now) { v = Math.ceil(v); const w = moveWhy(F, v, now); if (w || !(v > 0)) return w; const d = dayOf(now); F.qv = { d, n: (F.qv && F.qv.d === d ? +F.qv.n || 0 : 0) + v }; return ''; }
+export function moveWhy(F, v, now, mk) { if (!(v > 0)) return ''; if (mk && !MARKET_TILT) return loanOwed(F) > 0 ? tradeWhy(F) : ''; if (loanOwed(F) > 0) return tradeWhy(F); const l = moveLeft(F, now); return v > l ? ((F.lv || 1) < TRADE_LV ? `Dưới cấp ${TRADE_LV} mỗi ngày chỉ chuyển cho người khác được ${MOVE_NEW} xu (còn ${fmN(l)}, tính cả giá trị đồ).` : `Hôm nay bạn chỉ còn chuyển được cho người khác ${fmN(l)} xu (mỗi ngày tối đa cấp × ${fmN(MOVE_PER_LV)}, tính cả giá trị đồ).`) : ''; }
+export function moveOut(F, v, now, mk) { v = Math.ceil(v); const w = moveWhy(F, v, now, mk); if (w || !(v > 0)) return w; if (mk && !MARKET_TILT) return ''; const d = dayOf(now); F.qv = { d, n: (F.qv && F.qv.d === d ? +F.qv.n || 0 : 0) + v }; return ''; }
 const thiGia = c => (THING[c] || {}).price || 0;
 /* một giao dịch chợ: pay = xu (hoặc giá trị đồ) người mua đưa, get = thị giá món nhận. Trả [người mua lỗ bao nhiêu, người bán lỗ bao nhiêu] ngoài khoảng bình thường */
 export const tilt = (pay, get) => [Math.max(0, Math.ceil(pay - FAIR * get)), Math.max(0, Math.ceil(get / FAIR - pay))];
+export const MARKET_TILT = false;   // 18/12/2026 (chủ web: 'Bỏ đi'): BỎ hạn mức "chuyển cho người khác" (cấp × 1.000 mỗi ngày) khi mua bán/rao ở Chợ: giá lệch ngoài 1/3–3 lần thị giá không còn bị chặn/ trừ hạn mức (moveWhy/moveOut nhận cờ mk). VẪN GIỮ: người đang NỢ ngân hàng không chuyển được; tin TẶNG MIỄN PHÍ (fr) và tặng quà vẫn có hạn mức. Bật lại bằng MARKET_TILT = true.
 export const tiltOf = (m, q) => { if (!m || m.c === 'dog' || m.c === 'statue') return [0, 0]; const o = payOf(m); const lo = tilt(q * (o.p + o.items.reduce((a, i) => a + i.q * thiGia(i.k), 0)), q * Math.min(MK_MAX_PRICE, thiGia(m.c))); if (!o.items.length && thiGia(m.c) > MK_MAX_PRICE) lo[0] = 0; return lo; };   /* món đắt hơn trần giá chợ thì lấy trần làm thị giá */
 export const loanOwed = F => (F && F.ln ? Math.max(0, Math.floor(+F.ln.d || 0)) : 0);
 export const loanLeft = (F, now) => (F && F.ln && loanOwed(F) > 0 ? Math.max(0, (+F.ln.u || now) - now) : 0);
@@ -1517,7 +1518,7 @@ export const wantsOf = X => (X && X.wl && typeof X.wl === 'object' ? Object.entr
 export function wantPost(F, c, q, p, now, x) {
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món cần mua.');
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái đưa đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
-  { const w = moveWhy(F, tiltOf(x ? { c, x, xq: p } : { c, p }, q)[0], now); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  { const w = moveWhy(F, tiltOf(x ? { c, x, xq: p } : { c, p }, q)[0], now, true); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
   F.wl = F.wl || {}; let slot = -1; for (let k = 0; k < WANT_SLOTS; k++) if (!F.wl[k]) { slot = k; break; }
   if (slot < 0) return no(`Bạn đang rao mua đủ ${WANT_SLOTS} tin rồi. Gỡ bớt một tin trước nhé.`);
   if (x) {   // đổi ngang: giữ sẵn q·p món x trong kho
@@ -1541,7 +1542,7 @@ export function wantFill(M, w, pending, q, buyerId, myId) {
   q = Math.floor(+q); if (!w || !THING[w.c]) return no('Tin rao mua này không còn.');  if (buyerId === myId) return no('Không tự bán cho tin của mình.');
   const avail = (w.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn bán.'); if (q > avail) return no(`Người ta chỉ còn cần ${Math.max(0, avail)} cái.`);
   const have = M.inv[w.c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[w.c].n}.`);
-  { const t = moveOut(M, tiltOf(w, q)[1], Date.now()); if (t) return no('Giá này rẻ hơn thị giá quá nhiều. ' + t); }
+  { const t = moveOut(M, tiltOf(w, q)[1], Date.now(), true); if (t) return no('Giá này rẻ hơn thị giá quá nhiều. ' + t); }
   M.inv[w.c] = have - q; if (M.inv[w.c] <= 0) delete M.inv[w.c]; const pay = payOf(w), g = q * pay.p, o = {};
   M.gold += g; clampGold(M); pay.items.forEach((i, n) => { const get = q * i.q; M.inv[i.k] = (M.inv[i.k] || 0) + get; o[n ? 'yc' : 'xc'] = i.k; o[n ? 'yn' : 'xn'] = get; });
   const got = [...(g ? [`${fmN(g)} xu`] : []), ...pay.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ');
@@ -1596,7 +1597,7 @@ function payChecks(c, pay, free) {
 export function listItem2(F, c, q, pay, now, free) {
   q = Math.floor(+q); if (!sellable(c)) return no('Chọn món để bán.'); if (!(q >= 1)) return no('Nhập số lượng muốn bán.');
   const v = payChecks(c, pay || {}, !!free); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
-  { const w = moveWhy(F, tiltOf(ent, q)[1], now); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  { const w = moveWhy(F, tiltOf(ent, q)[1], now, !ent.fr); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
   F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
   const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
@@ -1606,7 +1607,7 @@ export function listItem2(F, c, q, pay, now, free) {
 export function wantPost2(F, c, q, pay, now) {
   q = Math.floor(+q); if (!sellable(c)) return no('Chọn món cần mua.'); if (!(q >= 1)) return no('Nhập số lượng cần mua.'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
   const v = payChecks(c, pay || {}); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
-  { const w = moveWhy(F, tiltOf(ent, q)[0], now); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  { const w = moveWhy(F, tiltOf(ent, q)[0], now, true); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
   F.wl = F.wl || {}; let slot = -1; for (let k = 0; k < WANT_SLOTS; k++) if (!F.wl[k]) { slot = k; break; }
   if (slot < 0) return no(`Bạn đang rao mua đủ ${WANT_SLOTS} tin rồi. Gỡ bớt một tin trước nhé.`);
   const cost = q * v.p; if (F.gold < cost) return no(`Rao mua cần giữ sẵn ${fmN(cost)} xu, bạn chưa đủ.`);
@@ -1620,7 +1621,7 @@ export function listItem(F, c, q, p, now, x) {
   let ent;
   if (x) { if (!sellable(x) || x === c) return no('Chọn món muốn đổi lấy (khác món đang bán).'); if (p > MK_MAX_X) return no(`Đổi tối đa ${MK_MAX_X} cái mỗi lần.`); ent = { c, q, p: 0, x, xq: p, t: now }; }
   else { if (p > MK_MAX_PRICE) return no(`Giá mỗi cái tối đa ${MK_MAX_PRICE} xu.`); if (p > maxUnitPrice(c)) return no(`Giá ${THING[c].n} tối đa ${fmN(maxUnitPrice(c))} xu/cái (gấp ${MATS[c] ? MATS_MAX_X : MK_PRICE_MULT} lần giá thị trấn).`); ent = { c, q, p, t: now }; }
-  { const w = moveWhy(F, tiltOf(ent, q)[1], now); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
+  { const w = moveWhy(F, tiltOf(ent, q)[1], now, !ent.fr); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
   F.ml = F.ml || {}; let slot = -1; for (let k = 0; k < slotsOf(F); k++) if (!F.ml[k]) { slot = k; break; }
   if (slot < 0) return no(`Các ô bán đã đầy (${slotsOf(F)} ô). Gỡ bớt một món hoặc mở thêm ô bán.`);
   const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`);
@@ -1639,7 +1640,7 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
   if (+mk.p > 0 && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
   if ((M.lv || 1) < MK_NEWBIE_LV && !payOf(mk).items.length && q * (+mk.p || 0) > MK_NEWBIE_BUY) return no(`Tài khoản dưới cấp ${MK_NEWBIE_LV} chỉ mua tối đa ${MK_NEWBIE_BUY} xu mỗi đơn.`);
   if (mk.c === 'statue' || mk.c === 'dog') { const w = tradeWhy(M); if (w) return no(w); }
-  { const v = tiltOf(mk, q)[0], w = v > 0 && moveWhy(M, v, Date.now()); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá. ` + w); }
+  { const v = tiltOf(mk, q)[0], w = v > 0 && moveWhy(M, v, Date.now(), !mk.fr); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá. ` + w); }
   if (mk.c === 'statue') {   // tượng: mua về cất vào Kho (ghi rõ tượng nhà ai, cấp mấy)
     M.tg = M.tg || {}; if (Object.keys(M.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`);
     const cost = Math.max(1, Math.floor(+mk.p) || 0); if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost;
@@ -1657,7 +1658,7 @@ export function marketBuy(M, mk, pending, q, sellerId, myId) {
   for (const i of pay.items) { const need = q * i.q, have = M.inv[i.k] || 0; if (have < need) return no(`Cần ${fmN(need)} ${THING[i.k].n} để mua, bạn chỉ có ${have}.`); }
   if (xu) M.gold -= xu; const o = {};
   pay.items.forEach((i, n) => { const need = q * i.q; M.inv[i.k] -= need; if (M.inv[i.k] <= 0) delete M.inv[i.k]; o[n ? 'yc' : 'xc'] = i.k; o[n ? 'yn' : 'xn'] = need; });
-  M.inv[mk.c] = (M.inv[mk.c] || 0) + q; moveOut(M, tiltOf(mk, q)[0], Date.now());
+  M.inv[mk.c] = (M.inv[mk.c] || 0) + q; moveOut(M, tiltOf(mk, q)[0], Date.now(), !mk.fr);
   const what = [...(xu ? [`${fmN(xu)} xu`] : []), ...pay.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ');
   return ok(!pay.items.length && !xu ? `🎁 Bạn nhận miễn phí ${q} ${THING[mk.c].n}.` : pay.items.length && !xu ? `Đã đổi ${what} lấy ${q} ${THING[mk.c].n}.` : `Đã mua ${q} ${THING[mk.c].n} với ${what}.`, { cost: xu, c: mk.c, q, ...o });
 }
