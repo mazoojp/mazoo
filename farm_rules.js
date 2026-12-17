@@ -467,7 +467,8 @@ export const XP_FLAT_LV = 20;   // 18/12/2026 (chủ web): TỪ CẤP 20 kinh ng
 const orderXp0 = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
 export const ORDER_GOLD_X = 0.9;   // 18/12/2026 (tính đường dài): TIỀN đơn giảm còn 90% chứ không 70%: ở 70% tiền đơn thấp hơn bán thẳng hàng cho hệ thống (cấp 35: bằng 85%) nên không ai giao đơn nữa
 export const ORDER_REWARD_X = 0.7;   // 18/12/2026 (chủ web): GIAO ĐƠN TỨC THÌ nên GIẢM THƯỞNG còn 70% (tiền và kinh nghiệm mỗi đơn) để giao được nhiều đơn mà không lên cấp/giàu quá nhanh; cấp càng cao càng phải giao nhiều đơn
-export const orderXp = lv => Math.max(5, Math.round(orderXp0(Math.min(lv, XP_FLAT_LV)) * ORDER_REWARD_X / 5) * 5);
+export const ORDER_XP_FAC = 1.7;   // 18/12/2026 (chủ web: 40 ngày lên cấp 35 là lâu quá): từ cấp 20 đơn nào cũng đòi hàng xưởng nên kinh nghiệm cơ bản ×1,7 (920) thay vì ×0,7; từ cấp 24 lên 35 còn khoảng 2–3 tuần
+export const orderXp = lv => Math.max(5, Math.round(orderXp0(Math.min(lv, XP_FLAT_LV)) * (lv >= XP_FLAT_LV ? ORDER_XP_FAC : ORDER_REWARD_X) / 5) * 5);
 export const ordersNeeded = lv => (lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / orderXp(lv);   // số đơn (mức trung bình) để lên một cấp
 const MAT_KEYS = Object.keys(MATS), MAT_W = [16, 16, 10, 10, 4, 4], MAT_DROP = 0.7;   // 16/12/2026 (chủ web): chênh nhiều/vừa/ít giảm từ 36:10:4 còn 16:10:4 (×1,6 / ×1 / ×0,4)
 const matPerm = seed => { const a = MAT_KEYS.slice(); let x = (Math.floor(+seed) >>> 0) || 1; for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
