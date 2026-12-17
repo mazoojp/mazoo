@@ -126,7 +126,7 @@ export const ITEMS = {
   dog: { n: 'Chó giữ nhà', e: '🐕', lv: 5, price: 150, dur: 24 * HOUR, d: 'Mua một lần, nuôi mãi, nhưng cửa hàng chỉ bán 1 con mỗi tuần. Kẻ trộm/phá hoại có thể bị cắn: hụt và bị phạt xu. Phải CHO ĂN mỗi ngày, đói quá lâu thì chó chết. Chó bị trộm thì phải lên Chợ mua lại. Nâng cấp để cắn trúng nhiều hơn.' },
   scare: { n: 'Bù nhìn', e: '🧑‍🌾', lv: 4, price: 100, dur: 24 * HOUR, d: 'Kẻ trộm/phá hoại có thể sợ bỏ chạy (24 giờ). Nâng cấp để dọa trúng nhiều hơn.' },
   fence: { n: 'Rào tre', e: '🎋', lv: 6, price: 120, dur: HOUR, d: 'Khoá vườn: không ai trộm hay phá được. Nâng cấp để rào giữ lâu hơn (cấp 0: 1 giờ, cấp 5: 6 giờ).' },
-  rush: { n: 'Phí ship hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Rút ngắn 6 giờ cho đơn VIP đang giao (đơn thường giờ giao tức thì nên không cần). Không cần mua trước: dùng thẳng ở tab Đơn hàng, trả PHÍ SHIP HỎA TỐC theo giá trị đơn (lần 1–5 trong ngày 10% thưởng của đơn, lần 6–15 20%, lần 16–25 40%; tối thiểu 50 xu). Mỗi ngày tối đa 25 lần.' },
+  rush: { n: 'Phí ship hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Đơn thường đang giao: giao ngay. Đơn VIP đang giao: rút ngắn 6 giờ. Không cần mua trước: dùng thẳng ở tab Đơn hàng, trả PHÍ SHIP HỎA TỐC theo giá trị đơn (lần 1–5 trong ngày 10% thưởng của đơn, lần 6–15 20%, lần 16–25 40%; tối thiểu 50 xu). Mỗi ngày tối đa 25 lần.' },
   cart: { n: 'Xe rùa', e: '🛺', lv: 10, price: 3000, cart: true, d: 'Xe rùa đẩy tượng về: dùng 1 cái mỗi chuyến để (1) lấy tượng nhà mình từ ⛩️ Chùa (tab Chợ) về Kho, hoặc (2) qua vườn người khác đẩy tượng nhà mình đang chưng ở đó về Kho. Mua cất trong Kho.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
@@ -639,8 +639,8 @@ export const RUSH_TIERS = [[5, 0.10], [15, 0.20], [25, 0.40]], RUSH_MIN = 50, RU
 export const rushUsed = (F, now) => (F.rq && F.rq.d === dayOf(now) ? (+F.rq.n || 0) : 0);
 export const rushPct = (F, now) => { const n = rushUsed(F, now); return (RUSH_TIERS.find(([upTo]) => n < upTo) || RUSH_TIERS[RUSH_TIERS.length - 1])[1]; };
 export const rushFee = (F, which, now) => { const B = ensureOrders(F, now), o = which === 'vip' ? (B.vs && B.vs.o) : (B.sh && B.sh.o); return Math.max(RUSH_MIN, Math.round(Math.max(0, Math.floor(+(o && o.gold)) || 0) * rushPct(F, now))); };
-export function useRush(F, which, now) {
-  if (rushUsed(F, now) >= RUSH_DAILY) return no(`Hôm nay đã ship hỏa tốc đủ ${RUSH_DAILY} lần, mai dùng tiếp nhé.`);
+export function useRush(F, which, now, rnd = Math.random) {
+  if (rushUsed(F, now) >= RUSH_DAILY) return no(`Hôm nay đã ship hỏa tốc đủ ${RUSH_DAILY} lần, các đơn sau chỉ giao thường (${Math.round(ORDER_SHIP_MS / MIN)} phút), mai dùng hỏa tốc tiếp nhé.`);
   const I = ITEMS.rush, key = ITEM_PFX + 'rush'; if (F.lv < I.lv) return no(`Cần cấp ${I.lv} mới ship hỏa tốc được.`);
   const B = ensureOrders(F, now), vip = which === 'vip';
   if (vip) { const vs = B.vs; if (!vs || now >= (+vs.t || 0) + VIP_SHIP_MS) return no('Không có đơn VIP nào đang giao.'); }
@@ -649,7 +649,8 @@ export function useRush(F, which, now) {
   if (stock) { F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; } else F.gold -= fee;
   F.rq = { d: dayOf(now), n: rushUsed(F, now) + 1 };
   if (vip) { B.vs.t = (+B.vs.t || 0) - VIP_RUSH_MS; return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu cũ)'}: đơn VIP được rút ngắn 6 giờ (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ).`); }
-  B.sh.t = now - ORDER_SHIP_MS; return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu cũ)'}: đơn của ${(B.sh.o || {}).who || 'khách'} được giao ngay!`);
+  B.sh.t = now - ORDER_SHIP_MS; const who = (B.sh.o || {}).who || 'khách', sd = settleShip(F, now, rnd);   // 18/12/2026: trả thưởng ngay khi ship hỏa tốc
+  return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu)'}: đơn của ${who} đã giao xong${sd ? `: +${fmtN(sd.gold)} xu, +${fmtN(sd.xp)} kinh nghiệm${sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}` : ''}!`, sd ? { seal: sd.seal } : {});
 }
 export function useItem(F, k, now) {
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
@@ -1037,7 +1038,8 @@ export function deliverOrder(F, i, now) {
   return ok(`📋 Đã giao đơn của ${o.who}: +${o.gold} xu, +${fmtN(xpGain)} kinh nghiệm!`, { gold: o.gold });
 }
 /* ---- ĐƠN HÀNG KIỂU MỚI (15/12/2026): số đơn KHÔNG giới hạn. Mỗi người có ORDER_SLOTS đơn đang mở (F.ob.o); bấm Gửi hàng thì trừ nguyên liệu và chạy "ống thời gian" ORDER_SHIP_MS (30 phút, F.ob.sh); xong thì nhận thưởng, đơn đó biến mất và một đơn MỚI được tạo ra, rồi gửi tiếp nếu đủ nguyên liệu. Mỗi lúc chỉ một đơn đang giao. ---- */
-export const ORDER_SLOTS = 3, ORDER_SHIP_MS = 0;   // 18/12/2026 (chủ web, học Hay Day): GIAO ĐƠN THƯỜNG TỨC THÌ (trước 30 phút và chỉ một đơn một lúc): gửi hàng là nhận thưởng và có đơn mới ngay. Đơn VIP vẫn giao theo giờ (VIP_SHIP_MS)
+/* 18/12/2026 (chủ web, theo góp ý người chơi: "làm đơn hàng cooldown như cũ, bắt anh em mua phiếu hoặc phải chờ; giàu rồi thì chỉ còn thời gian là công bằng"): BẬT LẠI CHỜ GIAO 30 PHÚT, mỗi lần chỉ một đơn trên đường; muốn nhanh thì trả phí ship hỏa tốc (theo % giá trị đơn) hoặc dùng phiếu. */
+export const ORDER_SLOTS = 3, ORDER_SHIP_MS = 30 * MIN;   // 18/12/2026 (chủ web, học Hay Day): GIAO ĐƠN THƯỜNG TỨC THÌ (trước 30 phút và chỉ một đơn một lúc): gửi hàng là nhận thưởng và có đơn mới ngay. Đơn VIP vẫn giao theo giờ (VIP_SHIP_MS)
 export const orderSlots = lv => { lv = Math.floor(+lv) || 1; return ORDER_SLOTS + (lv >= 25 ? 1 : 0) + (lv >= 30 ? 1 : 0) + (lv >= 35 ? 1 : 0); };   // 18/12/2026 (chủ web, học Hay Day: bảng đơn có thêm ô khi lên cấp): 3 ô, cấp 25 → 4, cấp 30 → 5, cấp 35 → 6
 const orderRnd = (F, n) => { let x = (Math.imul(hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n + 1), 2654435761) >>> 0) || 1; return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296; };
 /* 16/12/2026: đơn thường chỉ đòi thứ NGƯỜI CHƠI LÀM RA ĐƯỢC: cây = các cây đang trồng ngoài vườn (không có thì cây trong kho, không có nữa thì mọi cây đã đủ cấp); nguyên liệu = các loại mà các cây đó rơi ra (thiếu thì bù bằng các loại của cây đủ cấp). Nhờ vậy người chơi trồng đủ 2–3 loại cây thì đơn nào cũng làm được từ chính vườn của mình. */
