@@ -1077,11 +1077,9 @@ export function rerollOrder(F, slot, now) {
   const w = rerollWaitMs(F.lv); B.rc = B.rc && typeof B.rc === 'object' ? B.rc : {}; B.rc[slot] = now + w; delete B.o[slot];
   return ok(`🔄 Đã bỏ đơn của ${o.who}, đơn mới sẽ có sau ${Math.round(w / MIN)} phút.`);
 }
-/* 18/12/2026 (chủ web: đơn nhiều mà không tính là lên cấp nhanh lắm): PHANH KINH NGHIỆM THEO SỐ ĐƠN TRONG NGÀY (giờ Việt Nam): 10 đơn thường đầu 100%, đơn 11–20 50%, từ đơn 21 25%. TIỀN không giảm. Đơn VIP không tính, không giảm. F.ob.dn = { d: ngày, n: số đơn đã giao }. */
-export const ORDER_DAY_XP = [[10, 1], [20, 0.5], [Infinity, 0.25]];
+/* 18/12/2026 (chủ web: "đổi cách phanh khác"): BỎ kiểu trừ kinh nghiệm theo số đơn trong ngày. PHANH MỚI: giao xong thì Ô ĐÓ chờ orderRefillMs mới có đơn mới (12 phút ở cấp 1, tới 30 phút từ cấp 23), các ô khác vẫn giao được ngay. Đơn nào cũng đủ 100% tiền và kinh nghiệm. F.ob.dn = { d: ngày, n: số đơn đã giao } chỉ để hiện. */
+export const orderRefillMs = lv => Math.min(30 * MIN, 2 * rerollWaitMs(lv));
 export const ordersToday = (F, now) => { const x = F.ob && F.ob.dn; return x && x.d === dayOf(now) ? Math.max(0, Math.floor(+x.n) || 0) : 0; };
-export const orderDayMul = (F, now) => { const n = ordersToday(F, now); return ORDER_DAY_XP.find(([m]) => n < m)[1]; };
-export const orderXpNow = (F, o, now) => Math.max(5, Math.round(orderXpOf(F.lv, o) * orderDayMul(F, now) / 5) * 5);
 export function sendOrder(F, slot, now, rnd = Math.random) {
   { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F, now); if (B.sh && ORDER_SHIP_MS <= 0) settleShip(F, now, rnd);   // đơn đang giao từ trước khi đổi sang giao tức thì thì chốt luôn
@@ -1089,7 +1087,7 @@ export function sendOrder(F, slot, now, rnd = Math.random) {
   const o = B.o[slot]; if (!o) return no('Đơn này không có.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${(THING[k] || MATS[k] || { n: k }).n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
-  o.xp = orderXpNow(F, o, now); B.dn = { d: dayOf(now), n: ordersToday(F, now) + 1 }; B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
+  o.xp = orderXpOf(F.lv, o); B.dn = { d: dayOf(now), n: ordersToday(F, now) + 1 }; B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
   if (ORDER_SHIP_MS <= 0) { const sd = settleShip(F, now, rnd); return ok(`📦 Đã giao đơn của ${o.who}: +${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm${sd && sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}!`, sd || {}); }
   return ok(`📦 Đã gửi đơn của ${o.who}, ${Math.round(ORDER_SHIP_MS / MIN)} phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm).`);
 }
@@ -1155,7 +1153,7 @@ export function settleShip(F, now, rnd = Math.random) {
   if (!F.ob || !F.ob.sh) return null; const sh = F.ob.sh; if (now < (+sh.t || 0) + ORDER_SHIP_MS) return null;
   const o = sh.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = o.xp != null ? Math.max(0, Math.floor(+o.xp) || 0) : orderXp(F.lv);
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.sh = null; F.ob.o = F.ob.o || {};
-  F.ob.o[sh.slot] = genOrder(F, F.ob.s++); F.ob.d = (F.ob.d || 0) + 1;
+  F.ob.rc = F.ob.rc && typeof F.ob.rc === 'object' ? F.ob.rc : {}; F.ob.rc[sh.slot] = now + orderRefillMs(F.lv); F.ob.d = (F.ob.d || 0) + 1;   // ô vừa giao chờ rồi ensureOrders mới tạo đơn mới
   const seal = rnd() < SEAL_RATE; if (seal) F.inv.seal = (F.inv.seal || 0) + 1;
   return { gold, xp, who: o.who || 'khách', vip: false, seal };
 }
