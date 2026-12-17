@@ -4,8 +4,14 @@
 export const MIN_STEAL_LV = 2;      // từ cấp này mới được đi trộm
 export const PROTECT_LV = 3;        // dưới cấp này vườn chưa bị trộm
 export const DAILY_STEALS = 20;     // 17/12/2026 (chủ web: giới hạn lại): trộm tối đa 20 lần mỗi ngày (trộm cây, chuồng); trước đó 10, rồi bỏ, nay 20
+export const NPC_DAILY_STEALS = 5;   // 17/12/2026 (chủ web): trộm vườn NGƯỜI MÁY (Bác Ba, Cô Tư, Chú Năm) tối đa 5 lần mỗi ngày, tính chung vào 20 lần/ngày; người máy là chỗ tập, không để thành máy in tiền
+export const isNpcId = id => typeof id === 'string' && id.startsWith('npc_');
+const npcQuota = (M, now, kind) => (M.dq && M.dq.d === dayOf(now) ? (+M.dq[kind] || 0) : 0);   // kind: 'c' = trộm cây, 'a' = trộm chuồng
 export const COOLDOWN = 30 * 60 * 1000;   // chờ 30 phút mới trộm lại cùng một vườn
-export const BITE_COOLDOWN = 5 * 60 * 1000;   // 18/12/2026 (chủ web): bị chó cắn hoặc dính bẫy thì chỉ chờ 5 phút là trộm lại được vườn đó
+export const NPC_POOL = 30;   // 17/12/2026 (chủ web): mỗi người máy chỉ có NPC_POOL món (trái cây, trứng, sữa, thịt...) để trộm MỖI NGÀY cho CẢ LÀNG gộp lại; hết thì hôm sau (0h giờ Việt Nam) mới có lại
+export const NPC_COOLDOWN = 3 * 3600 * 1000;   // 17/12/2026 (chủ web): trộm vườn NGƯỜI CHƠI chờ 30 phút (kể cả bị chó cắn/bẫy), trộm vườn NGƯỜI MÁY chờ 3 GIỜ mới trộm lại cùng một người máy
+export const NPC_GAP = 30 * 60 * 1000;   // 17/12/2026 (chủ web): trộm người máy theo VÒNG: mỗi lần được 1 TRÁI (1 ô cây) + 1 món GIA SÚC/GIA CẦM (đúng 1 loại: trứng, sữa HOẶC thịt, không lấy hai loại cùng lúc), hai việc tách riêng; xong mỗi việc chờ 30 phút mới trộm lại việc đó (ở BẤT KỲ người máy nào); cộng với 3 giờ chờ riêng cho cùng một người máy
+export const BITE_COOLDOWN = 30 * 60 * 1000;   // 18/12/2026 (chủ web): bị chó cắn hoặc dính bẫy thì chỉ chờ 5 phút là trộm lại được vườn đó
 export const MAX_PLOTS = 24, START_PLOTS = 6;
 export const GROW_FLOOR = 0.3;   // 17/12/2026 (chủ web): cộng mọi thứ (tưới, phân siêu tốc, tượng, chó cày) thời gian trồng tối thiểu còn 30% thời gian gốc
 export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% thời gian lớn
@@ -213,7 +219,7 @@ export function norm(F) {
   for (const [k, m] of Object.entries(F.ml)) if (m && m.c === 'statue' && !(F.tg[m.tg])) delete F.ml[k];   // tin rao tượng mà tượng không còn trong kho thì bỏ
   for (const [k, d] of Object.entries(F.tg)) if (d && d.s && !Object.values(F.ml).some(m => m && m.c === 'statue' && m.tg === k)) d.s = 0;
   F.mp = F.mp || (1 + Math.floor(Math.random() * 1e9)); F.od = F.od || { d: 0, done: [] };
-  F.ds = F.ds || { d: 0, n: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có)
+  F.ds = F.ds || { d: 0, n: 0 }; F.dq = F.dq || { d: 0, c: 0, a: 0 }; F.dp = F.dp || { d: 0, n: 0 }; F.n = F.n || START_PLOTS; F.xp = F.xp || 0; F.gold = F.gold || 0; F.lv = Math.max(F.lv || 1, lvOf(F.xp));   // cấp không bao giờ bị hạ (người chơi cũ giữ cấp đã có)
   F.tt = F.tt || 0; F.streak = F.streak || 0; F.day = F.day || 0;
   return F;
 }
@@ -387,8 +393,7 @@ export function useShovel(F, i, now) {
   if (i < 0 || i >= F.n) return no('Ô này chưa mở.');
   const p = F.p['p' + i], dd = p && dead(F, i, p), ks = F.log ? Object.entries(F.log).filter(([, e]) => e && e.k === 'dump' && e.i === i && !e.caught && !e.cl && (e.t || 0) + DUMP_BAN_PLOT > now).map(([k]) => k) : [];
   if (!dd && !ks.length) return no('Ô này không có phân để xúc.');
-  if ((F.fz.wash || 0) <= 0) return no(`Hết ${X.n}, vào Cửa hàng mua nhé.`);
-  F.fz.wash--; if (F.fz.wash <= 0) delete F.fz.wash;
+  { const stock = (F.fz.wash || 0) > 0; if (!stock) { if (F.gold < X.price) return no(`${X.n} giá ${X.price} xu mỗi lần, bạn chưa đủ xu.`); F.gold -= X.price; } else { F.fz.wash--; if (F.fz.wash <= 0) delete F.fz.wash; } }   // 17/12/2026 (chủ web): Cửa hàng không bán phân nữa: còn xẻng cũ thì dùng trước, hết thì trừ thẳng xu mỗi lần xúc
   const dk = dd ? fxOn(F, 'dump', e => e.i === i && (e.t || 0) >= p.at).map(([k]) => k) : []; dk.forEach(k => { F.log[k].done = 1; });
   const all = [...new Set([...ks, ...dk])]; all.forEach(k => { F.log[k].cl = 1; });
   if (dd) { delete F.p['p' + i]; delete F.st['p' + i]; } addXp(F, 1);
@@ -410,7 +415,7 @@ export function applyFert(F, i, k, now) {
   F.gold -= fee; if (stock) { F.fz[k]--; if (F.fz[k] <= 0) delete F.fz[k]; } p[flag] = k === 'fert' ? 2 : 1; addXp(F, 1);
   return ok('', { fee });   // 17/12/2026 (chủ web): bón phân xong KHÔNG hiện thông báo gì
 }
-export function buyFert(F, k, q) { return no('Phân bón không cần mua nữa: chọn loại phân ở tab Vườn rồi chạm vào ô, xu được trừ thẳng khi bón.'); }   // 17/12/2026 (chủ web)
+export function buyFert(F, k, q) { return no('Cửa hàng không bán phân nữa: chọn loại phân ở tab Vườn rồi chạm vào ô, xu được trừ thẳng khi bón.'); }   // 17/12/2026 (chủ web)
 /* kinh nghiệm: trồng trọt chỉ ra ÍT (1/5 so với trước); lên cấp chủ yếu nhờ làm đơn hàng (mỗi đơn = 1/ORDER_N bậc cấp hiện tại, giao đủ trong ngày ≈ một cấp) */
 export const CROP_XP_RATE = 0.2;
 export const cropXp = C => Math.max(1, Math.round((C.xp || 1) * CROP_XP_RATE));
@@ -750,6 +755,8 @@ export function canSteal(V, M, i, myId, now) {
   const g = guardWhy(V, M, now); if (g) return g;
   const s = plotState(V, i, now); if (s.s !== 'ripe') return 'Ô này chưa chín.';
   if (stealQuota(M, now) >= DAILY_STEALS) return `Hôm nay đã trộm đủ ${DAILY_STEALS} lần.`;
+  if (isNpcId(V.id) && npcQuota(M, now, 'c') >= NPC_DAILY_STEALS) return `Hôm nay đã nẫng trái của người máy đủ ${NPC_DAILY_STEALS} lần, hãy trộm người chơi thật.`;
+  if (isNpcId(V.id) && (M.cd.npc_c || 0) > now) return `Vừa nẫng trái của người máy, đợi ${Math.ceil((M.cd.npc_c - now) / MIN)} phút nữa mới nẫng tiếp được.`;
   if ((M.cd[V.id] || 0) > now) return `Vừa trộm vườn này, đợi ${Math.ceil((M.cd[V.id] - now) / MIN)} phút nữa.`;
   const by = baseYield(V, i, now), mine = (V.st['p' + i] || {});
   if (mine[myId]) return 'Bạn đã trộm ô này rồi.';
@@ -778,7 +785,7 @@ export function helpPlant(V, M, i, c, myId, now) {
 export function applyHelp(F, now) {
   const planted = [], refunds = [], keys = Object.keys(F.hp || {});
   for (const k of keys) { const e = F.hp[k]; if (!e || !CROPS[e.c]) continue; const i = e.i;
-    if (i >= 0 && i < F.n && !F.p['p' + i] && dumpBan(F, i, now) <= 0) { F.p['p' + i] = { c: e.c, at: Math.min(now, Math.max(e.t || now, now - 6 * HOUR)), w: 0, k: 0 }; planted.push({ i, c: e.c, bn: e.bn }); }
+    if (i >= 0 && i < F.n && !F.p['p' + i] && dumpBan(F, i, now) <= 0) { { const sm = statueMul(F, e.c), dm = 1 - sproutCut(F, e.c); F.p['p' + i] = { c: e.c, at: Math.min(now, Math.max(e.t || now, now - 6 * HOUR)), w: 0, k: 0, ...(sm < 1 ? { sm } : {}), ...(dm < 1 ? { dm } : {}) }; }   /* 17/12/2026: cây hàng xóm trồng giúp cũng được tượng chưng / chó cày giảm giờ như cây tự gieo (trước đây bị bỏ sót) */ planted.push({ i, c: e.c, bn: e.bn }); }
     else if (e.by) refunds.push({ to: e.by, g: e.u ? 0 : Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), item: e.u ? 1 : 0, c: e.c, k });   // trồng giúp kiểu mới (u:1) hoàn lại 1 cây giống; kiểu cũ hoàn xu
   }
   F.hp = {}; return { planted, refunds, n: keys.length };
@@ -1851,12 +1858,12 @@ export function restoreDog(V, e, now) { const st = dogState(V, now); if ((st.s =
 export function steal(V, M, i, myId, rnd, now) {
   const why = canSteal(V, M, i, myId, now); if (why) return no(why);
   const d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
-  M.ds.n++; M.cd[V.id] = now + COOLDOWN; gearStart(V, M, now);
+  M.ds.n++; if (isNpcId(V.id)) { if (!M.dq || M.dq.d !== d) M.dq = { d, c: 0, a: 0 }; M.dq.c = (+M.dq.c || 0) + 1; M.cd.npc_c = now + NPC_GAP; } M.cd[V.id] = now + (isNpcId(V.id) ? NPC_COOLDOWN : COOLDOWN); gearStart(V, M, now);
   const p = V.p['p' + i], C = CROPS[p.c];
   let out = defend(V, M, now, rnd, p.c, 'steal');
-  if (out && (out.bitten || out.trapped)) M.cd[V.id] = now + BITE_COOLDOWN;
+  if (out && (out.bitten || out.trapped)) M.cd[V.id] = now + (isNpcId(V.id) ? NPC_COOLDOWN : BITE_COOLDOWN);
   if (!out) {
-    const by = baseYield(V, i, now), take = Math.min(takeOne(by, rnd), capStealPlot(by) - stolenOn(V, i));
+    const by = baseYield(V, i, now), take = isNpcId(V.id) ? 1 : Math.min(takeOne(by, rnd), capStealPlot(by) - stolenOn(V, i));   // người máy: đúng 1 trái mỗi lần
     V.st['p' + i] = { ...(V.st['p' + i] || {}), [myId]: take }; M.inv[p.c] = (M.inv[p.c] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
     out = { ok: true, take, c: p.c, m: `🤫 Bạn nẫng ${take} ${C.n} của ${V.name}!` };
   }
@@ -1869,6 +1876,8 @@ export function canStealPen(V, M, kind, myId, now) {
   const v = penView(V, kind, now); if (!v || v.n <= 0) return `Vườn này chưa nuôi ${D.a.toLowerCase()}.`;
   if (v.held < 3) return `Chuồng chưa có đủ ${PRODUCTS[D.prod].n.toLowerCase()} để nẫng.`;
   if (stealQuota(M, now) >= DAILY_STEALS) return `Hôm nay đã trộm đủ ${DAILY_STEALS} lần.`;
+  if (isNpcId(V.id) && npcQuota(M, now, 'a') >= NPC_DAILY_STEALS) return `Hôm nay đã nẫng gia súc/gia cầm của người máy đủ ${NPC_DAILY_STEALS} lần, hãy trộm người chơi thật.`;
+  if (isNpcId(V.id) && (M.cd.npc_a || 0) > now) return `Vừa nẫng gia súc/gia cầm của người máy (mỗi lần chỉ 1 loại), đợi ${Math.ceil((M.cd.npc_a - now) / MIN)} phút nữa mới nẫng tiếp được.`;
   const ck = 'a_' + kind + '_' + V.id; if ((M.cd[ck] || 0) > now) return `Vừa nẫng chuồng này, đợi ${Math.ceil((M.cd[ck] - now) / MIN)} phút nữa.`;
   if (((V.ps && V.ps[kind]) || {})[myId]) return 'Bạn đã nẫng chuồng này rồi.';
   if (v.stolen >= capSteal(v.held)) return 'Chuồng này đã bị nẫng hết phần được phép.';
@@ -1877,11 +1886,11 @@ export function canStealPen(V, M, kind, myId, now) {
 export function stealPen(V, M, kind, myId, rnd, now) {
   const why = canStealPen(V, M, kind, myId, now); if (why) return no(why);
   const D = PENS[kind], PR = PRODUCTS[D.prod], d = dayOf(now); if (M.ds.d !== d) M.ds = { d, n: 0 };
-  M.ds.n++; M.cd['a_' + kind + '_' + V.id] = now + COOLDOWN; gearStart(V, M, now);
+  M.ds.n++; if (isNpcId(V.id)) { if (!M.dq || M.dq.d !== d) M.dq = { d, c: 0, a: 0 }; M.dq.a = (+M.dq.a || 0) + 1; M.cd.npc_a = now + NPC_GAP; } M.cd['a_' + kind + '_' + V.id] = now + (isNpcId(V.id) ? NPC_COOLDOWN : COOLDOWN); gearStart(V, M, now);
   let out = defend(V, M, now, rnd, D.prod, 'pen');
-  if (out && (out.bitten || out.trapped)) M.cd['a_' + kind + '_' + V.id] = now + BITE_COOLDOWN;
+  if (out && (out.bitten || out.trapped)) M.cd['a_' + kind + '_' + V.id] = now + (isNpcId(V.id) ? NPC_COOLDOWN : BITE_COOLDOWN);
   if (!out) {
-    const v = penView(V, kind, now), take = Math.max(1, Math.min(Math.floor(v.held * 0.3), capSteal(v.held) - v.stolen));
+    const v = penView(V, kind, now), take = isNpcId(V.id) ? 1 : Math.max(1, Math.min(Math.floor(v.held * 0.3), capSteal(v.held) - v.stolen));   // người máy: đúng 1 món gia súc/gia cầm mỗi lần
     V.ps = V.ps || {}; V.ps[kind] = { ...(V.ps[kind] || {}), [myId]: take }; M.inv[D.prod] = (M.inv[D.prod] || 0) + take; M.tt = (M.tt || 0) + take; addXp(M, 1);
     out = { ok: true, take, c: D.prod, kind: D.prod, m: `🤫 Bạn nẫng ${take} ${PR.n} ${PR.e} của ${V.name}!`, pen: kind };
     return logIt(V, M, myId, now, out, D.prod, { p: kind }, rnd);
