@@ -200,7 +200,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=178';
+import * as R from './farm_rules.js?v=179';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -702,7 +702,7 @@ function invView() {
   return `${topHtml()}<div class="card"><h2>📦 Kho</h2><p style="margin:0 0 6px"><b>${fm(tot)}</b> món · trị giá <b>${fm(val)}</b> xu</p>${chips}<div class="kg">${cards || '<p class="note" style="grid-column:1/-1">Chưa có món nào ở nhóm này. Thu hoạch, nuôi chuồng hoặc đi trộm nhé 😏</p>'}</div>${zbtn}${tot ? qsPanel() : ''}</div>${fzKho}${statueCard(false)}${dogCard}`;
 }
 function gearHtml() {
-  const rows = Object.entries(R.GEAR).map(([k, G]) => `<div class="it"><span class="e2">${G.e}</span><span class="m"><b>${G.n}</b> <span class="pr">${fm(G.price)} xu</span><br><span class="note">${G.d} · đang có <b>${R.gxn(F, k)}</b>/${R.GEAR_MAX}</span></span><button data-a="buygear" data-k="${k}" ${F.gold < G.price || R.gxn(F, k) >= R.GEAR_MAX || F.lv < R.MIN_STEAL_LV ? 'disabled' : ''}>Mua</button>${sbBtn(R.GEAR_PFX + k, R.gxn(F, k), G.price)}</div>`).join('');
+  const rows = Object.entries(R.GEAR).filter(([, G]) => !G.gift).map(([k, G]) => `<div class="it"><span class="e2">${G.e}</span><span class="m"><b>${G.n}</b> <span class="pr">${fm(G.price)} xu</span><br><span class="note">${G.d} · đang có <b>${R.gxn(F, k)}</b>/${R.GEAR_MAX}</span></span><button data-a="buygear" data-k="${k}" ${F.gold < G.price || R.gxn(F, k) >= R.GEAR_MAX || F.lv < R.MIN_STEAL_LV ? 'disabled' : ''}>Mua</button>${sbBtn(R.GEAR_PFX + k, R.gxn(F, k), G.price)}</div>`).join('');
   return `<div class="card"><h2>🎒 Đồ nghề kẻ trộm</h2><p class="note" style="margin:0 0 6px">Khắc chế phòng thủ của người khác. <b>Tự dùng</b> khi đi trộm/quậy phá gặp đúng loại phòng thủ đó (mỗi lần tốn 1 cái). Vườn người mới (dưới cấp ${R.PROTECT_LV}) vẫn được bảo vệ.</p><div class="list">${rows}</div></div>`;
 }
 function richHtml() {
@@ -1289,7 +1289,7 @@ function giftHtml() {
   const act = !open ? `⏳ Quà mở lúc <b>${R.GIFT_HOUR}:00 sáng giờ Việt Nam</b> (7:00 giờ Nhật), còn ${fmt(R.msToGift(t))}` : clicked ? (gp && !gp.k ? '<button class="primary" data-a="gopen" style="font-size:16px;padding:10px 16px">🎁 Bấm để MỞ hộp quà của bạn!</button>' : gp && gp.k ? giftEffectHtml(gp, t) : mine && mine.win ? '✅ Bạn đã nhận quà hôm nay!' : '😅 Bạn bấm hơi chậm, các suất đã có chủ. Mai 5 giờ sáng (giờ Việt Nam) nhé!') : board.length >= R.GIFT_SLOTS ? 'Hôm nay hết quà rồi, mai 5 giờ sáng (giờ Việt Nam) nhé!' : `<button class="primary" data-a="g7">🎁 Nhận quà (còn ${R.GIFT_SLOTS - board.length} suất)</button>`;
   const lvG = (F && F.lv) || 1, bLo = R.giftBonusOf(R.GIFT_SLOTS, lvG), bHi = R.giftBonusOf(1, lvG);
   /* 18/12/2026 (chủ web: "quà ngày mai là gì ghi dưới ô quà"): liệt kê rõ một hộp ngày mai có thể có gì, tính theo cấp hiện tại của người xem */
-  const mai = `<div style="margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,215,0,.12);border:1px dashed rgba(201,137,58,.7)"><b>📅 Quà ngày mai (${R.GIFT_HOUR}:00 sáng VN, ${R.GIFT_SLOTS} hộp, tính theo cấp ${lvG} của bạn):</b><ul style="margin:4px 0 0 18px;padding:0"><li>🧧 Lì xì <b>${fmt0(R.giftLxOf(lvG))} xu</b> (chắc chắn có)</li><li>🌱 1 hạt giống cây mới (chắc chắn có, quà cấp càng cao hạt càng hiếm)</li><li>⚡ Thưởng kèm: ${bLo.boost}–${bHi.boost} phân siêu tốc${bHi.cart ? `, ${bLo.cart}–${bHi.cart} xe rùa` : ''} (chắc chắn có)</li><li>Cộng thêm <b>1 quà bí ẩn</b>: 💰 tiền mặt <b>${fmt0(R.giftGoldOf(R.GIFT_SLOTS, lvG))}–${fmt0(R.giftGoldOf(1, lvG))} xu</b>, hoặc 🎒 đồ nghề kẻ trộm, 💊 thuốc sổ, 🧻 giấy vệ sinh thần thánh, 💩 phiếu phân thần, 🍌 vỏ chuối thần, 🤡 mũi hề + ${fmt0(R.giftClownOf(lvG))} xu</li></ul></div>`;
+  const mai = `<div style="margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,215,0,.12);border:1px dashed rgba(201,137,58,.7)"><b>📅 Quà ngày mai (${R.GIFT_HOUR}:00 sáng VN, ${R.GIFT_SLOTS} hộp, tính theo cấp ${lvG} của bạn):</b><ul style="margin:4px 0 0 18px;padding:0"><li>🧧 Lì xì <b>${fmt0(R.giftLxOf(lvG))} xu</b> (chắc chắn có)</li><li>🌱 1 hạt giống cây mới (chắc chắn có, quà cấp càng cao hạt càng hiếm)</li><li>⚡ Thưởng kèm: ${bLo.boost}–${bHi.boost} phân siêu tốc${bHi.cart ? `, ${bLo.cart}–${bHi.cart} xe rùa` : ''} (chắc chắn có)</li><li>Cộng thêm <b>1 quà bí ẩn</b> (ngẫu nhiên, không theo cấp):<br>${(() => { const tot = Object.values(R.PRIZES).reduce((a, x) => a + x.w, 0), lab = { gold: `💰 Tiền mặt <b>${fmt0(R.giftGoldOf(R.GIFT_SLOTS, lvG))}–${fmt0(R.giftGoldOf(1, lvG))} xu</b> (theo cấp của bạn)`, clown: `🤡 Mũi hề + ${fmt0(R.giftClownOf(lvG))} xu an ủi` }; return Object.entries(R.PRIZES).sort((a, b) => b[1].w - a[1].w).map(([k, P]) => `${lab[k] || P.e + ' ' + P.n}: <b>${Math.round(P.w * 100 / tot)}%</b>`).join('<br>'); })()}</li></ul></div>`;
   return `<div class="card gift"><h2>🎁 Quà vào game sớm · ${R.GIFT_HOUR} giờ sáng (VN) mỗi ngày</h2><div class="gboxes">${boxes}</div>${mai}<p style="margin:8px 0 0">${act}</p><p class="note">${R.GIFT_SLOTS} người bấm nhận sớm nhất mỗi ngày, mỗi người một hộp quà <b>bí ẩn</b>: bấm mở mới biết bên trong là gì (<b>hộp nào cũng có lì xì cấp × ${R.GIFT_LX} xu</b>; tiền mặt theo cấp từ cấp × 80 đến cấp × 400 xu, thuốc sổ, giấy vệ sinh thần thánh, phiếu ném phân, vỏ chuối, đồ nghề… hoặc cái mũi hề kèm cấp × 30 xu). <b>Phần thưởng là NGẪU NHIÊN, không theo thứ tự bấm</b>: mỗi hộp bốc ngẫu nhiên 1 trong <b>7 CẤP quà</b> (🪵 Gỗ, 🥉 Đồng, 🥈 Bạc, 🥇 Vàng, 💠 Bạch kim, 💎 Kim cương, 👑 Huyền thoại; cấp càng cao càng nhiều xu và hạt giống càng hiếm). Tiền mặt (quà cấp 7 → cấp 1) = cấp của bạn × 400 / 300 / 200 / 150 / 120 / 100 / 80 xu (không dưới 2.000 / 1.500 / 1.000 / 700 / 500 / 400 / 300 xu)${F && F.lv ? ', với cấp ' + F.lv + ' của bạn là ' + [1,2,3,4,5,6,7].map(r => fmt0(R.giftGoldOf(r, F.lv))).join(' / ') + ' xu' : ''}. Hộp nào cũng có thêm 🧧 lì xì cấp × ${R.GIFT_LX} xu. Thưởng kèm theo mức (từ 1 phân siêu tốc tới 2 xe rùa + 5 phân siêu tốc), cộng thêm 1 phân siêu tốc mỗi 10 cấp và 1 xe rùa từ cấp 20. Mỗi tài khoản chỉ bấm được một lần. Hiệu lực trong ngày.</p></div>`;
 }
 function giftEffectHtml(gp, t) {
@@ -1307,6 +1307,7 @@ function giftGotList(gp) {
   else if (gp.k === 'tp') L.push('🧻 Giấy vệ sinh thần thánh: dọn phân/xác cây miễn phí 3 lần');
   else if (gp.k === 'fp') L.push('💩 Phiếu phân thần: ném 1 cục phân miễn phí');
   else if (gp.k === 'banana') L.push('🍌 Vỏ chuối thần: bẫy kẻ đột nhập trong 2 giờ');
+  else if (gp.k === 'muzzle') L.push('😷 Rọ mõm chó: bịt mõm chó giữ nhà cấp 0–5 khi đi trộm (đã vào Kho)');
   else L.push(`${P.e} ${P.n}`);
   if (gp.lx) L.push(`🧧 ${fmt0(gp.lx)} xu lì xì (hộp nào cũng có, theo cấp)`);
   const bo = gp.bo || {};

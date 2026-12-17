@@ -769,6 +769,8 @@ for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: 2 
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
 export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart'], GUARD_STOCK = ['trap', 'scare', 'fence'];
+/* 18/12/2026 (chủ web: "thêm rọ mõm chó", "rọ mõm chó của quà sáng đều là cấp 5, chỉ rọ mõm chó giữ nhà", "quà sáng random"): RỌ MÕM CHÓ chỉ có trong quà sáng (một giải bí ẩn ngẫu nhiên, không theo cấp). Tự dùng khi CHÓ GIỮ NHÀ cấp 0–5 định cắn: chó bị bịt mõm, không cắn. Không có tác dụng với Chó săn (cấp 6–8). Không bán ở Cửa hàng, không bán lại cho hệ thống; trao đổi ở Chợ được. */
+GEAR.muzzle = { n: 'Rọ mõm chó', e: '😷', price: 2 * DOG_VALUE[5], tier: 5, gift: true, d: 'CHỈ CÓ TRONG QUÀ SÁNG. Bịt mõm CHÓ GIỮ NHÀ cấp 0 đến 5: tự dùng khi chó định cắn, chó không cắn được, mất 1 cái. Không dùng được với Chó săn.' };
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
 for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: k === 'rush' ? 'Phiếu miễn phí ship hỏa tốc' : ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
@@ -779,7 +781,7 @@ export const dogToolFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8;
 export const GEAR_MAX = 5;
 export const gxn = (M, k) => (M.inv && M.inv[GEAR_PFX + k]) || 0;
 export function buyGear(F, k) {
-  const G = GEAR[k]; if (!G) return no('Không có món này.'); if (F.lv < MIN_STEAL_LV) return no(`Cần cấp ${MIN_STEAL_LV} mới dùng đồ nghề được.`);
+  const G = GEAR[k]; if (!G) return no('Không có món này.'); if (G.gift) return no(`${G.n} chỉ có trong quà sáng, cửa hàng không bán.`); if (F.lv < MIN_STEAL_LV) return no(`Cần cấp ${MIN_STEAL_LV} mới dùng đồ nghề được.`);
   if (gxn(F, k) >= GEAR_MAX) return no(`Chỉ giữ tối đa ${GEAR_MAX} ${G.n}.`); if (F.gold < G.price) return no(`Cần ${G.price} xu.`);
   F.gold -= G.price; F.inv[GEAR_PFX + k] = gxn(F, k) + 1; return ok(`Đã mua ${G.n} ${G.e}, cất trong Kho.`);
 }
@@ -788,6 +790,7 @@ export function sellBack(F, k, q) {
   k = String(k); let have = 0, price = 0, name = '', take = null;
   if (FERT[k]) return no('Phân bón không bán lại cho cửa hàng được.');   // 17/12/2026 (chủ web): tắt bán lại phân cho hệ thống
   else if (k.startsWith(ITEM_PFX) && STOCK_ITEMS.includes(k.slice(ITEM_PFX.length))) { const I = ITEMS[k.slice(ITEM_PFX.length)]; have = F.inv[k] || 0; price = I.price; name = I.n; take = n => { F.inv[k] = have - n; if (F.inv[k] <= 0) delete F.inv[k]; }; }
+  else if (k.startsWith(GEAR_PFX) && GEAR[k.slice(GEAR_PFX.length)] && GEAR[k.slice(GEAR_PFX.length)].gift) return no('Quà sáng không bán lại cho cửa hàng được (rao ở Chợ thì được).');
   else if (k.startsWith(GEAR_PFX) && GEAR[k.slice(GEAR_PFX.length)]) { const G = GEAR[k.slice(GEAR_PFX.length)]; have = F.inv[k] || 0; price = G.price; name = G.n; take = n => { F.inv[k] = have - n; if (F.inv[k] <= 0) delete F.inv[k]; }; }
   else return no('Món này không bán lại cho cửa hàng được.');
   if (!(have > 0)) return no(`Bạn không có ${name} để bán.`);
@@ -941,11 +944,12 @@ export function giftBoard(rank, now) {
 /* trúng suất: nhận một HỘP QUÀ ĐÓNG (F.gp = {d, k:''}); bấm mở mới biết bên trong là gì (giftOpenBox). Hiệu lực trong ngày d. */
 export const PRIZES = {
   gold: { w: 35, e: '💰', n: 'Tiền mặt', d: 'Tiền mặt theo cấp: từ cấp × 80 đến cấp × 400 xu tuỳ cấp quà' },
-  pill: { w: 14, e: '💊', n: 'Thuốc sổ', d: 'Hôm nay ỉa không kiểm soát: thêm 2 lần ỉa bậy và bỏ hồi chiêu 3 giờ' },
-  tp: { w: 14, e: '🧻', n: 'Giấy vệ sinh thần thánh', d: 'Hôm nay dọn phân và dọn xác cây MIỄN PHÍ 3 lần' },
+  pill: { w: 9, e: '💊', n: 'Thuốc sổ', d: 'Hôm nay ỉa không kiểm soát: thêm 2 lần ỉa bậy và bỏ hồi chiêu 3 giờ' },
+  tp: { w: 9, e: '🧻', n: 'Giấy vệ sinh thần thánh', d: 'Hôm nay dọn phân và dọn xác cây MIỄN PHÍ 3 lần' },
   gear: { w: 12, e: '🎒', n: 'Đồ nghề kẻ trộm', d: 'Nhận ngẫu nhiên 1 món đồ nghề' },
   fp: { w: 10, e: '💩', n: 'Phiếu phân thần', d: 'Hôm nay ném 1 cục phân MIỄN PHÍ, chọn cỡ khổng lồ cũng được' },
   banana: { w: 9, e: '🍌', n: 'Vỏ chuối thần', d: 'Trong 2 giờ, kẻ nào mò vào vườn bạn quậy/trộm có 60% trượt vỏ chuối, ngã sấp mặt và rơi 30 xu' },
+  muzzle: { w: 10, e: '😷', n: 'Rọ mõm chó', d: 'Bịt mõm chó giữ nhà cấp 0 đến 5, tự dùng khi chó định cắn (không dùng được với Chó săn)' },
   clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm cấp × 30 xu an ủi' },
 };
 export const GP_BANANA_MS = 2 * HOUR;
@@ -1187,16 +1191,24 @@ export function giftPay(F, now, rank) {
   // phần thưởng NGẪU NHIÊN, không xếp theo thứ tự bấm (rank chỉ dùng cho test)
   return ok('🎁 Bạn trúng một hộp quà! Bấm vào hộp để mở xem bên trong là gì.', { box: 1 });
 }
+/* 18/12/2026 (chủ web: "sáng người chơi bấm vào nhận được gì thì ghi rõ trên tin làng"): tin làng liệt kê đủ mọi thứ trong hộp đã mở */
+export function giftNewsText(F) {
+  const g = F.gp || {}, P = PRIZES[g.k] || PRIZES.gold, L = [];
+  if (g.k === 'gold') L.push(`💰 ${fmN(g.gg || 0)} xu tiền mặt`); else if (g.k === 'clown') L.push(`🤡 Mũi hề + ${fmN(g.gg || 0)} xu`); else if (g.k === 'gear' && g.g && GEAR[g.g]) L.push(`🎒 ${GEAR[g.g].e} ${GEAR[g.g].n}`); else L.push(`${P.e} ${P.n}`);
+  if (g.lx) L.push(`🧧 ${fmN(g.lx)} xu lì xì`); const bo = g.bo || {}; if (bo.cart) L.push(`🛺 ${bo.cart} xe rùa`); if (bo.boost) L.push(`⚡ ${bo.boost} phân siêu tốc`); if (g.sd && CROPS[g.sd]) L.push(`🌱 hạt ${CROPS[g.sd].e} ${CROPS[g.sd].n}`);
+  const gr = giftGrade(g.r); return `🎁 ${F.name} mở quà sáng${gr ? ' ' + GIFT_GRADES[gr - 1].e + ' cấp ' + gr + '/' + GIFT_SLOTS : ''}: ${L.join(' + ')}`;
+}
 export function giftOpenBox(F, now, rnd = Math.random) {
   const g = gpOn(F, now); if (!g || F.g7 !== dayOf(now)) return no('Bạn chưa có hộp quà nào để mở.'); if (g.k) return no('Hộp quà hôm nay bạn đã mở rồi.');
   let k = giftPrize(rnd), extra = '';
-  if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => !GEAR[x].manual && gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.inv[GEAR_PFX + gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
+  if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => !GEAR[x].manual && !GEAR[x].gift && gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.inv[GEAR_PFX + gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
   g.k = k;
   if (k === 'gold') { const gg = giftGoldOf(g.r, F.lv); g.gg = gg; F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu`; }
   else if (k === 'pill') g.dx = 2;
   else if (k === 'tp') g.tp = 3;
   else if (k === 'fp') g.fp = 1;
   else if (k === 'banana') g.bn = now + GP_BANANA_MS;
+  else if (k === 'muzzle') { if (gxn(F, 'muzzle') >= GEAR_MAX) { k = 'gold'; g.k = k; const gg = giftGoldOf(g.r, F.lv); g.gg = gg; F.gold += gg; clampGold(F); extra += ` (đã đủ ${GEAR_MAX} rọ mõm nên đổi thành tiền mặt) +${fmN(gg)} xu`; } else F.inv[GEAR_PFX + 'muzzle'] = gxn(F, 'muzzle') + 1; }
   else if (k === 'clown') { const gg = giftClownOf(F.lv); g.gg = gg; F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu an ủi`; }
   { const lx = giftLxOf(F.lv); g.lx = lx; F.gold += lx; clampGold(F); extra += ` + 🧧 ${fmN(lx)} xu lì xì`; }
   { const bn = giftBonusOf(g.r, F.lv); if (bn.cart) F.inv[ITEM_PFX + 'cart'] = (F.inv[ITEM_PFX + 'cart'] || 0) + bn.cart; if (bn.boost) { F.fz = F.fz || {}; F.fz.boost = Math.min(FERT_MAX, (F.fz.boost || 0) + bn.boost); } g.bo = bn; extra += ` + ${bn.cart ? '🛺 ' + bn.cart + ' xe rùa, ' : ''}⚡ ${bn.boost} phân siêu tốc (thưởng kèm)`; }
@@ -1851,7 +1863,7 @@ function defend(V, M, now, rnd, c, w) {
   let trapHit = (V.trap || 0) > 0 && rnd() < Math.max(guardRate(V, 'trap'), upLv(V, 'trapx') ? 0.8 : 0); if (trapHit && useGear(M, 'probe') && rnd() < (upLv(V, 'trapx') ? 0.6 : 1)) trapHit = false;   // que dò bẫy: tránh được, bẫy vẫn còn
   if (trapHit) { V.trap--; const fine = mishapFine(M.gold, 50 + 10 * M.lv, upLv(V, 'trapx') ? 2 : 1, M.lv); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
   const mainOn = V.dogAlways || active(V, 'dog', now), xOn = dxOn(V, now);   // chó phụ (chó của người khác nuôi cùng): cộng thêm % cắn
-  if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite) { const tierNeed = Math.max(mainOn ? dogTier(V) : 0, xOn && V.dx ? (+V.dx.ul > 0 ? 5 + Math.min(3, +V.dx.ul) : Math.max(0, +V.dx.gl || 0)) : 0), bk = boneFor(M, tierNeed); if (bk && useGear(M, bk)) bite = false; }   // thịt nướng theo cấp chó
+  if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite) { const tierNeed = Math.max(mainOn ? dogTier(V) : 0, xOn && V.dx ? (+V.dx.ul > 0 ? 5 + Math.min(3, +V.dx.ul) : Math.max(0, +V.dx.gl || 0)) : 0), bk = boneFor(M, tierNeed); if (tierNeed <= 5 && gxn(M, 'muzzle') > 0 && (!bk || (GEAR[bk].tier || 1) >= 5) && useGear(M, 'muzzle')) bite = false; else if (bk && useGear(M, bk)) bite = false; }   // rọ mõm (quà sáng) chỉ cho chó giữ nhà cấp ≤ 5; có thịt nướng rẻ hơn thì dùng thịt trước   // thịt nướng theo cấp chó
     if (bite) { const fine = mishapFine(M.gold, 20 + 10 * M.lv, DG.fine, M.lv); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
   { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = mishapFine(M.gold, 30, 1, M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
   if (active(V, 'scare', now) && rnd() < guardRate(V, 'scare') && !useGear(M, 'mask')) { const fine = mishapFine(M.gold, 3 + M.lv, 1, M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
