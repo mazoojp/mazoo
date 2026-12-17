@@ -1332,12 +1332,18 @@ export function collectJobs(F, now) {
 }
 /* nhân công: tự bắt sâu, TƯỚI NƯỚC (miễn phí), thu hoạch và gieo lại. 18/12/2026 (chủ web): có nút DỪNG/TIẾP TỤC (dừng thì thời gian thuê còn lại được giữ nguyên, F.wo.pl), CHỌN CÂY để gieo (F.wo.c; trống = gieo lại đúng cây vừa thu, và có chọn cây thì gieo luôn vào ô trống), và dùng PHÂN BÓN 🌿 / SIÊU TỐC ⚡ chỉ khi đã bật (F.wo.f / F.wo.b) VÀ đã mua sẵn phân trong kho (F.fz), không có phân thì không bón. */
 export const woOf = F => { const o = F && F.wo && typeof F.wo === 'object' ? F.wo : {}, on = v => (v === undefined || v === null ? 1 : (v ? 1 : 0)); return { c: CROPS[o.c] ? o.c : '', f: o.f ? 1 : 0, b: o.b ? 1 : 0, sp: o.sp ? 1 : 0, sq: o.sq ? 1 : 0, ab: o.ab ? 1 : 0, ad: o.ad && typeof o.ad === 'object' ? { d: +o.ad.d || 0, n: +o.ad.n || 0 } : { d: 0, n: 0 }, w: on(o.w), s: on(o.s), h: on(o.h), pl: Math.max(0, +o.pl || 0) }; };   // w = tự tưới nước, s = tự bắt sâu, h = tự thu hoạch + gieo lại (mặc định bật); f/b = phân bón / siêu tốc (mặc định tắt)
-export function hireWorker(F, days, now) {
-  days = Math.floor(+days); if (!(days >= 1)) return no('Thuê ít nhất 1 ngày.'); const W = woOf(F), paused = W.pl > 0, cur = paused ? W.pl : Math.max((F.wk || 0) - now, 0);
-  if (cur + days * 24 * HOUR > WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày.`);
-  if (!spend(F, days * WORKER_DAY)) return no(`Cần ${days * WORKER_DAY} xu để thuê ${days} ngày.`);
-  if (paused) { F.wo = { ...W, pl: W.pl + days * 24 * HOUR }; return ok(`Đã thuê thêm ${days} ngày (nhân công đang dừng, bấm Tiếp tục để làm việc).`); }
-  F.wk = Math.max(F.wk || 0, now) + days * 24 * HOUR; return ok(`Đã thuê nhân công ${days} ngày.`);
+/* 17/12/2026 (chủ web: tính lại giá thuê cho hợp lý): GIÁ THUÊ MỖI NGÀY THEO CẤP = 8 × cấp² (làm tròn 50, tối thiểu 100, tính tối đa đến cấp 30). Trước đây giá chung 3.000 xu: quá đắt với người cấp thấp (kiếm trung vị ~270 xu/ngày ở cấp 1–5, ~2.400 ở cấp 6–9), quá rẻ với cấp cao. Giá mới ≈ 20% thu nhập trung vị mỗi ngày của cấp đó. */
+export const workerDay = lv => Math.max(100, Math.round(8 * Math.min(30, Math.max(1, Math.floor(+lv) || 1)) ** 2 / 50) * 50);
+/* 17/12/2026 (chủ web: cân đối tiện lợi và lợi nhuận, KHÔNG lợi hơn tự trồng bằng tay, cho thuê THEO GIỜ): thuê theo GIỜ (giá giờ = giá ngày theo cấp / 24, tối thiểu 5 xu) + HOA HỒNG WORKER_CUT = 20% giá trị nông sản nhân công thu hoạch (trừ thẳng vào ví lúc thu). Nhờ hoa hồng, mỗi giờ nhân công làm chỉ ăn tối đa 80% so với chính bạn đứng thu hoạch giờ đó, nên tự làm luôn lợi hơn; nhân công chỉ hơn ở chỗ làm lúc bạn vắng. */
+export const WORKER_CUT = 0.20;
+export const workerHour = lv => Math.max(5, Math.round(workerDay(lv) / 24 / 5) * 5);
+export function hireWorker(F, hours, now) {
+  hours = Math.floor(+hours); if (!(hours >= 1)) return no('Thuê ít nhất 1 giờ.'); const W = woOf(F), paused = W.pl > 0, cur = paused ? W.pl : Math.max((F.wk || 0) - now, 0);
+  if (cur + hours * HOUR > WORKER_MAX_DAYS * 24 * HOUR) return no(`Chỉ thuê trước tối đa ${WORKER_MAX_DAYS} ngày (${WORKER_MAX_DAYS * 24} giờ).`);
+  const wh = workerHour(F.lv), cost = hours * wh; if (!spend(F, cost)) return no(`Cần ${cost} xu để thuê ${hours} giờ (${wh} xu/giờ theo cấp ${F.lv}).`);
+  const txt = hours % 24 === 0 ? hours / 24 + ' ngày' : hours + ' giờ';
+  if (paused) { F.wo = { ...W, pl: W.pl + hours * HOUR }; return ok(`Đã thuê thêm ${txt} (nhân công đang dừng, bấm Tiếp tục để làm việc).`); }
+  F.wk = Math.max(F.wk || 0, now) + hours * HOUR; return ok(`Đã thuê nhân công ${txt}.`);
 }
 export function setWorker(F, o) {
   const W = woOf(F); if (o && 'c' in o) { if (o.c && !CROPS[o.c]) return no('Cây này không có.'); if (o.c && F.lv < CROPS[o.c].lv) return no(`Cần cấp ${CROPS[o.c].lv} mới chọn được ${CROPS[o.c].n}.`); W.c = o.c || ''; }
@@ -1363,14 +1369,17 @@ const workerFert = (F, W, k, i, now, r) => {
   if (!applyFert(F, i, k, now).ok) return false; F.wo = { ...woOf(F), ad: { d, n: ad.n + price } }; W.ad = F.wo.ad; r.bought++; return true;
 };
 export function workerTick(F, now) {
-  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, speed: 0, bought: 0, bugs: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
+  const r = { n: 0, idx: [], keys: [], gems: 0, vips: {}, mats: {}, water: 0, fert: 0, boost: 0, speed: 0, bought: 0, bugs: 0, fee: 0, fruit: 0, planted: 0 }; if ((F.wk || 0) <= now) return r;
   const W = woOf(F);
   for (let i = 0; i < F.n; i++) {
     let s = plotState(F, i, now);
     if (s.s === 'empty') { if (W.h && W.c && F.lv >= CROPS[W.c].lv && plant(F, i, W.c, now).ok) r.planted++; continue; }
     if (s.s === 'dead') continue;
     if (W.s) for (let g = 0; g < 20 && (s.bug || s.bugLate); g++) { const k = killBug(F, i, now); if (!k.ok) break; r.bugs++; r.keys.push(...k.keys); s = plotState(F, i, now); }
-    if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now, Math.random, Object.keys(r.vips).length > 0); if (h.ok) { r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; for (const [k, q] of Object.entries(h.mats || {})) r.mats[k] = (r.mats[k] || 0) + q;   /* 17/12/2026: nhân công thu hoạch cũng NHẶT nguyên liệu và vật phẩm đặc biệt rơi ra như người thường, và được báo lại; như thu nhanh, mỗi lượt tối đa 1 vật phẩm đặc biệt */ r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
+    if (s.s === 'ripe' && !s.soil && W.h) { const c = s.c, h = harvest(F, i, now, Math.random, Object.keys(r.vips).length > 0); if (h.ok) {
+        { const price = CROPS[c].price || 0, cut = Math.round(WORKER_CUT * h.n * price), pay = Math.min(F.gold, cut), rem = cut - pay; F.gold -= pay; r.fee += pay;
+          if (rem > 0 && price > 0) { const u = Math.min(F.inv[c] || 0, h.n, Math.ceil(rem / price)); F.inv[c] = (F.inv[c] || 0) - u; if (F.inv[c] <= 0) delete F.inv[c]; F.gold += u * price - rem; r.fee += rem; r.fruit += u; } }   // 17/12/2026 (chủ web): ví không đủ xu trả hoa hồng thì nhân công BÁN đúng số quả vừa thu (theo giá thu mua) để trả phần còn thiếu
+        r.n += h.n; r.gems += h.gem || 0; for (const [k, q] of Object.entries(h.vips || {})) r.vips[k] = (r.vips[k] || 0) + q; for (const [k, q] of Object.entries(h.mats || {})) r.mats[k] = (r.mats[k] || 0) + q;   /* 17/12/2026: nhân công thu hoạch cũng NHẶT nguyên liệu và vật phẩm đặc biệt rơi ra như người thường, và được báo lại; như thu nhanh, mỗi lượt tối đa 1 vật phẩm đặc biệt */ r.idx.push(i); const nc = W.c || c; if (F.lv >= CROPS[nc].lv && plant(F, i, nc, now).ok) r.planted++; else if (nc !== c && F.lv >= CROPS[c].lv) plant(F, i, c, now); } continue; }
     if (s.s === 'grow' && !s.soil) {
       if (W.w) for (let g = 0; g < WATER_MAX && ((F.p['p' + i] || {}).w || 0) < WATER_MAX; g++) { if (!water(F, i, now).ok) break; r.water++; }   // nước: tự tưới miễn phí (tắt được)
       { const pp = F.p['p' + i] || {};
@@ -1605,23 +1614,25 @@ const DOG = {
 const SLIP = ['vấp cục phân gà, ngã dập mặt', 'giẫm phải vỏ chuối, trượt một đường dài', 'bị ong đốt, nhảy cẫng làm rơi ví', 'bị ngỗng đuổi, chạy tụt cả giày', 'ngã nhào xuống mương'];
 /* 18/12/2026 (chủ web): đi trộm gặp nạn (té, chó cắn, đạp bẫy, vỏ chuối, bù nhìn) thì xu RỚT TỈ LỆ THUẬN với số xu kẻ trộm đang mang: MISHAP_PCT (10%) ví, nhưng không ít hơn mức cố định cũ; nhân hệ số nâng cấp (chó săn ×1,5/×2/×3, bẫy lớn ×2); trần MISHAP_MAX mỗi lần. Xu gửi ngân hàng không bị rớt. */
 export const MISHAP_PCT = 0.10, MISHAP_MAX = 1000;
-export const mishapFine = (gold, flat, mult = 1) => { gold = Math.max(0, +gold || 0); return Math.min(gold, MISHAP_MAX, Math.max(Math.floor(flat * mult), Math.round(gold * MISHAP_PCT * mult))); };
+/* 17/12/2026 (chủ web): đi trộm gặp nạn (chó cắn, bẫy, vỏ chuối, bù nhìn, té) trừ 10% số xu đang mang; từ CẤP 10 trở đi KHÔNG CÓ SỐ TRẦN, dưới cấp 10 trừ tối đa MISHAP_MAX = 1.000 xu. */
+export const MISHAP_NOCAP_LV = 10;
+export const mishapFine = (gold, flat, mult = 1, lv = 1) => { gold = Math.max(0, +gold || 0); const f = Math.max(Math.floor(flat * mult), Math.round(gold * MISHAP_PCT * mult)); return Math.min(gold, (+lv || 1) >= MISHAP_NOCAP_LV ? f : Math.min(f, MISHAP_MAX)); };
 /* gặp hạn nhẹ sau khi đã làm xong: 12% ngã, rớt 10% ví (ít nhất 3 xu) */
 function slipFx(M, rnd, now) {
   if (rnd() >= 0.12) return null;
-  const f = mishapFine(M.gold, 3); if (f <= 0) return null;
+  const f = mishapFine(M.gold, 3, 1, M.lv); if (f <= 0) return null;
   M.gold -= f; return { f, m: ` 🤕 Nhưng lúc chạy về bạn ${pick(SLIP, now)}, rớt ${f} xu.` };
 }
 /* phòng thủ: bẫy kẹp -> chó -> bù nhìn. Trả kết quả nếu kẻ xấu bị chặn, không thì null. Sửa M (phạt xu) và V.trap. w: loại việc đang làm (steal|pen|bug|poo|dump|fright|note) */
 function defend(V, M, now, rnd, c, w) {
   const cn = (THING[c] || {}).n || '', o = { v: V.name, c: cn.toLowerCase() };
   let trapHit = (V.trap || 0) > 0 && rnd() < Math.max(guardRate(V, 'trap'), upLv(V, 'trapx') ? 0.8 : 0); if (trapHit && useGear(M, 'probe') && rnd() < (upLv(V, 'trapx') ? 0.6 : 1)) trapHit = false;   // que dò bẫy: tránh được, bẫy vẫn còn
-  if (trapHit) { V.trap--; const fine = mishapFine(M.gold, 50 + 10 * M.lv, upLv(V, 'trapx') ? 2 : 1); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
+  if (trapHit) { V.trap--; const fine = mishapFine(M.gold, 50 + 10 * M.lv, upLv(V, 'trapx') ? 2 : 1, M.lv); M.gold -= fine; return { ok: true, trapped: true, kind: 'trap', w, take: 0, c, fine, m: `🪤 Bạn đạp trúng bẫy kẹp của ${V.name}, kẹp đúng chỗ hiểm! Mất ${fine} xu, bị lộ mặt.` }; }
   const mainOn = V.dogAlways || active(V, 'dog', now), xOn = dxOn(V, now);   // chó phụ (chó của người khác nuôi cùng): cộng thêm % cắn
   if (mainOn || xOn) { const dl = mainOn ? upLv(V, 'dog') : 0, DG = !mainOn ? { bite: 0, fine: 1 } : dl ? { ...UPS.dog.lv[dl - 1], bite: Math.max(UPS.dog.lv[dl - 1].bite, guardRate(V, 'dog')) } : { bite: V.dogAlways ? 0.5 : guardRate(V, 'dog'), fine: 1 }; let bite = rnd() < Math.min(0.95, DG.bite + (xOn ? dxBonus(V, mainOn) : 0)); if (bite) { const tierNeed = Math.max(mainOn ? dogTier(V) : 0, xOn && V.dx ? (+V.dx.ul > 0 ? 5 + Math.min(3, +V.dx.ul) : Math.max(0, +V.dx.gl || 0)) : 0), bk = boneFor(M, tierNeed); if (bk && useGear(M, bk)) bite = false; }   // thịt nướng theo cấp chó
-    if (bite) { const fine = mishapFine(M.gold, 20 + 10 * M.lv, DG.fine); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
-  { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = mishapFine(M.gold, 30); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
-  if (active(V, 'scare', now) && rnd() < guardRate(V, 'scare') && !useGear(M, 'mask')) { const fine = mishapFine(M.gold, 3 + M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
+    if (bite) { const fine = mishapFine(M.gold, 20 + 10 * M.lv, DG.fine, M.lv); M.gold -= fine; return { ok: true, bitten: true, kind: 'dog', w, take: 0, c, fine, m: fill(pick(DOG[w] || DOG.steal, now), { ...o, f: fine }) }; } }
+  { const gv = gpOn(V, now); if (gv && gv.bn > now && rnd() < 0.6) { const fine = mishapFine(M.gold, 30, 1, M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🍌 Bạn dẫm phải vỏ chuối nhà ${V.name}, ngã sấp mặt, rơi ${fine} xu!` }; } }
+  if (active(V, 'scare', now) && rnd() < guardRate(V, 'scare') && !useGear(M, 'mask')) { const fine = mishapFine(M.gold, 3 + M.lv, 1, M.lv); M.gold -= fine; return { ok: true, fled: true, kind: 'scare', w, take: 0, c, fine, m: `🧑‍🌾 Bù nhìn nhà ${V.name} làm bạn hết hồn, chạy té quần, rơi ${fine} xu.` }; }
   return null;
 }
 function logIt(V, M, myId, now, out, base, extra, rnd = Math.random) {
