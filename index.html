@@ -560,6 +560,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
+let FARM_V = 'farm.html?v=188';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -840,7 +841,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=187" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="' + FARM_V + '" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -1041,7 +1042,7 @@ function decoBottom() {
 }
 function shell(inner) {
   const caro = game === 'caro', cx = caro ? (cme || auth) : me, inRoom = caro ? !!(cme && C) : !!(me && S);
-  const notices = (newVer ? UPD_NOTE : '') + (B.mode === 'local' ? '<div class="banner">Chế độ thử: chỉ chơi được giữa các tab cùng một trình duyệt. Điền <b>config.js</b> (Firebase) để chơi online.</div>' : '');
+  const notices = (B.mode === 'local' ? '<div class="banner">Chế độ thử: chỉ chơi được giữa các tab cùng một trình duyệt. Điền <b>config.js</b> (Firebase) để chơi online.</div>' : '');
   const it = (act, icon, label, on = false) => `<button class="it ${on ? 'on' : ''}" data-act="${act}" title="${label}">${ic(icon)}<span>${label}</span></button>`;
   const gt = (g, icon, label) => `<button class="it ${game === g ? 'on' : ''}" data-act="go" data-game="${g}" title="${label}">${ic(icon)}<span>${label}</span></button>`;
   const logo = caro ? '<span class="logo" data-nt><span class="m">kế</span><span class="o">▤</span><span class="s">hoạch</span></span>'
@@ -2853,23 +2854,66 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '202612180002';
-const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
+let APP_V = '202612180744';
+const SHELL_V = 'ca4936fa2350';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+/* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
+   - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
+   - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
+   Lúc nào làm: bấm nút, hoặc không chạm gì UPD_IDLE, hoặc vừa quay lại tab; quá UPD_MAX thì chỉ cần ngơi tay 10 giây. Đang giữa ván hoặc đang gõ dở thì KHÔNG tự làm. */
+const UPD_IDLE = 60000, UPD_MAX = 1800000;
+let newVer = null, updBusy = false, updBack = false;
+window.__act = Date.now(); for (const e of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(e, () => { window.__act = Date.now(); }, { passive: true, capture: true });
+const updPlaying = () => !!(me && !me.spec && S && S.phase !== 'lobby' && S.phase !== 'end') || !!(cme && !cme.spec && C && C.phase === 'play') || ['ty', 'sh', 'kh', 'ngu', 'typ', 'pa'].includes(game);
+const updTyping = () => { const f = w => { try { const a = w.document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !!a.value; } catch (e) { return false; } }; const fr = farmFrame(); return f(window) || !!(fr && f(fr.contentWindow)); };
+const farmFrame = () => document.querySelector('iframe[title="Nông Trại Vui"]');
+function updPill(on) {
+  let el = document.getElementById('updpill'); if (!on) { if (el) el.remove(); return; } if (el) return;
+  el = document.createElement('button'); el.id = 'updpill'; el.type = 'button'; el.textContent = '🔔 Có bản mới, bấm để cập nhật'; el.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9999;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;box-shadow:0 4px 14px #0003;cursor:pointer';
+  el.addEventListener('click', () => { if (updPlaying() && !confirm('Bạn đang chơi dở, cập nhật bây giờ sẽ tải lại trang. Cập nhật luôn?')) return; updRun(); }); document.body.appendChild(el);
+}
 async function checkNewVersion() {
   try {
-    if (document.hidden) return;   // tab ẩn thì thôi, quay lại sẽ hỏi
-    /* 17/12/2026: chỉ hỏi tệp ver.txt (12 byte). Trước đây mỗi phút mỗi tab tải lại nguyên trang (~105 KB): 20 tab mở cả ngày là hơn 1 GB */
+    if (document.hidden) return;
     const v = (await (await fetch('ver.txt?_v=' + Date.now(), { cache: 'no-store' })).text()).trim();
-    if (!/^\d{12}$/.test(v) || v === APP_V) return;
-    const busy = me && !me.spec && S && S.phase !== 'lobby' && S.phase !== 'end';   // người đang giữa ván thì không tự tải lại (tránh gián đoạn)
-    if (!busy) { location.reload(); return; }   // trang chủ, phòng chờ, khán đài, hết ván: tự tải lại bản mới
-    if (newVer) return;
-    newVer = true;   // giữa ván: chỉ hiện dòng cam nhỏ nhắc F5, thêm thẳng vào trang, không vẽ lại cả trang
-    const pg = document.querySelector('.page'); if (pg && !document.getElementById('updnote')) pg.insertAdjacentHTML('afterbegin', UPD_NOTE);
+    if (!/^\d{12}$/.test(v) || v === APP_V || (newVer && newVer.v === v)) return;
+    let o = null; try { o = await (await fetch('ver2.txt?_v=' + v, { cache: 'no-store' })).json(); } catch (e) {}
+    const soft = !!(o && o.v === v && o.shell === SHELL_V && o.farm > 0);
+    newVer = { v, soft, farm: soft ? 'farm.html?v=' + o.farm : '', at: newVer ? newVer.at : Date.now() };
+    if (soft && game !== 'farm') { FARM_V = newVer.farm; APP_V = v; newVer = null; return; }
+    updPill(true); updTick();
   } catch (e) {}
 }
-let newVer = false;
-setInterval(checkNewVersion, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewVersion(); });
+function updTick() {
+  if (!newVer || updBusy || document.hidden || updPlaying() || updTyping()) return; const idle = Date.now() - window.__act;
+  if (updBack || idle >= UPD_IDLE || (Date.now() - newVer.at > UPD_MAX && idle >= 10000)) updRun();
+}
+async function updRun() {
+  if (!newVer || updBusy) return; updBusy = true; const nv = newVer;
+  try {
+    if (nv.soft && (game !== 'farm' || await farmSwap(nv.farm))) { FARM_V = nv.farm; APP_V = nv.v; if (newVer === nv) newVer = null; updPill(!!newVer); return; }
+    if (nv.soft) { nv.at = Date.now(); window.__act = Date.now(); return; }   // khung mới chưa lên được (mạng yếu): giữ khung cũ, lát thử lại
+    try { const fr = farmFrame(); if (fr && fr.contentWindow.farmKeep) fr.contentWindow.farmKeep(); sessionStorage.setItem('upd_game', JSON.stringify({ g: game, t: Date.now(), y: scrollY })); } catch (e) {}
+    location.reload();
+  } finally { updBusy = false; updBack = false; }
+}
+/* tải khung Nông Trại mới chồng ngay dưới khung cũ, đợi nó vẽ xong mới bỏ khung cũ: người chơi không thấy trang trắng */
+function farmSwap(src) {
+  return new Promise(done => {
+    const f = farmFrame(); if (!f) return done(true); const g = document.createElement('iframe'), t0 = Date.now(), r = f.getBoundingClientRect(), css = f.style.cssText;
+    try { if (f.contentWindow.farmKeep) f.contentWindow.farmKeep(); } catch (e) {}
+    g.style.cssText = css + `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;opacity:0;pointer-events:none;z-index:-1`; g.src = src; f.after(g);   // đặt sẵn cạnh khung cũ: dời iframe trong trang là nó tự tải lại từ đầu
+    const iv = setInterval(() => {
+      let ok = false; try { ok = g.contentWindow.__farmShown === true; } catch (e) {}
+      const bo = !f.isConnected || farmFrame() !== f;   // người chơi đã chuyển trò khác giữa chừng
+      if (!ok && !bo && Date.now() - t0 < 25000) return; clearInterval(iv);
+      if (bo || !ok) { g.remove(); return done(bo); }
+      try { if (f.contentWindow.farmKeep) f.contentWindow.farmKeep(); g.contentWindow.farmBack(); } catch (e) {}
+      f.remove(); g.style.cssText = css; g.title = 'Nông Trại Vui'; done(true);
+    }, 150);
+  });
+}
+setInterval(checkNewVersion, 120000); setInterval(updTick, 5000);
+let updHid = 0; document.addEventListener('visibilitychange', async () => { if (document.hidden) { updHid = Date.now(); return; } updBack = updHid > 0 && Date.now() - updHid > 20000; await checkNewVersion(); updTick(); setTimeout(() => { updBack = false; }, 3000); });
 
 /* ============ Bong bóng chat nổi: chat Nông Trại Vui đi theo bạn ở mọi trang game ============ */
 const FC = { farmOpen: false, reply: null, open: false, tab: 'chat', msgs: {}, un: null, err: '', last: 0, lastTxt: '' };
@@ -3046,6 +3090,8 @@ cme = JSON.parse(store().getItem('caro_me') || 'null');
 if (cme && !auth) { store().removeItem('caro_me'); cme = null; }   // chưa đăng nhập thì không tự vào phòng
 const qGame = new URLSearchParams(location.search).get('game');
 if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (qGame === 'ty' && tyOn()) game = 'ty'; else if (qGame === 'kh' && khOn()) game = 'kh'; else if (qGame === 'farm' && farmOn()) game = 'farm'; else if (qGame === 'typ' && typOn()) game = 'typ'; else if (qGame === 'shop' && shopOn()) game = 'shop'; else if (DECOYS[qGame] && decoyOn()) game = qGame; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
+/* vừa tải lại vì có bản mới: mở lại đúng trò đang xem thay vì văng về trang Ma sói */
+try { const k = JSON.parse(sessionStorage.getItem('upd_game') || 'null'); sessionStorage.removeItem('upd_game'); if (k && Date.now() - k.t < 30000 && !me && !cme && !qGame && k.g !== game) { game = k.g; if (game === 'gchat') gcStart(); else if (game === 'ngu') nguStart(); } } catch (e) {}
 if (game === 'caro') { if (cme) caroEnter(cme); else render(); } else if (me) enter(me); else render();
 </script>
 </body>

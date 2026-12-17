@@ -923,8 +923,13 @@ export const giftTier = (F, d) => 1 + hash(String(F.id || F.name || 'a').split('
 export const GIFT_GRADES = [{ e: '🪵', n: 'Gỗ' }, { e: '🥉', n: 'Đồng' }, { e: '🥈', n: 'Bạc' }, { e: '🥇', n: 'Vàng' }, { e: '💠', n: 'Bạch kim' }, { e: '💎', n: 'Kim cương' }, { e: '👑', n: 'Huyền thoại' }];
 export const giftGrade = r => { const x = Math.floor(+r); return x >= 1 ? GIFT_SLOTS + 1 - Math.min(GIFT_SLOTS, x) : 0; };   // 0 = chưa rõ
 export const giftGradeText = r => { const c = giftGrade(r); return c ? `${GIFT_GRADES[c - 1].e} Quà cấp ${c}/${GIFT_SLOTS} (${GIFT_GRADES[c - 1].n})` : ''; };
-export const giftBonusOf = r => GIFT_BONUS[Math.max(0, Math.min(GIFT_BONUS.length - 1, (Math.floor(+r) || GIFT_BONUS.length) - 1))];
-export const giftGoldOf = r => GIFT_GOLD_RANK[Math.max(0, Math.min(GIFT_GOLD_RANK.length - 1, (Math.floor(+r) || GIFT_GOLD_RANK.length) - 1))];
+export const giftBonusOf = (r, lv = 1) => { const b = GIFT_BONUS[Math.max(0, Math.min(GIFT_BONUS.length - 1, (Math.floor(+r) || GIFT_BONUS.length) - 1))], L = Math.floor(+lv) || 1; return { cart: (b.cart || 0) + (L >= 20 ? 1 : 0), boost: (b.boost || 0) + Math.floor(L / 10) }; };
+/* 18/12/2026 (chủ web: "quà ít vậy", "tăng quà lên đi"): QUÀ SÁNG TĂNG THEO CẤP NGƯỜI CHƠI. Tiền mặt = cấp × GIFT_GOLD_LV[hạng] (không dưới mức cũ GIFT_GOLD_RANK); mọi hộp thêm LÌ XÌ = cấp × GIFT_LX xu; mũi hề an ủi = cấp × 30 (ít nhất 200); thưởng kèm thêm cấp/10 phân siêu tốc và từ cấp 20 thêm 1 xe rùa. Số thật đã trao lưu ở F.gp.gg (tiền mặt), F.gp.lx (lì xì) để màn hình hiện đúng. */
+export const GIFT_GOLD_LV = [400, 300, 200, 150, 120, 100, 80], GIFT_LX = 50, GIFT_CLOWN_LV = 30;
+const giftIx = r => Math.max(0, Math.min(GIFT_GOLD_RANK.length - 1, (Math.floor(+r) || GIFT_GOLD_RANK.length) - 1));
+export const giftGoldOf = (r, lv = 1) => Math.max(GIFT_GOLD_RANK[giftIx(r)], Math.round((Math.floor(+lv) || 1) * GIFT_GOLD_LV[giftIx(r)]));
+export const giftLxOf = lv => (Math.floor(+lv) || 1) * GIFT_LX;
+export const giftClownOf = lv => Math.max(GIFT_CLOWN, (Math.floor(+lv) || 1) * GIFT_CLOWN_LV);
 export const giftOpenAt = d => d * 24 * HOUR - 7 * HOUR + GIFT_HOUR * HOUR;   // mốc 5:00 giờ Việt Nam của ngày d (dayOf)
 export const giftOpen = now => now >= giftOpenAt(dayOf(now));
 export const msToGift = now => giftOpenAt(dayOf(now)) - now;   // dương: còn bao lâu tới 7:00 hôm nay; âm/0: đã mở
@@ -935,13 +940,13 @@ export function giftBoard(rank, now) {
 }
 /* trúng suất: nhận một HỘP QUÀ ĐÓNG (F.gp = {d, k:''}); bấm mở mới biết bên trong là gì (giftOpenBox). Hiệu lực trong ngày d. */
 export const PRIZES = {
-  gold: { w: 35, e: '💰', n: 'Tiền mặt', d: 'Tiền mặt ngẫu nhiên từ 300 đến 2.000 xu' },
+  gold: { w: 35, e: '💰', n: 'Tiền mặt', d: 'Tiền mặt theo cấp: từ cấp × 80 đến cấp × 400 xu tuỳ cấp quà' },
   pill: { w: 14, e: '💊', n: 'Thuốc sổ', d: 'Hôm nay ỉa không kiểm soát: thêm 2 lần ỉa bậy và bỏ hồi chiêu 3 giờ' },
   tp: { w: 14, e: '🧻', n: 'Giấy vệ sinh thần thánh', d: 'Hôm nay dọn phân và dọn xác cây MIỄN PHÍ 3 lần' },
   gear: { w: 12, e: '🎒', n: 'Đồ nghề kẻ trộm', d: 'Nhận ngẫu nhiên 1 món đồ nghề' },
   fp: { w: 10, e: '💩', n: 'Phiếu phân thần', d: 'Hôm nay ném 1 cục phân MIỄN PHÍ, chọn cỡ khổng lồ cũng được' },
   banana: { w: 9, e: '🍌', n: 'Vỏ chuối thần', d: 'Trong 2 giờ, kẻ nào mò vào vườn bạn quậy/trộm có 60% trượt vỏ chuối, ngã sấp mặt và rơi 30 xu' },
-  clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm 200 xu an ủi' },
+  clown: { w: 6, e: '🤡', n: 'Mũi hề', d: 'Chẳng để làm gì cả, nhưng bạn trông cực bựa. Tặng kèm cấp × 30 xu an ủi' },
 };
 export const GP_BANANA_MS = 2 * HOUR;
 export const gpOn = (F, now) => (F && F.gp && F.gp.d === dayOf(now) ? F.gp : null);
@@ -1187,13 +1192,14 @@ export function giftOpenBox(F, now, rnd = Math.random) {
   let k = giftPrize(rnd), extra = '';
   if (k === 'gear') { const keys = Object.keys(GEAR).filter(x => !GEAR[x].manual && gxn(F, x) < GEAR_MAX); if (!keys.length) k = 'gold'; else { const gk = keys[Math.floor(rnd() * keys.length)]; F.inv[GEAR_PFX + gk] = gxn(F, gk) + 1; g.g = gk; extra = ` ${GEAR[gk].e} ${GEAR[gk].n}`; } }
   g.k = k;
-  if (k === 'gold') { const gg = giftGoldOf(g.r); F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu`; }
+  if (k === 'gold') { const gg = giftGoldOf(g.r, F.lv); g.gg = gg; F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu`; }
   else if (k === 'pill') g.dx = 2;
   else if (k === 'tp') g.tp = 3;
   else if (k === 'fp') g.fp = 1;
   else if (k === 'banana') g.bn = now + GP_BANANA_MS;
-  else if (k === 'clown') { F.gold += GIFT_CLOWN; clampGold(F); }
-  { const bn = giftBonusOf(g.r); if (bn.cart) F.inv[ITEM_PFX + 'cart'] = (F.inv[ITEM_PFX + 'cart'] || 0) + bn.cart; if (bn.boost) { F.fz = F.fz || {}; F.fz.boost = Math.min(FERT_MAX, (F.fz.boost || 0) + bn.boost); } g.bo = bn; extra += ` + ${bn.cart ? '🛺 ' + bn.cart + ' xe rùa, ' : ''}⚡ ${bn.boost} phân siêu tốc (thưởng kèm)`; }
+  else if (k === 'clown') { const gg = giftClownOf(F.lv); g.gg = gg; F.gold += gg; clampGold(F); extra += ` +${fmN(gg)} xu an ủi`; }
+  { const lx = giftLxOf(F.lv); g.lx = lx; F.gold += lx; clampGold(F); extra += ` + 🧧 ${fmN(lx)} xu lì xì`; }
+  { const bn = giftBonusOf(g.r, F.lv); if (bn.cart) F.inv[ITEM_PFX + 'cart'] = (F.inv[ITEM_PFX + 'cart'] || 0) + bn.cart; if (bn.boost) { F.fz = F.fz || {}; F.fz.boost = Math.min(FERT_MAX, (F.fz.boost || 0) + bn.boost); } g.bo = bn; extra += ` + ${bn.cart ? '🛺 ' + bn.cart + ' xe rùa, ' : ''}⚡ ${bn.boost} phân siêu tốc (thưởng kèm)`; }
   const sd = giveRareSeed(F, rnd, giftGrade(g.r)); if (sd) { g.sd = sd; extra += ` + 🌱 hạt giống ${CROPS[sd].e} ${CROPS[sd].n}${seedLvNote(F, sd)}`; }   // hộp quà tặng kèm 1 hạt giống cây mới (mọi loại, phải đủ cấp mới trồng được)
   const P = PRIZES[k]; return ok(`🎉 Mở hộp ${giftGradeText(g.r) || 'quà'}: ${P.e} ${P.n}${extra}! ${P.d}.`, { prize: k, seed: sd });
 }
@@ -1406,9 +1412,38 @@ export const vfVer = (rank, F, myId, sold, k) => {   // phiên bản yêu cầu 
 };
 /* số suất đã bán của từng loại xưởng = tổng các dòng xếp hạng (người khác) + phần của chính mình; mỗi loại không vượt VF_SLOTS */
 export const vfSold = (rank, F, myId) => { const o = {}; for (const k of Object.keys(VF_TYPES)) { let t = 0; for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && typeof r.vf === 'object') t += Math.max(0, Math.floor(+r.vf[k] || 0)); t += Math.max(0, Math.floor(+(F && F.vf && F.vf.s && F.vf.s[k]) || 0)); o[k] = Math.min(vfSlots(k), t); } return o; };
+/* 18/12/2026 (chủ web): XƯỞNG LÀNG BÁN LẠI SUẤT. Chạy đủ VF_DAYS ngày (giao hết hàng) thì sang ĐỢT MỚI: suất đợt cũ hết hiệu lực, bán lại từ 0. Số đợt hiện tại rounds = sv/xuong/_r (chép ra farm/xuong/_r cho client), mặc định 0; F.vf.r[loại] = đợt của suất người đó giữ, chép ra rank.vr. Ai chưa nhận hết hàng đợt cũ thì vfRoll giao nốt thẳng vào kho (kèm kinh nghiệm còn lại) khi người đó vào game, nên không ai mất hàng. Kinh nghiệm từ đợt hai còn VF_XP_AGAIN. */
+export const VF_XP_AGAIN = 0.25;
+/* 18/12/2026 (chủ web: tin bán lại "cụ thể hơn, nhận được gì ghi rõ ra"): nội dung tin làng khi xưởng sang đợt mới, ghi giá một suất, số món nhận về, kinh nghiệm mỗi ngày và cả đợt, mức tối đa 1/3 */
+/* 18/12/2026 (chủ web: "nhận của xưởng làng cũng ghi luôn"): tin MỞ CỬA ghi rõ mỗi suất nhận bao nhiêu món, chia mấy ngày, kinh nghiệm mỗi ngày, bấm nhận ở đâu */
+export function vfOpenText(k, round) {
+  const T = VF_TYPES[k], xp1 = Math.round(vfXpd(k, round) / vfDiv(k));
+  const outs = T.goods.map(g => { const G = GOODS[vfBase(g)], o = vfOut(g); return `${o} ${G.e} ${G.n}`; });
+  return `🏗️ ${T.e} ${T.n}${round ? ' đợt ' + (round + 1) : ''} đã bán hết ${vfSlots(k)} suất và MỞ CỬA! Mỗi suất nhận ${outs.join(' hoặc ')} (giao dần ${VF_DAYS} ngày, mỗi ngày khoảng 1/3) + ${fmN(xp1)} kinh nghiệm mỗi ngày. Ai đã góp thì vào Chuồng bấm 🏭 Nhận hàng mỗi ngày, quên ngày nào thì hôm sau nhận dồn.`;
+}
+export function vfResellText(k, round) {
+  const T = VF_TYPES[k], d = vfDiv(k), xp1 = Math.round(vfXpd(k, round) / d), xpMax = Math.round(vfXpd(k, round) * vfMaxPer(k) / d);
+  const outs = T.goods.map(g => { const G = GOODS[vfBase(g)]; return `${vfOut(g)} ${G.e} ${G.n}`; }), outMax = T.goods.map(g => { const G = GOODS[vfBase(g)]; return `${vfOut(g) * vfMaxPer(k)} ${G.n}`; });
+  return `🏗️ ${T.e} ${T.n} giao xong đợt ${round}, mở bán lại ${vfSlots(k)} suất đợt ${round + 1} (cấp ${T.lv}+). Mỗi suất góp ${fmN(vfPrice(k))} xu + nguyên liệu, nhận về ${outs.join(' hoặc ')} (giao dần ${VF_DAYS} ngày) + ${fmN(xp1)} kinh nghiệm mỗi ngày (${fmN(xp1 * VF_DAYS)} cả đợt). Mỗi người tối đa ${vfMaxPer(k)} suất: ${outMax.join(' hoặc ')} + ${fmN(xpMax * VF_DAYS)} kinh nghiệm. Hàng đợt cũ chưa nhận tự về kho khi vào game.`;
+}
+export const vfRound = (rounds, k) => Math.max(0, Math.floor(+((rounds || {})[k])) || 0);
+export const vfXpd = (k, round) => VF_TYPES[k].xpd * (round > 0 ? VF_XP_AGAIN : 1);
+export const vfOver = (openAt, now) => typeof openAt === 'number' && openAt > 0 && dayOf(now) >= dayOf(openAt) + VF_DAYS;   // đã giao đủ số ngày
+export const vfRank = (rank, rounds) => { const o = {}; for (const [id, r] of Object.entries(rank || {})) { if (!r || !r.vf || typeof r.vf !== 'object') { o[id] = r; continue; } const vf = {}; for (const [k, n] of Object.entries(r.vf)) if (VF_TYPES[k] && vfRound(r.vr, k) === vfRound(rounds, k)) vf[k] = n; o[id] = { ...r, vf }; } return o; };   // bỏ suất của đợt đã xong
+const vfOld = (F, rounds) => Object.keys(VF_TYPES).filter(k => F.vf && F.vf.s && F.vf.s[k] > 0 && vfRound(F.vf.r, k) < vfRound(rounds, k));
+export const vfStale = (F, rounds) => vfOld(F, rounds).length > 0;
+export function vfRoll(F, rounds) {
+  const ks = vfOld(F, rounds); if (!ks.length) return null; const V = F.vf, got = {}; let xp = 0;
+  for (const k of ks) {
+    xp += Math.round(vfXpd(k, vfRound(V.r, k)) * V.s[k] / vfDiv(k)) * Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0));
+    for (const g of VF_TYPES[k].goods) { const q = Math.max(0, Math.floor(+((V.q || {})[g])) || 0), b = vfBase(g); if (q > 0) { F.inv[b] = (F.inv[b] || 0) + q; got[b] = (got[b] || 0) + q; } for (const o of [V.q, V.b]) if (o) delete o[g]; }
+    for (const o of [V.s, V.dk, V.dd, V.rv, V.r]) if (o) delete o[k];
+  }
+  if (xp > 0) addXp(F, xp); return { got, xp, ks };
+}
 export const vfSlots = k => VF_SLOTS * vfDiv(k), vfMaxPer = k => VF_MAX_PER * vfDiv(k);
 export const vfOpen = (sold, k) => ((sold && sold[k]) || 0) >= vfSlots(k);
-export function vfBuy(F, g, sold, now, ver = VF_VER) {
+export function vfBuy(F, g, sold, now, ver = VF_VER, round = 0) {
   const k = vfTypeOf(g); if (!k) return no('Chọn món để góp nguyên liệu.'); { const j = jailNo(F, now); if (j) return no(j); }
   if ((F.lv || 1) < VF_TYPES[k].lv) return no(`Cần cấp ${VF_TYPES[k].lv} mới đầu tư vào ${VF_TYPES[k].n}.`);
   if (loanOwed(F) > 0) return no('Bạn đang nợ ngân hàng, trả hết nợ rồi mới đầu tư được.');
@@ -1420,7 +1455,7 @@ export function vfBuy(F, g, sold, now, ver = VF_VER) {
   const need = vfNeed(g, ver), lack = Object.entries(need).filter(([x, q]) => (F.inv[x] || 0) < q).map(([x, q]) => `${q - (F.inv[x] || 0)} ${THING[x].n}`);
   if (lack.length) return no('Còn thiếu nguyên liệu: ' + lack.join(', ') + '.');
   F.gold -= price; for (const [x, q] of Object.entries(need)) { F.inv[x] -= q; if (F.inv[x] <= 0) delete F.inv[x]; }
-  V.s = { ...(V.s || {}) }; V.s[k] = (V.s[k] || 0) + 1; V.c = (V.c || 0) + price; V.b = { ...(V.b || {}) }; V.q = { ...(V.q || {}) }; const out = vfOut(g, ver); V.rv = { ...(V.rv || {}) }; V.rv[k] = Math.min(V.rv[k] || ver, ver); V.b[g] = (V.b[g] || 0) + out; V.q[g] = (V.q[g] || 0) + out; if (!V.d) V.d = dayOf(now); F.vf = V;
+  V.s = { ...(V.s || {}) }; V.s[k] = (V.s[k] || 0) + 1; V.c = (V.c || 0) + price; V.b = { ...(V.b || {}) }; V.q = { ...(V.q || {}) }; const out = vfOut(g, ver); V.rv = { ...(V.rv || {}) }; V.rv[k] = Math.min(V.rv[k] || ver, ver); if (round > 0) V.r = { ...(V.r || {}), [k]: round }; V.b[g] = (V.b[g] || 0) + out; V.q[g] = (V.q[g] || 0) + out; if (!V.d) V.d = dayOf(now); F.vf = V;
   const left = vfSlots(k) - (((sold && sold[k]) || 0) + 1);
   return ok(`🏗️ Bạn mua 1 suất ${VF_TYPES[k].n} (${fmN(price)} xu + nguyên liệu), sẽ nhận về ${out} ${GOODS[vfBase(g)].n} ${GOODS[vfBase(g)].e}. Bạn có ${V.s[k]}/${vfMaxPer(k)} suất ở xưởng này.${left <= 0 ? ' 🎉 Bán hết suất, xưởng mở cửa!' : ` Còn ${left} suất.`}`, { type: k, opened: left <= 0 });
 }
@@ -1433,11 +1468,13 @@ export function vfClaim(F, sold, now, openAt) {
   const open0 = Object.keys(V.q || {}).filter(g => vfTypeOf(g) && V.q[g] > 0 && vfOpen(sold, vfTypeOf(g))), opened = open0.filter(g => dOf(vfTypeOf(g)) >= 1); if (!open0.length) return no('Xưởng của bạn chưa mở (chờ bán hết suất) hoặc không còn nguyên liệu chờ chế biến.');
   if (!opened.length) return no('Hôm nay bạn đã nhận hết hàng của các xưởng đang mở rồi, mai nhận tiếp nhé.');
   const xpGot = {}; for (const g of opened) { const k = vfTypeOf(g); if (xpGot[k] != null) continue; const left = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)), dk = Math.min(dOf(k), left); xpGot[k] = dk; }
-  const got = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * dOf(vfTypeOf(g))); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[vfBase(g)] = (F.inv[vfBase(g)] || 0) + take; got[vfBase(g)] = (got[vfBase(g)] || 0) + take; }
+  const got = {}, gotK = {}; for (const g of opened) { const pend = V.q[g], per = Math.max(1, Math.ceil((V.b[g] || 0) * VF_RATE)), take = Math.min(pend, per * dOf(vfTypeOf(g))); V.q[g] = pend - take; if (V.q[g] <= 0) delete V.q[g]; F.inv[vfBase(g)] = (F.inv[vfBase(g)] || 0) + take; got[vfBase(g)] = (got[vfBase(g)] || 0) + take; gotK[g] = take; }
   V.d = today; V.dk = { ...(V.dk || {}) }; for (const g of opened) V.dk[vfTypeOf(g)] = today; V.dd = { ...(V.dd || {}) }; const xpLines = []; let xpTot = 0;
-  for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const mine = (V.s || {})[k] || 0, perDay = Math.round(VF_TYPES[k].xpd * mine / vfDiv(k)), x = perDay * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${dk} ngày × ${fmN(perDay)}`); }   /* 18/12/2026 (chủ web): kinh nghiệm TƯƠNG ỨNG PHẦN ĐÃ GÓP: xpd là mức cho trọn 1 suất cỡ cũ; mỗi suất nhỏ (chia vfDiv) được xpd/vfDiv mỗi ngày, góp bao nhiêu suất thì nhân bấy nhiêu (trước đây mỗi xưởng một mức cố định, không tính theo số suất) */
+  for (const [k, dk] of Object.entries(xpGot)) { if (dk <= 0) continue; const mine = (V.s || {})[k] || 0, perDay = Math.round(vfXpd(k, vfRound(V.r, k)) * mine / vfDiv(k)), x = perDay * dk; V.dd[k] = (V.dd[k] || 0) + dk; xpTot += x; xpLines.push(`${VF_TYPES[k].n} ${mine} suất × ${dk} ngày = ${fmN(x)}`); }   /* 18/12/2026 (chủ web): kinh nghiệm TƯƠNG ỨNG PHẦN ĐÃ GÓP: xpd là mức cho trọn 1 suất cỡ cũ; mỗi suất nhỏ (chia vfDiv) được xpd/vfDiv mỗi ngày, góp bao nhiêu suất thì nhân bấy nhiêu (trước đây mỗi xưởng một mức cố định, không tính theo số suất) */
   if (xpTot > 0) addXp(F, xpTot);
-  return ok(`🏭 Xưởng làng giao hàng: ${Object.entries(got).map(([g, n]) => `${n} ${GOODS[g].e} ${GOODS[g].n}`).join(', ')}.${xpTot > 0 ? ` 🎁 Phần thưởng: +${fmN(xpTot)} kinh nghiệm (${xpLines.join(', ')}).` : ''}`, { got, xp: xpTot });
+  const byK = {}; for (const g of opened) { const k = vfTypeOf(g); (byK[k] = byK[k] || []).push(g); }
+  const lines = Object.entries(byK).map(([k, gs]) => { const left = gs.map(g => (V.q || {})[g] || 0).reduce((a, x) => a + x, 0), dLeft = Math.max(0, VF_DAYS - ((V.dd || {})[k] || 0)); return `${VF_TYPES[k].n}: ${gs.map(g => `${gotK[g]} ${GOODS[vfBase(g)].e} ${GOODS[vfBase(g)].n}`).join(', ')}${left > 0 ? ` (còn ${left} món${dLeft > 0 ? `, ${dLeft} ngày nữa` : ''})` : ' (đã nhận hết)'}`; });
+  return ok(`🏭 Xưởng làng giao hàng vào Kho: ${lines.join(' · ')}.${xpTot > 0 ? ` 🎁 +${fmN(xpTot)} kinh nghiệm (${xpLines.join('; ')}).` : ''}`, { got, xp: xpTot });
 }
 /* 17/12/2026 (chủ web): XƯỞNG LÀM LẦN LƯỢT. Các ô là chỗ XẾP HÀNG: bỏ món vào ô, xưởng làm từng món một, món trước xong món sau mới bắt đầu (j.st = lúc bắt đầu làm; mẻ cũ chưa có st thì coi như bắt đầu lúc j.at). */
 export const jobStart = j => (j.st != null ? +j.st : +j.at) || 0;
@@ -2312,4 +2349,4 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, vr: F.vf && F.vf.r && Object.keys(F.vf.r).length ? F.vf.r : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
