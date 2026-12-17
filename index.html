@@ -525,7 +525,7 @@ const ROLE_HINT = {
   wolf: 'Mỗi đêm cùng đồng bọn chọn một người để cắn.',
   pup: 'Bạn là Sói, cùng đồng bọn cắn người mỗi đêm. Nếu bạn chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.',
   alpha: 'Bạn là Sói trùm: cắn người cùng bầy mỗi đêm. Tiên tri soi bạn lần đầu sẽ thấy “không phải Sói”, phải soi bạn lần thứ hai mới lộ. Hãy giữ bình tĩnh, đừng để dân nghi sớm.',
-  spirit: 'Bạn là Tinh linh, thuộc phe Dân. Nếu bị Sói cắn chết, đêm kế tiếp linh hồn bạn được báo MỘT LẦN vào chat làng xem ai đã cắn mình, nhưng chỉ thấy đúng một con Sói trong số những con đã cắn bạn (ngẫu nhiên). Nếu chết vì cách khác thì bạn không báo được.',
+  spirit: 'Bạn là Tinh linh, thuộc phe Dân. Nếu bị Sói cắn chết (hoặc chết theo người yêu bị Sói cắn), đêm kế tiếp linh hồn bạn được báo MỘT LẦN vào chat làng xem ai đã cắn mình (hoặc cắn người yêu mình), nhưng chỉ thấy đúng một con Sói trong số những con đã cắn bạn (ngẫu nhiên). Nếu chết vì cách khác thì bạn không báo được.',
   cursed: 'Bạn là Sói nguyền: cùng bầy cắn người mỗi đêm. Sau khi bầy Sói chọn xong người cắn, MỘT LẦN duy nhất cả ván bạn được quyết định có nguyền người vừa bị cắn hay không: nguyền thì người đó không chết mà hóa thành Sói (bỏ vai cũ). Bị Bảo vệ hoặc Phù thủy cứu thì lời nguyền hỏng. Chọn thời điểm cho thật khéo.',
   whitewolf: 'Bạn chơi cùng bầy Sói nhưng thắng một mình: phải sống sót cuối cùng. Từ đêm 3, cách một đêm bạn được cắn trộm một Sói.',
   cupid: 'Đêm 1 bạn ghép hai người thành cặp đôi (kể cả chính bạn). Một người chết thì người kia chết theo. Ghép Dân với Sói thì hai người thành phe thứ ba.',
@@ -840,7 +840,7 @@ function render() {
   if (DECOYS[game]) return $app.innerHTML = shell(`<iframe src="${DECOYS[game][0]}" title="${DECOYS[game][1]}" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>`);
   if (game === 'shop') return $app.innerHTML = shell('<iframe src="shop.html?v=5" title="Mua sắm" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:#fff"></iframe>');
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
-  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=179" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'farm') return $app.innerHTML = shell('<iframe src="farm.html?v=180" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -1305,7 +1305,7 @@ function todo() {   // một câu nói rõ "bây giờ bạn cần làm gì"
   if (S.phase === 'end') return ['🏁 Hết ván! Bấm “Chơi ván mới” để chơi tiếp.', false];
   if (S.phase === 'tie') return S.tie && S.tie.chief === me.pid ? [`👑 Hòa phiếu! Bạn là Trưởng làng: chọn một người trong số người hòa để treo cổ. Bạn có ${DUR.tie} giây, không quyết kịp thì mọi người hòa phiếu đều sống.`, false] : ['🤔 Hòa phiếu! Trưởng làng đang suy nghĩ để quyết định treo ai… Bạn có thể nhắn ở chat làng để thuyết phục.', true];
   if (S.phase === 'hunter') return S.hunter && S.hunter.id === me.pid ? ['🏹 Bạn là Thợ săn! Chọn một người để bắn trước khi gục (hết giờ thì không bắn).', false] : ['⏳ Đang chờ một chút…', true];
-  if (!alive && my === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) return ['👻 Bạn là Tinh linh đã chết vì Sói: bấm nút để báo MỘT LẦN vào chat làng xem Sói nào đã cắn bạn.', false];
+  if (!alive && my === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) return ['👻 Bạn là Tinh linh đã chết (vì Sói, hoặc chết theo người yêu): bấm nút để báo MỘT LẦN vào chat làng xem Sói nào đã cắn bạn (hoặc người yêu bạn).', false];
   if (!alive) return ['💀 Bạn đã chết. Cứ xem tiếp, và đừng tiết lộ vai của ai.', true];
   if (S.phase === 'night') {
     const n = S.night || {};
@@ -1477,7 +1477,7 @@ function gameHTML() {
   const actMark = out.length;
   if (S.phase === 'night') {
     const n = S.night || {}, wv = n.wolf || {};
-    if (!iAlive && myRole === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) out += `<div class="card" style="border-left:4px solid #64748b"><div class="sec">👻 Tinh linh</div><div class="note" style="margin-bottom:10px">Bạn đã chết vì Sói cắn. Bạn được báo <b>một lần duy nhất</b> vào chat làng xem Sói nào đã cắn bạn (chỉ thấy một con trong số những con đã cắn bạn). Bấm là gửi ngay, không sửa được.</div><div class="row"><button class="primary" data-act="spiritTell">👻 Báo vào chat làng</button></div></div>`;
+    if (!iAlive && myRole === 'spirit' && spiritReady(S) && S.spirit.id === me.pid) out += `<div class="card" style="border-left:4px solid #64748b"><div class="sec">👻 Tinh linh</div><div class="note" style="margin-bottom:10px">Bạn đã chết (vì Sói cắn, hoặc chết theo người yêu bị Sói cắn). Bạn được báo <b>một lần duy nhất</b> vào chat làng xem Sói nào đã cắn bạn (hoặc cắn người yêu của bạn) (chỉ thấy một con trong số những con đã cắn bạn). Bấm là gửi ngay, không sửa được.</div><div class="row"><button class="primary" data-act="spiritTell">👻 Báo vào chat làng</button></div></div>`;
     else if (!iAlive) out += '<div class="card note">Bạn đã chết. Hãy xem tiếp trong im lặng.</div>';
     else if (inPack(S, me.pid) && eventNow(S, 'blood')) out += '<div class="card">🩸 <b>Đêm Trăng Máu:</b> đêm nay Sói không được cắn. Chờ trời sáng…</div>';
     else if (inPack(S, me.pid)) {
@@ -2537,7 +2537,7 @@ document.addEventListener('click', e => {
   else if (a === 'spiritTell') {
     if (!spiritReady(S) || S.spirit.id !== me.pid || !(S.players || {})[S.spirit.w]) return;
     const id = tnow().toString(36).padStart(9, '0') + '_' + rid();
-    B.update({ [base() + 'chat/' + id]: { c: 'day', pid: me.pid, name: me.name, text: `👻 Tinh linh ${me.name}: con Sói đã cắn tôi là ${S.players[S.spirit.w].name}.`, t: tnow(), ts: SV(), spirit: true }, [base() + 'spiritUsed']: true });
+    B.update({ [base() + 'chat/' + id]: { c: 'day', pid: me.pid, name: me.name, text: `👻 Tinh linh ${me.name}: con Sói đã cắn ${S.spirit.l ? 'người yêu của tôi' : 'tôi'} là ${S.players[S.spirit.w].name}.`, t: tnow(), ts: SV(), spirit: true }, [base() + 'spiritUsed']: true });
   }
   else if (a === 'cuYes') B.set(base() + 'night/cu', 'yes');
   else if (a === 'cuNo') B.set(base() + 'night/cu', 'no');
@@ -2853,7 +2853,7 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-const APP_V = '202612171608';
+const APP_V = '202612171626';
 const UPD_NOTE = '<div id="updnote" class="updnote">🔔 Có bản cập nhật mới. Bấm F5 (hoặc Ctrl + Shift + R) để tải lại trang nhé.</div>';
 async function checkNewVersion() {
   try {

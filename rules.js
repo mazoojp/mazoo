@@ -15,7 +15,7 @@ export const EXTRA_ROLES = {
   idiot: { min: 8, take: 1, icon: '🤪', desc: 'Là Dân. Bị cả làng treo cổ thì không chết mà lộ mặt là Thằng ngốc, nhưng từ đó mất quyền bỏ phiếu (vẫn được nói chuyện). Chỉ được tha một lần; bị Sói cắn hoặc bị treo lần nữa vẫn chết.' },
   tanner: { min: 7, take: 1, icon: '😵', desc: 'Chán đời, chỉ muốn chết. Chỉ thắng nếu bị cả làng treo cổ (kể cả hòa phiếu được Trưởng làng chọn hay Đêm Lễ Hội): khi đó ván kết thúc ngay và chỉ mình bạn thắng. Chết vì bất kỳ cách nào khác thì thua. Sống qua 6 đêm mà chưa chết thì bạn chán nản quá, tự treo cổ chết (không thắng). Với Tiên tri thì bạn không phải Sói.' },
   pup: { min: 7, wolves: 2, icon: '🐶', desc: 'Sói con chết (bất kỳ lý do gì) thì đêm sau bầy Sói được cắn 2 người.' },
-  spirit: { min: 8, take: 1, icon: '👻', desc: 'Là Dân. Nếu bị Sói cắn chết, đêm kế tiếp linh hồn bạn được báo MỘT LẦN vào chat làng xem ai đã cắn mình, nhưng chỉ thấy đúng một con Sói trong số những con đã cắn bạn.' },
+  spirit: { min: 8, take: 1, icon: '👻', desc: 'Là Dân. Nếu bị Sói cắn chết, hoặc chết theo người yêu bị Sói cắn, đêm kế tiếp linh hồn bạn được báo MỘT LẦN vào chat làng xem ai đã cắn mình (hoặc cắn người yêu mình), nhưng chỉ thấy đúng một con Sói trong số những con đã cắn.' },
   alpha: { min: 7, wolves: 2, icon: '👑', desc: 'Sói đầu đàn, giấu mặt rất kỹ: Tiên tri soi lần đầu thấy “không phải Sói”, phải soi lần thứ hai mới lộ.' },
   cursed: { min: 8, wolves: 2, icon: '🌑', desc: 'Sói nguyền: sau khi bầy Sói chọn người cắn, bạn được quyết định (một lần duy nhất cả ván) có nguyền người vừa bị cắn hay không. Nguyền thì người đó không chết mà hóa thành Sói, bỏ vai cũ. Bị Bảo vệ hoặc Phù thủy cứu thì lời nguyền hỏng.' },
   whitewolf: { min: 10, wolves: 3, icon: '🤍', desc: 'Chơi cùng bầy Sói nhưng thắng một mình. Từ đêm 3, cách một đêm được cắn trộm một Sói. Thắng khi sống sót cuối cùng.' },
@@ -524,6 +524,7 @@ function nightPlan(room, now) {
   // người yêu chết theo
   const wc = withCouple(room, deaths, couple); const chain = wc.chain; wc.deaths.forEach(d => { if (!deaths.includes(d)) deaths.push(d); });
   chain.forEach(d => { extra.push(`${nm(d)} chết theo vì tình yêu`); why[d] = 'love'; });
+  { /* 18/12/2026 (chủ web): Tinh linh CHẾT THEO TÌNH YÊU (người yêu bị Sói cắn chết) cũng được báo mộng MỘT lần: biết con Sói đã cắn NGƯỜI YÊU mình (u.spirit.l = 1) */ const spL = chain.find(id => roles[id] === 'spirit'); if (spL && !u.spirit && couple) { const pr = couple[0] === spL ? couple[1] : couple[0]; if (bitDead.includes(pr)) { const vs = [...Object.entries(n.wolf || {}), ...Object.entries(n.wolf2 || {})].filter(([id, t]) => t === pr && al.includes(id) && inP(id)).map(([id]) => id), cs = [...new Set(vs.length ? vs : al.filter(id => inP(id)))].sort(); if (cs.length) u.spirit = { id: spL, w: hpick(cs, 'spirit' + spL + r), r, l: 1 }; } } }
   if (cuYes) u.curseUsed = r;   // đã dùng lời nguyền (kể cả khi nạn nhân được cứu thì coi như hỏng)
   let curseId = null, curseNote = '';
   if (cuYes) { if (curseCand && !deaths.includes(curseCand)) curseId = curseCand; else curseNote = curseCand ? `🌑 Sói nguyền ${nm(cursedId)} nguyền ${nm(curseCand)} nhưng người đó vẫn chết trong đêm` : `🌑 Sói nguyền ${nm(cursedId)} dùng lời nguyền nhưng nạn nhân đã được cứu (hoặc không có nạn nhân), lời nguyền hỏng`; }
@@ -564,7 +565,7 @@ function nightPlan(room, now) {
       H.push(`🧙 Phù thủy ${nm(witchId)} ` + (wl.length ? wl.join(' và ') : 'không dùng thuốc'));
     }
     if (seerId) H.push(n.seer && players[n.seer] ? `🔮 Tiên tri ${nm(seerId)} soi ${nm(n.seer)}: ${seenWolf ? 'LÀ SÓI' : 'không phải Sói'}${roles[n.seer] === 'alpha' ? (seenWolf ? ' (Sói trùm, lần soi thứ hai)' : ' (thật ra là Sói trùm, lần soi đầu nên không lộ)') : ''}` : `🔮 Tiên tri ${nm(seerId)} không soi ai`);
-    if (u.spirit) H.push(`👻 Tinh linh ${nm(u.spirit.id)} bị Sói cắn chết; đêm sau linh hồn có thể báo Sói ${nm(u.spirit.w)} đã cắn mình`);
+    if (u.spirit) H.push(u.spirit.l ? `👻 Tinh linh ${nm(u.spirit.id)} chết theo tình yêu; đêm sau linh hồn có thể báo Sói ${nm(u.spirit.w)} đã cắn người yêu mình` : `👻 Tinh linh ${nm(u.spirit.id)} bị Sói cắn chết; đêm sau linh hồn có thể báo Sói ${nm(u.spirit.w)} đã cắn mình`);
     if (couple && u.couple) H.push(`💘 Cupid ghép ${nm(couple[0])} với ${nm(couple[1])}`);
     if (wwId && n.ww && live(n.ww)) H.push(`🤍 Sói trắng ${nm(wwId)} cắn trộm ${nm(n.ww)}` + (guardPick === n.ww ? ' (được Bảo vệ cứu)' : ''));
     if (curseId) H.push(`🌑 Sói nguyền ${nm(cursedId)} nguyền ${nm(curseId)} (người vừa bị cắn): người này hóa thành Sói`); else if (curseNote) H.push(curseNote); else if (cursedId && n.cu === 'no') H.push(`🌑 Sói nguyền ${nm(cursedId)} không nguyền ai đêm nay`);
@@ -680,7 +681,7 @@ export function planBots(room, now) {
   const al = aliveIds(room), roles = room.roles, r = room.round, ph = room.phase;
   if (spiritReady(room) && room.players[room.spirit.id].bot) {   // Tinh linh máy (đã chết) báo Sói đã cắn mình vào chat làng sau một lúc
     const sp = room.spirit, pp = room.players[sp.id], els = now - (room.deadline - durOf(room, 'night') * 1000), wp = room.players[sp.w];
-    if (wp && els >= 3000 + hash(sp.id + 'sp' + r) * 9000) return { u: { spiritUsed: true, ['chat/' + now.toString(36).padStart(9, '0') + '_sp' + String(sp.id).slice(-4)]: { c: 'day', pid: sp.id, name: pp.name, text: `👻 Tinh linh ${pp.name}: con Sói đã cắn tôi là ${wp.name}.`, t: now, ts: now, spirit: true } } };
+    if (wp && els >= 3000 + hash(sp.id + 'sp' + r) * 9000) return { u: { spiritUsed: true, ['chat/' + now.toString(36).padStart(9, '0') + '_sp' + String(sp.id).slice(-4)]: { c: 'day', pid: sp.id, name: pp.name, text: `👻 Tinh linh ${pp.name}: con Sói đã cắn ${sp.l ? 'người yêu của tôi' : 'tôi'} là ${wp.name}.`, t: now, ts: now, spirit: true } } };
   }
   if (room.tie) {   // Trưởng làng máy chọn người treo cổ trong số người hòa phiếu (Sói thì tránh đồng bọn)
     const tt = room.tie, cp = tt.chief && room.players[tt.chief], elt = now - (room.deadline - DUR.tie * 1000);
