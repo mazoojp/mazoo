@@ -26,16 +26,16 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   corn: { n: 'Ngô', e: '🌽', lv: 4, seed: 28, grow: 30 * MIN, y: 7, price: 7, xp: 4, hx: 14 },
   pumpkin: { n: 'Bí ngô', e: '🎃', lv: 7, seed: 80, grow: 1 * HOUR, y: 5, price: 20, xp: 6, hx: 26 },
   potato: { n: 'Khoai tây', e: '🥔', lv: 10, seed: 208, grow: 150 * MIN, y: 6, price: 52, xp: 12, hx: 55 },
+  bellpepper: { n: 'Ớt chuông', e: '🫑', lv: 10, seed: 364, grow: 210 * MIN, y: 5, price: 91, xp: 21, hx: 70, side: true },   // 18/12/2026 (góp ý Funkyydota, chủ web cho làm): 3 CÂY PHỤ mới ở đầu mỗi chặng cấp (10, 22, 31), CHỈ có ở xe hạt giống ngoài chợ, không tặng khi lên cấp
   grape: { n: 'Nho tím', e: '🍇', lv: 13, seed: 340, grow: 5 * HOUR, y: 9, price: 85, xp: 35 },
   orange: { n: 'Cam sành', e: '🍊', lv: 16, seed: 472, grow: 8 * HOUR, y: 16, price: 118, xp: 64 },
   blueberry: { n: 'Việt quất', e: '🫐', lv: 19, seed: 1860, grow: 11 * HOUR, y: 7, price: 465, xp: 121 },   // 18/12/2026 (chủ web): 5 cây cấp 26–34 giữ lại khi bỏ bớt cây; đủ cấp thì tặng 3 hạt (giveHighSeeds). Chủ web: "giảm giờ cho các cây cấp cao, thời gian tăng đều": chín 10/11/12/13/14 giờ (trước 22–24), số quả và kinh nghiệm chỉnh để lãi mỗi giờ như cũ
   chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 22, seed: 2280, grow: 14 * HOUR, y: 9, price: 570, xp: 168 },
-  olive: { n: 'Ô liu', e: '🫒', lv: 25, seed: 2400, grow: 17 * HOUR, y: 13, price: 600, xp: 221 },
-  peanut: { n: 'Đậu phộng vàng', e: '🥜', lv: 28, seed: 2700, grow: 20 * HOUR, y: 15, price: 675, xp: 280 },
-  lotus: { n: 'Sen vàng', e: '🪷', lv: 31, seed: 2840, grow: 23 * HOUR, y: 19, price: 710, xp: 345 },
-  bellpepper: { n: 'Ớt chuông', e: '🫑', lv: 10, seed: 364, grow: 210 * MIN, y: 5, price: 91, xp: 21, hx: 70, side: true },   // 18/12/2026 (góp ý Funkyydota, chủ web cho làm): 3 CÂY PHỤ mới ở đầu mỗi chặng cấp (10, 22, 31), CHỈ có ở xe hạt giống ngoài chợ, không tặng khi lên cấp
   ginger: { n: 'Gừng', e: '🫚', lv: 22, seed: 2468, grow: 15 * HOUR, y: 9, price: 617, xp: 180, side: true },
-  yam: { n: 'Khoai lang tím', e: '🍠', lv: 31, seed: 2916, grow: 21 * HOUR, y: 17, price: 729, xp: 315, side: true },
+  olive: { n: 'Ô liu Hoàng Gia', e: '🫒', lv: 25, seed: 2400, grow: 17 * HOUR, y: 13, price: 600, xp: 221 },
+  peanut: { n: 'Nhụy Nghệ Tây', e: '🪻', lv: 28, seed: 2700, grow: 20 * HOUR, y: 15, price: 675, xp: 280 },
+  lotus: { n: 'Nấm Truffle Trắng', e: '🍄', lv: 31, seed: 2840, grow: 23 * HOUR, y: 19, price: 710, xp: 345 },
+  yam: { n: 'Khoai Tím Okinawa', e: '🍠', lv: 31, seed: 2916, grow: 21 * HOUR, y: 17, price: 729, xp: 315, side: true },
 };
 export const SIDE_CROPS = Object.keys(CROPS).filter(k => CROPS[k].side);   // cây phụ: chỉ có ở xe hạt giống
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
@@ -1904,15 +1904,15 @@ export function listItem(F, c, q, p, now, x) {
 export const pendingOf = (F, slot, c) => Object.values(F.sale || {}).reduce((a, x) => a + ((x && (x.s != null ? String(x.s) === String(slot) : x.c === c)) ? (+(x && x.q) || 0) : 0), 0);
 export function delist(F, slot) { const m = F.ml && F.ml[slot]; if (!m) return no('Ô này không có hàng.'); if (m.c !== 'dog' && m.c !== 'statue' && pendingOf(F, slot, m.c) > 0) return no('Có người vừa mua hàng này, đơn đang chờ xử lý. Đợi vài giây cho nhận tiền xong rồi hãy gỡ nhé.'); if (m.c === 'dog') { if (F.dk && F.dk[m.dk]) F.dk[m.dk].l = 0; delete F.ml[slot]; return ok('Đã gỡ chó khỏi chợ, chó về kho chó.'); } if (m.c === 'statue') { if (F.tg && F.tg[m.tg]) F.tg[m.tg].s = 0; delete F.ml[slot]; return ok('Đã gỡ tượng khỏi chợ, tượng về Kho.'); } F.inv[m.c] = (F.inv[m.c] || 0) + m.q; delete F.ml[slot]; return ok('Đã gỡ hàng khỏi chợ, hàng về kho.'); }
 const fmN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-export function marketBuy(M, mk, pending, q, sellerId, myId) {
-  { const j = jailNo(M, Date.now()); if (j) return no(j); }
-  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && Date.now() - mk.t > listTtl(mk)) return no(`Tin rao này đã quá ${listTtl(mk) >= DAY_TTL ? '1 ngày' : '1 giờ'} nên hết hạn, không mua được nữa.`); if (sellerId === myId) return no('Không tự mua hàng của mình.');
+export function marketBuy(M, mk, pending, q, sellerId, myId, now = Date.now()) {   /* now: giờ server truyền vào (trước dùng Date.now() làm test giờ cố định hỏng sau 1 ngày) */
+  { const j = jailNo(M, now); if (j) return no(j); }
+  q = Math.floor(+q); if (!mk || !THING[mk.c]) return no('Hàng này không còn.'); if (+mk.t > 0 && now - mk.t > listTtl(mk)) return no(`Tin rao này đã quá ${listTtl(mk) >= DAY_TTL ? '1 ngày' : '1 giờ'} nên hết hạn, không mua được nữa.`); if (sellerId === myId) return no('Không tự mua hàng của mình.');
   if (!hasPay(mk)) return no('Tin rao này không có giá hợp lệ, không mua được (bạn chưa mất gì).');   // chặn mua miễn phí / NaN do tin rao lỗi
   const avail = (mk.q || 0) - (pending || 0); if (!(q >= 1)) return no('Nhập số lượng muốn mua.'); if (q > avail) return no(`Chỉ còn ${Math.max(0, avail)} cái.`);
   if (+mk.p > 0 && +mk.p > maxUnitPrice(mk.c)) return no(`Tin rao này có giá quá cao so với giá trị món (tối đa ${fmN(maxUnitPrice(mk.c))} xu/cái), không mua được.`);
   if ((M.lv || 1) < MK_NEWBIE_LV && !payOf(mk).items.length && q * (+mk.p || 0) > MK_NEWBIE_BUY) return no(`Tài khoản dưới cấp ${MK_NEWBIE_LV} chỉ mua tối đa ${MK_NEWBIE_BUY} xu mỗi đơn.`);
   if (mk.c === 'statue' || mk.c === 'dog') { const w = tradeWhy(M); if (w) return no(w); }
-  { const v = tiltOf(mk, q)[0], w = v > 0 && moveWhy(M, v, Date.now(), !mk.fr); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá. ` + w); }
+  { const v = tiltOf(mk, q)[0], w = v > 0 && moveWhy(M, v, now, !mk.fr); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá. ` + w); }
   if (mk.c === 'statue') {   // tượng: mua về cất vào Kho (ghi rõ tượng nhà ai, cấp mấy)
     M.tg = M.tg || {}; if (Object.keys(M.tg).length >= TG_MAX) return no(`Kho tượng đã đầy (${TG_MAX} tượng), chưng hoặc rao bán bớt đã.`);
     const cost = Math.max(1, Math.floor(+mk.p) || 0); if (M.gold < cost) return no(`Cần ${cost} xu.`); M.gold -= cost;
