@@ -145,6 +145,8 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 40000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
+/* 18/12/2026 (chủ web: "thôi không quy đổi nữa, đồ có trong kho chuyển về như cũ, cây đã bị xoá thì chỉ có thể bán cho hệ thống"): cây đã bỏ vẫn là món trong kho (old: true), CHỈ bán cho thị trấn; không trồng, không vào đơn, không rao/mua ở Chợ, không tặng */
+for (const [k, v] of Object.entries(RETIRED_CROPS)) THING[k] = { n: v.n, e: v.e, price: v.price, old: true, hint: 'cây đã bỏ, chỉ bán cho thị trấn' };
 /* 18/12/2026 (chủ web: "24 ô bằng tiền, ô thứ 25 phải đấu giá"): mở bằng xu tối đa LAND_MAX = MAX_PLOTS (24) ô; từ ô 25 chỉ có qua ĐẤU GIÁ. (Vật liệu mở đất Sổ đỏ/Cọc mốc/Búa làm thử cùng ngày đã BỎ, chưa từng lên web.) */
 export const LAND_MAX = MAX_PLOTS;
 /* 18/12/2026 (chủ web): ĐẤU GIÁ Ô ĐẤT mỗi ngày. Chỉ ai có 🎟️ VÉ MỜI (rơi khi thu hàng ở xưởng nhà, AU_TICKET_P mỗi món; không rao chợ, không tặng) mới vào phiên được (vào phiên tốn 1 vé). Phiên mở AU_OPEN_H giờ, đóng AU_CLOSE_H giờ (giờ VN); ra giá trong AU_EXT cuối thì phiên kéo dài thêm AU_EXT. Mỗi lần ra giá phải cao hơn giá đang dẫn ít nhất AU_STEP (và ít nhất AU_STEP_MIN xu). 18/12 (chủ web chốt lại): phiên 8h–15h; ra giá TRỪ THẲNG TIỀN TRONG TÚI (F.gold, không dùng tiền ngân hàng, không đấu bằng vật phẩm), lần sau của cùng người chỉ trừ thêm PHẦN CHÊNH (lần 1 50k trừ 50k, lần 2 70k trừ thêm 20k); xu chỉ hoàn khi phiên CHỐT mà mình không thắng. Người ra giá cao nhất lúc đóng phiên THẮNG: xu bị đốt; vườn CHƯA mở hết ô mua được (LAND_MAX) thì ô thắng tính vào ô mua được (như mua thêm 1 ô, ô kế tiếp vẫn giá/vật liệu như thường); vườn ĐÃ ĐẦY thì cộng thêm 1 Ô ĐẤU GIÁ (F.xa) ngoài số đó. Tối đa AU_MAX_X ô đấu giá mỗi người. Dữ liệu phiên: farm/dg = { d: ngày, b: giá dẫn, w: mã người dẫn, n: tên, e: giờ đóng, k: số lần ra giá, r: {mã: tên người vào phiên}, l: kết quả phiên trước {d,w,n,b}, x: 1 khi đã báo kết quả }. Phần giữ xu của từng người: F.au = { j: ngày đã vào phiên, p: xu đang giữ }. */
@@ -197,7 +199,7 @@ export function rollCropVip(F, C, rnd = Math.random, hours) { const hit = []; fo
 export const vipText = got => Object.entries(got || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${VIPS[k].e} ${VIPS[k].n.toUpperCase()}`).join(', ');
 export const gemChance = C => cropVipChance(C, 'gem');
 export const DK_MAX = 5;   // kho chó (F.dk = { khoá: { o: tên nhà cũ, oid, t, l: 1 nếu đang rao bán } })
-const sellable = c => !!THING[c] && !THING[c].hidden;
+const sellable = c => !!THING[c] && !THING[c].hidden && !THING[c].old;   // cây đã bỏ không rao/mua ở Chợ
 /* chuồng trại: mở khoá theo TỔNG XU ĐÃ KIẾM (F.earn). Con thứ n+1 giá buy·(n+1)² như mua đất. */
 export const PENS = {
   hen: { n: 'Chuồng gà', a: 'Gà', e: '🐔', lv: 6, unlock: 7000, buy: 50, capMax: 8, prod: 'egg', every: 15 * MIN, store: 8, feed: { carrot: 30 * MIN, corn: 90 * MIN } },
@@ -345,7 +347,7 @@ export function giveSeedPack(F) {
 }
 /* 16/12/2026 (chủ web): MỞ CÂY MỚI THÌ ĐƯỢC TẶNG GIỐNG CÂY MỚI: mỗi lần lên cấp, với mỗi loại cây vừa mở khoá (cấp cây trong khoảng (cấp trước, cấp mới]) nhận đúng bằng SỐ Ô ĐẤT. F.sl = cấp đã phát giống tới đâu. Người nhận gói giống cũ (F.sv2) mà chưa có F.sl: bù MỘT LẦN cho cây mở khoá trong 2 cấp gần nhất mà họ không có và không đang trồng. */
 export function giveLevelSeeds(F) {
-  const lv = F.lv || 1, n = Math.max(1, F.n || START_PLOTS); if (!F.sv2) return null; const list = [], fin = () => (list.length ? { n, list } : null);
+  const lv = F.lv || 1, n = LV_SEEDS; if (!F.sv2) return null; const list = [], fin = () => (list.length ? { n, list } : null);
   if (F.sl == null) {   // bù một lần cho người đã nhận gói trước khi có luật này
     const planted = new Set(Object.values(F.p || {}).filter(Boolean).map(p => p.c));
     for (const [k, C] of Object.entries(CROPS)) if (C.lv <= lv && C.lv > lv - 3 && !NEW_SEED_CROPS.includes(k) && !(F.inv[k] > 0) && !planted.has(k)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
@@ -358,7 +360,9 @@ export function giveLevelSeeds(F) {
 /* 17/12/2026 (chủ web): 7 CÂY MỚI (cấp 7, 9, 10, 11, 13, 14, 15) KHÔNG được tặng giống khi lên cấp. Hạt giống chỉ có từ: (1) HỘP QUÀ 5 giờ sáng (5 người đầu), (2) TRÚNG LÔ ĐỀ, (3) XE HẠT GIỐNG chạy ngang chợ 3 lần mỗi ngày. Mỗi lần được 1 hạt (1 cây dùng làm giống) của loại MÀ MÌNH ĐỦ CẤP trồng. */
 export const NEW_CROPS_1217B = ['coconut', 'peach', 'pear', 'kiwi', 'cherry', 'lemon', 'honeydew', 'avocado', 'greenapple'];
 export const NEW_CROPS_1218 = ['blueberry', 'chestnut', 'olive', 'peanut', 'lotus'];   // 18/12/2026: cây cấp 26–34, không tặng hạt khi lên cấp (hộp quà 5 giờ, lô đề, xe hạt giống như 9 cây trước)   // 17/12: cây cấp 17–25 (giờ chín 13–21 giờ, nới trần 12 giờ theo chủ web)
-export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B, ...NEW_CROPS_1218].filter(k => CROPS[k]);   // 18/12/2026: bỏ cây đã xoá
+/* 18/12/2026 (chủ web: "hạt giống tới cấp 10 vẫn cấp 3 hạt khi lên cấp, từ cấp 10 tới cấp 20 phải nhặt ngoài chợ hoặc mua"): cây HIẾM (không tặng khi lên cấp, chỉ có ở xe hạt giống/Chợ/quà) = cây trên cấp 10 (nho, cam) + cây cấp 26+ (cây 26+ có giveHighSeeds tặng 3 hạt riêng). Cây cấp ≤ 10 tặng LV_SEEDS = 3 hạt khi lên cấp mở cây. */
+export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B, ...NEW_CROPS_1218].filter(k => CROPS[k] && CROPS[k].lv > 10);
+export const LV_SEEDS = 3;
 export const seedables = F => NEW_SEED_CROPS.filter(k => CROPS[k] && CROPS[k].lv <= ((F && F.lv) || 1));
 /* 18/12 (chủ web): hạt giống từ hộp quà, lô đề và thùng xe bốc trong MỌI cây mới, kể cả cấp cao hơn người nhận (ai cũng có cơ hội nhận hạt tốt), nhưng phải đủ cấp mới TRỒNG được (plant kiểm cấp) */
 export function giveRareSeed(F, rnd = Math.random, grade = 0) { let ks = NEW_SEED_CROPS.filter(k => CROPS[k]).sort((a, b) => CROPS[a].lv - CROPS[b].lv); if (grade >= 1 && grade < GIFT_SLOTS) ks = ks.slice(0, Math.max(1, Math.ceil(ks.length * (grade + 1) / (GIFT_SLOTS + 1)))); const k = ks[Math.floor(rnd() * ks.length)]; F.inv[k] = (F.inv[k] || 0) + 1; return k; }
@@ -496,7 +500,8 @@ export const ordersPerLevel = lv => (lv <= 5 ? 2 : lv <= 7 ? 3 : lv <= 10 ? 4 : 
 const cropW = k => { if (GOODS[k]) return Math.min(6, 1.5 + GOODS[k].price / 400);   // 18/12/2026: hàng xưởng càng khó/đắt kinh nghiệm càng cao (mứt 1,9 ... heo quay/hộp quà 6)
   if (!CROPS[k]) { const p = (PRODUCTS[k] || GOODS[k]).price; return p <= 20 ? 1 : p <= 150 ? 1.5 : 2; }   // đồ chăn nuôi/xưởng: trọng số nhẹ (giá đã tăng nhiều)
   const p = CROPS[k].price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
-export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] || PRODUCTS[k] || GOODS[k] ? cropW(k) : 1) * (o.dk === k ? Math.min(+q || 0, 4) : +q || 0), 0);   // món dọn kho (o.dk) chỉ tính tối đa 4 cái để số lượng lớn không làm kinh nghiệm phình ra
+export const ORD_CROP_PTS = 0.5;   // 18/12/2026: đơn đòi gấp ~2,5 lần số quả nên mỗi quả chỉ tính 0,4 điểm kinh nghiệm, kinh nghiệm mỗi đơn giữ như cũ
+export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [k, q]) => s + (CROPS[k] || PRODUCTS[k] || GOODS[k] ? cropW(k) * (CROPS[k] && o.dk !== k ? ORD_CROP_PTS : 1) : 1) * (o.dk === k ? Math.min(+q || 0, 4) : +q || 0), 0);   // món dọn kho (o.dk) chỉ tính tối đa 4 cái để số lượng lớn không làm kinh nghiệm phình ra
 export const ORDER_P0 = 17.6;   // 16/12/2026: nâng từ 15,5 vì số nguyên liệu mỗi đơn tăng (2–4 thay 1–3), giữ nguyên kinh nghiệm trung bình mỗi đơn
 export const XP_FLAT_LV = 20;   // 18/12/2026 (chủ web): TỪ CẤP 20 kinh nghiệm cơ bản mỗi đơn GIỮ ĐỀU (không tăng % theo cấp); mỗi cấp cần xp tăng 8% nên cấp càng cao càng phải giao NHIỀU ĐƠN hơn mới lên cấp. Đơn đòi hàng khó (hàng xưởng đắt) thì nhân thêm kinh nghiệm (orderXpOf)
 const orderXp0 = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
@@ -556,24 +561,26 @@ export function sell(F, c, k) {
   F.inv[c] = have - k; if (F.inv[c] <= 0) delete F.inv[c]; { const sp = sellPriceOf(c); F.gold += sp * k; F.earn = (F.earn || 0) + sp * k; return ok(`Bán ${k} ${C.n}: +${sp * k} xu.`, { gold: sp * k }); }
 }
 /* NÚT BÁN NHANH (16/12/2026): chỉ bán NÔNG SẢN TRỒNG ĐƯỢC (các cây trong CROPS). Nguyên liệu làm đơn hàng, sản phẩm chuồng, vật phẩm VIP và mọi thứ khác KHÔNG bị bán, muốn bán thì vào Kho bán từng món. */
-export const quickSellable = F => Object.keys(F.inv || {}).filter(c => CROPS[c] && (F.inv[c] || 0) > 0);
-export const quickSellValue = F => quickSellable(F).reduce((a, c) => a + CROPS[c].price * F.inv[c], 0);
+export const quickSellable = F => Object.keys(F.inv || {}).filter(c => (CROPS[c] || (THING[c] && THING[c].old)) && (F.inv[c] || 0) > 0);   // gồm cả cây đã bỏ
+export const quickSellValue = F => quickSellable(F).reduce((a, c) => a + THING[c].price * F.inv[c], 0);
 /* NÚT BÁN NHANH CHỌN LOẠI VÀ SỐ LƯỢNG (16/12/2026): sel = { loại_cây: số_lượng_muốn_bán } (hoặc mảng loại = bán hết số cây của các loại đó). Chỉ bán cây trồng được; số lượng bị kẹp trong khoảng 1..số đang có; loại không chọn, nguyên liệu, sản phẩm chuồng, VIP giữ nguyên. */
 export function normSel(F, sel) {
   const m = Array.isArray(sel) ? Object.fromEntries(sel.map(c => [c, Infinity])) : (sel && typeof sel === 'object' ? sel : {}), out = {};
-  for (const [c, q0] of Object.entries(m)) { const have = F.inv[c] || 0; if (!CROPS[c] || have <= 0) continue; const q = Math.min(have, q0 === Infinity ? have : Math.floor(+q0)); if (q >= 1) out[c] = q; }
+  for (const [c, q0] of Object.entries(m)) { const have = F.inv[c] || 0; if (!(CROPS[c] || (THING[c] && THING[c].old)) || have <= 0) continue; const q = Math.min(have, q0 === Infinity ? have : Math.floor(+q0)); if (q >= 1) out[c] = q; }
   return out;
 }
-export const selValue = (F, sel) => Object.entries(normSel(F, sel)).reduce((a, [c, q]) => a + CROPS[c].price * q, 0);
+export const selValue = (F, sel) => Object.entries(normSel(F, sel)).reduce((a, [c, q]) => a + THING[c].price * q, 0);
 /* Chỉ cảnh báo khi bán xong là HẾT SẠCH giống: không còn cây trồng được nào trong kho VÀ không có ô nào đang trồng. Còn không thì bán luôn, không hỏi. */
 export function seedsAfterSale(F, sel) {
   const s = normSel(F, sel); const inv = Object.keys(CROPS).reduce((a, c) => a + Math.max(0, (F.inv[c] || 0) - (s[c] || 0)), 0), planted = Object.keys(F.p || {}).length;
   return { inv, planted, none: inv <= 0 && planted <= 0 };
 }
+/* 18/12/2026 (chủ web: "tích x cho các cây không còn trồng được cho ae dễ bán"): bán hết cây đã bỏ một lần */
+export function sellRetired(F) { const s = Object.fromEntries(Object.keys(F.inv || {}).filter(c => THING[c] && THING[c].old && F.inv[c] > 0).map(c => [c, F.inv[c]])); if (!Object.keys(s).length) return no('Không còn cây ❌ (cây đã bỏ) nào trong kho.'); return sellSelected(F, s); }
 export function sellSelected(F, sel) {
   const s = normSel(F, sel), keys = Object.keys(s); if (!keys.length) return no('Chưa chọn cây và số lượng muốn bán. Nhập số lượng ở loại cây muốn bán trước.');
   let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c]); if (r.ok) { g += r.gold; n += s[c]; } }
-  return ok(`Bán ${keys.map(c => `${s[c]} ${CROPS[c].e}${CROPS[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
+  return ok(`Bán ${keys.map(c => `${s[c]} ${THING[c].e}${THING[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
 }
 export function sellAll(F) {
   let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c); if (r.ok) g += r.gold; }
@@ -882,17 +889,15 @@ export function helpPlant(V, M, i, c, myId, now) {
 export const RETIRE_RATE = 0.15;   // chủ web: "giảm nữa đi" (30% → 15%)
 /* chủ web: "cùng số mỗi loại": mỗi loại nguyên liệu của cây nhận CÙNG SỐ CÁI = giá trị (× RETIRE_RATE) ÷ tổng giá thị trấn các loại đó (có phần lẻ, làm tròn xuống ở cuối) */
 export const retireValue = (k, q) => { const D = RETIRED_CROPS[k]; if (!D || !(q > 0)) return {}; const each = q * D.price * RETIRE_RATE / D.pool.reduce((a, m) => a + MATS[m].price, 0), o = {}; for (const m of D.pool) o[m] = each; return o; };
-export function retireCrops(F) {
-  const R0 = RETIRED_CROPS, val = {}, src = {}; let any = false; const add = (k, q) => { if (!(q > 0)) return; src[k] = (src[k] || 0) + q; for (const [m, v] of Object.entries(retireValue(k, q))) val[m] = (val[m] || 0) + v; };
+export function retireCrops(F) {   /* 18/12/2026 (chủ web đổi ý): KHÔNG quy đổi nữa. Quả cây đã bỏ trong kho giữ nguyên (chỉ bán cho thị trấn); ô đang trồng cây đã bỏ thì thu luôn một vụ vào kho; tin rao chợ/rao mua gỡ trả đồ; đơn đòi cây đã bỏ đổi đơn khác */
+  const R0 = RETIRED_CROPS, src = {}; let any = false;
   for (const [sl, m] of Object.entries(F.ml || {})) if (m && R0[m.c]) { if (!delist(F, sl).ok) { F.inv[m.c] = (F.inv[m.c] || 0) + Math.max(0, +m.q || 0); delete F.ml[sl]; } any = true; }
   for (const [sl, w] of Object.entries(F.wl || {})) if (w && (R0[w.c] || (w.x && R0[w.x]))) { if (!wantCancel(F, sl).ok) delete F.wl[sl]; any = true; }
-  for (const k of Object.keys(R0)) if (F.inv && F.inv[k]) { add(k, Math.max(0, Math.floor(+F.inv[k]) || 0)); delete F.inv[k]; }
-  const plots = []; for (const [pk, p] of Object.entries(F.p || {})) if (p && R0[p.c]) { add(p.c, R0[p.c].y); delete F.p[pk]; plots.push(+pk.slice(1)); }
+  const plots = []; for (const [pk, p] of Object.entries(F.p || {})) if (p && R0[p.c]) { const q = R0[p.c].y; F.inv[p.c] = (F.inv[p.c] || 0) + q; src[p.c] = (src[p.c] || 0) + q; delete F.p[pk]; plots.push(+pk.slice(1)); }
   const B = F.ob; if (B && B.o) for (const [sl, o] of Object.entries(B.o)) if (o && o.need && Object.keys(o.need).some(k => R0[k])) { B.s = (B.s || 0) + 1; B.o[sl] = genOrder(F, B.s); any = true; }
   if (B && B.vo && B.vo.need && Object.keys(B.vo.need).some(k => R0[k]) && !B.vs) { B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); any = true; }
-  if (F.wo && F.wo.c && R0[F.wo.c]) { delete F.wo.c; any = true; }   // nhân công đang chọn gieo cây đã bỏ thì để nhân công tự chọn lại
-  const got = {}; for (const [m, v] of Object.entries(val)) { const q = Math.floor(v + 1e-9); if (q > 0) { F.inv[m] = (F.inv[m] || 0) + q; got[m] = q; } }
-  return Object.keys(src).length || any ? { src, got, plots } : null;
+  if (F.wo && F.wo.c && R0[F.wo.c]) { delete F.wo.c; any = true; }
+  return plots.length || any ? { src, plots } : null;
 }
 /* 18/12/2026 (chủ web: "cây cấp 26 phát đi, ai chưa phát thì phát bù"): cây cấp 26–34 (NEW_CROPS_1218) tặng hạt khi ĐỦ CẤP, mỗi loại một lần (F.hs), HIGH_SEEDS = 3 hạt; người đã qua cấp đó từ trước được phát bù ngay lần vào game tới */
 export const HIGH_SEEDS = 3;   // chủ web: "từ cấp 26 tặng 3 hạt mỗi khi lên cấp thôi"
@@ -1099,15 +1104,18 @@ function balSort(F, keys, rnd) {
   return a.sort((x, y) => u[x] - u[y]);
 }
 const balUse = (F, k) => { if (F.ob && F.ob.u && typeof F.ob.u === 'object') F.ob.u[k] = (F.ob.u[k] > 0 ? F.ob.u[k] : 0) + 1; };
+/* 18/12/2026 (góp ý người chơi Funkyydota, chủ web cho làm): trái cây trồng là CHẮC có nên đơn thường đòi NHIỀU trái cây (10–15 quả mỗi loại, cây cấp 26+ 6–10 quả), còn nguyên liệu rơi ngẫu nhiên đòi ÍT loại hơn (ORD_MAT_TYPES = 2, trước 3). Phần trái cây trả ĐÚNG giá bán (ORD_CROP_X = 1, trước 1,3): giao đơn chỉ lời hơn bán thẳng một chút nên tiền vào chậm lại, trái cây phải để dành giao đơn. Kinh nghiệm mỗi đơn giữ như cũ (ORD_CROP_PTS). */
+export const ORD_MAT_TYPES = 2, ORD_CROP_X = 1, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
+export const ordCropQty = (k, rnd) => (CROPS[k].lv >= 26 ? 5 + Math.floor(rnd() * 4) : 10 + Math.floor(rnd() * 6));
 export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
   /* chọn tối đa 3 loại nguyên liệu theo ĐÚNG tỉ lệ vườn này làm ra được (loại hay rơi thì hay được hỏi, loại hiếm rơi thì ít khi bị hỏi), để thứ đơn đòi khớp với thứ vườn làm ra */
-  while (ks.length < 3 && left.length) { const w = left.map(k => pools.supply[k] || 0.1), tot = w.reduce((x, y) => x + y, 0); let r = rnd() * tot, i = 0; for (; i < left.length - 1; i++) { if ((r -= w[i]) < 0) break; } ks.push(left.splice(i, 1)[0]); }
+  while (ks.length < ORD_MAT_TYPES && left.length) { const w = left.map(k => pools.supply[k] || 0.1), tot = w.reduce((x, y) => x + y, 0); let r = rnd() * tot, i = 0; for (; i < left.length - 1; i++) { if ((r -= w[i]) < 0) break; } ks.push(left.splice(i, 1)[0]); }
   const need = {}; let val = 0; const qlo = ordQLo(F.lv || 1), qhi = ordQHi(F.lv || 1); ks.forEach(k => { const q = qlo + Math.floor(rnd() * (qhi - qlo + 1)); need[k] = q; val += q * MATS_P0[k]; });   // 17/12/2026: số lượng theo cấp (ordQLo..ordQHi)
   /* 16/12/2026: đơn thường có KÈM hoa quả (cây trồng), CHỈ gồm cây mà người chơi trồng được (cấp ≤ cấp mình, không vượt cấp). Thưởng cộng thêm 1,3 lần giá trị cây. Đơn VIP thì được kèm cả cây vượt cấp. */
   const pool = balSort(F, pools.crops, rnd);
-  const nCrop = 1 + (pool.length >= 3 && rnd() < 0.6 ? 1 : 0) + (pool.length >= 4 && rnd() < 0.25 ? 1 : 0);   // 1–3 loại trái cây (ít loại cây thì chỉ 1)
-  let cropVal = 0; pool.slice(0, nCrop).forEach(k => { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; balUse(F, k); });
+  const nCrop = 1 + (pool.length >= 2 && rnd() < 0.5 ? 1 : 0);   // 1–2 loại trái cây (mỗi loại 10–15 quả)   // 1–3 loại trái cây (ít loại cây thì chỉ 1)
+  let cropVal = 0; pool.slice(0, nCrop).forEach(k => { const q = ordCropQty(k, rnd); need[k] = q; cropVal += q * CROPS[k].price; balUse(F, k); });
   let itemVal = 0; const its = pools.items || [];   // 18/12/2026: món xưởng MỚI (cấp 26–32, làm lâu 5,5–9 giờ) chỉ vào đơn với xác suất NEWGOOD_ORDER_P để 5 đơn/ngày không đòi quá ~16 giờ công xưởng (t119)
   if (its.length && rnd() < (its.some(i => i.owned) ? 0.6 : 0.3)) {   // 30–60% đơn có thêm đồ chăn nuôi/xưởng; đơn lớn có thể kèm 2 loại
     const pk = balSort(F, its.map(i => i.k), rnd);
@@ -1116,7 +1124,7 @@ export function genOrder(F, n) {
   const ex = (pools.ext || []).filter(k => !need[k]);
   if (ex.length && rnd() < 0.45) {   // 45% đơn có thêm 1 món đủ cấp làm nhưng chưa làm/chưa mở (tự làm hoặc mua ở Chợ)
     const k = balSort(F, ex, rnd)[0]; balUse(F, k);
-    if (CROPS[k]) { const q = cropQty(k, rnd, 1); need[k] = q; cropVal += q * CROPS[k].price; } else { const q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; }
+    if (CROPS[k]) { const q = ordCropQty(k, rnd); need[k] = q; cropVal += q * CROPS[k].price; } else { const q = itemQty(k, rnd, F.lv); need[k] = q; itemVal += q * (PRODUCTS[k] || GOODS[k]).price; }
   }
   if ((F.lv || 1) >= ORDER_FAC_LV && !Object.keys(need).some(k => GOODS[k]) && rnd() < facForceP(F.lv || 1)) {   // ép đơn có hàng xưởng từ cấp 20
     const gl = [...its.filter(i => GOODS[i.k]).map(i => i.k), ...ex.filter(k => GOODS[k])];
@@ -1132,7 +1140,7 @@ export function genOrder(F, n) {
     if (big.length) { dk = big[Math.floor(rnd() * big.length)]; const q = Math.max(8, Math.min(30, Math.round(F.inv[dk] * 0.15))); need[dk] = q; itemVal += q * (CROPS[dk] || PRODUCTS[dk]).price; }
   }
   const v = (F.lv || 1) <= 2 ? 1 : Math.round((1 - ORDER_VAR + rnd() * 2 * ORDER_VAR) * 100) / 100;   // v = hệ số tiền; kinh nghiệm theo (2 − v)
-  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * (3 / ordQMean(F.lv || 1)) + (cropVal + itemVal) * 1.3) * v * ORDER_GOLD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
+  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + itemVal * 1.3) * v * ORDER_GOLD_X / 10) * 10, n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
 /* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
@@ -1722,6 +1730,7 @@ export function begGive(M, b, toId, myId, now) {
 export const WANT_SLOTS = 3, WANT_MAX_Q = 999;
 export const wantsOf = X => (X && X.wl && typeof X.wl === 'object' ? Object.entries(X.wl).filter(([, v]) => v && v.q > 0 && THING[v.c] && !listExpired(v, Date.now(), WANT_TTL)) : []);
 export function wantPost(F, c, q, p, now, x) {
+  if (THING[c] && THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); 
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món cần mua.');
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái đưa đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
   { const w = moveWhy(F, tiltOf(x ? { c, x, xq: p } : { c, p }, q)[0], now, true); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
@@ -1801,6 +1810,7 @@ function payChecks(c, pay, free) {
   return { p, items, ent: { p, ...(items[0] ? { x: items[0].k, xq: items[0].q } : {}), ...(items[1] ? { y: items[1].k, yq: items[1].q } : {}) } };
 }
 export function listItem2(F, c, q, pay, now, free) {
+  if (THING[c] && THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); 
   q = Math.floor(+q); if (!sellable(c)) return no('Chọn món để bán.'); if (!(q >= 1)) return no('Nhập số lượng muốn bán.');
   const v = payChecks(c, pay || {}, !!free); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
   { const w = moveWhy(F, tiltOf(ent, q)[1], now, !ent.fr); if (w) return no(`Giá quá rẻ so với thị giá ${fmN(thiGia(c))} xu. ` + w); }
@@ -1811,6 +1821,7 @@ export function listItem2(F, c, q, pay, now, free) {
   return ok(v.ent.fr ? `🎁 Đã đăng TẶNG MIỄN PHÍ ${q} ${THING[c].n} (ô ${slot + 1}). Ai bấm nhận thì lấy, bạn không nhận lại gì.` : `Đã đăng bán ${q} ${THING[c].n}, ${priceText({ c, ...v.ent })} (ô ${slot + 1}).`);
 }
 export function wantPost2(F, c, q, pay, now) {
+  if (THING[c] && THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); 
   q = Math.floor(+q); if (!sellable(c)) return no('Chọn món cần mua.'); if (!(q >= 1)) return no('Nhập số lượng cần mua.'); if (q > WANT_MAX_Q) return no(`Mỗi tin rao mua tối đa ${WANT_MAX_Q} cái.`);
   const v = payChecks(c, pay || {}); if (v.e) return no(v.e); const ent = { c, q, ...v.ent, t: now };
   { const w = moveWhy(F, tiltOf(ent, q)[0], now, true); if (w) return no(`Giá này cao hơn ${FAIR} lần thị giá ${fmN(thiGia(c))} xu. ` + w); }
@@ -1822,6 +1833,7 @@ export function wantPost2(F, c, q, pay, now) {
   return ok(`📢 Đã rao mua ${q} ${THING[c].n}, trả ${[...(v.p ? [`${fmN(v.p)} xu`] : []), ...v.items.map(i => `${i.q} ${THING[i.k].n}`)].join(' + ')} mỗi cái (giữ sẵn ${[...(cost ? [`${fmN(cost)} xu`] : []), ...v.items.map(i => `${fmN(q * i.q)} ${THING[i.k].n}`)].join(' + ')}).`);
 }
 export function listItem(F, c, q, p, now, x) {
+  if (THING[c] && THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); 
   q = Math.floor(+q); p = Math.floor(+p); if (!sellable(c)) return no('Chọn món để bán.'); if (THING[c].nt) return no(`${THING[c].n} không rao bán hay đổi được, phải tự nhặt.`);
   if (!(q >= 1) || !(p >= 1)) return no(x ? 'Nhập số lượng và số cái muốn đổi (ít nhất 1).' : 'Nhập số lượng và giá (ít nhất 1).');
   let ent;
@@ -1888,7 +1900,7 @@ export function sendGift(F, c, q, now = Date.now()) {
   { const j = jailNo(F, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!(q >= 1)) return no('Nhập số lượng.');
   if (c === 'gold') { if (F.gold < q) return no('Không đủ xu để tặng.'); const w = moveOut(F, q, now); if (w) return no(w); spend(F, q); return ok(`Đã gửi ${q} xu.`, { c, q }); }
-  if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); if (THING[c].nt) return no(`${THING[c].n} không tặng được, phải tự nhặt.`); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
+  if (!THING[c]) return no('Chọn món để tặng.'); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); if (THING[c].nt) return no(`${THING[c].n} không tặng được, phải tự nhặt.`); if (THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; return ok(`Đã gửi ${q} ${THING[c].n}.`, { c, q });
 }
 export function takeGifts(F) {
