@@ -18,19 +18,20 @@ export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% t
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 
 /* 18/12/2026 (chủ web: "tìm cây ít ai trồng, ít tác dụng bỏ đi" … "chừa lại 8 cây cần nhất thôi", "thời gian trồng tự tính lại cho hợp lý"): CHỈ BỎ CÂY DƯỚI CẤP 26 (chủ web cùng ngày: "giảm thêm 3 loại trái cây", "đảm bảo có 2 loại cây cho người mới", "chỉ bỏ những cây dưới cấp 25, cây cấp 26 trở đi giữ nguyên"): còn 12 cây = cà rốt + ngô (cùng cấp 1, cho người mới) + 5 cây nguyên liệu xưởng (dâu, bí, khoai, nho, cam, cấp 2–16) + 5 cây cấp 26–34 giữ nguyên. 18 cây bỏ nằm ở RETIRED_CROPS. Cây cấp 2–16: giờ chín, sản lượng, kinh nghiệm tính lại theo mức lãi mỗi giờ của cấp mới (giá bán mỗi quả giữ nguyên). */
+/* 18/12/2026 (chủ web): CẤP MỞ CÂY 1-4-7-10-13-16-19-22-25-28-31 (cà rốt + ngô cùng cấp 1). Tặng hạt: cấp ≤ 10 tặng 3 hạt khi lên cấp, cấp 11–25 phải nhặt ở xe hạt giống/mua, cấp ≥ 26 tặng 3 hạt (giveHighSeeds). */
 export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi cây: cây ngắn hợp người chơi nhiều, cây dài hợp người ít vào (cây dài lãi nhỉnh hơn một chút)
   carrot: { n: 'Cà rốt', e: '🥕', lv: 1, seed: 12, grow: 5 * MIN, y: 3, price: 3, xp: 1 },
   corn: { n: 'Ngô', e: '🌽', lv: 1, seed: 28, grow: 30 * MIN, y: 7, price: 7, xp: 4 },
-  strawberry: { n: 'Dâu tây', e: '🍓', lv: 2, seed: 24, grow: 15 * MIN, y: 4, price: 6, xp: 2 },
-  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 5, seed: 80, grow: 1 * HOUR, y: 5, price: 20, xp: 6 },
-  potato: { n: 'Khoai tây', e: '🥔', lv: 8, seed: 208, grow: 150 * MIN, y: 6, price: 52, xp: 12 },
-  grape: { n: 'Nho tím', e: '🍇', lv: 12, seed: 340, grow: 5 * HOUR, y: 9, price: 85, xp: 33 },
+  strawberry: { n: 'Dâu tây', e: '🍓', lv: 4, seed: 24, grow: 15 * MIN, y: 4, price: 6, xp: 2 },
+  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 7, seed: 80, grow: 1 * HOUR, y: 5, price: 20, xp: 6 },
+  potato: { n: 'Khoai tây', e: '🥔', lv: 10, seed: 208, grow: 150 * MIN, y: 6, price: 52, xp: 12 },
+  grape: { n: 'Nho tím', e: '🍇', lv: 13, seed: 340, grow: 5 * HOUR, y: 9, price: 85, xp: 33 },
   orange: { n: 'Cam sành', e: '🍊', lv: 16, seed: 472, grow: 9 * HOUR, y: 17, price: 118, xp: 70 },
-  blueberry: { n: 'Việt quất', e: '🫐', lv: 26, seed: 1860, grow: 10 * HOUR, y: 8, price: 465, xp: 106 },   // 18/12/2026 (chủ web): 5 cây cấp 26–34 giữ lại khi bỏ bớt cây; đủ cấp thì tặng 3 hạt (giveHighSeeds). Chủ web: "giảm giờ cho các cây cấp cao, thời gian tăng đều": chín 10/11/12/13/14 giờ (trước 22–24), số quả và kinh nghiệm chỉnh để lãi mỗi giờ như cũ
-  chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 28, seed: 2280, grow: 11 * HOUR, y: 8, price: 570, xp: 131 },
-  olive: { n: 'Ô liu', e: '🫒', lv: 30, seed: 2400, grow: 12 * HOUR, y: 10, price: 600, xp: 150 },
-  peanut: { n: 'Đậu phộng vàng', e: '🥜', lv: 32, seed: 2700, grow: 13 * HOUR, y: 10, price: 675, xp: 183 },
-  lotus: { n: 'Sen vàng', e: '🪷', lv: 34, seed: 2840, grow: 14 * HOUR, y: 12, price: 710, xp: 207 },
+  blueberry: { n: 'Việt quất', e: '🫐', lv: 19, seed: 1860, grow: 10 * HOUR, y: 8, price: 465, xp: 106 },   // 18/12/2026 (chủ web): 5 cây cấp 26–34 giữ lại khi bỏ bớt cây; đủ cấp thì tặng 3 hạt (giveHighSeeds). Chủ web: "giảm giờ cho các cây cấp cao, thời gian tăng đều": chín 10/11/12/13/14 giờ (trước 22–24), số quả và kinh nghiệm chỉnh để lãi mỗi giờ như cũ
+  chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 22, seed: 2280, grow: 11 * HOUR, y: 8, price: 570, xp: 131 },
+  olive: { n: 'Ô liu', e: '🫒', lv: 25, seed: 2400, grow: 12 * HOUR, y: 10, price: 600, xp: 150 },
+  peanut: { n: 'Đậu phộng vàng', e: '🥜', lv: 28, seed: 2700, grow: 13 * HOUR, y: 10, price: 675, xp: 183 },
+  lotus: { n: 'Sen vàng', e: '🪷', lv: 31, seed: 2840, grow: 14 * HOUR, y: 12, price: 710, xp: 207 },
 };
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
 export const RETIRED_CROPS = { peach: { n: 'Đào tiên', e: '🍑', price: 228, y: 15, pool: ['honey', 'herb'] }, pear: { n: 'Lê ngọc', e: '🍐', price: 259, y: 15, pool: ['honey', 'mushroom'] }, lemon: { n: 'Chanh vàng', e: '🍋', price: 347, y: 16, pool: ['chili', 'oil'] }, tomato: { n: 'Cà chua', e: '🍅', price: 9, y: 8, pool: ['chili', 'herb'] }, melon: { n: 'Dưa hấu', e: '🍉', price: 12, y: 8, pool: ['flour', 'mushroom'] }, eggplant: { n: 'Cà tím', e: '🍆', price: 32, y: 10, pool: ['chili', 'herb'] }, sunflower: { n: 'Hướng dương', e: '🌻', price: 39, y: 12, pool: ['oil', 'honey'] }, broccoli: { n: 'Cà phê', e: '☕', price: 68, y: 12, pool: ['mushroom', 'chili'] }, apple: { n: 'Táo vàng', e: '🍎', price: 105, y: 12, pool: ['mushroom', 'herb'] }, pineapple: { n: 'Dứa mật', e: '🍍', price: 142, y: 13, pool: ['oil', 'herb'] }, banana: { n: 'Chuối ngự', e: '🍌', price: 157, y: 14, pool: ['honey', 'flour'] }, mango: { n: 'Xoài kim cương', e: '🥭', price: 186, y: 14, pool: ['mushroom', 'chili'] }, coconut: { n: 'Dừa xiêm', e: '🥥', price: 199, y: 15, pool: ['oil', 'flour'] }, kiwi: { n: 'Kiwi vàng', e: '🥝', price: 274, y: 16, pool: ['herb', 'chili'] }, cherry: { n: 'Anh đào', e: '🍒', price: 309, y: 16, pool: ['herb', 'flour'] }, honeydew: { n: 'Dưa lê', e: '🍈', price: 365, y: 17, pool: ['honey', 'flour'] }, avocado: { n: 'Bơ sáp', e: '🥑', price: 407, y: 17, pool: ['oil', 'mushroom'] }, greenapple: { n: 'Táo ngọc', e: '🍏', price: 453, y: 17, pool: ['mushroom', 'chili'] } };
@@ -150,7 +151,8 @@ for (const [k, v] of Object.entries(RETIRED_CROPS)) THING[k] = { n: v.n, e: v.e,
 /* 18/12/2026 (chủ web: "24 ô bằng tiền, ô thứ 25 phải đấu giá"): mở bằng xu tối đa LAND_MAX = MAX_PLOTS (24) ô; từ ô 25 chỉ có qua ĐẤU GIÁ. (Vật liệu mở đất Sổ đỏ/Cọc mốc/Búa làm thử cùng ngày đã BỎ, chưa từng lên web.) */
 export const LAND_MAX = MAX_PLOTS;
 /* 18/12/2026 (chủ web): ĐẤU GIÁ Ô ĐẤT mỗi ngày. Chỉ ai có 🎟️ VÉ MỜI (rơi khi thu hàng ở xưởng nhà, AU_TICKET_P mỗi món; không rao chợ, không tặng) mới vào phiên được (vào phiên tốn 1 vé). Phiên mở AU_OPEN_H giờ, đóng AU_CLOSE_H giờ (giờ VN); ra giá trong AU_EXT cuối thì phiên kéo dài thêm AU_EXT. Mỗi lần ra giá phải cao hơn giá đang dẫn ít nhất AU_STEP (và ít nhất AU_STEP_MIN xu). 18/12 (chủ web chốt lại): phiên 8h–15h; ra giá TRỪ THẲNG TIỀN TRONG TÚI (F.gold, không dùng tiền ngân hàng, không đấu bằng vật phẩm), lần sau của cùng người chỉ trừ thêm PHẦN CHÊNH (lần 1 50k trừ 50k, lần 2 70k trừ thêm 20k); xu chỉ hoàn khi phiên CHỐT mà mình không thắng. Người ra giá cao nhất lúc đóng phiên THẮNG: xu bị đốt; vườn CHƯA mở hết ô mua được (LAND_MAX) thì ô thắng tính vào ô mua được (như mua thêm 1 ô, ô kế tiếp vẫn giá/vật liệu như thường); vườn ĐÃ ĐẦY thì cộng thêm 1 Ô ĐẤU GIÁ (F.xa) ngoài số đó. Tối đa AU_MAX_X ô đấu giá mỗi người. Dữ liệu phiên: farm/dg = { d: ngày, b: giá dẫn, w: mã người dẫn, n: tên, e: giờ đóng, k: số lần ra giá, r: {mã: tên người vào phiên}, l: kết quả phiên trước {d,w,n,b}, x: 1 khi đã báo kết quả }. Phần giữ xu của từng người: F.au = { j: ngày đã vào phiên, p: xu đang giữ }. */
-export const AU_TICKET = 'vedg', AU_TICKET_P = 0.03, AU_OPEN_H = 8, AU_CLOSE_H = 15, AU_EXT = 5 * MIN, AU_MIN = 20000, AU_STEP = 0.05, AU_STEP_MIN = 1000, AU_MAX_X = 10;
+export const AU_TICKET = 'vedg', AU_TICKET_P = 0.03, AU_OPEN_H = 8, AU_CLOSE_H = 15, AU_EXT = 5 * MIN, AU_MIN = Math.ceil(120 * (MAX_PLOTS - START_PLOTS) ** 2 / 10000) * 10000 /* 18/12/2026 (chủ web): khởi điểm phải LỚN HƠN giá ô 24 mở bằng xu (plotCost(23) = 38.880) ⇒ 40.000 */, AU_STEP = 0.05, AU_STEP_MIN = 1000, AU_MAX_X = 10, AU_START_N = 5;
+/* 18/12/2026 (chủ web): phải có AU_START_N = 5 người ĐĂNG KÝ thì phiên mới bắt đầu ra giá (trong giờ mở). Đăng ký thì TRỪ VÉ ngay (giữ vé); cổng đăng ký mở suốt cho tới khi đủ người; chưa đủ người mà qua ngày thì danh sách đăng ký (farm/dg/r) giữ nguyên sang ngày sau, không tốn thêm vé. Vé chỉ coi là mất khi phiên đấu giá chạy xong có người thắng (khi đó danh sách đăng ký xoá để đợt sau đăng ký lại). */
 THING[AU_TICKET] = { n: 'Vé mời đấu giá đất', e: '🎟️', price: 0, noNpc: true, nt: true, hint: 'vào phiên đấu giá ô đất mỗi ngày, không rao chợ, không tặng' };
 const auBase = d => d * 24 * HOUR - 7 * HOUR;   // 00:00 giờ Việt Nam của ngày d
 export const auOpenAt = d => auBase(d) + AU_OPEN_H * HOUR, auCloseAt = d => auBase(d) + AU_CLOSE_H * HOUR;
@@ -159,20 +161,22 @@ export const auFresh = d => ({ d, b: 0, w: '', n: '', e: auCloseAt(d), k: 0, r: 
 /* h = sổ người thắng theo ngày {ngày: mã} (giữ AU_KEEP ngày) để người thắng vắng mặt nhiều ngày vẫn nhận được ô */
 export const AU_KEEP = 30;
 const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.w && dg.d < d) h[dg.d] = dg.w; return h; };
-export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), l: last, h: auHist(dg, d) }, last }; }
-export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e;
+export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), l: last, h: auHist(dg, d), r: dg && !dg.w ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
+export const auReady = cur => Object.keys((cur && cur.r) || {}).length >= AU_START_N;
+export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e && auReady(cur);   // ra giá được: trong giờ và đã đủ người
+export const auInHours = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e;
 export const auMinBid = cur => (cur.b > 0 ? Math.max(cur.b + AU_STEP_MIN, Math.ceil(cur.b * (1 + AU_STEP) / 100) * 100) : AU_MIN);
 export const auPlots = F => Math.max(0, Math.floor(+F.xa || 0));
 export const plotBase = F => (F.n || START_PLOTS) - auPlots(F);   // số ô mua bằng xu/vật liệu (không tính ô đấu giá)
 export function auJoin(F, id, dg, now) {
-  const { cur } = auCur(dg, now); if (now < auOpenAt(cur.d)) return no(`Phiên đấu giá hôm nay mở lúc ${AU_OPEN_H}:00 (giờ Việt Nam).`); if (!auIsOpen(cur, now)) return no('Phiên đấu giá hôm nay đã đóng, mai quay lại nhé.');
-  if (F.au && F.au.j === cur.d) return no('Bạn đã vào phiên hôm nay rồi, cứ ra giá thôi.'); if (plotBase(F) >= LAND_MAX && auPlots(F) >= AU_MAX_X) return no(`Vườn bạn đã có tối đa ô đất (thêm ${AU_MAX_X} ô đấu giá).`);
+  const { cur } = auCur(dg, now); if (cur.w && now >= cur.e) return no('Phiên hôm nay đã chốt, mai đăng ký đợt mới nhé.'); if (cur.r[id]) return no(auReady(cur) ? 'Bạn đã đăng ký rồi, cứ ra giá thôi.' : `Bạn đã đăng ký rồi. Đang có ${Object.keys(cur.r).length}/${AU_START_N} người, đủ ${AU_START_N} người phiên mới bắt đầu.`);
+  if (plotBase(F) >= LAND_MAX && auPlots(F) >= AU_MAX_X) return no(`Vườn bạn đã có tối đa ô đất (thêm ${AU_MAX_X} ô đấu giá).`);
   if ((F.inv[AU_TICKET] || 0) < 1) return no('Cần 🎟️ Vé mời đấu giá đất. Vé rơi khi thu hàng ở xưởng nhà hoặc nhận hàng ở xưởng làng.');
-  F.inv[AU_TICKET]--; if (F.inv[AU_TICKET] <= 0) delete F.inv[AU_TICKET]; F.au = { j: cur.d, p: Math.max(0, +(F.au && F.au.p) || 0) }; cur.r[id] = String(F.name || '').slice(0, 24);
-  return ok(`🎟️ Bạn đã vào phiên đấu giá ô đất hôm nay. Giá khởi điểm ${fmN(AU_MIN)} xu.`, { dg: cur });
+  F.inv[AU_TICKET]--; if (F.inv[AU_TICKET] <= 0) delete F.inv[AU_TICKET]; cur.r[id] = String(F.name || '').slice(0, 24); const n = Object.keys(cur.r).length;
+  return ok(`🎟️ Đã đăng ký đấu giá đất (giữ 1 vé). ${n >= AU_START_N ? (auInHours(cur, now) ? `Đủ ${AU_START_N} người, phiên ĐÃ BẮT ĐẦU, ra giá thôi!` : `Đủ ${AU_START_N} người, phiên bắt đầu lúc ${AU_OPEN_H}:00.`) : `Đang có ${n}/${AU_START_N} người, đủ ${AU_START_N} người phiên mới bắt đầu (qua ngày vẫn giữ chỗ, không tốn thêm vé).`}`, { dg: cur, ...(n === AU_START_N ? { news: [`🔨 Đấu giá đất: đã đủ ${AU_START_N} người đăng ký${auInHours(cur, now) ? ', phiên BẮT ĐẦU ra giá!' : `, phiên bắt đầu lúc ${AU_OPEN_H}:00.`}`] } : {}) });
 }
 export function auBid(F, id, dg, amt, now) {
-  const { cur } = auCur(dg, now); amt = Math.floor(+amt); if (!F.au || F.au.j !== cur.d) return no('Bạn chưa vào phiên hôm nay (cần 1 🎟️ vé mời).'); if (!auIsOpen(cur, now)) return no('Phiên đấu giá đang đóng.');
+  const { cur } = auCur(dg, now); amt = Math.floor(+amt); if (!cur.r[id]) return no('Bạn chưa đăng ký đấu giá (cần 1 🎟️ vé mời).'); if (!auReady(cur)) return no(`Chưa đủ ${AU_START_N} người đăng ký (đang ${Object.keys(cur.r).length}), phiên chưa bắt đầu.`); if (!auIsOpen(cur, now)) return no(`Phiên đấu giá chỉ ra giá từ ${AU_OPEN_H}:00 đến ${AU_CLOSE_H}:00.`); if (!F.au || F.au.j !== cur.d) F.au = { j: cur.d, p: 0 };
   const min = auMinBid(cur); if (cur.w === id) return no(`Bạn đang dẫn đầu với ${fmN(cur.b)} xu rồi.`); if (!(amt >= min)) return no(`Phải ra giá ít nhất ${fmN(min)} xu.`); if (amt > 1e8) return no('Giá quá lớn.');
   const held = Math.max(0, +F.au.p || 0), pay = amt - held; if (F.gold < pay) return no(`Lần này cần trừ thêm ${fmN(pay)} xu tiền mặt trong túi (đã trả ${fmN(held)} xu trước), bạn chỉ có ${fmN(Math.floor(F.gold))} xu. Tiền trong ngân hàng không dùng để đấu giá được.`);
   F.gold -= pay; F.au.p = amt; const prev = cur.n; cur.b = amt; cur.w = id; cur.n = String(F.name || '').slice(0, 24); cur.k = (cur.k || 0) + 1; if (cur.e - now < AU_EXT) cur.e = now + AU_EXT;
@@ -900,10 +904,10 @@ export function retireCrops(F) {   /* 18/12/2026 (chủ web đổi ý): KHÔNG q
   return plots.length || any ? { src, plots } : null;
 }
 /* 18/12/2026 (chủ web: "cây cấp 26 phát đi, ai chưa phát thì phát bù"): cây cấp 26–34 (NEW_CROPS_1218) tặng hạt khi ĐỦ CẤP, mỗi loại một lần (F.hs), HIGH_SEEDS = 3 hạt; người đã qua cấp đó từ trước được phát bù ngay lần vào game tới */
-export const HIGH_SEEDS = 3;   // chủ web: "từ cấp 26 tặng 3 hạt mỗi khi lên cấp thôi"
+export const HIGH_SEEDS = 3, HIGH_GIFT_LV = 26;   // chỉ cây cấp ≥ 26 mới tặng 3 hạt; cây cấp 11–25 phải nhặt/mua   // chủ web: "từ cấp 26 tặng 3 hạt mỗi khi lên cấp thôi"
 export function giveHighSeeds(F) {
   const n = HIGH_SEEDS, got = []; F.hs = F.hs && typeof F.hs === 'object' ? F.hs : {};
-  for (const k of NEW_CROPS_1218) { const C = CROPS[k]; if (!C || (F.lv || 1) < C.lv || F.hs[k]) continue; F.inv[k] = (F.inv[k] || 0) + n; F.hs[k] = 1; got.push(k); }
+  for (const k of NEW_CROPS_1218) { const C = CROPS[k]; if (!C || C.lv < HIGH_GIFT_LV || (F.lv || 1) < C.lv || F.hs[k]) continue; F.inv[k] = (F.inv[k] || 0) + n; F.hs[k] = 1; got.push(k); }
   return got.length ? { n, list: got } : null;
 }
 export function applyHelp(F, now) {
@@ -1105,7 +1109,7 @@ function balSort(F, keys, rnd) {
 }
 const balUse = (F, k) => { if (F.ob && F.ob.u && typeof F.ob.u === 'object') F.ob.u[k] = (F.ob.u[k] > 0 ? F.ob.u[k] : 0) + 1; };
 /* 18/12/2026 (góp ý người chơi Funkyydota, chủ web cho làm): trái cây trồng là CHẮC có nên đơn thường đòi NHIỀU trái cây (10–15 quả mỗi loại, cây cấp 26+ 6–10 quả), còn nguyên liệu rơi ngẫu nhiên đòi ÍT loại hơn (ORD_MAT_TYPES = 2, trước 3). Phần trái cây trả ĐÚNG giá bán (ORD_CROP_X = 1, trước 1,3): giao đơn chỉ lời hơn bán thẳng một chút nên tiền vào chậm lại, trái cây phải để dành giao đơn. Kinh nghiệm mỗi đơn giữ như cũ (ORD_CROP_PTS). */
-export const ORD_MAT_TYPES = 2, ORD_CROP_X = 1, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
+export const ORD_MAT_TYPES = 2, ORD_CROP_X = 1.12, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
 export const ordCropQty = (k, rnd) => (CROPS[k].lv >= 26 ? 5 + Math.floor(rnd() * 4) : 10 + Math.floor(rnd() * 6));
 export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
