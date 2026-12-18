@@ -447,7 +447,7 @@ async function srvLogin(name, pw) { if (!WURL) return; let r = await srvCall('/l
   if (r.s !== 200) throw new Error(r.j.m); ls.set(WTK, JSON.stringify({ id: r.j.id, token: r.j.token, exp: r.j.exp })); if (B.signIn) B.signIn(); }
 /* cú chạm THẬT gần nhất (trình duyệt tự đánh dấu isTrusted): nút bị bấm bằng mã lệnh thì không có. Gửi kèm để server ghi sổ dấu hiệu dùng tool, không gửi gì khác */
 let chamT = 0, chamP = ''; for (const ev of ['pointerdown', 'keydown', 'touchstart', 'change']) addEventListener(ev, e => { if (!e.isTrusted) return; chamT = Date.now(); chamP = e.clientX != null && (e.clientX || e.clientY) ? Math.round(e.clientX) + ',' + Math.round(e.clientY) : ''; }, { capture: true, passive: true });
-const khai = () => ({ z: Date.now() - chamT < 6000 ? 1 : 0, p: chamP });
+const khai = () => ({ z: (Date.now() - chamT < 6000 ? 1 : 0) + 10, p: chamP });   /* 18/12/2026: +10 = dấu "trang bản mới"; server chặn thao tác của trang cũ (không có dấu) để bắt tải lại một lần */
 function go(name, args, local) {
   if (!WURL) return local();
   const bgn = name === 'workerTick' || name === 'sync'; if (bgn) srvBg++; else srvUser++;
