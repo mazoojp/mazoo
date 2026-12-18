@@ -68,7 +68,7 @@
   .fc{position:relative;border:2px solid var(--line);border-radius:12px;padding:8px 4px 6px;text-align:center;background:var(--surf);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px} .fc .fe{font-size:26px;line-height:1.1} .fc .fn{font-size:12px;font-weight:700} .fc .fs{font-size:11px;color:var(--mute)} .fc .fk{position:absolute;top:3px;left:6px;font-size:10px;color:var(--mute)}
   .fc.run{border-color:#e08a1a;background:#fff4e0} .fc.done{border-color:#2f9e44;background:#e9f7ee} .fc.wait{border-color:#9aa6b2;background:#eef2f6} .fc.empty{border-style:dashed;border-color:#2f9e44;color:#2f9e44} .fc.empty .fe{font-size:28px;color:#2f9e44} .fc.lock{opacity:.55;border-style:dotted}
   .fc .fb{width:84%;height:6px;background:#0002;border-radius:4px;overflow:hidden;margin-top:3px} .fc .fb i{display:block;height:100%;background:#e08a1a} html[data-mode=dark] .fc.run{background:#4a3410} html[data-mode=dark] .fc.done{background:#16301f} html[data-mode=dark] .fc.wait{background:#242b33}
-  .list .it{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)} .list .it .m{flex:1 1 calc(100% - 52px);min-width:0} .list .it .m .note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer} .list .it .m .note.open{display:block;-webkit-line-clamp:unset} .list .it>button[data-a^=buy]:not(:disabled){background:#2f9e44;color:#fff;border-color:#2f9e44}
+  .list .it{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)} .list .it .m{flex:1 1 calc(100% - 72px);min-width:0} /* 19/12/2026: chừa chỗ icon ghép 2 emoji (Mứt dâu 🍓🫙) để chữ không rớt dòng */ .list .it .m .note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer} .list .it .m .note.open{display:block;-webkit-line-clamp:unset} .list .it>button[data-a^=buy]:not(:disabled){background:#2f9e44;color:#fff;border-color:#2f9e44}
   .list .it>button{flex:1 1 104px;min-height:42px;font-weight:600} .list .it>button.primary{flex-basis:100%}
   .pr{display:inline-block;background:#fff3c4;border:1px solid #e0c060;border-radius:999px;padding:0 9px;font-weight:700;font-size:12px;color:#7a5b00;white-space:nowrap} html[data-mode=dark] .pr{background:#4a3d12;border-color:#8a7425;color:#ffe08a}
   .cats{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 8px;margin:0 -2px;-webkit-overflow-scrolling:touch} .cats button{flex:0 0 auto;min-height:38px;padding:0 12px;border-radius:999px;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:4px} .cats button.on{background:#2f9e44;color:#fff;border-color:#2f9e44;font-weight:700} .cats button .n{background:#0001;border-radius:999px;padding:0 6px;font-size:11px} .cats button.on .n{background:#fff3}
@@ -201,7 +201,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=190';
+import * as R from './farm_rules.js?v=191';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}

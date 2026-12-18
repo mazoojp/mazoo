@@ -53,7 +53,7 @@ export const PRODUCTS = {   // sản phẩm chăn nuôi (nằm chung kho với n
 export const GOODS = {   // hàng chế biến ở xưởng
   cake: { n: 'Bánh kem', e: '🍰', price: 440 },
   cheese: { n: 'Phô mai', e: '🧀', price: 660 },
-  jam: { n: 'Mứt dâu', e: '🍯', price: 150 },
+  jam: { n: 'Mứt dâu', e: '🥤', price: 150 },   /* 19/12/2026 (chủ web: mứt dâu và mật ong 🍯 giống nhau; chủ chọn "lấy cái ly nước màu đỏ"): 🥤, máy nào cũng hiện */
   pie: { n: 'Bánh bí', e: '🥧', price: 350 },
   wine: { n: 'Rượu nho', e: '🍷', price: 1100 },
   gio: { n: 'Giò chả heo', e: '🥓', price: 1040 },   // 18/12/2026 (chủ web): 6 MÓN XƯỞNG MỚI dùng thịt heo, trứng, sữa, trái cây (cấp mở 26–32), mỗi món có một Xưởng Làng riêng (VF_G3)
@@ -1511,9 +1511,10 @@ export function buyFacUp(F, ft) {
 export const VF_MAT_RATIO = 1,   // 18/12/2026 (chủ web: tăng nguyên liệu): nguyên liệu mỗi suất trị giá = VF_MAT_RATIO × số xu (trước là 0,5)
   VF_PART_XU = 2000, VF_SLOTS = 12, VF_MAX_PER = Math.floor(VF_SLOTS / 3), VF_DAYS = 3, VF_RATE = 0.33, VF_MAX_DAYS = 10;   // mỗi ngày giao 33% số món (làm tròn lên) ⇒ với số món hiện có (16–35) giao hết đúng trong 3 ngày   // 18/12/2026 (chủ web: "trong 3 ngày thôi"): xưởng giao hết hàng trong VF_DAYS = 3 ngày (mỗi ngày 1/3 số món, làm tròn lên)
 /* 18/12/2026 (chủ web): mỗi xưởng một cấp mở: Mứt cấp 8, Bánh cấp 10, Sữa cấp 12 (lv = cấp người chơi tối thiểu để mua suất) */
-export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 160 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 240 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 320 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 14, xu: 8000, xpd: 420 },
-  mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 160 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 240 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 320 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 14, xu: 8000, xpd: 420 },
-  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 30, xu: 10000, xpd: 40 }, flan: { n: 'Xưởng Bánh flan', e: '🍮', goods: ['flan'], lv: 30, xu: 8000, xpd: 40 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 30, xu: 12000, xpd: 40 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 30, xu: 12000, xpd: 40 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 30, xu: 20000, xpd: 48 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 30, xu: 30000, xpd: 48 } };
+export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 80 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 120 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 160 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 14, xu: 8000, xpd: 208 },
+  mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 80 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 120 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 160 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 14, xu: 8000, xpd: 208 },
+  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 30, xu: 10000, xpd: 20 }, flan: { n: 'Xưởng Bánh flan', e: '🍮', goods: ['flan'], lv: 30, xu: 8000, xpd: 20 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 30, xu: 12000, xpd: 20 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 30, xu: 12000, xpd: 20 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 30, xu: 20000, xpd: 24 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 30, xu: 30000, xpd: 24 } };
+/* 19/12/2026 (chủ web "giảm kinh nghiệm xưởng", "xưởng làng cũng giảm luôn"): xpd còn 1/2: Mứt 80, Bánh 120, Sữa 160, Rượu 208; Làng 3: 20/24. */
 /* 18/12/2026 lần 2 (chủ web "hạ chừa 1/3 kinh nghiệm hiện tại"): xpd còn 1/3 mức 1/2 ở trên, chọn số chia hết cho 4 (suất nhỏ = 1/4, khỏi lệch khi làm tròn): Mứt 160, Bánh 240, Sữa 320, Rượu 420; Làng 3: 40/48. */
 /* 18/12/2026 (chủ web "chỉnh cho thấp xuống"): kinh nghiệm mọi Xưởng Làng còn 1/2 (Mứt 500, Bánh 750, Sữa 1.000, Rượu 1.250; Làng 3: 125/150). */
 /* xpd của Xưởng Làng 3 để THẤP (250–300): một người giữ tối đa 4 phần × 6 xưởng nên 2.500–3.000 như lúc đầu là 64.000 kinh nghiệm/ngày = 7 cấp mỗi ngày ở cấp 30 */
