@@ -17,38 +17,23 @@ export const GROW_FLOOR = 0.3;   // 17/12/2026 (chủ web): cộng mọi thứ (
 export const WATER_MAX = 3, WATER_CUT = 0.08;   // mỗi lần tưới rút 8% thời gian lớn
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 
+/* 18/12/2026 (chủ web: "tìm cây ít ai trồng, ít tác dụng bỏ đi" … "chừa lại 8 cây cần nhất thôi", "thời gian trồng tự tính lại cho hợp lý"): CHỈ BỎ CÂY DƯỚI CẤP 26 (chủ web cùng ngày: "giảm thêm 3 loại trái cây", "đảm bảo có 2 loại cây cho người mới", "chỉ bỏ những cây dưới cấp 25, cây cấp 26 trở đi giữ nguyên"): còn 12 cây = cà rốt + ngô (cùng cấp 1, cho người mới) + 5 cây nguyên liệu xưởng (dâu, bí, khoai, nho, cam, cấp 2–16) + 5 cây cấp 26–34 giữ nguyên. 18 cây bỏ nằm ở RETIRED_CROPS. Cây cấp 2–16: giờ chín, sản lượng, kinh nghiệm tính lại theo mức lãi mỗi giờ của cấp mới (giá bán mỗi quả giữ nguyên). */
 export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi cây: cây ngắn hợp người chơi nhiều, cây dài hợp người ít vào (cây dài lãi nhỉnh hơn một chút)
   carrot: { n: 'Cà rốt', e: '🥕', lv: 1, seed: 12, grow: 5 * MIN, y: 3, price: 3, xp: 1 },
+  corn: { n: 'Ngô', e: '🌽', lv: 1, seed: 28, grow: 30 * MIN, y: 7, price: 7, xp: 4 },
   strawberry: { n: 'Dâu tây', e: '🍓', lv: 2, seed: 24, grow: 15 * MIN, y: 4, price: 6, xp: 2 },
-  corn: { n: 'Ngô', e: '🌽', lv: 3, seed: 28, grow: 30 * MIN, y: 7, price: 7, xp: 4 },
-  tomato: { n: 'Cà chua', e: '🍅', lv: 4, seed: 36, grow: 45 * MIN, y: 8, price: 9, xp: 5 },
-  melon: { n: 'Dưa hấu', e: '🍉', lv: 5, seed: 48, grow: 1 * HOUR, y: 8, price: 12, xp: 6 },
-  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 6, seed: 80, grow: 2 * HOUR, y: 10, price: 20, xp: 10 },
-  eggplant: { n: 'Cà tím', e: '🍆', lv: 7, seed: 128, grow: 3 * HOUR, y: 10, price: 32, xp: 16 },
-  sunflower: { n: 'Hướng dương', e: '🌻', lv: 8, seed: 156, grow: 4 * HOUR, y: 12, price: 39, xp: 20 },
-  potato: { n: 'Khoai tây', e: '🥔', lv: 9, seed: 208, grow: 5 * HOUR, y: 12, price: 52, xp: 26 },
-  broccoli: { n: 'Cà phê', e: '☕', lv: 10, seed: 272, grow: 6 * HOUR, y: 12, price: 68, xp: 34 },
-  grape: { n: 'Nho tím', e: '🍇', lv: 11, seed: 340, grow: 7 * HOUR, y: 12, price: 85, xp: 43 },
-  apple: { n: 'Táo vàng', e: '🍎', lv: 12, seed: 420, grow: 8 * HOUR, y: 12, price: 105, xp: 53 },
-  orange: { n: 'Cam sành', e: '🍊', lv: 13, seed: 472, grow: 9 * HOUR, y: 13, price: 118, xp: 59 },
-  pineapple: { n: 'Dứa mật', e: '🍍', lv: 14, seed: 568, grow: 10 * HOUR, y: 13, price: 142, xp: 71 },
-  banana: { n: 'Chuối ngự', e: '🍌', lv: 15, seed: 628, grow: 11 * HOUR, y: 14, price: 157, xp: 79 },
-  mango: { n: 'Xoài kim cương', e: '🥭', lv: 16, seed: 744, grow: 12 * HOUR, y: 14, price: 186, xp: 93 },
-  coconut: { n: 'Dừa xiêm', e: '🥥', lv: 17, seed: 796, grow: 13 * HOUR, y: 15, price: 199, xp: 100 },
-  peach: { n: 'Đào tiên', e: '🍑', lv: 18, seed: 912, grow: 14 * HOUR, y: 15, price: 228, xp: 114 },
-  pear: { n: 'Lê ngọc', e: '🍐', lv: 19, seed: 1036, grow: 15 * HOUR, y: 15, price: 259, xp: 130 },
-  kiwi: { n: 'Kiwi vàng', e: '🥝', lv: 20, seed: 1096, grow: 16 * HOUR, y: 16, price: 274, xp: 137 },
-  cherry: { n: 'Anh đào', e: '🍒', lv: 21, seed: 1236, grow: 17 * HOUR, y: 16, price: 309, xp: 154 },
-  lemon: { n: 'Chanh vàng', e: '🍋', lv: 22, seed: 1388, grow: 18 * HOUR, y: 16, price: 347, xp: 174 },
-  honeydew: { n: 'Dưa lê', e: '🍈', lv: 23, seed: 1460, grow: 19 * HOUR, y: 17, price: 365, xp: 182 },
-  avocado: { n: 'Bơ sáp', e: '🥑', lv: 24, seed: 1628, grow: 20 * HOUR, y: 17, price: 407, xp: 204 },
-  greenapple: { n: 'Táo ngọc', e: '🍏', lv: 25, seed: 1812, grow: 21 * HOUR, y: 17, price: 453, xp: 226 },
-  blueberry: { n: 'Việt quất', e: '🫐', lv: 26, seed: 1860, grow: 22 * HOUR, y: 18, price: 465, xp: 233 },   // 18/12/2026 (chủ web): 5 CÂY MỚI cấp 26–34 (cách 2 cấp), giờ chín tối đa 24 giờ, hạt = 4 × giá, xp = giá/2, lãi/giờ/ô tăng ~6%/cấp
-  chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 28, seed: 2280, grow: 24 * HOUR, y: 18, price: 570, xp: 285 },
-  olive: { n: 'Ô liu', e: '🫒', lv: 30, seed: 2400, grow: 24 * HOUR, y: 19, price: 600, xp: 300 },
-  peanut: { n: 'Đậu phộng vàng', e: '🥜', lv: 32, seed: 2700, grow: 24 * HOUR, y: 19, price: 675, xp: 338 },
-  lotus: { n: 'Sen vàng', e: '🪷', lv: 34, seed: 2840, grow: 24 * HOUR, y: 20, price: 710, xp: 355 },
+  pumpkin: { n: 'Bí ngô', e: '🎃', lv: 5, seed: 80, grow: 1 * HOUR, y: 5, price: 20, xp: 6 },
+  potato: { n: 'Khoai tây', e: '🥔', lv: 8, seed: 208, grow: 150 * MIN, y: 6, price: 52, xp: 12 },
+  grape: { n: 'Nho tím', e: '🍇', lv: 12, seed: 340, grow: 5 * HOUR, y: 9, price: 85, xp: 33 },
+  orange: { n: 'Cam sành', e: '🍊', lv: 16, seed: 472, grow: 9 * HOUR, y: 17, price: 118, xp: 70 },
+  blueberry: { n: 'Việt quất', e: '🫐', lv: 26, seed: 1860, grow: 10 * HOUR, y: 8, price: 465, xp: 106 },   // 18/12/2026 (chủ web): 5 cây cấp 26–34 giữ lại khi bỏ bớt cây; đủ cấp thì tặng 3 hạt (giveHighSeeds). Chủ web: "giảm giờ cho các cây cấp cao, thời gian tăng đều": chín 10/11/12/13/14 giờ (trước 22–24), số quả và kinh nghiệm chỉnh để lãi mỗi giờ như cũ
+  chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 28, seed: 2280, grow: 11 * HOUR, y: 8, price: 570, xp: 131 },
+  olive: { n: 'Ô liu', e: '🫒', lv: 30, seed: 2400, grow: 12 * HOUR, y: 10, price: 600, xp: 150 },
+  peanut: { n: 'Đậu phộng vàng', e: '🥜', lv: 32, seed: 2700, grow: 13 * HOUR, y: 10, price: 675, xp: 183 },
+  lotus: { n: 'Sen vàng', e: '🪷', lv: 34, seed: 2840, grow: 14 * HOUR, y: 12, price: 710, xp: 207 },
 };
+/* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
+export const RETIRED_CROPS = { peach: { n: 'Đào tiên', e: '🍑', price: 228, y: 15, pool: ['honey', 'herb'] }, pear: { n: 'Lê ngọc', e: '🍐', price: 259, y: 15, pool: ['honey', 'mushroom'] }, lemon: { n: 'Chanh vàng', e: '🍋', price: 347, y: 16, pool: ['chili', 'oil'] }, tomato: { n: 'Cà chua', e: '🍅', price: 9, y: 8, pool: ['chili', 'herb'] }, melon: { n: 'Dưa hấu', e: '🍉', price: 12, y: 8, pool: ['flour', 'mushroom'] }, eggplant: { n: 'Cà tím', e: '🍆', price: 32, y: 10, pool: ['chili', 'herb'] }, sunflower: { n: 'Hướng dương', e: '🌻', price: 39, y: 12, pool: ['oil', 'honey'] }, broccoli: { n: 'Cà phê', e: '☕', price: 68, y: 12, pool: ['mushroom', 'chili'] }, apple: { n: 'Táo vàng', e: '🍎', price: 105, y: 12, pool: ['mushroom', 'herb'] }, pineapple: { n: 'Dứa mật', e: '🍍', price: 142, y: 13, pool: ['oil', 'herb'] }, banana: { n: 'Chuối ngự', e: '🍌', price: 157, y: 14, pool: ['honey', 'flour'] }, mango: { n: 'Xoài kim cương', e: '🥭', price: 186, y: 14, pool: ['mushroom', 'chili'] }, coconut: { n: 'Dừa xiêm', e: '🥥', price: 199, y: 15, pool: ['oil', 'flour'] }, kiwi: { n: 'Kiwi vàng', e: '🥝', price: 274, y: 16, pool: ['herb', 'chili'] }, cherry: { n: 'Anh đào', e: '🍒', price: 309, y: 16, pool: ['herb', 'flour'] }, honeydew: { n: 'Dưa lê', e: '🍈', price: 365, y: 17, pool: ['honey', 'flour'] }, avocado: { n: 'Bơ sáp', e: '🥑', price: 407, y: 17, pool: ['oil', 'mushroom'] }, greenapple: { n: 'Táo ngọc', e: '🍏', price: 453, y: 17, pool: ['mushroom', 'chili'] } };
 /* 17/12/2026 (chủ web): THÊM CÂY CHO MỌI CẤP TỪ 7 ĐẾN 16 (trước đây thiếu cấp 7, 9, 10, 11, 13, 14, 15). Lãi mỗi giờ mỗi ô tăng đều theo cấp (cà tím ~73 xu/giờ … chuối ~572 xu/giờ). NEW_CROPS_1217 = cây mới để tặng giống bù một lần cho người đã qua cấp đó. */
 export const NEW_CROPS_1217 = ['eggplant', 'potato', 'broccoli', 'grape', 'orange', 'pineapple', 'banana'];
 export const PRODUCTS = {   // sản phẩm chăn nuôi (nằm chung kho với nông sản)
@@ -88,9 +73,9 @@ export const RECIPES = {
   gio: { need: { pork: 6, duckegg: 6 }, time: 340 * MIN, lv: 30 },   // lv = cấp tối thiểu để làm món này (xưởng nhà) và để món vào đơn hàng
   flan: { need: { milk: 4, duckegg: 10 }, time: 225 * MIN, lv: 30 },
   bbao: { need: { pork: 4, egg: 6, potato: 6 }, time: 340 * MIN, lv: 30 },
-  kem: { need: { milk: 6, peach: 4 }, time: 450 * MIN, lv: 30 },
-  tiec: { need: { pork: 8, duckegg: 8, orange: 4, lemon: 2 }, time: 450 * MIN, lv: 30 },
-  hqua: { need: { cherry: 3, lemon: 3, honeydew: 3, pear: 3 }, time: 450 * MIN, lv: 30 },
+  kem: { need: { milk: 6, orange: 8 }, time: 450 * MIN, lv: 30 },
+  tiec: { need: { pork: 8, duckegg: 8, orange: 10 }, time: 450 * MIN, lv: 30 },
+  hqua: { need: { orange: 16, grape: 22 }, time: 450 * MIN, lv: 30 },
 };
 export const FACTORY = [20000, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 40000].map(cost => ({ cost }));   // cấp N = N ô xếp hàng (làm lần lượt từng món), tối đa 9; càng nhiều ô giá mở càng cao (17/12/2026, chủ web: trước chỉ 3 ô)
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
@@ -217,10 +202,10 @@ const sellable = c => !!THING[c] && !THING[c].hidden;
 export const PENS = {
   hen: { n: 'Chuồng gà', a: 'Gà', e: '🐔', lv: 6, unlock: 7000, buy: 50, capMax: 8, prod: 'egg', every: 15 * MIN, store: 8, feed: { carrot: 30 * MIN, corn: 90 * MIN } },
   duck: { n: 'Chuồng vịt', a: 'Vịt', e: '🦆', lv: 8, unlock: 14000, buy: 120, capMax: 8, prod: 'duckegg', every: 25 * MIN, store: 6, feed: { strawberry: 40 * MIN, corn: 100 * MIN } },
-  pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', lv: 10, unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { tomato: 60 * MIN, melon: 2 * HOUR } },
+  pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', lv: 10, unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { corn: 60 * MIN, pumpkin: 2 * HOUR } },
   cow: { n: 'Chuồng bò', a: 'Bò', e: '🐄', lv: 12, unlock: 100000, buy: 600, capMax: 5, prod: 'milk', every: 30 * MIN, store: 4, feed: { corn: 60 * MIN, pumpkin: 3 * HOUR } },
-  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 30, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { pumpkin: 3 * HOUR, melon: 90 * MIN } },
-  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { sunflower: 12 * HOUR, apple: 12 * HOUR } },
+  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 30, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { potato: 3 * HOUR, pumpkin: 90 * MIN } },
+  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { grape: 12 * HOUR, orange: 12 * HOUR } },
 };
 /* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25; giảm xu gà 10.000→7.000, vịt 20.000→14.000), VÀ người chơi phải BẤM "Mở chuồng" (openPen) mới được mở, không tự mở. F.po = { gà: 1, … } là các chuồng đã mở. Người chơi cũ: chuồng đã được mở theo luật cũ (F.ms) hoặc đang nuôi thì tự ghi vào F.po một lần khi tải (migrate trong norm). */
 export const canOpenPen = (F, kind) => !!PENS[kind] && (F.earn || 0) >= PENS[kind].unlock && (F.lv || 1) >= PENS[kind].lv;
@@ -254,9 +239,9 @@ const CATCHABLE = new Set(['dogsteal', 'stasteal', 'steal', 'egg', 'duckegg', 'p
 export const isCatchable = k => CATCHABLE.has(k);
 
 export const NPCS = [
-  { id: 'npc_ba', name: 'Bác Ba (người máy)', lv: 5, dog: true, off: 0, crops: ['carrot', 'corn', 'tomato'], pens: { hen: 4 } },
+  { id: 'npc_ba', name: 'Bác Ba (người máy)', lv: 5, dog: true, off: 0, crops: ['carrot', 'corn', 'strawberry'], pens: { hen: 4 } },
   { id: 'npc_tu', name: 'Cô Tư (người máy)', lv: 4, dog: false, off: 7 * MIN, crops: ['strawberry', 'carrot', 'corn'], pens: { hen: 3 } },
-  { id: 'npc_nam', name: 'Chú Năm (người máy)', lv: 7, dog: true, off: 13 * MIN, crops: ['tomato', 'melon', 'corn'], pens: { hen: 4, pig: 2, cow: 2 } },
+  { id: 'npc_nam', name: 'Chú Năm (người máy)', lv: 7, dog: true, off: 13 * MIN, crops: ['corn', 'pumpkin', 'potato'], pens: { hen: 4, pig: 2, cow: 2 } },
 ];
 
 /* Kinh nghiệm để lên cấp: dưới cấp 10 như cũ ((cấp−1)²·20). Từ cấp 10 mỗi cấp cần nhiều hơn hẳn: 2000 xp để lên cấp 11, mỗi cấp sau tăng thêm 8% (≈ 1 cấp/ngày với người chơi đều tay). Chỉnh ở đây. */
@@ -316,7 +301,7 @@ export const activeNotes = (F, now) => fxOn(F, 'note', e => now - (e.t || 0) < N
 export const NOTE_CAP = 40;
 
 /* ---- trạng thái một ô ---- */
-export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (1 - (p.b ? BOOST_CUT : p.sq ? SPEED2_CUT : p.sp ? SPEED_CUT : 0)) * (p.sm || 1) * (p.dm || 1); return CROPS[p.c].grow * Math.max(GROW_FLOOR, f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
+export const growMs = p => { const f = (1 - WATER_CUT * Math.min(WATER_MAX, p.w || 0)) * (1 - (p.b ? BOOST_CUT : p.sq ? SPEED2_CUT : p.sp ? SPEED_CUT : 0)) * (p.sm || 1) * (p.dm || 1); return ((CROPS[p.c] || {}).grow || 0) * Math.max(GROW_FLOOR, f); };   // p.sm = giảm do TƯỢNG đang chưng lúc gieo; p.dm = giảm do CHÓ CÀY lúc gieo (có chó cày thì tổng hệ số tối thiểu 0,3)
 export const ripeAt = p => p.at + growMs(p);
 export const hasBug = (i, p, now, F) => bugCount(i, p, now, F) > 0;
 export function plotState(F, i, now) {
@@ -330,7 +315,7 @@ export const stolenOn = (F, i) => Object.values(F.st['p' + i] || {}).reduce((a, 
 /* 17/12/2026 (chủ web): cây càng cao cấp thì phân bón càng ít tác dụng: FERT_YIELD ở cây cấp 1, mỗi cấp cây bớt 0,5% (17/12/2026, chủ web: trước đây 1%). p.f = 2: bón theo luật này; p.f = 1: ô đã bón từ trước, giữ nguyên 30% như lúc bón */
 export const fertRate = c => Math.max(0.05, FERT_YIELD - 0.005 * (CROPS[c].lv - 1));
 export const fertMore = c => Math.max(1, Math.round(CROPS[c].y * fertRate(c)));
-export const fullYield = p => { const y = CROPS[p.c].y; return y + (p.f === 1 ? Math.max(1, Math.round(y * FERT_YIELD)) : p.f ? fertMore(p.c) : 0); };
+export const fullYield = p => { const y = (CROPS[p.c] || {}).y || 0; return y + (p.f === 1 ? Math.max(1, Math.round(y * FERT_YIELD)) : p.f ? fertMore(p.c) : 0); };
 export const baseYield = (F, i, now) => { const p = F.p['p' + i]; if (!p) return 0; const y0 = fullYield(p), y = pooHit(F, i, p) ? Math.max(1, Math.floor(y0 * (1 - POO_CUT))) : y0; return Math.max(1, y - bugCount(i, p, now, F)); };
 export const capSteal = y => Math.max(1, Math.floor(y * 0.4));   // dùng cho CHUỒNG (trứng, sữa): tối đa 40%
 /* 16/12/2026 (chủ web chốt): ô CÂY bị trộm cho tới khi chủ vườn chỉ còn thu được đúng 1 cây (thấp nhất là 1, không bao giờ về 0). Mỗi lần trộm lấy ĐÚNG 1 quả của 1 ô (takeOne = 1) và mỗi người chỉ trộm một lần trên một ô. */
@@ -373,7 +358,7 @@ export function giveLevelSeeds(F) {
 /* 17/12/2026 (chủ web): 7 CÂY MỚI (cấp 7, 9, 10, 11, 13, 14, 15) KHÔNG được tặng giống khi lên cấp. Hạt giống chỉ có từ: (1) HỘP QUÀ 5 giờ sáng (5 người đầu), (2) TRÚNG LÔ ĐỀ, (3) XE HẠT GIỐNG chạy ngang chợ 3 lần mỗi ngày. Mỗi lần được 1 hạt (1 cây dùng làm giống) của loại MÀ MÌNH ĐỦ CẤP trồng. */
 export const NEW_CROPS_1217B = ['coconut', 'peach', 'pear', 'kiwi', 'cherry', 'lemon', 'honeydew', 'avocado', 'greenapple'];
 export const NEW_CROPS_1218 = ['blueberry', 'chestnut', 'olive', 'peanut', 'lotus'];   // 18/12/2026: cây cấp 26–34, không tặng hạt khi lên cấp (hộp quà 5 giờ, lô đề, xe hạt giống như 9 cây trước)   // 17/12: cây cấp 17–25 (giờ chín 13–21 giờ, nới trần 12 giờ theo chủ web)
-export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B, ...NEW_CROPS_1218];
+export const NEW_SEED_CROPS = [...NEW_CROPS_1217, ...NEW_CROPS_1217B, ...NEW_CROPS_1218].filter(k => CROPS[k]);   // 18/12/2026: bỏ cây đã xoá
 export const seedables = F => NEW_SEED_CROPS.filter(k => CROPS[k] && CROPS[k].lv <= ((F && F.lv) || 1));
 /* 18/12 (chủ web): hạt giống từ hộp quà, lô đề và thùng xe bốc trong MỌI cây mới, kể cả cấp cao hơn người nhận (ai cũng có cơ hội nhận hạt tốt), nhưng phải đủ cấp mới TRỒNG được (plant kiểm cấp) */
 export function giveRareSeed(F, rnd = Math.random, grade = 0) { let ks = NEW_SEED_CROPS.filter(k => CROPS[k]).sort((a, b) => CROPS[a].lv - CROPS[b].lv); if (grade >= 1 && grade < GIFT_SLOTS) ks = ks.slice(0, Math.max(1, Math.ceil(ks.length * (grade + 1) / (GIFT_SLOTS + 1)))); const k = ks[Math.floor(rnd() * ks.length)]; F.inv[k] = (F.inv[k] || 0) + 1; return k; }
@@ -530,12 +515,12 @@ export const matProfile = (F, now = Date.now()) => { const a = matPerm(matSeed(F
 /* mỗi cây chỉ rơi những nguyên liệu hợp lý với nó; trong nhóm đó vẫn chia nhiều/vừa/ít theo hồ sơ từng người */
 /* 16/12/2026 (chủ web): CÂN LẠI để MỖI nguyên liệu có tổng rơi kỳ vọng bằng nhau (~12,3) trên cả tất cả cây, và cũng đều theo từng nhóm cấp (≤10, 11–16, ≥17); tìm bằng tối ưu hoá, giữ 13/25 cây như cũ. */
 export const CROP_MATS = {
-  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'herb'], corn: ['flour', 'oil'], tomato: ['chili', 'herb'], melon: ['flour', 'mushroom'], pumpkin: ['honey', 'flour', 'oil'], sunflower: ['oil', 'honey'], apple: ['mushroom', 'herb'], mango: ['mushroom', 'chili'], eggplant: ['chili', 'herb'], potato: ['flour', 'oil'], broccoli: ['mushroom', 'chili'], grape: ['oil', 'chili'], orange: ['honey', 'flour'], pineapple: ['oil', 'herb'], banana: ['honey', 'flour'], coconut: ['oil', 'flour'], peach: ['honey', 'herb'], pear: ['honey', 'mushroom'], kiwi: ['herb', 'chili'], cherry: ['herb', 'flour'], lemon: ['chili', 'oil'], honeydew: ['honey', 'flour'], avocado: ['oil', 'mushroom'], greenapple: ['mushroom', 'chili'], blueberry: ['honey', 'flour'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'mushroom']
-};
+  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil'], potato: ['mushroom', 'flour'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili']
+};   // 18/12/2026 (chủ web hỏi đã chia đều chưa): mỗi nguyên liệu 4–5 cây rơi (ớt bột trước chỉ 3)
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
-export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, tomato: 0.40, melon: 0.55, pumpkin: 0.70, sunflower: 0.85, apple: 1, mango: 1, eggplant: 0.8, potato: 0.9, broccoli: 0.95, grape: 1, orange: 1, pineapple: 1, banana: 1, coconut: 1, peach: 1, pear: 1, kiwi: 1, cherry: 1, lemon: 1, honeydew: 1, avocado: 1, greenapple: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1 };
+export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 1.8, strawberry: 2.7, corn: 1.3, tomato: 1.3, melon: 2.4, pumpkin: 2.1, sunflower: 2.3, apple: 2.8, mango: 3.3, eggplant: 2.3, potato: 2.6, broccoli: 2.7, grape: 2.8, orange: 3, pineapple: 3.1, banana: 3.2, coconut: 3.4, peach: 3.5, pear: 3.6, kiwi: 3.7, cherry: 3.8, lemon: 3.9, honeydew: 4, avocado: 4.1, greenapple: 4.2, blueberry: 4.3, chestnut: 4.4, olive: 4.5, peanut: 4.6, lotus: 4.7 };   // 17/12/2026 (chủ web): TRẢ TỈ LỆ RƠI NGUYÊN LIỆU VỀ BÌNH THƯỜNG (đã nhân đôi lại bản giảm 50%); trước bản giảm 50% là các giá trị này   // 17/12 (chủ web): GIẢM THÊM 50% số nguyên liệu rơi mỗi lần thu
+export const MATS_E = { carrot: 1.2, strawberry: 1.44, corn: 1.68, pumpkin: 1.84, potato: 2, grape: 2.6, orange: 4.86, blueberry: 5.6, chestnut: 6.38, olive: 7.2, peanut: 8.06, lotus: 8.96 };   // 18/12/2026 (chủ web: "ngô với dâu tây tỉ lệ ngược, trồng nhanh mà rớt nhiều hơn"): nguyên liệu mỗi giờ mỗi ô tăng đều theo độ dài cây: cà rốt 0,30 → dâu 0,36 → ngô 0,42 → bí 0,46 → khoai 0,50 → nho 0,52 → cam 0,54 → việt quất 0,56 … sen vàng 0,64 (cây dưới 4 giờ vẫn bị chia theo MATS_FULL_H)
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
@@ -638,14 +623,16 @@ export const VIP_RUSH_MS = 6 * HOUR;
 export const RUSH_TIERS = [[5, 0.10], [15, 0.20], [25, 0.40]], RUSH_MIN = 50, RUSH_DAILY = RUSH_TIERS[RUSH_TIERS.length - 1][0], RUSH_PCT = RUSH_TIERS[0][1], RUSH_PCT2 = RUSH_TIERS[1][1], RUSH_FIRST = RUSH_TIERS[0][0];   // 17/12/2026 (chủ web): tối đa 25 lần/ngày; PHÍ SHIP HỎA TỐC theo GIÁ TRỊ ĐƠN và theo số lần trong ngày: lần 1–5 thu 10%, lần 6–15 thu 20%, lần 16–25 thu 40% tiền thưởng của đơn của đơn đang giao, tối thiểu RUSH_MIN xu; không cần mua phiếu trước, phiếu cũ còn trong kho thì dùng trước (miễn phí)
 export const rushUsed = (F, now) => (F.rq && F.rq.d === dayOf(now) ? (+F.rq.n || 0) : 0);
 export const rushPct = (F, now) => { const n = rushUsed(F, now); return (RUSH_TIERS.find(([upTo]) => n < upTo) || RUSH_TIERS[RUSH_TIERS.length - 1])[1]; };
-export const rushFee = (F, which, now) => { const B = ensureOrders(F, now), o = which === 'vip' ? (B.vs && B.vs.o) : (B.sh && B.sh.o); return Math.max(RUSH_MIN, Math.round(Math.max(0, Math.floor(+(o && o.gold)) || 0) * rushPct(F, now))); };
+/* 18/12/2026 (chủ web: "thêm phí cố định 500"): phí ship hỏa tốc = RUSH_BASE xu cố định + % tiền thưởng của đơn */
+export const RUSH_BASE = 500;
+export const rushFee = (F, which, now) => { const B = ensureOrders(F, now), o = which === 'vip' ? (B.vs && B.vs.o) : (B.sh && B.sh.o); return RUSH_BASE + Math.max(RUSH_MIN, Math.round(Math.max(0, Math.floor(+(o && o.gold)) || 0) * rushPct(F, now))); };
 export function useRush(F, which, now, rnd = Math.random) {
   if (rushUsed(F, now) >= RUSH_DAILY) return no(`Hôm nay đã ship hỏa tốc đủ ${RUSH_DAILY} lần, các đơn sau chỉ giao thường (${Math.round(ORDER_SHIP_MS / MIN)} phút), mai dùng hỏa tốc tiếp nhé.`);
   const I = ITEMS.rush, key = ITEM_PFX + 'rush'; if (F.lv < I.lv) return no(`Cần cấp ${I.lv} mới ship hỏa tốc được.`);
   const B = ensureOrders(F, now), vip = which === 'vip';
   if (vip) { const vs = B.vs; if (!vs || now >= (+vs.t || 0) + VIP_SHIP_MS) return no('Không có đơn VIP nào đang giao.'); }
   else { const sh = B.sh; if (!sh || now >= (+sh.t || 0) + ORDER_SHIP_MS) return no('Không có đơn thường nào đang giao.'); }
-  const stock = (F.inv[key] || 0) > 0, fee = stock ? 0 : rushFee(F, vip ? 'vip' : 'order', now); if (!stock && F.gold < fee) return no(`Phí ship hỏa tốc đơn này là ${fee} xu (${Math.round(rushPct(F, now) * 100)}% giá trị đơn), bạn chưa đủ xu.`);
+  const stock = (F.inv[key] || 0) > 0, fee = stock ? 0 : rushFee(F, vip ? 'vip' : 'order', now); if (!stock && F.gold < fee) return no(`Phí ship hỏa tốc đơn này là ${fee} xu (${RUSH_BASE} xu + ${Math.round(rushPct(F, now) * 100)}% giá trị đơn), bạn chưa đủ xu.`);
   if (stock) { F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; } else F.gold -= fee;
   F.rq = { d: dayOf(now), n: rushUsed(F, now) + 1 };
   if (vip) { B.vs.t = (+B.vs.t || 0) - VIP_RUSH_MS; return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu cũ)'}: đơn VIP được rút ngắn 6 giờ (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ).`); }
@@ -890,11 +877,35 @@ export function helpPlant(V, M, i, c, myId, now) {
   return ok(`🌱 Bạn trồng giúp ${C.n} ${C.e} ở ô ${i + 1} của ${V.name}, trừ 1 ${C.n} trong kho của bạn.`, { hp: { c, i, by: myId, bn: M.name, p: 0, u: 1, t: now }, log: { key, entry } });
 }
 /* Chủ vườn áp dụng các yêu cầu trồng giúp: ô còn trống thì gieo (tính giờ lớn từ lúc khách trồng), ô đã có cây thì hoàn tiền hạt cho khách. */
+/* 18/12/2026 (chủ web: "cây bị bỏ đang trồng thì chỉ nhận nguyên liệu của cây đó, quả trong kho chuyển thành nguyên liệu rơi tương ứng, tỉ lệ tự tính cho đúng"): ĐỔI THEO GIÁ (chỉ RETIRE_RATE = 15% giá trị, chủ web cho giảm): giá trị = số quả × giá thị trấn của cây × 15%, chia đều cho các loại nguyên liệu cây đó rơi, rồi chia cho giá thị trấn của từng loại nguyên liệu (MATS[].price, làm tròn xuống). Ô đang trồng tính như đã thu xong một vụ (sản lượng của cây) rồi đổi luôn, ô trống ra. Tin rao chợ, tin rao mua của cây đã bỏ: gỡ, trả đồ/xu rồi đổi. Đơn thường/đơn VIP đòi cây đã bỏ: đổi đơn khác. Gọi mỗi lần server chốt (an toàn khi gọi nhiều lần). */
+/* 18/12/2026 (chủ web: "tỉ lệ chuyển đổi cho mấy loại bị xoá giảm lại"): chỉ đổi RETIRE_RATE = 15% giá trị (cả làng giữ ~2,1 triệu xu cây sẽ bỏ, đổi đủ giá sẽ ra ~85.000 nguyên liệu làm nguyên liệu mất giá) */
+export const RETIRE_RATE = 0.15;   // chủ web: "giảm nữa đi" (30% → 15%)
+/* chủ web: "cùng số mỗi loại": mỗi loại nguyên liệu của cây nhận CÙNG SỐ CÁI = giá trị (× RETIRE_RATE) ÷ tổng giá thị trấn các loại đó (có phần lẻ, làm tròn xuống ở cuối) */
+export const retireValue = (k, q) => { const D = RETIRED_CROPS[k]; if (!D || !(q > 0)) return {}; const each = q * D.price * RETIRE_RATE / D.pool.reduce((a, m) => a + MATS[m].price, 0), o = {}; for (const m of D.pool) o[m] = each; return o; };
+export function retireCrops(F) {
+  const R0 = RETIRED_CROPS, val = {}, src = {}; let any = false; const add = (k, q) => { if (!(q > 0)) return; src[k] = (src[k] || 0) + q; for (const [m, v] of Object.entries(retireValue(k, q))) val[m] = (val[m] || 0) + v; };
+  for (const [sl, m] of Object.entries(F.ml || {})) if (m && R0[m.c]) { if (!delist(F, sl).ok) { F.inv[m.c] = (F.inv[m.c] || 0) + Math.max(0, +m.q || 0); delete F.ml[sl]; } any = true; }
+  for (const [sl, w] of Object.entries(F.wl || {})) if (w && (R0[w.c] || (w.x && R0[w.x]))) { if (!wantCancel(F, sl).ok) delete F.wl[sl]; any = true; }
+  for (const k of Object.keys(R0)) if (F.inv && F.inv[k]) { add(k, Math.max(0, Math.floor(+F.inv[k]) || 0)); delete F.inv[k]; }
+  const plots = []; for (const [pk, p] of Object.entries(F.p || {})) if (p && R0[p.c]) { add(p.c, R0[p.c].y); delete F.p[pk]; plots.push(+pk.slice(1)); }
+  const B = F.ob; if (B && B.o) for (const [sl, o] of Object.entries(B.o)) if (o && o.need && Object.keys(o.need).some(k => R0[k])) { B.s = (B.s || 0) + 1; B.o[sl] = genOrder(F, B.s); any = true; }
+  if (B && B.vo && B.vo.need && Object.keys(B.vo.need).some(k => R0[k]) && !B.vs) { B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); any = true; }
+  if (F.wo && F.wo.c && R0[F.wo.c]) { delete F.wo.c; any = true; }   // nhân công đang chọn gieo cây đã bỏ thì để nhân công tự chọn lại
+  const got = {}; for (const [m, v] of Object.entries(val)) { const q = Math.floor(v + 1e-9); if (q > 0) { F.inv[m] = (F.inv[m] || 0) + q; got[m] = q; } }
+  return Object.keys(src).length || any ? { src, got, plots } : null;
+}
+/* 18/12/2026 (chủ web: "cây cấp 26 phát đi, ai chưa phát thì phát bù"): cây cấp 26–34 (NEW_CROPS_1218) tặng hạt khi ĐỦ CẤP, mỗi loại một lần (F.hs), HIGH_SEEDS = 3 hạt; người đã qua cấp đó từ trước được phát bù ngay lần vào game tới */
+export const HIGH_SEEDS = 3;   // chủ web: "từ cấp 26 tặng 3 hạt mỗi khi lên cấp thôi"
+export function giveHighSeeds(F) {
+  const n = HIGH_SEEDS, got = []; F.hs = F.hs && typeof F.hs === 'object' ? F.hs : {};
+  for (const k of NEW_CROPS_1218) { const C = CROPS[k]; if (!C || (F.lv || 1) < C.lv || F.hs[k]) continue; F.inv[k] = (F.inv[k] || 0) + n; F.hs[k] = 1; got.push(k); }
+  return got.length ? { n, list: got } : null;
+}
 export function applyHelp(F, now) {
   const planted = [], refunds = [], keys = Object.keys(F.hp || {});
   for (const k of keys) { const e = F.hp[k]; if (!e || !CROPS[e.c]) continue; const i = e.i;
     if (i >= 0 && i < F.n && !F.p['p' + i] && dumpBan(F, i, now) <= 0) { { const sm = statueMul(F, e.c), dm = 1 - sproutCut(F, e.c); F.p['p' + i] = { c: e.c, at: Math.min(now, Math.max(e.t || now, now - 6 * HOUR)), w: 0, k: 0, ...(sm < 1 ? { sm } : {}), ...(dm < 1 ? { dm } : {}) }; }   /* 17/12/2026: cây hàng xóm trồng giúp cũng được tượng chưng / chó cày giảm giờ như cây tự gieo (trước đây bị bỏ sót) */ planted.push({ i, c: e.c, bn: e.bn }); }
-    else if (e.by) refunds.push({ to: e.by, g: e.u ? 0 : Math.max(0, Math.min(1e6, Math.floor(+e.p || CROPS[e.c].seed))), item: e.u ? 1 : 0, c: e.c, k });   // trồng giúp kiểu mới (u:1) hoàn lại 1 cây giống; kiểu cũ hoàn xu
+    else if (e.by) refunds.push({ to: e.by, g: e.u ? 0 : Math.max(0, Math.min(1e6, Math.floor(+e.p || (CROPS[e.c] || {}).seed || 0))), item: e.u ? 1 : 0, c: e.c, k });   // trồng giúp kiểu mới (u:1) hoàn lại 1 cây giống; kiểu cũ hoàn xu
   }
   F.hp = {}; return { planted, refunds, n: keys.length };
 }
@@ -1185,13 +1196,13 @@ export const vipReward = (lv, need) => { const n = need && Object.keys(need).len
 export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
 export const vipTier = n => ((Math.floor(+n) || 0) % VIP_TIERS.length + VIP_TIERS.length) % VIP_TIERS.length;
 /* 17/12/2026 (chủ web): MỌI NGƯỜI CÙNG BẬC THÌ ĐƠN VIP GIỐNG HỆT NHAU (cùng vật phẩm VIP, cùng nguyên liệu, cùng cây, cùng số lượng), đồ nhỏ cho NHIỀU: cả 6 loại nguyên liệu mỗi loại q cái (17/12: tăng gấp đôi lên 20/25/30/36/44/52 = 120/150/180/216/264/312) + 2 loại cây. */
-export const VIP_FIXED = [   // 17/12/2026: đơn VIP dùng 2 loại CÂY MỚI (cà tím, khoai tây, cà phê (khoá broccoli), nho, cam, dứa, chuối), số lượng tăng dần theo bậc
-  { mat: 20, crops: { eggplant: 20, orange: 10 } },
-  { mat: 25, crops: { potato: 18, pineapple: 8 } },
-  { mat: 30, crops: { broccoli: 16, banana: 8 } },
-  { mat: 36, crops: { grape: 20, pineapple: 12 } },
-  { mat: 44, crops: { orange: 20, banana: 10 } },
-  { mat: 52, crops: { pineapple: 18, banana: 14 } },
+export const VIP_FIXED = [   // 18/12/2026: đơn VIP dùng các cây còn lại, số lượng tăng dần theo bậc
+  { mat: 20, crops: { pumpkin: 20, potato: 10 } },
+  { mat: 25, crops: { potato: 18, grape: 8 } },
+  { mat: 30, crops: { grape: 16, orange: 8 } },
+  { mat: 36, crops: { potato: 24, grape: 12 } },
+  { mat: 44, crops: { orange: 20, grape: 14 } },
+  { mat: 52, crops: { orange: 24, grape: 18 } },
 ];
 export function vipOrder(d, tier) {
   if (tier != null) {   // đơn cố định theo bậc: giống nhau với mọi người
