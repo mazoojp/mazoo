@@ -802,7 +802,7 @@ const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba th
 const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
 const RPS_TIE = ['Hoà! Hai bên nhìn nhau trân trối.', 'Hoà rồi, đấu lại nào!'];
 /* nước đi của Bác Ba: tỉ lệ thắng/hoà/thua của người chơi phụ thuộc mức cược (u: số ngẫu nhiên 0..1) */
-const BOT_ODDS = [[Infinity, 0.2, 0.4]];
+const BOT_ODDS = [[Infinity, 0.25, 0.375]];
 export function rpsBotMove(bet, pick, u) {
   const row = BOT_ODDS.find(r => bet < r[0]), w = row[1], t = row[2];
   const out = u < w ? 1 : u < w + t ? 0 : 2;   // 1: người chơi thắng, 0: hoà, 2: người chơi thua
