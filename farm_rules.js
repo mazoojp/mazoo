@@ -32,10 +32,10 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   blueberry: { n: 'Táo mật', e: '🍎', lv: 19, seed: 1860, grow: 11 * HOUR, y: 7, price: 465, xp: 121 },   // 18/12/2026 (chủ web): 5 cây cấp 26–34 giữ lại khi bỏ bớt cây; đủ cấp thì tặng 3 hạt (giveHighSeeds). Chủ web: "giảm giờ cho các cây cấp cao, thời gian tăng đều": chín 10/11/12/13/14 giờ (trước 22–24), số quả và kinh nghiệm chỉnh để lãi mỗi giờ như cũ
   chestnut: { n: 'Hạt dẻ', e: '🌰', lv: 22, seed: 2280, grow: 14 * HOUR, y: 9, price: 570, xp: 168 },
   ginger: { n: 'Hướng dương', e: '🌻', lv: 22, seed: 2468, grow: 15 * HOUR, y: 9, price: 617, xp: 180, side: true },
-  olive: { n: 'Ô liu Hoàng Gia', e: '🫒', lv: 25, seed: 2400, grow: 17 * HOUR, y: 13, price: 600, xp: 221 },
-  peanut: { n: 'Xoài kim cương', e: '🥭', lv: 28, seed: 2700, grow: 20 * HOUR, y: 15, price: 675, xp: 280 },
-  lotus: { n: 'Nấm Truffle Trắng', e: '🍄', lv: 31, seed: 2840, grow: 23 * HOUR, y: 19, price: 710, xp: 345 },
-  yam: { n: 'Khoai Tím Okinawa', e: '🍠', lv: 31, seed: 2916, grow: 21 * HOUR, y: 17, price: 729, xp: 315, side: true },
+  olive: { n: 'Dừa xiêm', e: '🥥', lv: 25, seed: 2400, grow: 17 * HOUR, y: 13, price: 600, xp: 221 },
+  peanut: { n: 'Xoài cát', e: '🥭', lv: 28, seed: 2700, grow: 20 * HOUR, y: 15, price: 675, xp: 280 },
+  lotus: { n: 'Kiwi', e: '🥝', lv: 31, seed: 2840, grow: 23 * HOUR, y: 19, price: 710, xp: 345 },
+  yam: { n: 'Khoai lang tím', e: '🍠', lv: 31, seed: 2916, grow: 21 * HOUR, y: 17, price: 729, xp: 315, side: true },
 };
 export const SIDE_CROPS = Object.keys(CROPS).filter(k => CROPS[k].side);   // cây phụ: chỉ có ở xe hạt giống
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
@@ -153,6 +153,8 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
 };
 for (const [k, v] of Object.entries(VIPS)) THING[k] = { n: v.n, e: v.e, price: v.price, vip: true };
 /* 18/12/2026 (chủ web): CÂY PHỤ chỉ rơi QUẢ + NGUYÊN LIỆU HIẾM của nó (tỉ lệ thấp) + rất hiếm 1 trong 2 NGỌC VIP 2 của nó; không rơi nguyên liệu thường, không rơi vật phẩm VIP cũ. 6 ngọc dùng cho 6 bậc ĐƠN VIP 2. Tỉ lệ tính theo số giờ cây đã lớn nên cây ngắn/dài như nhau theo thời gian. Không bán cho thị trấn, không tặng; rao bán ở Chợ được. */
+/* 19/12/2026 (chủ web: "cây cấp thấp tên bình dân, tên sang để cho cấp sau"): peanut Xoài kim cương → Xoài cát, yam Khoai Tím Okinawa → Khoai lang tím. */
+/* 19/12/2026 10:16 (Funkyydota: tên gần gũi, đồ Tây như Ô liu/Truffle để cấp 40–50): olive Ô liu Hoàng Gia 🫒 → Dừa xiêm 🥥, lotus Nấm Truffle Trắng → Kiwi 🥝, giữ khoá. */
 /* 19/12/2026 (chủ web chuyển yêu cầu người chơi Funkyydota: Safari không hiện 🫐 🫚 🪻): ĐỔI TÊN + biểu tượng, GIỮ KHOÁ: blueberry Việt quất→Táo mật 🍎, ginger Gừng→Hướng dương 🌻 (Tinh dầu gừng→Tinh dầu hướng dương), peanut Nhụy Nghệ Tây→Xoài kim cương 🥭. Kho, đơn, chợ của người chơi giữ nguyên vì khoá không đổi. */
 export const RARE_MATS = { chiliex: { n: 'Tinh chất ớt', e: '🌶️', price: 3000, crop: 'bellpepper' }, gingeroil: { n: 'Tinh dầu hướng dương', e: '🧪', price: 6000, crop: 'ginger' }, yamflour: { n: 'Bột khoai tím', e: '🫙', price: 9000, crop: 'yam' } };
 export const VIP2_GEMS = { ruby: { n: 'Hồng ngọc', e: '🔴', price: 60000, crop: 'bellpepper' }, sapphire: { n: 'Lam ngọc', e: '🔵', price: 80000, crop: 'bellpepper' }, emerald: { n: 'Lục bảo', e: '🟢', price: 100000, crop: 'ginger' }, amethyst: { n: 'Thạch anh tím', e: '🟣', price: 120000, crop: 'ginger' }, topaz: { n: 'Hoàng ngọc', e: '🟡', price: 150000, crop: 'yam' }, diamond: { n: 'Kim cương', e: '💎', price: 200000, crop: 'yam' } };
@@ -167,7 +169,7 @@ for (const [k, v] of Object.entries(RETIRED_CROPS)) THING[k] = { n: v.n, e: v.e,
 export const SOIL_LV = 15, SOIL_MAX = 5, SOIL_CUT = [0, 0.04, 0.08, 0.12, 0.16, 0.20], SOIL_MORE = [0, 0.05, 0.10, 0.15, 0.20, 0.25];   /* 19/12/2026 (chủ web: "gấp đôi"): chín nhanh 4–20%, thêm quả 5–25% (trước 2–10% / 2–10%) */
 export const SOIL_NEED = [0, 5, 10, 20, 40, 80], SOIL_XU = [0, 5000, 20000, 50000, 120000, 300000], SOIL_P = [0, 0.6, 0.45, 0.3, 0.19, 0.11], SOIL_DROP_FROM = 4;   /* 19/12/2026 (chủ web: "giảm tỉ lệ đập thành công lại", rồi "giảm tỉ lệ thành công 3/4"): 60/45/30/19/11% (lần trước 80/60/40/25/15%, đầu tiên 100/80/60/40/25%) */
 export const SOIL_KEY = 'phusa', SOIL_DROP_H = 0.13, SOIL_DROP_MAX = 3;   /* 19/12/2026 chiều (chủ web: "mỗi ngày thông thường rơi tầm 50 phù sa"): KỲ VỌNG số phù sa mỗi lần thu = 0,13 × giờ chín gốc (tối đa 3); phần nguyên chắc chắn rơi, phần lẻ theo xác suất. 24 ô ≈ 50/ngày người chơi thường */   /* 19/12/2026 (chủ web, chỉnh nhiều lần; lần cuối "giảm tỉ lệ rơi phân nửa"): tối đa 2% mỗi lần thu (cây ≥ 17 giờ), cây ngắn ít hơn theo giờ chín (0,12%/giờ) ≈ 0,5 phù sa/ngày với 24 ô cây lâu chín */
-THING[SOIL_KEY] = { n: 'Phù sa', e: '🟤', price: 500, vip: true, hint: 'nâng cấp đất ở Sở Địa Chính' };
+THING[SOIL_KEY] = { n: 'Phù sa', e: '🟤', price: 500, vip: true, hint: 'nâng cấp đất ở Sở Địa Chính', use: '🟫 Dùng để NÂNG CẤP Ô ĐẤT ở 🏛️ Sở Địa Chính (trang Home): đất cấp cao cây chín nhanh hơn, ra thêm quả.', go: 'land' };   /* 19/12/2026: use/go hiện rõ công dụng + nút đi tới trong Kho */
 export const soilLv = (F, i) => Math.max(0, Math.min(SOIL_MAX, Math.floor(+((F && F.dl) || {})[i]) || 0));
 export const soilDropP = c => (CROPS[c] ? Math.min(SOIL_DROP_MAX, SOIL_DROP_H * CROPS[c].grow / (60 * 60 * 1000)) : 0);
 export const soilDropN = (c, rnd = Math.random) => { const e = soilDropP(c), f = Math.floor(e); return f + (rnd() < e - f ? 1 : 0); };
