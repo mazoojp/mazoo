@@ -2592,9 +2592,12 @@ const KHI_FRUIT = [['strawberry', 60], ['pumpkin', 30], ['grape', 20], ['orange'
 export const KHI_BASKETS = [null, { egg: 80, milk: 20, grape: 15 }, { duckegg: 60, milk: 10, orange: 12 }, { egg: 60, duckegg: 40, strawberry: 100, pumpkin: 40 }, { milk: 30, grape: 10, orange: 6 }, { egg: 100, duckegg: 30, blueberry: 3 }, { egg: 50, milk: 25, pumpkin: 40 }, { duckegg: 50, grape: 12, strawberry: 80 }];
 export const khiBasket = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_FRUIT[khiHash(h, 3) % KHI_FRUIT.length]; return i === 0 ? { egg: 40, duckegg: 25, milk: 15, [f[0]]: f[1] } : { ...KHI_BASKETS[i] }; };
 const khiHash = (h, s) => { let x = (Math.imul(h, 2654435761) + Math.imul(s, 40503) + 0x9e3779b9) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x = Math.imul(x, 3266489917) >>> 0; x ^= x >>> 16; return x >>> 0; };
+/* 19/12/2026 khuya (chủ web): VUA THẦN KHỈ 👑 mỗi 6 tiếng một lần, vào một giờ ngẫu nhiên trong khối 6 tiếng thay Thần Khỉ thường: hàng muốn và quà đều gấp KHI_KING_X = 4 (xu theo giá trị hàng dâng nên tự gấp 4; phân, phù sa, thẻ x2 gấp 4; bùa/ngọc quay 4 lần). Vẫn 3 người, mỗi điều ước một người. */
+export const KHI_KING_X = 4, KHI_KING_EVERY = 6;
+export const khiKing = h => { const v = h + 7; return v % KHI_KING_EVERY === khiHash(Math.floor(v / KHI_KING_EVERY), 9) % KHI_KING_EVERY; };   /* 19/12/2026 khuya (chủ web "Vua cũng giờ random"): mỗi khối 6 tiếng (0–5h, 6–11h, 12–17h, 18–23h giờ VN) có đúng MỘT giờ ngẫu nhiên là Vua */
 export function khiEvent(now) {
   const h = Math.floor(now / HOUR), at = h * HOUR + (khiHash(h, 1) % 45) * MIN, L = Object.keys(KHI_LOCS);
-  return { id: 'k' + h, h, at, end: at + KHI_MS, open: now >= at && now < at + KHI_MS, left: Math.max(0, at + KHI_MS - now), loc: L[khiHash(h, 2) % L.length], want: khiBasket(h) };
+  return { id: 'k' + h, h, at, end: at + KHI_MS, open: now >= at && now < at + KHI_MS, left: Math.max(0, at + KHI_MS - now), loc: L[khiHash(h, 2) % L.length], want: khiKing(h) ? Object.fromEntries(Object.entries(khiBasket(h)).map(([k, q]) => [k, q * KHI_KING_X])) : khiBasket(h), king: khiKing(h), x: khiKing(h) ? KHI_KING_X : 1 };
 }
 export const khiValue = want => Object.entries(want).reduce((a, [k, q]) => a + q * ((THING[k] || {}).price || 0), 0);
 /* điều ước: quà nền = KHI_XU × giá trị hàng dâng + 3–5 ⚡ phân siêu tốc; mỗi điều ước cộng thêm phần riêng */
@@ -2618,9 +2621,9 @@ export function khiGive(F, now, wish, taken, rnd = Math.random) {
   for (const [k, q] of Object.entries(ev.want)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
   const V = khiValue(ev.want), got = []; F.fz = F.fz || {}; F.kh = ev.id;
   let xu = Math.round(V * (wish === 'giau' ? 5 : KHI_XU)); F.gold += xu; F.earn = (F.earn || 0) + xu; got.push(`${xu.toLocaleString('vi-VN')} xu`);
-  const b0 = F.fz.boost || 0, bw = wish === 'mua' ? 25 : 3 + Math.floor(rnd() * 3); F.fz.boost = Math.min(FERT_MAX, b0 + bw); got.push(`${bw} ⚡ phân siêu tốc${F.fz.boost - b0 < bw ? ` (kho phân đầy, vào được ${F.fz.boost - b0})` : ''}`);
-  if (wish === 'mua') { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 10; got.push('10 🟤 phù sa'); }
-  if (wish === 'hen') { F.inv[X2S_KEY] = (F.inv[X2S_KEY] || 0) + 1; got.push('1 🎴 thẻ x2 30 phút'); if (rnd() < 0.15) { F.inv[ITEM_PFX + 'bua'] = (F.inv[ITEM_PFX + 'bua'] || 0) + 1; got.push('1 📿 bùa giữ đất'); } if (rnd() < 0.03) { F.inv.gem = (F.inv.gem || 0) + 1; got.push('1 💠 ngọc Thần Nông'); } }
+  const X = ev.x || 1, b0 = F.fz.boost || 0, bw = (wish === 'mua' ? 25 : 3 + Math.floor(rnd() * 3)) * X; F.fz.boost = Math.min(FERT_MAX, b0 + bw); got.push(`${bw} ⚡ phân siêu tốc${F.fz.boost - b0 < bw ? ` (kho phân đầy, vào được ${F.fz.boost - b0})` : ''}`);
+  if (wish === 'mua') { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 10 * X; got.push(`${10 * X} 🟤 phù sa`); }
+  if (wish === 'hen') { F.inv[X2S_KEY] = (F.inv[X2S_KEY] || 0) + X; got.push(`${X} 🎴 thẻ x2 30 phút`); let bu = 0, ge = 0; for (let i = 0; i < X; i++) { if (rnd() < 0.15) bu++; if (rnd() < 0.03) ge++; } if (bu) { F.inv[ITEM_PFX + 'bua'] = (F.inv[ITEM_PFX + 'bua'] || 0) + bu; got.push(`${bu} 📿 bùa giữ đất`); } if (ge) { F.inv.gem = (F.inv.gem || 0) + ge; got.push(`${ge} 💠 ngọc Thần Nông`); } }
   const W = KHI_WISH[wish];
-  return ok(`🐒 Thần Khỉ nhận quà, gật gù rồi ban điều ước ${W.e} ${W.n}! Bạn nhận được: ${got.join(', ')}.`, { got, wish, ev });
+  return ok(`${ev.king ? '👑 Vua Thần Khỉ' : '🐒 Thần Khỉ'} nhận quà, gật gù rồi ban điều ước ${W.e} ${W.n}! Bạn nhận được: ${got.join(', ')}.`, { got, wish, ev });
 }
