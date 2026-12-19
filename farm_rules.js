@@ -801,7 +801,8 @@ const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba th
 const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
 const RPS_TIE = ['Hoà! Hai bên nhìn nhau trân trối.', 'Hoà rồi, đấu lại nào!'];
 /* nước đi của Bác Ba: tỉ lệ thắng/hoà/thua của người chơi phụ thuộc mức cược (u: số ngẫu nhiên 0..1) */
-const BOT_ODDS = [[100, 0.40, 0.27], [500, 1 / 3, 1 / 3], [1000, 0.10, 0.30], [Infinity, 0, 0.06]];
+/* 19/12/2026 (chủ web: "tùy may mắn người chơi, không cần nhất định boss thắng"): CÔNG BẰNG ở mọi mức cược, thắng/hoà/thua mỗi cửa 1/3. (Trước: cược lớn gần như chắc thua.) */
+const BOT_ODDS = [[Infinity, 1 / 3, 1 / 3]];
 export function rpsBotMove(bet, pick, u) {
   const row = BOT_ODDS.find(r => bet < r[0]), w = row[1], t = row[2];
   const out = u < w ? 1 : u < w + t ? 0 : 2;   // 1: người chơi thắng, 0: hoà, 2: người chơi thua
