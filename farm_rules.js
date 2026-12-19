@@ -91,13 +91,14 @@ export const FACTORY = [20000, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 400
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
 /* 18/12/2026 (chủ web): GIÁ GỐC nguyên liệu rơi TĂNG GẤP 3 LẦN giá cũ (thị giá, giá bán hệ thống, mốc chống bán phá giá ở Chợ). Giá rao tối đa ở Chợ = 50 lần giá gốc mới (MATS_MAX_X). Thưởng đơn hàng, đơn VIP và vốn/sản lượng xưởng làng vẫn tính theo giá CŨ (MATS_P0) để không làm tăng tiền thưởng hay lệch cân bằng đã chỉnh. */
 export const MATS_P0 = { herb: 8, mushroom: 9, honey: 11, oil: 7, chili: 9, flour: 7 };
+/* 19/12/2026 khuya (Fu: nguyên liệu 21–33 xu bèo quá, đề nghị 50–70): giá gốc nguyên liệu rơi lên 50–65 xu (thảo mộc 55, nấm 60, mật ong 65, dầu ăn 50, ớt bột 60, bột mì 50). Thưởng đơn hàng vẫn tính theo MATS_P0 nên không đổi; Xưởng Làng suất mới tính vốn theo giá này nên nhận về nhiều món hơn. */
 export const MATS = {
-  herb: { n: 'Gói thảo mộc', e: '🍵', price: 24 },
-  mushroom: { n: 'Nấm khô', e: '🥫', price: 27 },
-  honey: { n: 'Hũ mật ong', e: '🍯', price: 33 },
-  oil: { n: 'Chai dầu ăn', e: '🧴', price: 21 },
-  chili: { n: 'Ớt bột', e: '🧂', price: 27 },
-  flour: { n: 'Túi bột mì', e: '🛍️', price: 21 },
+  herb: { n: 'Gói thảo mộc', e: '🍵', price: 55 },
+  mushroom: { n: 'Nấm khô', e: '🥫', price: 60 },
+  honey: { n: 'Hũ mật ong', e: '🍯', price: 65 },
+  oil: { n: 'Chai dầu ăn', e: '🧴', price: 50 },
+  chili: { n: 'Ớt bột', e: '🧂', price: 60 },
+  flour: { n: 'Túi bột mì', e: '🛍️', price: 50 },
 };
 export const sellPriceOf = c => ((THING[c] || {}).price || 0);   // giá bán cho hệ thống = giá gốc
 const pr0 = k => (MATS_P0[k] != null ? MATS_P0[k] : ((THING[k] || {}).price || 0));
@@ -571,8 +572,8 @@ export const matProfile = (F, now = Date.now()) => { const a = matPerm(matSeed(F
 /* mỗi cây chỉ rơi những nguyên liệu hợp lý với nó; trong nhóm đó vẫn chia nhiều/vừa/ít theo hồ sơ từng người */
 /* 16/12/2026 (chủ web): CÂN LẠI để MỖI nguyên liệu có tổng rơi kỳ vọng bằng nhau (~12,3) trên cả tất cả cây, và cũng đều theo từng nhóm cấp (≤10, 11–16, ≥17); tìm bằng tối ưu hoá, giữ 13/25 cây như cũ. */
 export const CROP_MATS = {
-  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil'], potato: ['mushroom', 'flour'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil']
-};   // 18/12/2026 (chủ web hỏi đã chia đều chưa): mỗi nguyên liệu 4–5 cây rơi (ớt bột trước chỉ 3)
+  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil', 'herb'], potato: ['mushroom', 'flour', 'herb'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil']
+};   /* 19/12/2026 khuya (Fu: thảo mộc khan, dưới cấp 13 chỉ cà rốt ra mà cà rốt gần như không rơi): thêm thảo mộc vào Bí ngô (cấp 7) và Khoai tây (cấp 10) */   // 18/12/2026 (chủ web hỏi đã chia đều chưa): mỗi nguyên liệu 4–5 cây rơi (ớt bột trước chỉ 3)
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
 export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1, bellpepper: 0.9, ginger: 1, yam: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
@@ -1596,10 +1597,12 @@ export const VF_X = {
   mut2: null, banh2: null, sua2: null, mut: { honey: 40, herb: 20 }, banh: { flour: 50, honey: 30, oil: 20 }, sua: { mushroom: 40, oil: 30, chili: 30 }, ruou: { honey: 40, herb: 25, oil: 20 } };
 Object.assign(VF_X, { gio: { oil: 30, chili: 25, mushroom: 20 }, bbao: { flour: 50, mushroom: 25, oil: 20 }, kem: { honey: 50, herb: 20 }, tiec: { chili: 40, herb: 30, oil: 30 }, hqua: { honey: 50, herb: 30, mushroom: 20 } });
 VF_X.mut2 = VF_X.mut; VF_X.banh2 = VF_X.banh; VF_X.sua2 = VF_X.sua; VF_X.ruou2 = VF_X.ruou;   // nguyên liệu rơi thêm mỗi suất (bản 2)
-const vfNeed0 = (g, ver) => ({ ...Object.fromEntries(Object.entries(RECIPES[vfBase(g)].need).map(([k, q]) => [k, q * VF_BATCHES[vfBase(g)]])), ...(ver >= 2 ? (VF_X[vfTypeOf(g)] || {}) : {}) });
+const vfXq = x => Object.fromEntries(Object.entries(x || {}).map(([m, q]) => [m, MATS_PV[m] && THING[m] && THING[m].price ? Math.max(1, Math.round(q * MATS_PV[m] / THING[m].price)) : q]));
+const vfNeed0 = (g, ver) => ({ ...Object.fromEntries(Object.entries(RECIPES[vfBase(g)].need).map(([k, q]) => [k, q * VF_BATCHES[vfBase(g)]])), ...(ver >= 2 ? vfXq(VF_X[vfTypeOf(g)]) : {}) });
 export const vfNeed = (g, ver = VF_VER) => { const o = vfNeed0(g, ver), d = vfDiv(vfTypeOf(g)); return d === 1 ? o : Object.fromEntries(Object.entries(o).map(([k, q]) => [k, Math.max(1, Math.round(q / d))])); };
 export const vfXValue = k => Object.entries(VF_X[k] || {}).reduce((a, [m, q]) => a + q * pr0(m), 0);
 /* 19/12/2026 chiều (chủ web: "số sản phẩm nhận được phù hợp với nguyên liệu bỏ vào"): suất nhỏ tính vốn nguyên liệu theo GIÁ HIỆN TẠI (THING.price; nguyên liệu rơi đã tăng gấp 3 từ 18/12) chứ không theo giá cũ MATS_P0, nên nhận về ≈ 130% vốn thật (trước chỉ 98–107% ở Mứt/Bánh/Sữa/Rượu). Suất đã mua giữ số đã ghi. */
+export const MATS_PV = { herb: 24, mushroom: 27, honey: 33, oil: 21, chili: 27, flour: 21 };   /* 19/12/2026 khuya: giá nguyên liệu lên 50–65 (Fu); Xưởng Làng đòi SỐ nguyên liệu rơi (VF_X) giảm theo tỉ lệ giá cũ/giá mới nên giá trị góp, số món nhận về (~130% vốn) và cân bằng với xưởng nhà giữ nguyên */
 const prNow = k => (THING[k] || {}).price || 0;
 export const vfOut = (g, ver = VF_VER) => vfDiv(vfTypeOf(g)) > 1 ? Math.max(1, Math.round(VF_ROI * (vfPrice(vfTypeOf(g)) + Object.entries(vfNeed(g, ver)).reduce((a, [x, q]) => a + q * prNow(x), 0)) / GOODS[vfBase(g)].price)) : ver >= 2 ? Math.max(VF_OUT[vfBase(g)], Math.round(VF_ROI * (vfPrice(vfTypeOf(g)) + vfMatValue(g) + vfXValue(vfTypeOf(g))) / GOODS[vfBase(g)].price)) : VF_OUT[vfBase(g)];   // bản 2: vốn gồm cả nguyên liệu rơi nên số món nhận về tăng tương ứng (~130% vốn)
 export const vfVer = (rank, F, myId, sold, k) => {   // phiên bản yêu cầu hiện hành của xưởng k
@@ -2597,21 +2600,24 @@ export const khiValue = want => Object.entries(want).reduce((a, [k, q]) => a + q
 /* điều ước: quà nền = KHI_XU × giá trị hàng dâng + 3–5 ⚡ phân siêu tốc; mỗi điều ước cộng thêm phần riêng */
 export const KHI_XU = 2.5;
 export const KHI_WISH = {
-  giau: { e: '💰', n: 'Ước giàu sang', d: 'thêm xu: tổng cộng gấp 3 lần giá trị hàng dâng' },
+  giau: { e: '💰', n: 'Ước giàu sang', d: 'thêm xu: tổng cộng gấp 5 lần giá trị hàng dâng' },
   mua: { e: '🌾', n: 'Ước được mùa', d: '25 ⚡ phân siêu tốc (thay cho 3–5) và 10 🟤 phù sa' },
   hen: { e: '🍀', n: 'Ước may mắn', d: 'chắc chắn 1 🎴 thẻ x2 30 phút, 15% 📿 bùa giữ đất, 3% 💠 ngọc Thần Nông' }
 };
+/* 19/12/2026 khuya (chủ web): MỖI ĐIỀU ƯỚC CHỈ MỘT NGƯỜI mỗi lần ông hiện: người 1 chọn 1 trong 3, người 2 chọn 1 trong 2 còn lại, người 3 nhận điều ước cuối. taken = danh sách điều ước đã có người chọn (số người đã dâng = taken.length) */
 export function khiGive(F, now, wish, taken, rnd = Math.random) {
+  taken = Array.isArray(taken) ? taken : [];
   const ev = khiEvent(now); if (!ev.open) return no('Thần Khỉ đã bay đi rồi, đợi lần sau nhé.');
   if (!KHI_WISH[wish]) return no('Chọn một điều ước nhé.'); if ((F.lv || 1) < KHI_LV) return no(`Cần cấp ${KHI_LV} mới dâng quà cho Thần Khỉ được.`);
   { const j = jailNo(F, now); if (j) return no(j); }
   if (F.kh === ev.id) return no('Bạn đã dâng quà cho Thần Khỉ lần này rồi, đợi lần sau nhé.');
-  if ((taken || 0) >= KHI_SLOTS) return no(`Thần Khỉ đã nhận quà của ${KHI_SLOTS} người đến sớm nhất rồi, đợi lần sau nhanh chân hơn nhé.`);
+  if (taken.length >= KHI_SLOTS) return no(`Thần Khỉ đã nhận quà của ${KHI_SLOTS} người đến sớm nhất rồi, đợi lần sau nhanh chân hơn nhé.`);
+  if (taken.includes(wish)) return no(`Điều ước ${KHI_WISH[wish].e} ${KHI_WISH[wish].n} đã có người chọn rồi, chọn điều ước còn lại nhé.`);
   const lack = Object.entries(ev.want).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].e} ${THING[k].n}`);
   if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(ev.want)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
   const V = khiValue(ev.want), got = []; F.fz = F.fz || {}; F.kh = ev.id;
-  let xu = Math.round(V * (wish === 'giau' ? 3 : KHI_XU)); F.gold += xu; F.earn = (F.earn || 0) + xu; got.push(`${xu.toLocaleString('vi-VN')} xu`);
+  let xu = Math.round(V * (wish === 'giau' ? 5 : KHI_XU)); F.gold += xu; F.earn = (F.earn || 0) + xu; got.push(`${xu.toLocaleString('vi-VN')} xu`);
   const b0 = F.fz.boost || 0, bw = wish === 'mua' ? 25 : 3 + Math.floor(rnd() * 3); F.fz.boost = Math.min(FERT_MAX, b0 + bw); got.push(`${bw} ⚡ phân siêu tốc${F.fz.boost - b0 < bw ? ` (kho phân đầy, vào được ${F.fz.boost - b0})` : ''}`);
   if (wish === 'mua') { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 10; got.push('10 🟤 phù sa'); }
   if (wish === 'hen') { F.inv[X2S_KEY] = (F.inv[X2S_KEY] || 0) + 1; got.push('1 🎴 thẻ x2 30 phút'); if (rnd() < 0.15) { F.inv[ITEM_PFX + 'bua'] = (F.inv[ITEM_PFX + 'bua'] || 0) + 1; got.push('1 📿 bùa giữ đất'); } if (rnd() < 0.03) { F.inv.gem = (F.inv.gem || 0) + 1; got.push('1 💠 ngọc Thần Nông'); } }
