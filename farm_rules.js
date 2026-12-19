@@ -253,7 +253,7 @@ export function openPen(F, kind) {
 export const unlockedList = F => Object.keys(PENS).filter(k => unlocked(F, k));
 export const animalCost = (F, kind) => { const P = F.an[kind], n = P ? P.n : 0; return Math.max(PENS[kind].buy, Math.round(PENS[kind].buy * Math.pow(n + 1, 1.5) / 10) * 10); };   // giá con thứ n+1 = giá gốc × (n+1)^1,5 (trước là ^2, quá đắt, không hoàn vốn)
 export const STARVE_MS = 24 * HOUR;   // hết thức ăn liền 24 giờ thì chết đói một con, rồi cứ 24 giờ nữa chết thêm
-export const MAXFED = 4 * HOUR;       // máng ăn đầy tối đa 4 giờ
+export const MAXFED = 12 * HOUR;       // máng ăn đầy tối đa 12 giờ (chủ web nâng từ 4 giờ, 19/12/2026)
 export const SCARE_MS = 10 * MIN;     // bị dọa thì nghỉ đẻ/cho sữa 10 phút
 /* troll */
 export const PRANKS = {
