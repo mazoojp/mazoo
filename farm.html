@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=197';
+import * as R from './farm_rules.js?v=198';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -1873,7 +1873,7 @@ function mtStop() { if (MT.un) { try { MT.un(); } catch (e) {} } Object.assign(M
 const pvMsg = m => { CH.pvmsg = m; chDraw(); };
 async function mtCreate() {
   const bi = document.getElementById('pvbet'), bet = Math.floor(+(bi ? bi.value : CH.pbet)); if (bet > 0) CH.pbet = bet;
-  if (!(bet >= 1) || !Number.isFinite(bet)) return pvMsg('Nhập số xu cược (ít nhất 1).');
+  if (!(bet >= 1) || !Number.isFinite(bet)) return pvMsg('Nhập số xu cược (ít nhất 1).'); if (bet > R.RPS_MAX) return pvMsg('Cược tối đa ' + fm(R.RPS_MAX) + ' xu một kèo.');
   if (F.gold < bet) return pvMsg('Bạn không đủ xu để thách (đang có ' + F.gold + ' xu).');
   if (MT.cid && mtNode() && mtNode().st !== 'done') return pvMsg('Bạn đang có một kèo, huỷ hoặc đợi xong đã.');
   const tg = CH.target && CH.target.id !== pid ? CH.target : null;
@@ -1985,7 +1985,7 @@ function chDraw() {
       body = `${hd}${pinHtml()}<div class="ml" id="chml">${ms}</div><button class="newmsg" id="chml_new" data-c="down" style="display:none"></button>${CH.err || CH.pvmsg ? `<div class="note" style="padding:0 8px;color:var(--red)">${esc(CH.err || CH.pvmsg)}</div>` : ''}${CH.reply ? `<div class="rpbar"><span>↩ Trả lời <b>${esc(CH.reply.n)}</b>: ${esc(CH.reply.x)}</span><button data-c="rpx" title="Bỏ trả lời">✕</button></div>` : ''}<div class="ft"><input id="chin" maxlength="200" placeholder="${CH.reply ? 'Trả lời ' + esc(CH.reply.n) + '…' : 'Nhắn cho cả làng…'}" autocomplete="off"><button data-c="loa" title="Loa làng: ${fm(R.LOA_COST)} xu, cả làng thấy">📢</button><button class="primary" data-c="send">Gửi</button></div>`;
     } else {
       const left = R.rpsLeft(F, now()), sub = `<div class="modes" style="margin:6px 0"><button class="${CH.rt === 'bot' ? 'on' : ''}" data-c="rt" data-k="bot">🤖 Với Bác Ba</button><button class="${CH.rt === 'pvp' ? 'on' : ''}" data-c="rt" data-k="pvp">🧑‍🤝‍🧑 Với người chơi</button></div>`;
-      const bot = `<p class="note" style="margin:4px 0">Thắng ăn tiền cược, thua mất tiền cược, hoà không sao. Nhập bao nhiêu xu cũng được miễn bạn đủ tiền. Hôm nay còn <b>${left}</b>/${R.RPS_DAILY} ván. Bạn có <b>${F.gold}</b> xu.</p><div class="bets">${R.RPS_BETS.map(b => `<button class="${CH.bet === b ? 'on' : ''}" data-c="bet" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b}</button>`).join('')}<button data-c="allin" ${F.gold < R.RPS_MIN ? 'disabled' : ''}>Tất tay</button></div><div class="row" style="margin-top:6px"><span class="note">Nhập số xu:</span><input id="betin" type="number" inputmode="numeric" min="${R.RPS_MIN}" step="1" value="${CH.bet}" style="width:120px"><b>xu</b></div><div class="picks">${R.RPS_SYM.map((x, i) => `<button data-c="pick" data-k="${i}" ${left <= 0 ? 'disabled' : ''} title="${R.RPS_NAME[i]}">${x}</button>`).join('')}</div><div class="res">${CH.res || 'Chọn mức cược rồi ra tay!'}${shareBtn('bot')}</div>`;
+      const bot = `<p class="note" style="margin:4px 0">Thắng ăn tiền cược, thua mất tiền cược, hoà không sao. Cược tối đa <b>${fm(R.RPS_MAX)} xu</b> một ván. Hôm nay còn <b>${left}</b>/${R.RPS_DAILY} ván. Bạn có <b>${F.gold}</b> xu.</p><div class="bets">${R.RPS_BETS.map(b => `<button class="${CH.bet === b ? 'on' : ''}" data-c="bet" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b}</button>`).join('')}<button data-c="allin" ${F.gold < R.RPS_MIN ? 'disabled' : ''}>Tất tay</button></div><div class="row" style="margin-top:6px"><span class="note">Nhập số xu:</span><input id="betin" type="number" inputmode="numeric" min="${R.RPS_MIN}" step="1" value="${CH.bet}" style="width:120px"><b>xu</b></div><div class="picks">${R.RPS_SYM.map((x, i) => `<button data-c="pick" data-k="${i}" ${left <= 0 ? 'disabled' : ''} title="${R.RPS_NAME[i]}">${x}</button>`).join('')}</div><div class="res">${CH.res || 'Chọn mức cược rồi ra tay!'}${shareBtn('bot')}</div>`;
       body = `${hd}<div class="rps"><b>✊✋✌️ Oẳn tù tì</b>${sub}${CH.rt === 'bot' ? bot : pvHtml()}</div>`;
     }
   }
@@ -2021,12 +2021,12 @@ async function chClick(e) {
   else if (c === 'tab') { CH.tab = k; CH.pvmsg = ''; }
   else if (c === 'rt') { CH.rt = k; CH.pvmsg = ''; }
   else if (c === 'bet') CH.bet = +k;
-  else if (c === 'allin') CH.bet = Math.max(R.RPS_MIN, F.gold);
+  else if (c === 'allin') CH.bet = Math.max(R.RPS_MIN, Math.min(R.RPS_MAX, F.gold));
   else if (c === 'send') return chSend();
   else if (c === 'loa') return doLoa();
   else if (c === 'rp') { CH.reply = { n: b.dataset.n, x: b.dataset.x }; chDraw(); const i = document.getElementById('chin'); if (i) i.focus(); return; }
   else if (c === 'rpx') CH.reply = null;
-  else if (c === 'pick') { const bi = document.getElementById('betin'); if (bi) CH.bet = Math.floor(+bi.value) || CH.bet; CH.bet = Math.max(1, Math.floor(CH.bet) || 1); if (WURL) { const bt = CH.bet, o = await go('rpsPlay', [bt, +k]); if (o.m) { CH.res = o.m; CH.share = o.ok ? `🎮 ${myName} oẳn tù tì với Bác Ba (cược ${bt} xu): ${R.RPS_SYM[+k]} vs ${R.RPS_SYM[o.bot]} → ${o.res === 'win' ? 'THẮNG +' + bt + ' xu 🎉' : o.res === 'lose' ? 'thua −' + bt + ' xu 😢' : 'hoà 🤝'}` : ''; chDraw(); } return; } const r = R.rpsPlay(F, CH.bet, +k, R.rpsBotMove(CH.bet, +k, Math.random()), now()); if (r.ok && r.res === 'win') { const am = R.announceRps(F, r.delta, now()); if (am) chPost('🔔 ' + am); }
+  else if (c === 'pick') { const bi = document.getElementById('betin'); if (bi) CH.bet = Math.floor(+bi.value) || CH.bet; CH.bet = Math.min(R.RPS_MAX, Math.max(1, Math.floor(CH.bet) || 1)); if (WURL) { const bt = CH.bet, o = await go('rpsPlay', [bt, +k]); if (o.m) { CH.res = o.m; CH.share = o.ok ? `🎮 ${myName} oẳn tù tì với Bác Ba (cược ${bt} xu): ${R.RPS_SYM[+k]} vs ${R.RPS_SYM[o.bot]} → ${o.res === 'win' ? 'THẮNG +' + bt + ' xu 🎉' : o.res === 'lose' ? 'thua −' + bt + ' xu 😢' : 'hoà 🤝'}` : ''; chDraw(); } return; } const r = R.rpsPlay(F, CH.bet, +k, R.rpsBotMove(CH.bet, +k, Math.random()), now()); if (r.ok && r.res === 'win') { const am = R.announceRps(F, r.delta, now()); if (am) chPost('🔔 ' + am); }
   if (r.ok) CH.share = `🎮 ${myName} oẳn tù tì với Bác Ba (cược ${CH.bet} xu): ${R.RPS_SYM[+k]} vs ${R.RPS_SYM[r.bot]} → ${r.res === 'win' ? 'THẮNG +' + CH.bet + ' xu 🎉' : r.res === 'lose' ? 'thua −' + CH.bet + ' xu 😢' : 'hoà 🤝'}`; else CH.share = ''; CH.res = r.m; chDraw(); if (r.ok) { await saveMine(); render(); } return; }
   else if (c === 'share') { const txt = k === 'bot' ? CH.share : CH.pshare; if (!txt) return; if (k === 'bot') CH.share = ''; else CH.pshare = ''; chDraw(); await chPost(txt); say('Đã khoe lên chat chung! 📢'); return; }
   else if (c === 'mtmake') return mtCreate();

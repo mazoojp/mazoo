@@ -795,6 +795,7 @@ export function renamePen(F, kind, name) {
   F.gold -= c; F.pn[kind] = n; return ok(c ? `Đã đổi tên chuồng thành "${n}" (-${c} xu).` : `Đã đặt tên chuồng là "${n}" (lần đầu miễn phí, lần sau ${PEN_RENAME} xu).`, { cost: c });
 }
 /* ---- oẳn tù tì với Bác Ba (người máy): thắng +cược, thua −cược, hoà không đổi. Không tính vào tổng xu kiếm được (earn). ---- */
+export const RPS_MAX = 100000;   /* 19/12/2026 (chủ web): cược oẳn tù tì tối đa 100.000 xu (cả Bác Ba lẫn thách người chơi) */
 export const RPS_BETS = [10, 20, 50, 100, 200], RPS_MIN = 1, RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
 export const rpsLeft = (F, now) => RPS_DAILY - (F.rps && F.rps.d === dayOf(now) ? F.rps.n : 0);
 const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba than: "Ván này bác nhường đấy nhé!"', 'Bác Ba móc ví đưa xu, mặt méo xệch.'];
@@ -816,7 +817,7 @@ export const rsWin = (F, g) => { F.rs = F.rs || { w: 0, l: 0, gw: 0, gl: 0 }; F.
 export const rsLose = (F, g) => { F.rs = F.rs || { w: 0, l: 0, gw: 0, gl: 0 }; F.rs.l++; F.rs.gl += g; };
 export function takeRd(F) { let t = 0, n = 0; for (const v of Object.values(F.rd || {})) { const x = Math.max(0, +v || 0); t += x; if (x > 0) n++; } const f = Math.min(F.gold, t); F.gold -= f; F.rd = {}; if (n) { const per = Math.floor(f / n); for (let i = 0; i < n; i++) rsLose(F, i === n - 1 ? f - per * (n - 1) : per); } return f; }
 export function rpsPlay(F, bet, pick, bot, now) {
-  bet = Math.floor(+bet); if (!(bet >= RPS_MIN) || !Number.isFinite(bet)) return no(`Nhập số xu cược (ít nhất ${RPS_MIN}).`);
+  bet = Math.floor(+bet); if (!(bet >= RPS_MIN) || !Number.isFinite(bet)) return no(`Nhập số xu cược (ít nhất ${RPS_MIN}).`); if (bet > RPS_MAX) return no(`Cược tối đa ${fmN(RPS_MAX)} xu một ván.`);
   if (!(pick >= 0 && pick <= 2) || !(bot >= 0 && bot <= 2)) return no('Chọn búa, bao hoặc kéo.');
   if (rpsLeft(F, now) <= 0) return no(`Hôm nay đã chơi đủ ${RPS_DAILY} ván với Bác Ba, mai chơi tiếp nhé.`);
   if (F.gold < bet) return no(`Cần ít nhất ${bet} xu để cược.`);
