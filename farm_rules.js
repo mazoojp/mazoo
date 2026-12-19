@@ -115,7 +115,8 @@ export const SPEED_KEYS = ['speed', 'speed2', 'boost'], SPEED_FLAG = { speed: 's
 export const cropRev = c => (CROPS[c] ? CROPS[c].y * CROPS[c].price : 0);
 export const fertCost = (k, c) => { const X = FERT[k]; if (!X) return 0; if (!X.rate) return X.price; return Math.max(X.price, Math.round(X.rate * cropRev(c) / 5) * 5); };
 export const fertGain = (k, c) => (k === 'fert' ? fertMore(c) * ((CROPS[c] || {}).price || 0) : Math.round((FERT[k].cut || 0) * cropRev(c)));   // giá trị đem lại (xu) để biết có lời không
-export const FERT_MAX = 30, FERT_YIELD = 0.3, BOOST_CUT = 0.30, SPEED2_CUT = 0.20, SPEED_CUT = 0.10;
+/* 20/12/2026 (chủ web "mở rộng kho phân bón"): kho mỗi loại phân 30 → 300 bao (đủ chứa quà Vua Thần Khỉ ước được mùa 250 bao) */
+export const FERT_MAX = 300, FERT_YIELD = 0.3, BOOST_CUT = 0.30, SPEED2_CUT = 0.20, SPEED_CUT = 0.10;
 export const FERT_FEE = { fert: 0, boost: 0 };   // 16/12/2026 (chủ web): mua phân rồi thì bón KHÔNG tốn phí nữa (trước đây phí 10%/15% giá hạt của cây)
 export const fertFee = (k, c) => Math.floor(((CROPS[c] || {}).seed || 0) * (FERT_FEE[k] || 0));
 export const ITEMS = {
@@ -244,8 +245,8 @@ export const PENS = {
   duck: { n: 'Chuồng vịt', a: 'Vịt', e: '🦆', lv: 8, unlock: 14000, buy: 120, capMax: 8, prod: 'duckegg', every: 25 * MIN, store: 6, feed: { strawberry: 40 * MIN, corn: 100 * MIN } },
   pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', lv: 10, unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { corn: 60 * MIN, pumpkin: 2 * HOUR } },
   cow: { n: 'Chuồng bò', a: 'Bò', e: '🐄', lv: 12, unlock: 100000, buy: 600, capMax: 5, prod: 'milk', every: 30 * MIN, store: 4, feed: { corn: 60 * MIN, pumpkin: 3 * HOUR } },
-  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 30, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { potato: 3 * HOUR, pumpkin: 90 * MIN } },
-  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { grape: 12 * HOUR, orange: 12 * HOUR } },
+  deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 30, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { potato: Math.round(52 * 120 * MIN * 1.5 / 1000), pumpkin: Math.round(20 * 120 * MIN * 1.5 / 1000) } },   /* 19/12/2026 khuya (chủ web "tăng độ đói"): hươu đói nhanh: lần 3 ("lời 50% là được"): tiền ăn = giá nhung / 1,5 (lời 50% trên tiền ăn): khoai tây no ~9,4 phút, bí ngô ~3,6 phút */
+  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { pork: Math.round(110 * 360 * MIN * 1.5 / 7200), milk: Math.round(65 * 360 * MIN * 1.5 / 7200) } },   /* 20/12/2026 (chủ web "tăng" độ đói rồng như hươu): nho 12 giờ → 20 phút, cam 12 giờ → 30 phút, tiền ăn ≈ 20% giá vảy; ("rồng ăn đồ đặc biệt nữa") thêm cây hiếm 🌻 hướng dương (~2,6 giờ) và 🍠 khoai lang tím (~3 giờ), cùng tỉ lệ 20%; lần sau ("tăng đồ ăn rồng"): như hươu, lời 50% trên tiền ăn (tiền ăn = giá vảy / 1,5): nho ~6,4 phút, cam ~8,9 phút, hướng dương ~46 phút, khoai lang tím ~55 phút; 20/12 ("rồng ăn 2 loại, thịt heo trứng gà"): CHỈ ăn 🥩 thịt heo (~8 phút 15 giây) và ("ăn heo ăn bò") 🥛 sữa bò (~4 phút 53 giây), vẫn lời 50% */
 };
 /* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25; giảm xu gà 10.000→7.000, vịt 20.000→14.000), VÀ người chơi phải BẤM "Mở chuồng" (openPen) mới được mở, không tự mở. F.po = { gà: 1, … } là các chuồng đã mở. Người chơi cũ: chuồng đã được mở theo luật cũ (F.ms) hoặc đang nuôi thì tự ghi vào F.po một lần khi tải (migrate trong norm). */
 export const canOpenPen = (F, kind) => !!PENS[kind] && (F.earn || 0) >= PENS[kind].unlock && (F.lv || 1) >= PENS[kind].lv;
