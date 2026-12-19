@@ -796,7 +796,7 @@ export function renamePen(F, kind, name) {
 }
 /* ---- oẳn tù tì với Bác Ba (người máy): thắng +cược, thua −cược, hoà không đổi. Không tính vào tổng xu kiếm được (earn). ---- */
 export const RPS_MAX = 100000;   /* 19/12/2026 (chủ web): cược oẳn tù tì tối đa 100.000 xu (cả Bác Ba lẫn thách người chơi) */
-export const RPS_BETS = [10, 20, 50, 100, 200], RPS_MIN = 1, RPS_DAILY = 20, RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
+export const RPS_BETS = [10, 20, 50, 100, 200], RPS_MIN = 1, RPS_DAILY = Infinity,   /* 19/12/2026 (chủ web): bỏ giới hạn số ván với Bác Ba (trước 20 ván/ngày) */ RPS_SYM = ['✊', '✋', '✌️'], RPS_NAME = ['Búa', 'Bao', 'Kéo'];
 export const rpsLeft = (F, now) => RPS_DAILY - (F.rps && F.rps.d === dayOf(now) ? F.rps.n : 0);
 const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba than: "Ván này bác nhường đấy nhé!"', 'Bác Ba móc ví đưa xu, mặt méo xệch.'];
 const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
@@ -1825,16 +1825,19 @@ export function expireMarket(F, now) {
 }
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0 && !listExpired(v)) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
 /* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 10 phút ---- */
-export const BEG_MAX = 50, BEG_MS = 10 * MIN, BEG_DAILY = 5;
-export const begActive = (b, now) => !!b && +b.a >= 1 && +b.a <= BEG_MAX && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS;
-export function begStart(F, a, now) {
-  a = Math.floor(+a); if (!(a >= 1)) return no('Nhập số xu muốn xin.'); if (a > BEG_MAX) return no(`Xin ăn mỗi lần tối đa ${BEG_MAX} xu thôi, đừng tham!`);
+/* 19/12/2026 (chủ web): XIN ĂN KIỂU MỚI. Không chọn số xu nữa: quỳ càng lâu xin càng nhiều, MỖI GIÂY +BEG_PER_S xu (từ 1 xu, tối đa BEG_MAX khi đủ BEG_MS = 10 phút). Người xin để LỜI NHẮN (b.m), người cho cũng gửi kèm lời nhắn (quà .x). Có người cho là gỡ ngay; 10 phút không ai cho thì tự gỡ. b.v = 2 là lời xin kiểu mới; lời xin kiểu cũ {a,t} (tối đa 50 xu) vẫn nhận cho tới khi hết hạn. */
+export const BEG_MS = 10 * MIN, BEG_DAILY = 5, BEG_PER_S = 1, BEG_MAX = Math.floor(BEG_MS / 1000) * BEG_PER_S, BEG_OLD_MAX = 50, BEG_MSG = 80;
+export const begMsg = x => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, BEG_MSG) : '');
+export const begActive = (b, now) => !!b && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS && (+b.v === 2 || (+b.a >= 1 && +b.a <= BEG_OLD_MAX));
+export const begAmt = (b, now) => (+b.v === 2 ? Math.max(1, Math.min(BEG_MAX, Math.floor((now - (+b.t || 0)) / 1000) * BEG_PER_S)) : Math.min(BEG_OLD_MAX, Math.max(1, Math.floor(+b.a) || 1)));
+export function begStart(F, m, now) {
   const d = dayOf(now); if (!F.bg || F.bg.d !== d) F.bg = { d, n: 0 }; if (F.bg.n >= BEG_DAILY) return no(`Hôm nay bạn đã quỳ xin ${BEG_DAILY} lần rồi, mai xin tiếp nhé.`);
-  F.bg.n++; F.bgt = (F.bgt || 0) + 1; return ok(`🙏 Bạn quỳ gối xin ăn ${a} xu. Đợi ai đi chợ thấy thương thì cho nhé!`, { a, t: now });
+  const bm = begMsg(m); F.bg.n++; F.bgt = (F.bgt || 0) + 1; return ok(`🙏 Bạn quỳ gối xin ăn. Quỳ càng lâu xin càng nhiều: mỗi giây +${BEG_PER_S} xu, tối đa ${BEG_MS / 60000} phút. Có người cho là đứng dậy liền!`, { t: now, v: 2, ...(bm ? { bm } : {}) });
 }
+export const begRec = r => ({ t: r.t, v: 2, ...(r.bm ? { m: r.bm } : {}) });   /* bản ghi rank/<id>/beg */
 export function begGive(M, b, toId, myId, now) {
   if (toId === myId) return no('Không tự cho mình được.'); if (!begActive(b, now)) return no('Người này đã đứng dậy hoặc hết hạn xin rồi.');
-  const a = Math.min(BEG_MAX, Math.floor(+b.a)); if (M.gold < a) return no(`Bạn không đủ ${a} xu để cho.`); { const w = moveOut(M, a, now); if (w) return no(w); } spend(M, a);
+  const a = begAmt(b, now); if (M.gold < a) return no(`Bạn không đủ ${a} xu để cho.`); { const w = moveOut(M, a, now); if (w) return no(w); } spend(M, a);
   return ok(`🤝 Bạn đã cho ${a} xu.`, { a, c: 'gold' });
 }
 /* ---- rao mua ở Chợ: người cần đồ đăng tin (F.wl = { '0': {c,q,p,t}, ... }, tối đa WANT_SLOTS), tiền giữ sẵn (q·p trừ lúc đăng). Ai có hàng bấm bán: nhận xu ngay, hàng về người rao qua F.fill ---- */
@@ -2016,8 +2019,8 @@ export function sendGift(F, c, q, now = Date.now()) {
 }
 export function takeGifts(F) {
   const out = []; for (const [gk, g] of Object.entries(F.gift || {})) { const q = Math.min(1e7, Math.max(0, Math.floor(+(g && g.q) || 0))); if (!q) continue;
-    if (g && (g.c === 'gold' || THING[g.c])) tlAdd(F, 'r' + gk, { t: +g.t || keyTime(gk) || Date.now(), k: g.b ? 'begr' : /^Hoàn/.test(String(g.bn || '')) ? 'refr' : 'giftr', n: String(g.bn || '?').slice(0, 24), c: g.c, q, ...(g.c === 'gold' ? { g: q } : {}) });   // 16/12/2026: ghi lịch sử mọi quà/xin ăn nhận được
-    if (g.c === 'gold') { F.gold += q; if (g.b) F.bgx = (F.bgx || 0) + q; out.push(`${q} xu từ ${g.bn || '?'}`); } else if (THING[g.c]) { F.inv[g.c] = (F.inv[g.c] || 0) + q; out.push(`${q} ${THING[g.c].n} từ ${g.bn || '?'}`); } }
+    if (g && (g.c === 'gold' || THING[g.c])) tlAdd(F, 'r' + gk, { t: +g.t || keyTime(gk) || Date.now(), k: g.b ? 'begr' : /^Hoàn/.test(String(g.bn || '')) ? 'refr' : 'giftr', n: String(g.bn || '?').slice(0, 24), c: g.c, q, ...(g.x ? { x: String(g.x).slice(0, BEG_MSG) } : {}), ...(g.c === 'gold' ? { g: q } : {}) });   // 16/12/2026: ghi lịch sử mọi quà/xin ăn nhận được
+    if (g.c === 'gold') { F.gold += q; if (g.b) F.bgx = (F.bgx || 0) + q; out.push(`${q} xu từ ${g.bn || '?'}${g.x ? ` 💬 “${String(g.x).slice(0, BEG_MSG)}”` : ''}`); } else if (THING[g.c]) { F.inv[g.c] = (F.inv[g.c] || 0) + q; out.push(`${q} ${THING[g.c].n} từ ${g.bn || '?'}`); } }
   F.gift = {}; clampGold(F); return out;
 }
 
