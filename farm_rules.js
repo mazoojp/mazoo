@@ -1825,16 +1825,22 @@ export function expireMarket(F, now) {
 }
 export const listingsOf = X => { if (!X) return []; const m = X.ml && typeof X.ml === 'object' ? Object.entries(X.ml).filter(([, v]) => v && v.q > 0 && !listExpired(v)) : []; return m.length || X.ml ? m : (X.mk && X.mk.q > 0 ? [['0', X.mk]] : []); };
 /* ---- xin ăn ở Chợ: quỳ xin tối đa 50 xu một lần (rank/<id>/beg = {a, t}); ai đi chợ thấy thì cho, người cho trả đúng số xu xin, bảng tự xoá sau 10 phút ---- */
-/* 19/12/2026 (chủ web): XIN ĂN KIỂU MỚI. Không chọn số xu nữa: quỳ càng lâu xin càng nhiều, MỖI GIÂY +BEG_PER_S xu (từ 1 xu, tối đa BEG_MAX khi đủ BEG_MS = 10 phút). Người xin để LỜI NHẮN (b.m), người cho cũng gửi kèm lời nhắn (quà .x). Có người cho là gỡ ngay; 10 phút không ai cho thì tự gỡ. b.v = 2 là lời xin kiểu mới; lời xin kiểu cũ {a,t} (tối đa 50 xu) vẫn nhận cho tới khi hết hạn. */
-export const BEG_MS = 10 * MIN, BEG_DAILY = 5, BEG_PER_S = 1, BEG_MAX = Math.floor(BEG_MS / 1000) * BEG_PER_S, BEG_OLD_MAX = 50, BEG_MSG = 80;
+/* 19/12/2026 (chủ web, chốt lại): XIN ĂN. Người xin ghi SỐ XU muốn xin (1–BEG_ASK, người cho trả đúng số đó) + LỜI NHẮN (b.m); người cho cũng gửi kèm lời nhắn (quà .x). Trong lúc quỳ, HỆ THỐNG CỘNG THẲNG VÀO VÍ người xin BEG_PER_S xu mỗi giây (tối đa BEG_MS = 10 phút = BEG_MAX xu), tính lúc lời xin kết thúc: có người cho (gỡ ngay), tự đứng dậy, hoặc hết 10 phút (cộng ở lần thao tác kế tiếp, F.bgk = lúc bắt đầu quỳ). */
+export const BEG_MS = 10 * MIN, BEG_DAILY = 5, BEG_MAX = 50, BEG_SEC_PER_XU = BEG_MS / 1000 / BEG_MAX, BEG_PER_S = 1 / BEG_SEC_PER_XU,   /* 19/12/2026 (chủ web): quỳ đủ 10 phút được 50 xu = 1 xu mỗi 12 giây */ BEG_ASK = 50, BEG_OLD_MAX = BEG_ASK, BEG_MSG = 80;
 export const begMsg = x => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, BEG_MSG) : '');
-export const begActive = (b, now) => !!b && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS && (+b.v === 2 || (+b.a >= 1 && +b.a <= BEG_OLD_MAX));
-export const begAmt = (b, now) => (+b.v === 2 ? Math.max(1, Math.min(BEG_MAX, Math.floor((now - (+b.t || 0)) / 1000) * BEG_PER_S)) : Math.min(BEG_OLD_MAX, Math.max(1, Math.floor(+b.a) || 1)));
-export function begStart(F, m, now) {
+export const begActive = (b, now) => !!b && now - (+b.t || 0) >= 0 && now - (+b.t || 0) < BEG_MS && (+b.v === 2 || (+b.a >= 1 && +b.a <= BEG_ASK));
+export const begAmt = (b, now) => (+b.v === 2 ? Math.max(1, Math.min(BEG_ASK, Math.floor((now - (+b.t || 0)) / 1000))) : Math.min(BEG_ASK, Math.max(1, Math.floor(+b.a) || 1)));   /* số xu người cho phải trả (v2 = bản thử 19/12 trưa) */
+export const begKneel = (t0, end) => Math.max(0, Math.min(BEG_MAX, Math.floor((end - t0) / 1000 / BEG_SEC_PER_XU)));   /* xu hệ thống cộng cho người quỳ */
+/* lời xin kết thúc: cộng xu quỳ vào ví, trả về số xu (0 nếu không có lời xin đang tính) */
+export function begEnd(F, now, credit = true) { const t0 = +F.bgk || 0; if (!t0) return 0; const x = begKneel(t0, Math.min(now, t0 + BEG_MS)); delete F.bgk; if (x > 0 && credit) { F.gold += x; F.bgx = (F.bgx || 0) + x; } return x; }   /* credit = false: chỉ tính số xu (người khác cho thì gửi qua quà để người xin thấy thông báo) */
+export const begOver = (F, now) => !!F.bgk && now - (+F.bgk || 0) >= BEG_MS;
+export function begStart(F, a, m, now) {
+  a = Math.floor(+a); if (!(a >= 1)) return no('Nhập số xu muốn xin.'); if (a > BEG_ASK) return no(`Xin ăn mỗi lần tối đa ${BEG_ASK} xu thôi, đừng tham!`);
+  if (F.bgk && now - F.bgk < BEG_MS) return no('Bạn đang quỳ xin rồi.');
   const d = dayOf(now); if (!F.bg || F.bg.d !== d) F.bg = { d, n: 0 }; if (F.bg.n >= BEG_DAILY) return no(`Hôm nay bạn đã quỳ xin ${BEG_DAILY} lần rồi, mai xin tiếp nhé.`);
-  const bm = begMsg(m); F.bg.n++; F.bgt = (F.bgt || 0) + 1; return ok(`🙏 Bạn quỳ gối xin ăn. Quỳ càng lâu xin càng nhiều: mỗi giây +${BEG_PER_S} xu, tối đa ${BEG_MS / 60000} phút. Có người cho là đứng dậy liền!`, { t: now, v: 2, ...(bm ? { bm } : {}) });
+  const bm = begMsg(m); F.bg.n++; F.bgt = (F.bgt || 0) + 1; F.bgk = now; return ok(`🙏 Bạn quỳ gối xin ăn ${a} xu. Trong lúc quỳ, làng thương cho thêm 1 xu mỗi ${BEG_SEC_PER_XU} giây (đủ ${BEG_MS / 60000} phút được ${BEG_MAX} xu), tính riêng với xu người khác cho!`, { a, t: now, ...(bm ? { bm } : {}) });
 }
-export const begRec = r => ({ t: r.t, v: 2, ...(r.bm ? { m: r.bm } : {}) });   /* bản ghi rank/<id>/beg */
+export const begRec = r => ({ a: r.a, t: r.t, ...(r.bm ? { m: r.bm } : {}) });   /* bản ghi rank/<id>/beg */
 export function begGive(M, b, toId, myId, now) {
   if (toId === myId) return no('Không tự cho mình được.'); if (!begActive(b, now)) return no('Người này đã đứng dậy hoặc hết hạn xin rồi.');
   const a = begAmt(b, now); if (M.gold < a) return no(`Bạn không đủ ${a} xu để cho.`); { const w = moveOut(M, a, now); if (w) return no(w); } spend(M, a);
