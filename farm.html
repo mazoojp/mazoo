@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=211';
+import * as R from './farm_rules.js?v=212';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -410,13 +410,14 @@ async function boot2() {
 function boot3() {
   B.watch('wallet/' + pid, v => { WL = v || {}; if (['home'].includes(view)) render(); });
   B.watch('farm/fav', v => { FAVN = v || {}; if (view === 'near') render(); });
-  B.watch('farm/khi', v => { KHI = v || null; if (view === 'mk' || view === 'home') render(); });   /* 19/12/2026: Thần Khỉ */
+  B.watch('farm/khiev', v => { KHIEV = v || null; if (view === 'mk' || view === 'home' || view === 'fac') render(); });
+  B.watch('farm/khi', v => { KHI = v || null; if (view === 'mk' || view === 'home' || view === 'fac') render(); });   /* 19/12/2026: Thần Khỉ */
   B.watch('farm/dg', v => { DG = v || null; if (view === 'mk' || view === 'home') render(); });   // 18/12/2026: phiên đấu giá ô đất
   thuCu(); B.watch('farm/xuong', v => { XUONG = v || {}; if (view === 'mk' || view === 'fac' || view === 'home' || view === 'shop') render(); });
   B.watch('farm/tin', v => { const moi = TIN && v && v.t !== TIN.t; TIN = v || null; if (moi) tinMo = null; if (view === 'home') render(); });
   B.watch('farm/rank', v => { rank = v || {}; sweepStolenStatues(); vfNews(); if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
-  setInterval(() => { if (F) { lottoSync(); jumboSync(); truckNews(); if (view === 'mk' && R.seedTruck(srvNow()).open) render(); { const kv = R.khiEvent(srvNow()), sg = kv.open ? kv.id : ''; if (sg !== khiSeen) { khiSeen = sg; if (view === 'mk' || view === 'home') render(); } } } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
+  setInterval(() => { if (F) { lottoSync(); jumboSync(); truckNews(); if (view === 'mk' && R.seedTruck(srvNow()).open) render(); { const kv = khiNow(), sg = kv.open ? kv.id : ''; if (sg !== khiSeen) { khiSeen = sg; if (view === 'mk' || view === 'home' || view === 'fac') render(); } } } }, 20000); setTimeout(() => { if (F) { lottoSync(); jumboSync(); } }, 3000);
   setInterval(() => { if (!F) return; if (now() - lastSave > 25000) { lastSave = now(); F.seen = now(); B.update({ [uPath(pid) + '/seen']: F.seen }).catch(() => {}); } if (toast && now() - toast.at > (toast.bad ? 9000 : 7000) && !toast.alert) toast = null; if (MT.cid) mtTick(); workerLoop(); if (WURL) { if (embOn() !== !!CH.emb) chDraw(); return render(); } { const ex = R.expireMarket(F, now()); if (ex.l || ex.w) { say(`⏰ ${ex.l ? ex.l + ' tin bán' : ''}${ex.l && ex.w ? ' và ' : ''}${ex.w ? ex.w + ' tin rao mua' : ''} trên Chợ hết hạn (tin rao bán và rao mua sống 1 ngày; chó/tượng 1 giờ) nên đã tự gỡ, hàng/xu đã về lại cho bạn.`); saveMine(); } } if (embOn() !== !!CH.emb) chDraw(); { const ln0 = F.ln ? R.loanOwed(F) : 0, bg0 = (+F.bk || 0) + F.gold; if (R.bankTick(F, now())) { const took = bg0 - ((+F.bk || 0) + F.gold); if (took > 0) say(`🏦 HẾT HẠN TRẢ NỢ! Ngân hàng đã tịch thu ${fm(took)} xu trong ví và ngân hàng của bạn. ${F.ln ? 'Còn thiếu ' + fm(R.loanOwed(F)) + ' xu, mọi xu bạn kiếm được sẽ bị tịch thu cho tới khi trả đủ.' : 'Nợ đã trả đủ.'}`, true); saveMine(); if (view === 'mk' && mkStall === 'bank') render(); } } if (R.dxTick(F, now())) { say('🐕 Chó phụ của bạn đã chết đói vì không được cho ăn…', true); saveMine(); } if (R.dogTick(F, now())) { say('🐕 Chó nhà bạn đã chết vì bị bỏ đói quá lâu… Cửa hàng sẽ không bán chó mới cho bạn trong 7 ngày, hãy lên Chợ tìm mua chó nhé.', true); saveMine(); }
     { const s2 = R.settleVip2(F, now()); if (s2) { say(`💎 ĐƠN VIP 2 bậc ${s2.i + 1} đã giao xong: +${fm(s2.gold)} xu, +${fm(s2.xp)} kinh nghiệm!`); saveMine(); } }
     { const sv = R.settleVip(F, now()); if (sv) { say(`👑 ĐƠN VIP đã giao xong: +${fm(sv.gold)} xu, +${fm(sv.xp)} kinh nghiệm!`); saveMine(); } }
@@ -836,7 +837,7 @@ function penCard(kind) {
   const D = PENS[kind], t = now(), P = F.an[kind], PR = PRODUCTS[D.prod];
   if (!R.unlocked(F, kind)) { const can = R.canOpenPen(F, kind); return `<div class="card pen"${can ? ' style="border:2px solid #2f9e44"' : ''}><h2>${can ? '🔓' : '🔒'} ${D.n}</h2><p class="note">Cần <b>cả hai điều kiện</b>, rồi bấm <b>Mở chuồng</b> mới mở được (chuồng không tự mở). Nhận ${D.e} ảnh đại diện kỷ niệm:</p><p style="margin:4px 0">${(F.lv || 1) >= D.lv ? '✅' : '🔒'} Đạt <b>cấp ${D.lv}</b> (bạn cấp ${F.lv || 1})</p><p style="margin:4px 0">${(F.earn || 0) >= D.unlock ? '✅' : '🔒'} Tổng xu đã kiếm đạt <b>${D.unlock.toLocaleString('vi')}</b> (hiện ${(F.earn || 0).toLocaleString('vi')})</p><div class="bar2"><i style="width:${Math.min(100, Math.round((F.earn || 0) / D.unlock * 100))}%"></i></div><div class="row" style="margin-top:8px">${can ? `<button class="primary" data-a="openpen" data-k="${kind}">🔓 Mở ${D.n.toLowerCase()}</button>` : `<button disabled>🔒 Chưa đủ điều kiện</button>`}</div></div>`; }
   const v = R.penView(F, kind, t) || { n: 0, cap: D.capMax, held: 0, stolen: 0, net: 0, fedLeft: 0, full: false, scared: 0, nextIn: null, max: 0 }, feeds = Object.entries(D.feed).map(([c, dur]) => { const have = F.inv[c] || 0; return `<button data-a="feed" data-k="${kind}" data-c="${c}" data-q="1" ${have && v.n ? '' : 'disabled'}>${THING[c].e} Cho ăn 1 (có ${have})</button><button data-a="feed" data-k="${kind}" data-c="${c}" data-q="99999" ${have && v.n ? '' : 'disabled'}>${THING[c].e} Cho ăn đầy</button>`; }).join('');
-  const eat = Object.entries(D.feed).map(([c, d]) => `${THING[c].e} ${THING[c].n} nuôi 1 con ${fmt(d)}`).join(', ');   /* 20/12/2026: rồng ăn thịt heo, trứng gà (không phải cây) nên lấy tên từ THING; 'Cho ăn đầy' gửi số lớn vì thức ăn rẻ no rất ngắn (luật tự dừng khi máng đầy 12 giờ) */
+  const eat = Object.entries(D.feed).map(([c, d]) => `${THING[c].e} ${THING[c].n} nuôi 1 con ${fmt(d)}${D.pipes ? ' (ống ' + (R.pipeOf(D, c) === 'fed' ? '1' : '2') + ': ' + (v.pipeLeft && v.pipeLeft[R.pipeOf(D, c)] > 0 ? 'còn ' + fmt(v.pipeLeft[R.pipeOf(D, c)]) : '<b style="color:#c0392b">CẠN</b>') + ')' : ''}`).join(', ') + (D.pipes ? '. <b>Phải cho ăn đủ cả hai ống</b>: một ống cạn là rồng nhịn đói, không ra vảy, nhịn lâu sẽ chết.' : '');   /* 20/12/2026: rồng ăn thịt heo, trứng gà (không phải cây) nên lấy tên từ THING; 'Cho ăn đầy' gửi số lớn vì thức ăn rẻ no rất ngắn (luật tự dừng khi máng đầy 12 giờ) */
   const st = v.n === 0 && v.dead ? `🪦 Chết hết rồi. Mua con mới được ngay (xác tự chôn).` : v.starveIn != null && v.starveIn < 12 * 3600e3 ? `⚠️ Đói lả! Còn ${fmt(v.starveIn)} nữa là có con chết đói, cho ăn gấp!` : v.scared > 0 ? `😱 Đang hoảng sợ vì bị dọa, còn ${fmt(v.scared)}` : !v.n ? 'Chưa có con nào, mua về nuôi nào.' : v.fedLeft > 0 ? `🍽️ Còn thức ăn ${fmt(v.fedLeft)}${v.full ? ' · kho chuồng đầy, thu đi!' : v.nextIn != null ? ' · đợt sau ' + fmt(v.nextIn) : ''}` : '⚠️ Hết thức ăn, nghỉ đẻ. Cho ăn đi!';
   const ac = R.animalCost(P ? { ...F, an: { ...F.an, [kind]: { ...P, n: v.n } } } : F, kind);   // giá tính theo số con CÒN SỐNG (xác chết tự chôn khi mua)
   return `<div class="card pen"><div class="sign sk${F.sk || 0}"><div class="bd">${D.e} ${esc(R.penNameOf(F, kind))}<small>${v.n}/${v.cap} ${D.a.toLowerCase()}${v.dead ? ' · 🪦 ' + v.dead + ' chết' : ''}${R.penNameOf(F, kind) !== D.n ? ' · ' + D.n : ''}</small><button data-a="renamepen" data-k="${kind}" title="Đặt tên chuồng (lần đầu miễn phí)">✏️</button></div><div class="po"></div></div>
@@ -917,7 +918,7 @@ function vfNews() {   // báo bản tin làng khi một xưởng bán hết su�
   for (const k of Object.keys(R.VF_TYPES)) if (R.vfOpen(sold, k) && !seen[k]) { seen[k] = 1; ls.set('farm_vf_open', JSON.stringify(seen)); winNewsAs('Hệ thống', NEWS_PFX + 'vf_open_' + k, '🔔 ' + R.vfOpenText(k, R.vfRound(XUONG._r, k))); }
 }
 /* 18/12/2026 (chủ web: "xưởng tách riêng 1 tab, không để trong chuồng nữa") */
-function facView() { return `${topHtml()}${Object.keys(R.FACS).map(factoryCard).join('')}${vfCard()}`; }
+function facView() { return `${topHtml()}${khiCard('fac')}${Object.keys(R.FACS).map(factoryCard).join('')}${vfCard()}`; }
 function penView() { return `${topHtml()}${avatarCard()}${Object.keys(PENS).map(penCard).join('')}<p class="note">⚠️ Kẻ trộm có thể nẫng trứng và sữa trong chuồng (tối đa 40%). Mua 🪤 bẫy kẹp, 🐕 chó ở Cửa hàng để phòng thủ. Có người dọa gà bò thì chúng nghỉ đẻ 10 phút.</p>`; }
 const MKD = { lx: '', ly: '', xq1: '', xq2: '', wbx: '', wby: '', wxq: '', wyq: '', wc: '', wq: '', wp: '', wx: '', ba: '', bm: '', bg: '', c: '', q: '', p: '', gt: '', gc: 'gold', gq: '', news: '', cgx: '', lk: 'lo', ln: '', la: '1' }, MKID = { cgx: 'cgx', ltn: 'ln', lta: 'la', wnc: 'wc', wnq: 'wq', wnp: 'wp', wxa: 'wx', bga: 'ba', bgm: 'bm', bgg: 'bg', mkc: 'c', mkq: 'q', mkp: 'p', mkx: 'lx', mky: 'ly', mkq1: 'xq1', mkq2: 'xq2', wnx: 'wbx', wny: 'wby', wnq1: 'wxq', wnq2: 'wyq', gto: 'gt', gitem: 'gc', gq: 'gq', newsin: 'news' };
 const mkVal = k => esc(MKD[k] == null ? '' : MKD[k]);
@@ -1022,9 +1023,10 @@ function lottoCard() {
 /* ---- XE HẠT GIỐNG chạy ngang chợ mỗi giờ từ 8h tới 16h (mỗi chuyến 30 phút): mỗi loại cây mới 1 hạt mỗi lần cho người nhặt đầu tiên đủ cấp. Ai nhặt được thì ghi một tin dưới khoá cố định 0a_sd<chuyến>_<cây>: luật máy chủ chỉ cho TẠO mới nên chỉ một người thắng mỗi hạt (không cần luật mới). ---- */
 function truckClaims(ev) { const o = {}; for (let n = 1; n <= R.TRUCK_CRATES; n++) { const m = (CH.truck || {})[TRUCK_PFX + R.truckKey(ev, 'c', n)]; if (m) o[n] = m.n || '?'; } return o; }
 /* 19/12/2026 tối (chủ web): THẦN KHỈ 🐒 hiện mỗi giờ 15 phút ở một chỗ ngẫu nhiên (R.khiEvent); thẻ chỉ hiện đúng chỗ ông nấp; 3 người đến sớm nhất được dâng quà và ước (danh sách farm/khi do máy chủ ghi) */
-let KHI = null, khiSeen = '';
+let KHI = null, KHIEV = null, khiSeen = '';
+const khiNow = () => { const e = KHIEV, t = srvNow(); return e && e.id && t >= e.at && t < e.end ? { ...e, open: true, left: e.end - t } : { open: false }; };   /* 20/12/2026: lần hiện do máy chủ công bố (farm/khiev), trình duyệt không tự tính lịch */
 function khiCard(loc) {
-  const ev = R.khiEvent(srvNow()); if (!ev.open || ev.loc !== loc) return '';
+  const ev = khiNow(); if (!ev.open || ev.loc !== loc) return '';
   const w = KHI && KHI.id === ev.id && Array.isArray(KHI.w) ? KHI.w : [], full = w.length >= R.KHI_SLOTS, done = F.kh === ev.id, lowLv = (F.lv || 1) < R.KHI_LV;
   const want = Object.entries(ev.want).map(([k, q]) => { const h = F.inv[k] || 0; return `<span class="chip" style="${h >= q ? '' : 'color:#c0392b'}">${THING[k].e} ${THING[k].n} ${fm(Math.min(h, q))}/${fm(q)}</span>`; }).join(' ');
   const lack = Object.entries(ev.want).some(([k, q]) => (F.inv[k] || 0) < q);

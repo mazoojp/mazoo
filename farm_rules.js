@@ -246,7 +246,7 @@ export const PENS = {
   pig: { n: 'Chuồng heo', a: 'Heo', e: '🐖', lv: 10, unlock: 50000, buy: 300, capMax: 6, prod: 'pork', every: 60 * MIN, store: 3, feed: { corn: 60 * MIN, pumpkin: 2 * HOUR } },
   cow: { n: 'Chuồng bò', a: 'Bò', e: '🐄', lv: 12, unlock: 100000, buy: 600, capMax: 5, prod: 'milk', every: 30 * MIN, store: 4, feed: { corn: 60 * MIN, pumpkin: 3 * HOUR } },
   deer: { n: 'Chuồng hươu thần', a: 'Hươu', e: '🦌', lv: 30, unlock: 1000000, buy: 5000, capMax: 4, prod: 'antler', every: 120 * MIN, store: 2, feed: { potato: Math.round(52 * 120 * MIN * 1.5 / 1000), pumpkin: Math.round(20 * 120 * MIN * 1.5 / 1000) } },   /* 19/12/2026 khuya (chủ web "tăng độ đói"): hươu đói nhanh: lần 3 ("lời 50% là được"): tiền ăn = giá nhung / 1,5 (lời 50% trên tiền ăn): khoai tây no ~9,4 phút, bí ngô ~3,6 phút */
-  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { pork: Math.round(110 * 360 * MIN * 1.5 / 7200), milk: Math.round(65 * 360 * MIN * 1.5 / 7200) } },   /* 20/12/2026 (chủ web "tăng" độ đói rồng như hươu): nho 12 giờ → 20 phút, cam 12 giờ → 30 phút, tiền ăn ≈ 20% giá vảy; ("rồng ăn đồ đặc biệt nữa") thêm cây hiếm 🌻 hướng dương (~2,6 giờ) và 🍠 khoai lang tím (~3 giờ), cùng tỉ lệ 20%; lần sau ("tăng đồ ăn rồng"): như hươu, lời 50% trên tiền ăn (tiền ăn = giá vảy / 1,5): nho ~6,4 phút, cam ~8,9 phút, hướng dương ~46 phút, khoai lang tím ~55 phút; 20/12 ("rồng ăn 2 loại, thịt heo trứng gà"): CHỈ ăn 🥩 thịt heo (~8 phút 15 giây) và ("ăn heo ăn bò") 🥛 sữa bò (~4 phút 53 giây), vẫn lời 50% */
+  dragon: { n: 'Chuồng rồng', a: 'Rồng', e: '🐉', lv: 35, unlock: 2500000, buy: 50000, capMax: 3, prod: 'scale', every: 6 * HOUR, store: 1, feed: { pork: Math.round(110 * 360 * MIN * 1.5 / 3600), milk: Math.round(65 * 360 * MIN * 1.5 / 3600) }, pipes: { milk: 'f2' } },   /* 20/12/2026 (chủ web "tăng" độ đói rồng như hươu): nho 12 giờ → 20 phút, cam 12 giờ → 30 phút, tiền ăn ≈ 20% giá vảy; ("rồng ăn đồ đặc biệt nữa") thêm cây hiếm 🌻 hướng dương (~2,6 giờ) và 🍠 khoai lang tím (~3 giờ), cùng tỉ lệ 20%; lần sau ("tăng đồ ăn rồng"): như hươu, lời 50% trên tiền ăn (tiền ăn = giá vảy / 1,5): nho ~6,4 phút, cam ~8,9 phút, hướng dương ~46 phút, khoai lang tím ~55 phút; 20/12 ("rồng ăn 2 loại, thịt heo trứng gà"): CHỈ ăn 🥩 thịt heo (~8 phút 15 giây) và ("ăn heo ăn bò") 🥛 sữa bò (~4 phút 53 giây), vẫn lời 50%; 20/12 ("có 2 ống, bắt buộc đủ 2 loại, thiếu loại nào rồng cũng chết"): HAI ỐNG ĂN RIÊNG: thịt heo vào ống P.fed, sữa vào ống P.f2 (pipes); chỉ ra vảy khi CẢ HAI ống còn, một ống cạn là tính đói (chết đói theo STARVE_MS); mỗi ống no gấp đôi trước (thịt ~16,5 phút, sữa ~9,75 phút) để tổng tiền ăn vẫn ≈ giá vảy / 1,5 */
 };
 /* 16/12/2026: mở chuồng cần ĐỒNG THỜI đủ tổng xu đã kiếm (unlock) VÀ đủ cấp (lv: gà 6, vịt 8, heo 10, bò 12, hươu 18, rồng 25; giảm xu gà 10.000→7.000, vịt 20.000→14.000), VÀ người chơi phải BẤM "Mở chuồng" (openPen) mới được mở, không tự mở. F.po = { gà: 1, … } là các chuồng đã mở. Người chơi cũ: chuồng đã được mở theo luật cũ (F.ms) hoặc đang nuôi thì tự ghi vào F.po một lần khi tải (migrate trong norm). */
 export const canOpenPen = (F, kind) => !!PENS[kind] && (F.earn || 0) >= PENS[kind].unlock && (F.lv || 1) >= PENS[kind].lv;
@@ -745,17 +745,22 @@ export function daily(F, now) {
 
 /* ---- chuồng trại ---- */
 const psSum = (F, kind) => Object.values((F.ps && F.ps[kind]) || {}).reduce((a, b) => a + (+b || 0), 0);
+/* 20/12/2026: chuồng có NHIỀU ỐNG ĂN (D.pipes, ví dụ rồng: thịt heo ống fed, sữa ống f2): mức no thật = ống cạn sớm nhất. Chuồng cũ chưa có ống 2 thì chép mức ống 1 sang (không ai bị chết oan khi đổi luật). */
+export const penPipes = D => ['fed', ...new Set(Object.values((D && D.pipes) || {}))];
+export const pipeOf = (D, c) => ((D && D.pipes) || {})[c] || 'fed';
+export const penFedEnd = (D, P) => Math.min(...penPipes(D).map(k => +P[k] || 0));
 /* cộng dồn sản phẩm theo thời gian (sửa F.an[kind] tại chỗ). Chỉ sản xuất khi còn thức ăn; hết ăn thì mất phần dở dang. */
 export function penTick(F, kind, now) {
   const D = PENS[kind], P = F.an && F.an[kind]; if (!D || !P) return null;
   P.n = P.n || 0; P.held = P.held || 0; P.fed = P.fed || 0; P.cap = D.capMax; P.dead = P.dead || 0; if (!P.hb) P.hb = now;
+  for (const k of penPipes(D)) if (k !== 'fed' && P[k] == null) P[k] = P.fed;
   const alive = Math.max(0, P.n - fxDead(F, kind));
   const sc = scareEnd(F, kind); let at = Math.max(P.at || now, sc);
-  const end = Math.min(now, P.fed);
+  const fe = penFedEnd(D, P), end = Math.min(now, fe);
   if (alive > 0 && end > at) { const ev = penEvery(F, D), k = Math.floor((end - at) / ev); if (k > 0) { P.held = Math.min(alive * D.store, P.held + k * alive); at += k * ev; } }
-  if (P.fed < now) at = Math.max(now, sc);
+  if (fe < now) at = Math.max(now, sc);
   P.at = at;
-  const base = Math.max(P.fed, P.hb);   // chết đói: tính từ lúc hết thức ăn (hoặc lúc mua con)
+  const base = Math.max(fe, P.hb);   // chết đói: tính từ lúc hết thức ăn (hoặc lúc mua con)
   if (alive > 0 && now - base >= STARVE_MS) { const k = Math.min(alive, Math.floor((now - base) / STARVE_MS)); P.n -= k; P.dead += k; P.hb = base + k * STARVE_MS; }
   return P;
 }
@@ -764,10 +769,10 @@ export function penView(F, kind, now) {
   const D = PENS[kind], src = F.an && F.an[kind]; if (!D || !src) return null;
   const G = { an: { [kind]: { ...src } }, log: F.log }; const P = penTick(G, kind, now), stolen = psSum(F, kind), sc = scareEnd(F, kind), fx = fxDead(F, kind);
   const n = Math.max(0, P.n - fx), dead = P.dead + Math.min(fx, P.n);
-  const fedLeft = Math.max(0, P.fed - now), full = P.held >= n * D.store;
-  const nextIn = n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + penEvery(F, D), P.fed) - now) : null;
-  const starveIn = n > 0 && fedLeft <= 0 ? Math.max(0, STARVE_MS - (now - Math.max(P.fed, P.hb))) : null;
-  return { n, dead, cap: P.cap, held: P.held, stolen: Math.min(stolen, P.held), net: Math.max(0, P.held - stolen), fedLeft, full, scared: Math.max(0, sc - now), nextIn, starveIn, max: n * D.store };
+  const fe = penFedEnd(D, P), fedLeft = Math.max(0, fe - now), full = P.held >= n * D.store, pipeLeft = Object.fromEntries(penPipes(D).map(k => [k, Math.max(0, (+P[k] || 0) - now)]));
+  const nextIn = n > 0 && !full && fedLeft > 0 && now >= sc ? Math.max(0, Math.min(P.at + penEvery(F, D), fe) - now) : null;
+  const starveIn = n > 0 && fedLeft <= 0 ? Math.max(0, STARVE_MS - (now - Math.max(fe, P.hb))) : null;
+  return { n, dead, cap: P.cap, held: P.held, stolen: Math.min(stolen, P.held), net: Math.max(0, P.held - stolen), fedLeft, full, scared: Math.max(0, sc - now), nextIn, starveIn, max: n * D.store, pipeLeft };
 }
 export function buyAnimal(F, kind, now) {
   const D = PENS[kind]; if (!D) return no('Không có chuồng này.');
@@ -861,7 +866,8 @@ export function feedPen(F, kind, crop, q, now) {
   const dur = D.feed[crop]; if (!dur) return no(`${D.a} không ăn món này.`);
   penTick(F, kind, now); const alive = Math.max(0, P.n - fxDead(F, kind)); if (alive <= 0) return no(`Chưa có con ${D.a.toLowerCase()} nào còn sống, mua trước đã.`);
   let used = 0; q = q || 1;
-  while (used < q && (F.inv[crop] || 0) > 0 && Math.max(P.fed, now) - now < MAXFED) { P.fed = Math.max(P.fed, now) + dur / alive; F.inv[crop]--; used++; }
+  const pk = pipeOf(D, crop); P[pk] = +P[pk] || 0;   /* 20/12/2026: món đổ vào đúng ống của nó (rồng: sữa vào ống 2) */
+  while (used < q && (F.inv[crop] || 0) > 0 && Math.max(P[pk], now) - now < MAXFED) { P[pk] = Math.max(P[pk], now) + dur / alive; F.inv[crop]--; used++; }
   if (F.inv[crop] <= 0) delete F.inv[crop];
   if (!used) return no((F.inv[crop] || 0) <= 0 ? `Kho hết ${THING[crop].n}.` : 'Máng ăn đã đầy.');
   return ok(`Đã cho ${D.a.toLowerCase()} ăn ${used} ${THING[crop].n}.`, { used });
@@ -2587,12 +2593,14 @@ export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...
 
 /* ---- THẦN KHỈ 🐒 (19/12/2026 tối, chủ web): mỗi giờ hiện ra MỘT lần, ở một chỗ ngẫu nhiên (Home, Chùa, Chợ chung, Ngân hàng, Sàn đấu giá), mỗi lần KHI_MS = 15 phút, giờ hiện trong giờ cũng ngẫu nhiên (phút 0–44). Ai tìm thấy ông và dâng đủ hàng ông muốn (trứng gà, trứng vịt, sữa, một loại trái cây) thì được ƯỚC một điều và nhận quà hậu hĩnh. Mỗi lần chỉ KHI_SLOTS = 3 người đến sớm nhất (máy chủ giữ danh sách ở farm/khi, khoá #khi), mỗi người một lần mỗi lần hiện (F.kh = mã lần hiện). Tin làng báo khi ông giáng trần nhưng KHÔNG nói ông ở đâu. ---- */
 export const KHI_MS = 20 * MIN,   /* 19/12/2026 khuya (chủ web): Thần Khỉ thường ngồi 20 phút; phút hiện 0–39 để không lấn sang giờ sau */ KHI_SLOTS = 3, KHI_LV = 12;
-export const KHI_LOCS = { home: '🏠 Home', chua: '⛩️ Chùa', cho: '🏪 Chợ chung', bank: '🏦 Ngân hàng', dg: '🔨 Sàn đấu giá' };
+export const KHI_LOCS = { home: '🏠 Home', chua: '⛩️ Chùa', cho: '🏪 Chợ chung', bank: '🏦 Ngân hàng', dg: '🔨 Sàn đấu giá', fac: '🏭 Xưởng' };   /* 20/12/2026 (chủ web): thêm chỗ nấp tab Xưởng */
 /* 19/12/2026 khuya (chủ web "mỗi lần phải đổi, nghĩ món khác tương đương để xoay vòng"): 8 giỏ hàng trứng/sữa/trái cây trị giá tương đương (~2.100–3.600 xu); giỏ thứ (giờ × 3) mod 8 nên hai lần hiện liền nhau KHÔNG BAO GIỜ trùng giỏ (3 và 8 nguyên tố cùng nhau), 8 giờ mới lặp. Giỏ đầu còn đổi loại trái cây theo giờ. */
 const KHI_FRUIT = [['strawberry', 60], ['pumpkin', 30], ['grape', 20], ['orange', 15]];
 export const KHI_BASKETS = [null, { egg: 80, milk: 20, grape: 15 }, { duckegg: 60, milk: 10, orange: 12 }, { egg: 60, duckegg: 40, strawberry: 100, pumpkin: 40 }, { milk: 30, grape: 10, orange: 6 }, { egg: 100, duckegg: 30, blueberry: 3 }, { egg: 50, milk: 25, pumpkin: 40 }, { duckegg: 50, grape: 12, strawberry: 80 }];
 export const khiBasket = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_FRUIT[khiHash(h, 3) % KHI_FRUIT.length]; return i === 0 ? { egg: 40, duckegg: 25, milk: 15, [f[0]]: f[1] } : { ...KHI_BASKETS[i] }; };
-const khiHash = (h, s) => { let x = (Math.imul(h, 2654435761) + Math.imul(s, 40503) + 0x9e3779b9) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x = Math.imul(x, 3266489917) >>> 0; x ^= x >>> 16; return x >>> 0; };
+/* 20/12/2026 (chủ web: iupa tìm thấy trước cả tin làng): lịch Thần Khỉ trộn MÃ BÍ MẬT của máy chủ (sv/khiseed, người chơi không đọc được) nên không ai tính trước được từ mã công khai. Máy chủ gọi setKhiSeed trước khi tính; trình duyệt KHÔNG tự tính lịch mà đọc lần hiện máy chủ công bố ở farm/khiev lúc ông hiện. */
+let KHI_SEED = 0; export const setKhiSeed = s => { KHI_SEED = (Math.floor(+s) || 0) >>> 0; };
+const khiHash = (h, s) => { let x = ((Math.imul(h, 2654435761) + Math.imul(s, 40503) + 0x9e3779b9) ^ KHI_SEED) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x = Math.imul(x, 3266489917) >>> 0; x ^= x >>> 16; return x >>> 0; };
 /* 19/12/2026 khuya (chủ web): VUA THẦN KHỈ 👑 mỗi 6 tiếng một lần, vào một giờ ngẫu nhiên trong khối 6 tiếng thay Thần Khỉ thường: hàng muốn và quà đều gấp KHI_KING_X = 4 (xu theo giá trị hàng dâng nên tự gấp 4; phân, phù sa, thẻ x2 gấp 4; bùa/ngọc quay 4 lần). Vẫn 3 người, mỗi điều ước một người. */
 export const KHI_KING_X = 4, KHI_KING_GIFT = 10, KHI_KING_EVERY = 6;   /* 19/12/2026 khuya (chủ web "đồ gấp 4 thưởng gấp 10"): Vua đòi hàng ×4 nhưng QUÀ ×10 so với Thần Khỉ thường (xu = 10 × mức thường tính trên giỏ thường) */
 export const khiKing = h => { const v = h + 7; return v % KHI_KING_EVERY === khiHash(Math.floor(v / KHI_KING_EVERY), 9) % KHI_KING_EVERY; };   /* 19/12/2026 khuya (chủ web "Vua cũng giờ random"): mỗi khối 6 tiếng (0–5h, 6–11h, 12–17h, 18–23h giờ VN) có đúng MỘT giờ ngẫu nhiên là Vua */
