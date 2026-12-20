@@ -870,7 +870,8 @@ export function feedPen(F, kind, crop, q, now) {
   while (used < q && (F.inv[crop] || 0) > 0 && Math.max(P[pk], now) - now < MAXFED) { P[pk] = Math.max(P[pk], now) + dur / alive; F.inv[crop]--; used++; }
   if (F.inv[crop] <= 0) delete F.inv[crop];
   if (!used) return no((F.inv[crop] || 0) <= 0 ? `Kho hết ${THING[crop].n}.` : 'Máng ăn đã đầy.');
-  return ok(`Đã cho ${D.a.toLowerCase()} ăn ${used} ${THING[crop].n}.`, { used });
+  const lf = Math.max(0, P[pk] - now);   /* 20/12/2026 (Taasm tưởng lỗi): nói rõ máng đủ ăn bao lâu; cho ăn tiếp chỉ bù phần đã ăn */
+  return ok(`Đã cho ${D.a.toLowerCase()} ăn ${used} ${THING[crop].n}. Máng ${PENS[kind].pipes ? 'ống này ' : ''}đủ ăn ${lf >= HOUR ? (lf / HOUR).toFixed(1).replace('.', ',') + ' giờ' : Math.ceil(lf / MIN) + ' phút'} (đầy tối đa ${MAXFED / HOUR} giờ; ${D.a.toLowerCase()} ăn liên tục nên lần sau cho tiếp chỉ bù phần đã ăn).`, { used });
 }
 export function collectPen(F, kind, now, rnd = Math.random) {
   const D = PENS[kind], P = F.an[kind]; if (!D || !P) return no('Chưa có chuồng.');
@@ -1289,7 +1290,9 @@ export const vipMult = need => Math.round(Object.keys(need || {}).reduce((s, k) 
 export const VIP_XP_PER = { mat: 35, crop: 50, vip: 1200 }, VIP_GOLD_X = 1;
 const cropPt = k => { const p = CROPS[k].price; return p <= 13 ? 1 : p <= 75 ? 1.5 : p <= 400 ? 2.5 : 4; };
 export const vipXp = need => { let m = 0, c = 0, v = 0; for (const [k, q] of Object.entries(need || {})) { const n = +q || 0; if (MATS[k]) m += n; else if (CROPS[k]) c += n * cropPt(k); else if (VIPS[k]) v += VIPS[k].w * n; } return Math.round((VIP_XP_PER.mat * m + VIP_XP_PER.crop * c + VIP_XP_PER.vip * v) / 50) * 50; };
-export const vipGold = need => { let g = 0; for (const [k, q] of Object.entries(need || {})) { const n = +q || 0; if (VIPS[k]) g += VIP_GOLD_X * VIPS[k].price * n; else if (MATS[k]) g += MATS_P0[k] * n; else if (CROPS[k]) g += CROPS[k].price * n; } return Math.round(g / 100) * 100; };
+/* 20/12/2026 (Taasm, chủ web "hợp lý thì sửa"): thưởng xu đơn VIP thấp hơn cả giá trị hàng phải nộp vì nguyên liệu vẫn tính giá rất cũ (MATS_P0 8–11 xu). Nay tính nguyên liệu theo GIÁ HIỆN TẠI và cả đơn × VIP_PAY_X vì phải chờ giao 24 giờ (bậc 1: 14.400 → 24.300 xu). Đơn đang giao giữ số xu cũ. */
+export const VIP_PAY_X = 1.2;
+export const vipGold = need => { let g = 0; for (const [k, q] of Object.entries(need || {})) { const n = +q || 0; if (VIPS[k]) g += VIP_GOLD_X * VIPS[k].price * n; else if (MATS[k]) g += MATS[k].price * n; else if (CROPS[k]) g += CROPS[k].price * n; } return Math.round(g * VIP_PAY_X / 100) * 100; };
 export const vipReward = (lv, need) => { const n = need && Object.keys(need).length ? need : vipOrder(0, 0).need, m = vipMult(n); return { gold: vipGold(n), xp: vipXp(n), m }; };   // không truyền need: tính cho đơn bậc 1
 /* 17/12/2026 (chủ web): ĐƠN VIP ĐI THEO THỨ TỰ 1, 2, 3, 4, 5, 6 (từ dễ đến khó), hết 6 thì quay lại 1. Số đơn đã giao = F.ob.vi, đơn thứ n+1 dùng bậc (n mod 6). Mỗi bậc cố định 2 loại vật phẩm VIP (nguyên liệu và cây vẫn ngẫu nhiên theo từng người). */
 export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
