@@ -1251,6 +1251,8 @@ export function ensureOrders(F, now = Date.now()) {
   if (F.ob.rv !== 2) { for (let i = 0; i < SL; i++) { const o = F.ob.o[i]; if (o && o.need && !Object.keys(o.need).some(k => CROPS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); } F.ob.rv = 2; }
   /* 18/12/2026 (chủ web): đơn thường ĐANG CHỜ có hàng xưởng mà người chơi CHƯA xây xưởng thì đổi sang đơn mới (đơn đang giao F.ob.sh và đơn VIP giữ nguyên). */
   if ((F.lv || 1) < ORDER_FAC_LV) for (let i = 0; i < SL; i++) { const o = F.ob.o[i]; if (o && o.need && Object.keys(o.need).some(k => GOODS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); }
+  /* 20/12/2026 (Taasm): đơn thường ĐANG CHỜ tạo trước khi bỏ Bánh flan (ORDER_SKIP) mà còn đòi món đó thì đổi sang đơn mới */
+  for (let i = 0; i < SL; i++) { const o = F.ob.o[i]; if (o && o.need && Object.keys(o.need).some(k => ORDER_SKIP.includes(k))) F.ob.o[i] = genOrder(F, F.ob.s++); }
   ensureVip(F);
   return F.ob;
 }
