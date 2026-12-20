@@ -1042,7 +1042,6 @@ function khiCard(loc) {
   const e0 = khiNow(); if (!e0.open || !Object.prototype.hasOwnProperty.call(R.KHI_LOCS, loc)) return '';
   const w0 = KHI && KHI.id === e0.id && Array.isArray(KHI.w) ? KHI.w : [], st = KHIL[e0.id + '|' + loc], mins = Math.max(1, Math.ceil(e0.left / 60000)), nm0 = e0.king ? '👑 Vua Thần Khỉ' : '🐒 Thần Khỉ';
   /* 20/12/2026 (chủ web "đủ người vẫn hiện để người sau biết đã hết slot"): đủ người vẫn đi tìm như thường; chỗ ông ngồi hiện thẻ báo hết suất, chỗ khác ghi kèm đã đủ người */
-  if (!st && F.kh === e0.id) return '';
   if (!st && R.khiToday(F, srvNow()) >= R.KHI_DAY_MAX) return loc === 'home' ? `<div class="card" style="padding:8px;border:1px dashed #e0a812">🐒 Hôm nay bạn đã gặp Thần Khỉ đủ ${R.KHI_DAY_MAX} lần, mai gặp tiếp nhé.</div>` : '';   /* 20/12/2026: đủ 3 lần/ngày thì khỏi đi tìm */
   const strip = x => `<div class="card" style="padding:8px;border:1px dashed #e0a812">${x}</div>`;
   if (!st) { if (WURL) setTimeout(() => khiLookDo(e0.id, loc), 0); return strip(`👀 ${nm0} đang ở đâu đó trong làng (còn ${mins} phút). Đang nhìn quanh ${R.KHI_LOCS[loc]}…`); }
