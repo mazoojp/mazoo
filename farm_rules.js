@@ -372,8 +372,9 @@ export const X2_KEY = 'it_x2', X2_DUR = 24 * HOUR, X2_MAX = 3 * X2_DUR;
 /* thẻ x2 NHỎ (30 phút) rơi từ chuồng hươu/rồng (chủ web 19/12/2026); thẻ 24 giờ chỉ là quà admin */
 export const X2S_KEY = 'it_x2s', X2S_DUR = 30 * MIN;
 /* 20/12/2026 (chủ web "thẻ x2 chỉ x2 nông sản, có 2 loại thẻ x2 là x2 trái cây và x2 kinh nghiệm từ trồng trọt", "k x2 chăn nuôi"): it_x2/it_x2s = x2 TRÁI CÂY khi thu hoạch (F.x2), it_x2x/it_x2xs = x2 KINH NGHIỆM khi thu hoạch (F.x2x). Không còn x2 chuồng, không x2 kinh nghiệm nguồn khác. Mỗi loại: 24 giờ mỗi ngày 1 lần, không cộng dồn với thẻ cùng loại. Thẻ cũ: mỗi thẻ đổi thêm 1 thẻ kinh nghiệm cùng thời hạn (x2Split, F.x2v = 2). */
-export const X2X_KEY = 'it_x2x', X2XS_KEY = 'it_x2xs';
-const X2_CARDS = { x2: [X2_KEY, X2_DUR, 'Thẻ x2 trái cây', 'x2', 'x2d'], x2s: [X2S_KEY, X2S_DUR, 'Thẻ x2 trái cây (30 phút)', 'x2', ''], x2x: [X2X_KEY, X2_DUR, 'Thẻ x2 kinh nghiệm trồng trọt', 'x2x', 'x2xd'], x2xs: [X2XS_KEY, X2S_DUR, 'Thẻ x2 kinh nghiệm trồng trọt (30 phút)', 'x2x', ''] };
+export const X2X_KEY = 'it_x2x', X2XS_KEY = 'it_x2xs', X2O_KEY = 'it_x2o', X2_MUL = 1.2;   /* 20/12/2026 (chủ web "x2 đổi thành x1,2"): thẻ trái cây/kinh nghiệm chỉ còn ×1,2, chỉ có từ quà Thần Khỉ (bỏ rơi ở chuồng). THẺ X2 ĐƠN (it_x2o): bật thì ĐƠN THƯỜNG giao kế tiếp được x2 xu và x2 kinh nghiệm rồi mất; không dùng cho đơn VIP. */
+export const x2Mul = (n, rnd) => { const e = n * (X2_MUL - 1), w = Math.floor(e); return n + w + (rnd() < e - w ? 1 : 0); };
+const X2_CARDS = { x2: [X2_KEY, X2_DUR, 'Thẻ x1,2 trái cây', 'x2', 'x2d'], x2s: [X2S_KEY, X2S_DUR, 'Thẻ x1,2 trái cây (30 phút)', 'x2', ''], x2x: [X2X_KEY, X2_DUR, 'Thẻ x1,2 kinh nghiệm trồng trọt', 'x2x', 'x2xd'], x2xs: [X2XS_KEY, X2S_DUR, 'Thẻ x1,2 kinh nghiệm trồng trọt (30 phút)', 'x2x', ''] };
 export const x2Split = F => { if (!F || !F.inv || +F.x2v === 2) return; for (const [a, b] of [[X2_KEY, X2X_KEY], [X2S_KEY, X2XS_KEY]]) { const n = Math.max(0, Math.floor(+F.inv[a]) || 0); if (n) F.inv[b] = (F.inv[b] || 0) + n; } if (+F.x2 > 0) F.x2x = +F.x2; F.x2v = 2; };
 /* thẻ x2 rơi RẤT HIẾM khi thu chuồng hươu/rồng: xác suất mỗi sản phẩm (tính theo số gốc, không theo x2), tối đa 1 thẻ mỗi lần thu. Chủ web (19/12 chiều): chuồng chỉ rơi THẺ 30 PHÚT, tỉ lệ cao hơn, rồng cao hơn hươu: hươu 1%/gạc (~48 gạc/ngày đủ đàn ⇒ ~0,5 thẻ/ngày), rồng 4%/vảy (~12 vảy/ngày ⇒ ~0,5 thẻ/ngày) */
 export const X2_DROP = { deer: 0.01, dragon: 0.04 };
@@ -599,8 +600,8 @@ export const matText = got => Object.entries(got || {}).map(([k, q]) => `${q} ${
 export function harvest(F, i, now, rnd = Math.random, noVip = false) {
   const s = plotState(F, i, now); if (s.s !== 'ripe') return no('Chưa chín.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
-  const p = F.p['p' + i], C = CROPS[p.c], by = baseYield(F, i, now) * (x2On(F, now) ? 2 : 1), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
-  F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, cropXpRoll(C, F.lv, rnd) * (x2xOn(F, now) ? 2 : 1)); delete F.p['p' + i]; delete F.st['p' + i];
+  const p = F.p['p' + i], C = CROPS[p.c], by = x2On(F, now) ? x2Mul(baseYield(F, i, now), rnd) : baseYield(F, i, now), n = Math.max(1, by - stolenOn(F, i)), lost = by - n;
+  F.inv[p.c] = (F.inv[p.c] || 0) + n; addXp(F, x2xOn(F, now) ? x2Mul(cropXpRoll(C, F.lv, rnd), rnd) : cropXpRoll(C, F.lv, rnd)); delete F.p['p' + i]; delete F.st['p' + i];
   const ps = (F.lv || 1) >= SOIL_LV ? soilDropN(p.c, rnd) : 0; if (ps) F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + ps;   /* 19/12/2026: phù sa rơi khi thu hoạch */
   if (C.side) { const r = harvestSide(F, p, C, n, lost, now, rnd); if (ps) { r.ps = ps; r.m += ` 🟤 Nhặt được ${ps} Phù sa (nâng cấp đất).`; } return r; }   // cây phụ: chỉ quả + nguyên liệu hiếm + ngọc VIP 2
   const mats = rollMats(F, n, rnd, p.c, (now - (+p.at || now)) / HOUR, now), mt = matText(mats), vips = noVip ? {} : rollCropVip(F, C, rnd), gem = vips.gem || 0;
@@ -732,7 +733,8 @@ export function useRush(F, which, now, rnd = Math.random) {
   return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu)'}: đơn của ${who} đã giao xong${sd ? `: +${fmtN(sd.gold)} xu, +${fmtN(sd.xp)} kinh nghiệm${sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}` : ''}!`, sd ? { seal: sd.seal } : {});
 }
 export function useItem(F, k, now) {
-  if (X2_CARDS[k]) { x2Split(F); const [key, dur, nm, fld, dfl] = X2_CARDS[k], what = fld === 'x2' ? 'x2 trái cây khi thu hoạch' : 'x2 kinh nghiệm khi thu hoạch'; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${nm}.`); if (dfl && +F[dfl] === dayOf(now)) return no(`${nm} 24 giờ mỗi ngày chỉ dùng được 1 lần, mai dùng tiếp nhé.`);   /* 20/12/2026 (chủ web) */ if ((+F[fld] || 0) > now) { const e = new Date(+F[fld] + 7 * HOUR).toISOString(); return no(`Thẻ x2 không cộng dồn: ${what} đang chạy tới ${e.slice(11, 16)} ngày ${e.slice(8, 10)}/${e.slice(5, 7)} (giờ VN), hết rồi mới dùng thẻ cùng loại.`); }   /* 20/12/2026 (chủ web "Ko cộng dồn") */ const t = now + dur; F[fld] = t; if (dfl) F[dfl] = dayOf(now); F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; const vn = new Date(t + 7 * HOUR).toISOString(); return ok(`🎴 Đã dùng ${nm}: ${what} tới ${vn.slice(11, 16)} ngày ${vn.slice(8, 10)}/${vn.slice(5, 7)} (giờ VN).`); }
+  if (k === 'x2o') { if ((F.inv[X2O_KEY] || 0) <= 0) return no('Trong Kho không có Thẻ x2 đơn hàng.'); if (F.x2o) return no('Đã có một Thẻ x2 đơn hàng đang bật, giao xong đơn thường kế tiếp rồi mới bật thẻ khác.'); F.inv[X2O_KEY]--; if (F.inv[X2O_KEY] <= 0) delete F.inv[X2O_KEY]; F.x2o = 1; return ok('🎟️ Đã bật Thẻ x2 đơn hàng: ĐƠN THƯỜNG giao kế tiếp được x2 xu và x2 kinh nghiệm (không áp cho đơn VIP), giao xong thẻ mất.'); }   /* 20/12/2026 (chủ web) */
+  if (X2_CARDS[k]) { x2Split(F); const [key, dur, nm, fld, dfl] = X2_CARDS[k], what = fld === 'x2' ? 'x1,2 trái cây khi thu hoạch' : 'x1,2 kinh nghiệm khi thu hoạch'; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${nm}.`); if (dfl && +F[dfl] === dayOf(now)) return no(`${nm} 24 giờ mỗi ngày chỉ dùng được 1 lần, mai dùng tiếp nhé.`);   /* 20/12/2026 (chủ web) */ if ((+F[fld] || 0) > now) { const e = new Date(+F[fld] + 7 * HOUR).toISOString(); return no(`Thẻ không cộng dồn: ${what} đang chạy tới ${e.slice(11, 16)} ngày ${e.slice(8, 10)}/${e.slice(5, 7)} (giờ VN), hết rồi mới dùng thẻ cùng loại.`); }   /* 20/12/2026 (chủ web "Ko cộng dồn") */ const t = now + dur; F[fld] = t; if (dfl) F[dfl] = dayOf(now); F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; const vn = new Date(t + 7 * HOUR).toISOString(); return ok(`🎴 Đã dùng ${nm}: ${what} tới ${vn.slice(11, 16)} ngày ${vn.slice(8, 10)}/${vn.slice(5, 7)} (giờ VN).`); }
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
   if (k === 'rush') return no('🚀 Ship hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
   if (k === 'cart') return no('🛺 Xe rùa dùng ở ⛩️ Chùa (tab Chợ) hoặc khi qua vườn người khác đẩy tượng nhà mình về.');
@@ -887,7 +889,7 @@ export function collectPen(F, kind, now, rnd = Math.random) {
   F.inv[D.prod] = (F.inv[D.prod] || 0) + net; P.held = 0; F.ps[kind] = {}; addXp(F, 1);
   const vk = PEN_VIP[kind], pv = GEM_RATE * penEvery(F, D) / HOUR;   // chó lùa làm ra nhiều sản phẩm hơn nên xác suất ngọc mỗi sản phẩm giảm tương ứng, ngọc/giờ không tăng
    let got = 0; if (vk) for (let u = 0; u < Math.min(net0, PEN_VIP_NET_MAX); u++) if (rnd() < Math.min(pv, PEN_VIP_P_CAP[kind] || PEN_VIP_P_MAX)) got++; got = Math.min(got, PEN_VIP_MAX_PER_COLLECT); if (got) F.inv[vk] = (F.inv[vk] || 0) + got;   // 16/12 (chủ web, vụ iupa nhận 15 Bình Sứ một lượt): chặn trần số sản phẩm xét, xác suất và số vật phẩm VIP mỗi lần thu chuồng
-  let x2d = 0; if (X2_DROP[kind]) { for (let u = 0; u < net0 && !x2d; u++) if (rnd() < X2_DROP[kind]) x2d = 1; if (x2d) { x2d = rnd() < 0.5 ? X2S_KEY : X2XS_KEY; F.inv[x2d] = (F.inv[x2d] || 0) + 1; } }
+  let x2d = 0; if (X2_DROP[kind]) { for (let u = 0; u < net0 && !x2d; u++) if (rnd() < X2_DROP[kind]) x2d = 1; x2d = 0; }   /* 20/12/2026 (chủ web): thẻ x1,2 chỉ có từ quà Thần Khỉ, chuồng không rơi nữa */
   return ok(`Thu ${net} ${PRODUCTS[D.prod].n}${lost ? ` (bị nẫng ${lost})` : ''}.${x2d ? ` 🎴 HÊN QUÁ, NHẶT ĐƯỢC 1 ${x2d === X2S_KEY ? 'THẺ X2 TRÁI CÂY' : 'THẺ X2 KINH NGHIỆM TRỒNG TRỌT'} 30 PHÚT (bấm Dùng ở tab Trồng)!` : ''}${got ? ` ${VIPS[vk].e} BẠN NHẶT ĐƯỢC ${got} ${VIPS[vk].n.toUpperCase()} (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}`, { n: net, lost, prod: D.prod, vip: got ? vk : '', vipN: got });
 }
 
@@ -915,10 +917,11 @@ export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare',
 GEAR.muzzle = { n: 'Rọ mõm chó', e: '😷', price: 2 * DOG_VALUE[5], tier: 5, gift: true, d: 'CHỈ CÓ TRONG QUÀ SÁNG. Bịt mõm CHÓ GIỮ NHÀ cấp 0 đến 5: tự dùng khi chó định cắn, chó không cắn được, mất 1 cái. Không dùng được với Chó săn.' };
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
 for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: k === 'rush' ? 'Phiếu miễn phí ship hỏa tốc' : ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : k === 'bua' ? { stock: k, hint: 'dùng kèm khi nâng cấp đất ở Sở Địa Chính' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
-THING[X2_KEY] = { n: 'Thẻ x2 trái cây', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ x2 số quả khi thu hoạch (mỗi ngày 1 lần).' };
-THING[X2S_KEY] = { n: 'Thẻ x2 trái cây (30 phút)', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2s', hint: 'rơi từ chuồng hươu, rồng; không bán', use: 'Bấm Dùng: 30 phút x2 số quả khi thu hoạch.' };
-THING[X2X_KEY] = { n: 'Thẻ x2 kinh nghiệm trồng trọt', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2x', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ x2 kinh nghiệm khi thu hoạch (mỗi ngày 1 lần).' };
-THING[X2XS_KEY] = { n: 'Thẻ x2 kinh nghiệm trồng trọt (30 phút)', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2xs', hint: 'rơi từ chuồng hươu, rồng; không bán', use: 'Bấm Dùng: 30 phút x2 kinh nghiệm khi thu hoạch.' };
+THING[X2_KEY] = { n: 'Thẻ x1,2 trái cây', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 số quả khi thu hoạch (mỗi ngày 1 lần).' };
+THING[X2S_KEY] = { n: 'Thẻ x1,2 trái cây (30 phút)', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2s', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: 30 phút ×1,2 số quả khi thu hoạch.' };
+THING[X2X_KEY] = { n: 'Thẻ x1,2 kinh nghiệm trồng trọt', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2x', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 kinh nghiệm khi thu hoạch (mỗi ngày 1 lần).' };
+THING[X2XS_KEY] = { n: 'Thẻ x1,2 kinh nghiệm trồng trọt (30 phút)', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2xs', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: 30 phút ×1,2 kinh nghiệm khi thu hoạch.' };
+THING[X2O_KEY] = { n: 'Thẻ x2 đơn hàng', e: '🎟️', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2o', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: đơn thường giao kế tiếp được x2 xu và x2 kinh nghiệm (không áp cho đơn VIP), giao xong thẻ mất.' };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
 export const boneKey = tier => (tier <= 1 ? 'bone' : 'bone' + Math.min(8, tier));
 export const boneFor = (M, tier) => { for (let t = Math.max(1, tier); t <= 8; t++) { const k = boneKey(t); if (gxn(M, k) > 0) return k; } return ''; };   // dùng thịt nướng thấp nhất đủ mạnh
@@ -1286,7 +1289,7 @@ export function sendOrder(F, slot, now, rnd = Math.random) {
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${(THING[k] || MATS[k] || { n: k }).n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
   o.xp = orderXpOf(F.lv, o); B.dn = { d: dayOf(now), n: ordersToday(F, now) + 1 }; B.sh = { slot: +slot, t: now, o }; delete B.o[slot];   // kinh nghiệm chốt lúc gửi theo kích cỡ đơn
-  if (ORDER_SHIP_MS <= 0) { const sd = settleShip(F, now, rnd); return ok(`📦 Đã giao đơn của ${o.who}: +${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm${sd && sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}!`, sd || {}); }
+  if (ORDER_SHIP_MS <= 0) { const sd = settleShip(F, now, rnd); return ok(`📦 Đã giao đơn của ${o.who}: +${fmtN(sd ? sd.gold : o.gold)} xu, +${fmtN(sd ? sd.xp : o.xp)} kinh nghiệm${sd && sd.x2o ? ' (🎟️ thẻ x2 đơn hàng: gấp đôi!)' : ''}${sd && sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}!`, sd || {}); }
   return ok(`📦 Đã gửi đơn của ${o.who}, ${Math.round(ORDER_SHIP_MS / MIN)} phút nữa sẽ giao xong (+${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm).`);
 }
 /* ---- ĐƠN VIP mỗi ngày (giờ Việt Nam, giống nhau cho mọi người): cần NHIỀU nguyên liệu (4 loại × 6) + VIP_GEMS 💠 Ngọc Thần Nông (rơi cực hiếm), thưởng RẤT LỚN. Mỗi ngày chỉ gửi được một lần, cũng đi qua ống 30 phút. Ngọc giữ qua các ngày nên phải tích rất lâu. ---- */
@@ -1352,11 +1355,11 @@ export function sendVip(F, now) {
 /* gọi liên tục (khi mở game, mỗi giây): hết 30 phút thì giao hàng, trả thưởng và tạo đơn mới. Trả { gold, xp, who } hoặc null */
 export function settleShip(F, now, rnd = Math.random) {
   if (!F.ob || !F.ob.sh) return null; const sh = F.ob.sh; if (now < (+sh.t || 0) + ORDER_SHIP_MS) return null;
-  const o = sh.o || {}, gold = Math.max(0, Math.floor(+o.gold) || 0), xp = o.xp != null ? Math.max(0, Math.floor(+o.xp) || 0) : orderXp(F.lv);
+  const o = sh.o || {}, x2o = !!F.x2o, gold = Math.max(0, Math.floor(+o.gold) || 0) * (x2o ? 2 : 1), xp = (o.xp != null ? Math.max(0, Math.floor(+o.xp) || 0) : orderXp(F.lv)) * (x2o ? 2 : 1); if (x2o) delete F.x2o;   /* 20/12/2026: Thẻ x2 đơn hàng */
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.sh = null; F.ob.o = F.ob.o || {};
   F.ob.o[sh.slot] = genOrder(F, F.ob.s++); F.ob.d = (F.ob.d || 0) + 1;
   const seal = rnd() < SEAL_RATE; if (seal) F.inv.seal = (F.inv.seal || 0) + 1;
-  return { gold, xp, who: o.who || 'khách', vip: false, seal };
+  return { gold, xp, who: o.who || 'khách', vip: false, seal, x2o };
 }
 /* 18/12/2026 (chủ web): ĐƠN VIP 2 = chuỗi 6 bậc, mỗi bậc cần 1 NGỌC VIP 2 riêng + nguyên liệu hiếm + quả cây phụ; gửi đi giao trong VIP2_SHIP_MS, giao xong lên bậc kế (hết bậc 6 quay lại bậc 1). F.ob.v2 = { i: bậc tiếp theo 0..5, n: số đơn đã giao, s: { t, gold, xp, i } đang giao }. Mở từ Cấp VIP2_LV. */
 export const VIP2_NEED = 6, VIP2_SHIP_MS = 24 * HOUR;   /* chủ web: Đơn VIP 2 chỉ mở và hiện khi đã giao xong 6 đơn VIP (F.ob.vn) */
@@ -2645,7 +2648,7 @@ export const KHI_XU = 2.5;
 export const KHI_WISH = {
   giau: { e: '💰', n: 'Ước giàu sang', d: 'thêm xu: tổng cộng gấp 5 lần giá trị hàng dâng' },
   mua: { e: '🌾', n: 'Ước được mùa', d: '25 ⚡ phân siêu tốc (thay cho 3–5) và 10 🟤 phù sa' },
-  hen: { e: '🍀', n: 'Ước may mắn', d: 'chắc chắn 1 thẻ x2 30 phút (ngẫu nhiên 🎴 trái cây hoặc 🃏 kinh nghiệm trồng trọt), 15% 📿 bùa giữ đất, 3% 💠 ngọc Thần Nông' }
+  hen: { e: '🍀', n: 'Ước may mắn', d: 'chắc chắn 1 thẻ x1,2 30 phút (ngẫu nhiên 🎴 trái cây hoặc 🃏 kinh nghiệm trồng trọt) + 1 🎟️ thẻ x2 đơn hàng, 15% 📿 bùa giữ đất, 3% 💠 ngọc Thần Nông' }
 };
 /* 19/12/2026 khuya (chủ web): MỖI ĐIỀU ƯỚC CHỈ MỘT NGƯỜI mỗi lần ông hiện: người 1 chọn 1 trong 3, người 2 chọn 1 trong 2 còn lại, người 3 nhận điều ước cuối. taken = danh sách điều ước đã có người chọn (số người đã dâng = taken.length) */
 export function khiGive(F, now, wish, taken, rnd = Math.random) {
@@ -2664,7 +2667,7 @@ export function khiGive(F, now, wish, taken, rnd = Math.random) {
   const G = ev.king ? KHI_KING_GIFT : 1; let xu = Math.round(V / (ev.x || 1) * (wish === 'giau' ? 5 : KHI_XU) * G); F.gold += xu; F.earn = (F.earn || 0) + xu; got.push(`${xu.toLocaleString('vi-VN')} xu`);
   const X = G, b0 = F.fz.boost || 0, bw = (wish === 'mua' ? 25 : 3 + Math.floor(rnd() * 3)) * X; F.fz.boost = Math.min(FERT_MAX, b0 + bw); got.push(`${bw} ⚡ phân siêu tốc${F.fz.boost - b0 < bw ? ` (kho phân đầy, vào được ${F.fz.boost - b0})` : ''}`);
   if (wish === 'mua') { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 10 * X; got.push(`${10 * X} 🟤 phù sa`); }
-  if (wish === 'hen') { let xf = 0; for (let i = 0; i < X; i++) if (rnd() < 0.5) xf++; if (xf) F.inv[X2S_KEY] = (F.inv[X2S_KEY] || 0) + xf; if (X - xf) F.inv[X2XS_KEY] = (F.inv[X2XS_KEY] || 0) + X - xf; got.push(`${X} 🎴 thẻ x2 30 phút (${xf} trái cây, ${X - xf} kinh nghiệm)`); let bu = 0, ge = 0; for (let i = 0; i < X; i++) { if (rnd() < 0.15) bu++; if (rnd() < 0.03) ge++; } if (bu) { F.inv[ITEM_PFX + 'bua'] = (F.inv[ITEM_PFX + 'bua'] || 0) + bu; got.push(`${bu} 📿 bùa giữ đất`); } if (ge) { F.inv.gem = (F.inv.gem || 0) + ge; got.push(`${ge} 💠 ngọc Thần Nông`); } }
+  if (wish === 'hen') { let xf = 0; for (let i = 0; i < X; i++) if (rnd() < 0.5) xf++; if (xf) F.inv[X2S_KEY] = (F.inv[X2S_KEY] || 0) + xf; if (X - xf) F.inv[X2XS_KEY] = (F.inv[X2XS_KEY] || 0) + X - xf; got.push(`${X} 🎴 thẻ x1,2 30 phút (${xf} trái cây, ${X - xf} kinh nghiệm)`); F.inv[X2O_KEY] = (F.inv[X2O_KEY] || 0) + X; got.push(`${X} 🎟️ thẻ x2 đơn hàng`); let bu = 0, ge = 0; for (let i = 0; i < X; i++) { if (rnd() < 0.15) bu++; if (rnd() < 0.03) ge++; } if (bu) { F.inv[ITEM_PFX + 'bua'] = (F.inv[ITEM_PFX + 'bua'] || 0) + bu; got.push(`${bu} 📿 bùa giữ đất`); } if (ge) { F.inv.gem = (F.inv.gem || 0) + ge; got.push(`${ge} 💠 ngọc Thần Nông`); } }
   const W = KHI_WISH[wish];
   return ok(`${ev.king ? '👑 Vua Thần Khỉ' : '🐒 Thần Khỉ'} nhận quà, gật gù rồi ban điều ước ${W.e} ${W.n}! Bạn nhận được: ${got.join(', ')}.`, { got, wish, ev });
 }
