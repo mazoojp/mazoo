@@ -2634,7 +2634,7 @@ export const khiBasket = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_
 let KHI_SEED = 0; export const setKhiSeed = s => { KHI_SEED = (Math.floor(+s) || 0) >>> 0; };
 const khiHash = (h, s) => { let x = ((Math.imul(h, 2654435761) + Math.imul(s, 40503) + 0x9e3779b9) ^ KHI_SEED) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x = Math.imul(x, 3266489917) >>> 0; x ^= x >>> 16; return x >>> 0; };
 /* 19/12/2026 khuya (chủ web): VUA THẦN KHỈ 👑 mỗi 6 tiếng một lần, vào một giờ ngẫu nhiên trong khối 6 tiếng thay Thần Khỉ thường: hàng muốn và quà đều gấp KHI_KING_X = 4 (xu theo giá trị hàng dâng nên tự gấp 4; phân, phù sa, thẻ x2 gấp 4; bùa/ngọc quay 4 lần). Vẫn 3 người, mỗi điều ước một người. */
-export const KHI_KING_X = 4, KHI_KING_GIFT = 10, KHI_KING_EVERY = 6;   /* 19/12/2026 khuya (chủ web "đồ gấp 4 thưởng gấp 10"): Vua đòi hàng ×4 nhưng QUÀ ×10 so với Thần Khỉ thường (xu = 10 × mức thường tính trên giỏ thường) */
+export const KHI_KING_X = 4, KHI_KING_GIFT = 8, KHI_KING_EVERY = 6;   /* 20/12/2026 (chủ web "quà xuống 8 lần thôi"): quà Vua ×10 → ×8 */   /* 19/12/2026 khuya (chủ web "đồ gấp 4 thưởng gấp 10"): Vua đòi hàng ×4 nhưng QUÀ ×10 so với Thần Khỉ thường (xu = 10 × mức thường tính trên giỏ thường) */
 export const khiKing = h => { const v = h + 7; return v % KHI_KING_EVERY === khiHash(Math.floor(v / KHI_KING_EVERY), 9) % KHI_KING_EVERY; };   /* 19/12/2026 khuya (chủ web "Vua cũng giờ random"): mỗi khối 6 tiếng (0–5h, 6–11h, 12–17h, 18–23h giờ VN) có đúng MỘT giờ ngẫu nhiên là Vua */
 export const KHI_KING_MS = 2 * HOUR;   /* 19/12/2026 khuya (chủ web "Vua ngồi 2 tiếng"): Vua ngồi KHI_KING_MS; trong lúc Vua ngồi, Thần Khỉ thường của các giờ trùng KHÔNG hiện */
 export const khiAt = h => {
