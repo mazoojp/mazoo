@@ -70,7 +70,8 @@ export const ORDER_GOODS_LV = { jam: 20, pie: 20, cake: 20, cheese: 20 };   // 1
 export const goodsLv = g => ((RECIPES[g] && RECIPES[g].lv) || ORDER_GOODS_LV[g] || 0);
 export const ORDER_FAC_LV = 20, FAC_FORCE_P = 0.75;   // 18/12/2026 (chủ web): CẤP CÀNG CAO TỈ LỆ ĐƠN CÓ HÀNG XƯỞNG CÀNG CAO (cấp 20 ~84%, 28 ~90%, 30 ~97%, 36+ 100%): xác suất ép thêm 1 món vào đơn chưa có hàng xưởng (facForceP)
 export const facForceP = lv => (lv >= ORDER_FAC_LV ? 1 : 0);   // 18/12/2026 (chủ web): LÀM CHẬM NHỊP GIAO ĐƠN BẰNG HÀNG XƯỞNG (giống Hay Day: thời gian làm hàng là thứ giữ nhịp): từ cấp 20 ĐƠN NÀO CŨNG có ít nhất 1 món xưởng
-export const FAC_TWO_P = lv => (lv >= 35 ? 0.7 : lv >= 30 ? 0.55 : lv >= 25 ? 0.4 : 0.25);   // xác suất đơn đòi thêm món xưởng THỨ HAI (khác món đầu)
+export const FAC_TWO_P = lv => (lv >= 35 ? 0.9 : lv >= 30 ? 0.8 : lv >= 25 ? 0.65 : 0.5);   /* 20/12/2026 (chủ web "tăng đơn hàng có hàng xưởng lên", chọn cả hai): xác suất món xưởng thứ hai +0,25 (trước 0,25/0,4/0,55/0,7) */
+export const ORD_GOODS_X = 2, ORD_GOODS_MORE = 0;   /* 20/12/2026: hàng xưởng trong đơn trả 200% giá bán (đồ chuồng giữ 130%). ORD_GOODS_MORE (đòi thêm cái mỗi món xưởng) để 0: thử +1 thì 5 đơn/ngày cần 43–55 giờ công xưởng nhà (t119 trần 36) và chỉ kịp ~2,6 đơn/ngày (t134), nên chỉ tăng XÁC SUẤT món xưởng thứ hai */   // xác suất đơn đòi thêm món xưởng THỨ HAI (khác món đầu)
 export const ORDER_SKIP = ['flan'];   /* 19/12/2026 (Fu): bỏ Bánh flan khỏi Xưởng Bếp Tiệc (trùng nguyên liệu Bánh kem) nên đơn hàng không đòi nữa; công thức giữ lại để hàng đang làm dở vẫn thu được, Xưởng Làng Bánh flan giữ nguyên */   // 18/12/2026 (chủ web): Xưởng Rượu cấp 25 nên Rượu nho vào đơn hàng từ cấp 25 (trước đây bị loại)   // 17/12/2026: Rượu nho chỉ để bán/xưởng làng, đơn hàng KHÔNG đòi (giữ cân bằng giờ công xưởng)
 export const RECIPES = {
   jam: { need: { strawberry: 12 }, time: 135 * MIN },
@@ -1231,7 +1232,8 @@ export function genOrder(F, n) {
     if (big.length) { dk = big[Math.floor(rnd() * big.length)]; const q = Math.max(8, Math.min(30, Math.round(F.inv[dk] * 0.15))); need[dk] = q; itemVal += q * (CROPS[dk] || PRODUCTS[dk]).price; }
   }
   const v = (F.lv || 1) <= 2 ? 1 : Math.round((1 - ORDER_VAR + rnd() * 2 * ORDER_VAR) * 100) / 100;   // v = hệ số tiền; kinh nghiệm theo (2 − v)
-  const g0 = Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + itemVal * 1.3) * v * ORDER_GOLD_X / 10) * 10, sv = Object.entries(need).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);   /* 18/12/2026 (chủ web: "giao đơn phải lợi hơn bán"): tiền đơn không dưới ORD_MIN_X × giá bán thẳng mọi món trong đơn (hệ số v thấp vẫn được bù kinh nghiệm như cũ) */
+  const goodsVal = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price : 0), 0);   /* 20/12/2026: phần hàng xưởng trả ORD_GOODS_X */
+  const g0 = Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + (itemVal - goodsVal) * 1.3 + goodsVal * ORD_GOODS_X) * v * ORDER_GOLD_X / 10) * 10, sv = Object.entries(need).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);   /* 18/12/2026 (chủ web: "giao đơn phải lợi hơn bán"): tiền đơn không dưới ORD_MIN_X × giá bán thẳng mọi món trong đơn (hệ số v thấp vẫn được bù kinh nghiệm như cũ) */
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.max(g0, Math.ceil(sv * ORD_MIN_X / 10) * 10), n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
@@ -1240,7 +1242,7 @@ const goodsBonus = (k, lv) => { const cheap = GOODS[k].price <= 150, L = Math.fl
   if (L < 14) return cheap ? -2 : -1;   // dưới cấp 14 (mới có xưởng) đòi NHẸ: Mứt 1–2, bánh 1
   if (cheap) return L >= 28 ? 0 : -1;   // Mứt: cấp 14–27 đòi 1–3, từ cấp 28 đòi 2–4
   return L >= 36 ? 0 : -1; };   // bánh/phô mai: dưới cấp 36 đòi 1, từ cấp 36 đòi 1–2
-const itemQty = (k, rnd, lv) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return Math.max(1, lo + Math.floor(rnd() * sp) + (GOODS[k] ? goodsBonus(k, lv) : 0)); };
+const itemQty = (k, rnd, lv) => { const p = (PRODUCTS[k] || GOODS[k]).price, [lo, sp] = p <= 20 ? [3, 4] : p <= 150 ? [2, 3] : p <= 1500 ? [1, 2] : [1, 1]; return Math.max(1, lo + Math.floor(rnd() * sp) + (GOODS[k] ? goodsBonus(k, lv) + ((Math.floor(+lv) || 1) >= ORDER_FAC_LV ? ORD_GOODS_MORE : 0) : 0)); };
 /* số cây kèm trong đơn: cây rẻ nhiều, cây đắt ít (mul = 1 đơn thường, 2 đơn VIP) */
 export const cropQty = (k, rnd, mul = 1) => { const p = CROPS[k].price, [lo, sp] = p <= 13 ? [4, 3] : p <= 75 ? [3, 3] : p <= 400 ? [2, 2] : [1, 2]; return (lo + Math.floor(rnd() * sp)) * mul; };   // 16/12/2026: tăng số trái cây kèm theo
 export function ensureOrders(F, now = Date.now()) {
