@@ -725,7 +725,7 @@ export function useRush(F, which, now, rnd = Math.random) {
   return ok(`🚀 Ship hỏa tốc${fee ? ' (phí −' + fee + ' xu)' : ' (dùng phiếu)'}: đơn của ${who} đã giao xong${sd ? `: +${fmtN(sd.gold)} xu, +${fmtN(sd.xp)} kinh nghiệm${sd.seal ? ', nhặt được 🏅 Ấn Thương Hội' : ''}` : ''}!`, sd ? { seal: sd.seal } : {});
 }
 export function useItem(F, k, now) {
-  if (X2_CARDS[k]) { const [key, dur, nm] = X2_CARDS[k]; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${nm}.`); const t = Math.max(+F.x2 || 0, now) + dur; if (t > now + X2_MAX) return no('Thẻ x2 chỉ cộng dồn tối đa 3 ngày, đợi bớt rồi dùng tiếp.'); F.x2 = t; F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; const vn = new Date(t + 7 * HOUR).toISOString(); return ok(`🎴 Đã dùng ${nm}: x2 kinh nghiệm và x2 sản lượng (thu hoạch, thu chuồng) tới ${vn.slice(11, 16)} ngày ${vn.slice(8, 10)}/${vn.slice(5, 7)} (giờ VN).`); }
+  if (X2_CARDS[k]) { const [key, dur, nm] = X2_CARDS[k]; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${nm}.`); if (k === 'x2' && +F.x2d === dayOf(now)) return no('Thẻ x2 một ngày mỗi ngày chỉ dùng được 1 lần, mai dùng tiếp nhé.');   /* 20/12/2026 (chủ web) */ if (x2On(F, now)) { const e = new Date(+F.x2 + 7 * HOUR).toISOString(); return no(`Thẻ x2 không cộng dồn: x2 đang chạy tới ${e.slice(11, 16)} ngày ${e.slice(8, 10)}/${e.slice(5, 7)} (giờ VN), hết rồi mới dùng thẻ khác.`); }   /* 20/12/2026 (chủ web "Ko cộng dồn") */ const t = now + dur; F.x2 = t; if (k === 'x2') F.x2d = dayOf(now); F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; const vn = new Date(t + 7 * HOUR).toISOString(); return ok(`🎴 Đã dùng ${nm}: x2 kinh nghiệm và x2 sản lượng (thu hoạch, thu chuồng) tới ${vn.slice(11, 16)} ngày ${vn.slice(8, 10)}/${vn.slice(5, 7)} (giờ VN).`); }
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
   if (k === 'rush') return no('🚀 Ship hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
   if (k === 'cart') return no('🛺 Xe rùa dùng ở ⛩️ Chùa (tab Chợ) hoặc khi qua vườn người khác đẩy tượng nhà mình về.');
@@ -1597,7 +1597,10 @@ export const VF_MIN_LV = Math.min(...Object.values(VF_TYPES).map(T => T.lv));
 export const vfTypeOf = g => Object.keys(VF_TYPES).find(k => VF_TYPES[k].goods.includes(g)) || '';
 export const VF_BATCHES = Object.fromEntries(Object.entries(RECIPES).map(([g, Rc]) => [g, Math.max(1, Math.round((VF_PART_XU * VF_MAT_RATIO) / Object.entries(Rc.need).reduce((a, [k, q]) => a + q * ((THING[k] || {}).price || 0), 0)))]));
 /* 18/12/2026 (chủ web: "tính sản lượng hợp lý với vốn bỏ ra"): số MÓN thành phẩm nhận về mỗi suất = VF_ROI × (xu của xưởng + giá trị nguyên liệu nộp) / giá bán món đó, nên xưởng đắt (vốn lớn) nhận nhiều hơn tương ứng; giá trị hàng nhận về ≈ 130% vốn (xu + nguyên liệu), chia đều trong VF_DAYS = 3 ngày. V.b/V.q lưu SỐ MÓN. Suất cũ mua trước đây (1 mẻ = 1 món) vẫn giữ nguyên số đã ghi. */
-export const VF_ROI = 1.3;
+export const VF_ROI = 1.6, VF_ROI_OLD = 1.3;   /* 20/12/2026 (chủ web "xưởng làng vẫn nguyên liệu đó mà tăng thưởng"): hàng nhận về 130% → 160% vốn, nguyên liệu nộp giữ nguyên; suất đã mua được nâng theo (vfBump) */
+export const VF_IDLE_MS = 24 * HOUR;   /* 20/12/2026 (chủ web): đã có người góp mà 1 ngày không ai mua thêm suất thì xưởng tự chạy với số suất đang có */
+/* nâng hàng của suất mua trước 20/12 theo VF_ROI mới, một lần (F.vf.xr = 2): phần thêm cộng vào hàng chờ nhận */
+export function vfBump(F) { const V = F.vf; if (!V || typeof V !== 'object' || +V.xr >= 2) return 0; let add = 0; for (const g of Object.keys(V.b || {})) { const b = Math.max(0, Math.floor(+V.b[g]) || 0), nb = Math.round(b * VF_ROI / VF_ROI_OLD); if (nb > b && (V.q || {})[g] > 0) { V.q[g] = Math.floor(+V.q[g]) + nb - b; V.b[g] = nb; add += nb - b; } } V.xr = 2; return add; }
 export const vfMatValue = g0 => { const g = vfBase(g0); return VF_BATCHES[g] * Object.entries(RECIPES[g].need).reduce((a, [k, q]) => a + q * ((THING[k] || {}).price || 0), 0); };
 export const vfCapital = g => vfPrice(vfTypeOf(g)) + vfMatValue(g);   // vốn bỏ ra cho một suất làm món g (xu + giá trị nguyên liệu)
 export const VF_OUT = Object.fromEntries(Object.keys(RECIPES).map(g => [g, Math.max(VF_BATCHES[g], Math.round(VF_ROI * (((VF_TYPES[vfTypeOf(g)] || {}).xu || VF_PART_XU) + vfMatValue(g)) / GOODS[g].price))]));
@@ -1622,13 +1625,14 @@ export const vfVer = (rank, F, myId, sold, k) => {   // phiên bản yêu cầu 
   return v;
 };
 /* số suất đã bán của từng loại xưởng = tổng các dòng xếp hạng (người khác) + phần của chính mình; mỗi loại không vượt VF_SLOTS */
-export const vfSold = (rank, F, myId) => { const o = {}; for (const k of Object.keys(VF_TYPES)) { let t = 0; for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && typeof r.vf === 'object') t += Math.max(0, Math.floor(+r.vf[k] || 0)); t += Math.max(0, Math.floor(+(F && F.vf && F.vf.s && F.vf.s[k]) || 0)); o[k] = Math.min(vfSlots(k), t); } return o; };
+export const vfSold = (rank, F, myId, openAt) => { const o = {}; for (const k of Object.keys(VF_TYPES)) { if (openAt && typeof openAt[k] === 'number' && openAt[k] > 0) { o[k] = vfSlots(k); continue; }   /* 20/12/2026: xưởng đã chạy (kể cả chạy sớm vì 1 ngày không ai vào) coi như hết suất */ let t = 0; for (const [id, r] of Object.entries(rank || {})) if (r && id !== myId && r.vf && typeof r.vf === 'object') t += Math.max(0, Math.floor(+r.vf[k] || 0)); t += Math.max(0, Math.floor(+(F && F.vf && F.vf.s && F.vf.s[k]) || 0)); o[k] = Math.min(vfSlots(k), t); } return o; };
 /* 18/12/2026 (chủ web): XƯỞNG LÀNG BÁN LẠI SUẤT. Chạy đủ VF_DAYS ngày (giao hết hàng) thì sang ĐỢT MỚI: suất đợt cũ hết hiệu lực, bán lại từ 0. Số đợt hiện tại rounds = sv/xuong/_r (chép ra farm/xuong/_r cho client), mặc định 0; F.vf.r[loại] = đợt của suất người đó giữ, chép ra rank.vr. Ai chưa nhận hết hàng đợt cũ thì vfRoll giao nốt thẳng vào kho (kèm kinh nghiệm còn lại) khi người đó vào game, nên không ai mất hàng. Kinh nghiệm từ đợt hai còn VF_XP_AGAIN. */
 export const VF_XP_AGAIN = 0.25;
 /* 18/12/2026 (chủ web: tin bán lại "cụ thể hơn, nhận được gì ghi rõ ra"): nội dung tin làng khi xưởng sang đợt mới, ghi giá một suất, số món nhận về, kinh nghiệm mỗi ngày và cả đợt, mức tối đa 1/3 */
 /* 18/12/2026 (chủ web: "nhận của xưởng làng cũng ghi luôn"): tin MỞ CỬA ghi rõ mỗi suất nhận bao nhiêu món, chia mấy ngày, kinh nghiệm mỗi ngày, bấm nhận ở đâu */
-export function vfOpenText(k, round) {
+export function vfOpenText(k, round, n) {
   const T = VF_TYPES[k], xp1 = Math.round(vfXpd(k, round) / vfDiv(k));
+  if (n > 0 && n < vfSlots(k)) return `🏗️ ${T.e} ${T.n}${round ? ' đợt ' + (round + 1) : ''}: ${VF_IDLE_MS / HOUR} giờ không có thêm ai góp nên xưởng CHẠY LUÔN với ${n}/${vfSlots(k)} suất! Ai đã góp nhận đủ hàng như đã hẹn (giao dần ${VF_DAYS} ngày) + ${fmN(xp1)} kinh nghiệm mỗi ngày mỗi suất. Vào tab Xưởng bấm 🏭 Nhận hàng mỗi ngày.`;
   const outs = T.goods.map(g => { const G = GOODS[vfBase(g)], o = vfOut(g); return `${o} ${G.e} ${G.n}`; });
   return `🏗️ ${T.e} ${T.n}${round ? ' đợt ' + (round + 1) : ''} đã bán hết ${vfSlots(k)} suất và MỞ CỬA! Mỗi suất nhận ${outs.join(' hoặc ')} (giao dần ${VF_DAYS} ngày, mỗi ngày khoảng 1/3) + ${fmN(xp1)} kinh nghiệm mỗi ngày. Ai đã góp thì vào tab Xưởng bấm 🏭 Nhận hàng mỗi ngày, quên ngày nào thì hôm sau nhận dồn.`;
 }
@@ -1672,7 +1676,8 @@ export function vfBuy(F, g, sold, now, ver = VF_VER, round = 0) {
   if ((F.lv || 1) < VF_TYPES[k].lv) return no(`Cần cấp ${VF_TYPES[k].lv} mới đầu tư vào ${VF_TYPES[k].n}.`);
   if (loanOwed(F) > 0) return no('Bạn đang nợ ngân hàng, trả hết nợ rồi mới đầu tư được.');
   if (((sold && sold[k]) || 0) >= vfSlots(k)) return no(`${VF_TYPES[k].n} đã bán hết ${vfSlots(k)} suất rồi.`);
-  const V = F.vf && typeof F.vf === 'object' ? F.vf : { s: {}, c: 0, b: {}, q: {}, d: 0 };
+  const V = F.vf && typeof F.vf === 'object' ? F.vf : { s: {}, c: 0, b: {}, q: {}, d: 0, xr: 2 };
+  if (V === F.vf) vfBump(F);   /* 20/12/2026: nâng suất cũ trước khi thêm suất mới (suất mới đã theo VF_ROI mới) */
   const fam = k.replace(/2$/, ''), famU = [fam, fam + '2'].reduce((a, x) => a + ((V.s || {})[x] || 0) / vfDiv(x), 0);   // xưởng 1 + xưởng 2 cùng loại tính CHUNG theo ĐƠN VỊ SUẤT CŨ: tối đa VF_MAX_PER (1/3 một xưởng)
   if (famU + 1 / vfDiv(k) > VF_MAX_PER + 1e-9) return no(((V.s || {})[k] || 0) >= vfMaxPer(k) ? `Mỗi người chỉ được tối đa ${vfMaxPer(k)} suất (1/3) ở ${VF_TYPES[k].n}.` : `Bạn đã góp đủ phần tối đa (1/3) cho ${VF_TYPES[fam].n.replace('Xưởng ', '')} (tính chung xưởng 1 và xưởng 2), không mua thêm được.`);
   const price = vfPrice(k); if (F.gold < price) return no(`Một suất ${VF_TYPES[k].n} cần ${fmN(price)} xu, bạn chưa đủ.`);

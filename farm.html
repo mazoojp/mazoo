@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=214';
+import * as R from './farm_rules.js?v=215';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -270,7 +270,7 @@ let upMode = false;   // 18/12/2026: chế độ nhổ bỏ cây ở vườn
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => (window.FARM_WORKER_URL ? srvNow() : Date.now());   // server quyết định mọi việc nên màn hình cũng theo giờ server, máy lệch giờ vẫn đúng
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['kh', 'x2', 'hs', 'au', 'xa', 'fv', 'tx', 'sst', 'vf', 'bk', 'ln', 'dx', 'dv', 'wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'fx', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc', 'qv', 'dq', 'rq', 'dl', 'bgk'];
+const MINE = ['x2d', 'kh', 'x2', 'hs', 'au', 'xa', 'fv', 'tx', 'sst', 'vf', 'bk', 'ln', 'dx', 'dv', 'wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'fx', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc', 'qv', 'dq', 'rq', 'dl', 'bgk'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -709,7 +709,8 @@ const stLine = (d, k, where) => { const cut = Math.round(R.statueCutOf(F, d) * 1
 window.stOpen = false; window.sdOpen = false; window.gfOpen = false;   /* 19/12/2026 (chủ web): mặc định THU NHỎ, người chơi bấm mới mở */   /* module: biến phải nằm trên window để ontoggle inline đọc/ghi được */
 function x2Bar() {   /* 19/12/2026: thẻ x2 đang chạy */
   const left = (+F.x2 || 0) - now(), have = F.inv[R.X2_KEY] || 0, hs = F.inv[R.X2S_KEY] || 0; if (left <= 0 && !have && !hs) return ''; const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
-  const btn = (have ? ` <button class="primary" data-a="useitem" data-k="x2">🎴 Dùng thẻ x2 24 giờ (còn ${have})</button>` : '') + (hs ? ` <button class="primary" data-a="useitem" data-k="x2s">🎴 Dùng thẻ x2 30 phút (còn ${hs})</button>` : '');
+  const on = left > 0, usedT = +F.x2d === R.dayOf(srvNow());   /* 20/12/2026 (chủ web): thẻ x2 không cộng dồn, thẻ 24 giờ mỗi ngày 1 lần */
+  const btn = (have ? ` <button class="primary" data-a="useitem" data-k="x2" ${on || usedT ? 'disabled' : ''}>🎴 Dùng thẻ x2 24 giờ (còn ${have})${usedT && !on ? ' · mai dùng tiếp' : ''}</button>` : '') + (hs ? ` <button class="primary" data-a="useitem" data-k="x2s" ${on ? 'disabled' : ''}>🎴 Dùng thẻ x2 30 phút (còn ${hs})</button>` : '') + (on && (have || hs) ? ' <span class="note">(không cộng dồn: hết x2 mới dùng thẻ khác)</span>' : '');
   return `<div class="card" style="padding:6px 10px;background:#fff3c4;border:1px solid #e0b84a">${left > 0 ? `🎴 <b>Thẻ x2 đang chạy</b>: x2 kinh nghiệm, x2 sản lượng thu hoạch và thu chuồng · còn <b>${h} giờ ${m} phút</b>` : '🎴 Bạn có <b>Thẻ x2</b>: dùng thì x2 kinh nghiệm và x2 sản lượng (thu hoạch, thu chuồng).'}${btn}</div>`;
 }
 function statueMini() {
@@ -884,7 +885,7 @@ function vfGuide() {
   return `<details style="margin:6px 0"><summary style="cursor:pointer"><b>📖 Đầu tư Xưởng làng thế nào, nhận được bao nhiêu? (bấm để đọc)</b></summary><div class="note" style="margin:6px 0 0">
   <p style="margin:2px 0"><b>1) Bạn bỏ ra gì?</b> Mỗi suất gồm <b>xu</b> (xu này mất luôn, không hoàn) và <b>nguyên liệu nộp ngay lúc mua suất</b>. Cộng hai thứ lại gọi là <b>vốn</b>.</p>
   <p style="margin:2px 0"><b>2) Bạn nhận lại bao nhiêu?</b> Hàng nhận về trị giá khoảng <b>${Math.round(R.VF_ROI * 100)}% vốn</b> (tính theo giá bán cho hệ thống), nghĩa là <b>lãi khoảng ${Math.round(R.VF_ROI * 100) - 100}%</b>, cộng thêm kinh nghiệm thưởng. Hàng nhận về nằm trong Kho: bán cho hệ thống hoặc rao ở Chợ.</p>
-  <p style="margin:2px 0"><b>3) Bao giờ nhận?</b> Xưởng phải <b>bán đủ ${R.vfSlots('ruou')} suất</b> mới mở. Khi mở, hàng KHÔNG về một lần mà chia đều: mỗi ngày <b>${Math.round(R.VF_RATE * 100)}%</b> số món của bạn, xong trong <b>${R.VF_DAYS} ngày</b>. Ngày xưởng mở tính là ngày đầu. Mỗi ngày bấm <b>🏭 Nhận hàng</b> một lần, bấm là lấy hết phần của mọi xưởng đang mở; không nhận cũng không mất, ngày sau nhận dồn (tối đa ${R.VF_MAX_DAYS} ngày).</p>
+  <p style="margin:2px 0"><b>3) Bao giờ nhận?</b> Xưởng mở khi <b>bán đủ ${R.vfSlots('ruou')} suất</b>, hoặc đã có người góp mà <b>${R.VF_IDLE_MS / 3600e3} giờ không ai mua thêm</b> thì xưởng chạy luôn với số suất đang có. Khi mở, hàng KHÔNG về một lần mà chia đều: mỗi ngày <b>${Math.round(R.VF_RATE * 100)}%</b> số món của bạn, xong trong <b>${R.VF_DAYS} ngày</b>. Ngày xưởng mở tính là ngày đầu. Mỗi ngày bấm <b>🏭 Nhận hàng</b> một lần, bấm là lấy hết phần của mọi xưởng đang mở; không nhận cũng không mất, ngày sau nhận dồn (tối đa ${R.VF_MAX_DAYS} ngày).</p>
   <p style="margin:2px 0"><b>4) Ví dụ cho 1 suất, và khi đủ ${R.vfMaxPer('ruou')} suất (1/3 xưởng, mức tối đa mỗi người):</b></p><ul style="margin:2px 0 2px 18px;padding:0">${ex}</ul>
   <p style="margin:2px 0"><b>5) Đầu tư nhiều thì nhận nhiều:</b> số món và số hàng mỗi ngày nhân đúng theo số suất bạn có. Lỡ thấy mỗi lần nhận "ít" là vì hàng chia ra ${R.VF_DAYS} ngày, tổng ${R.VF_DAYS} ngày mới đủ.</p>
   <p style="margin:2px 0"><b>6) Kinh nghiệm thưởng:</b> <b>tỉ lệ với phần bạn góp</b>. Mức cho trọn một suất cỡ cũ mỗi ngày: <b>${Object.values(R.VF_TYPES).filter(T => !/2$/.test(T.n)).map(T => T.n.replace('Xưởng ', '') + ' +' + fm(T.xpd)).join(', ')}</b>; mỗi suất nhỏ nhận 1/${R.vfDiv('ruou')} mức đó (ví dụ Mứt 2: mỗi suất nhỏ +${fm(Math.round(R.VF_TYPES.mut2.xpd / R.vfDiv('mut2')))} kinh nghiệm mỗi ngày), góp bao nhiêu suất nhân bấy nhiêu, trong ${R.VF_DAYS} ngày. Từ đợt hai trở đi kinh nghiệm còn ${Math.round(R.VF_XP_AGAIN * 100)}%, hàng hoá vẫn đủ.</p>
@@ -893,7 +894,7 @@ function vfGuide() {
   <p style="margin:2px 0"><b>8) Lưu ý:</b> suất đã mua <b>không rút lại được</b>, xưởng chưa đủ suất thì hàng chưa về. Ai góp từ đợt trước thì số món theo bản lúc góp (có thể ít hơn ví dụ vài món).</p></div></details>`;
 }
 function vfCard() {
-  const rk = R.vfRank(rank, XUONG._r), t = now(), sold = R.vfSold(rk, F, pid), V = F.vf || { s: {}, c: 0, b: {}, q: {} };
+  const rk = R.vfRank(rank, XUONG._r), t = now(), sold = R.vfSold(rk, F, pid, XUONG), V = F.vf || { s: {}, c: 0, b: {}, q: {} };
   const why = g => { const k = R.vfTypeOf(g); if ((F.lv || 1) < R.VF_TYPES[k].lv) return `Cấp ${R.VF_TYPES[k].lv}`; if (R.loanOwed(F) > 0) return 'Đang nợ'; if (R.jailLeft(F, t) > 0) return 'Đang bị giam'; if (sold[k] >= R.vfSlots(k)) return 'Hết suất'; if ([k.replace(/2$/, ''), k.replace(/2$/, '') + '2'].reduce((a, x) => a + ((V.s || {})[x] || 0) / R.vfDiv(x), 0) + 1 / R.vfDiv(k) > R.VF_MAX_PER + 1e-9) return 'Đủ 1/3'; if (F.gold < R.vfPrice(k)) return 'Thiếu xu'; const lack = Object.entries(R.vfNeed(g, R.vfVer(rk, F, pid, sold, k))).filter(([x, q]) => (F.inv[x] || 0) < q); return lack.length ? 'Thiếu ' + lack.map(([x, q]) => (q - (F.inv[x] || 0)) + THING[x].e).join(' ') : ''; };
   /* 18/12/2026 (chủ web): xem AI đã góp vào từng xưởng làng, cả xưởng đang làm lẫn xưởng còn đang góp suất (suất của đợt hiện tại) */
   const investors = k => Object.entries({ ...rk, [pid]: R.rankRow(F) }).filter(([, r]) => r && r.vf && +r.vf[k] > 0).sort((a, b) => b[1].vf[k] - a[1].vf[k]).map(([id, r]) => `${id === pid ? '<b>Bạn</b>' : esc(r.n || id)} ×${r.vf[k]}`).join(', ');
@@ -908,13 +909,13 @@ function vfCard() {
     if (fold) { const sm = ks.map(k => { const T = R.VF_TYPES[k]; return `${T.e} ${T.n.replace('Xưởng ', '')} ${sold[k] >= R.vfSlots(k) ? '✅' : sold[k] + '/' + R.vfSlots(k)}${((V.s || {})[k] || 0) ? ' (bạn ' + V.s[k] + ')' : ''}`; }).join(' · ');
       return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2 style="margin:0">🏗️ Xưởng Làng ${no}</h2><p class="note" style="margin:4px 0 0">${sm}${pn && no === 1 ? ' · bạn đang chờ nhận ' + pn + ' món' : ''}</p></div>`; }
     return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2>🏗️ Xưởng Làng ${no}</h2>${head}${facOf(ks)}${claim}</div>`; };
-  const intro = `<p class="note" style="margin:0 0 4px">Góp xu + nguyên liệu mua suất. Bán đủ ${R.vfSlots('mut')} suất thì xưởng mở, giao hàng dần trong ${R.VF_DAYS} ngày. Mỗi người tối đa 1/3. <a href="#" data-a="tab" data-k="rules">Luật chi tiết</a></p>`;
+  const intro = `<p class="note" style="margin:0 0 4px">Góp xu + nguyên liệu mua suất. Bán đủ ${R.vfSlots('mut')} suất (hoặc ${R.VF_IDLE_MS / 3600e3} giờ không ai mua thêm) thì xưởng mở, giao hàng dần trong ${R.VF_DAYS} ngày. Mỗi người tối đa 1/3. <a href="#" data-a="tab" data-k="rules">Luật chi tiết</a></p>`;
   return card(1, G1, intro) + card(2, G2, intro) + card(3, G3, intro);
 }
 const VFNEWS = { mut: 'Mứt', banh: 'Bánh', sua: 'Sữa', ruou: 'Rượu', mut2: 'Mứt 2', banh2: 'Bánh 2', sua2: 'Sữa 2', ruou2: 'Rượu 2', gio: 'Giò chả', flan: 'Bánh flan', bbao: 'Bánh bao', kem: 'Kem', tiec: 'Heo quay', hqua: 'Quà trái cây' };
 function vfNews() {   // báo bản tin làng khi một xưởng bán hết suất (mỗi xưởng một tin, khoá cố định nên chỉ đăng một lần)
   if (WURL) return;   // server tự đăng
-  if (!F || !rank) return; const sold = R.vfSold(R.vfRank(rank, XUONG._r), F, pid); let seen = {}; try { seen = JSON.parse(ls.get('farm_vf_open') || '{}'); } catch (e) {}
+  if (!F || !rank) return; const sold = R.vfSold(R.vfRank(rank, XUONG._r), F, pid, XUONG); let seen = {}; try { seen = JSON.parse(ls.get('farm_vf_open') || '{}'); } catch (e) {}
   for (const k of Object.keys(R.VF_TYPES)) if (R.vfOpen(sold, k) && !seen[k]) { seen[k] = 1; ls.set('farm_vf_open', JSON.stringify(seen)); winNewsAs('Hệ thống', NEWS_PFX + 'vf_open_' + k, '🔔 ' + R.vfOpenText(k, R.vfRound(XUONG._r, k))); }
 }
 /* 18/12/2026 (chủ web: "xưởng tách riêng 1 tab, không để trong chuồng nữa") */
@@ -1788,12 +1789,12 @@ $app.addEventListener('click', e => {
   else if (a === 'aujoin') go('auJoin', [], () => { const r = R.auJoin(F, pid, DG, t); if (r.ok) DG = r.dg; act(r, r.ok ? { 'farm/dg': r.dg } : {}); });
   else if (a === 'aubid') { const v = Math.floor(+(d.k || (document.getElementById('aubid') || {}).value || 0)); go('auBid', [v], () => { const r = R.auBid(F, pid, DG, v, t); if (r.ok) DG = r.dg; act(r, r.ok ? { 'farm/dg': r.dg } : {}); }); }
   else if (a === 'vfbuy' && WURL) go('vfBuy', [d.k]);
-  else if (a === 'vfbuy') { const rk = R.vfRank(rank, XUONG._r), sd = R.vfSold(rk, F, pid), r = R.vfBuy(F, d.k, sd, t, R.vfVer(rk, F, pid, sd, R.vfTypeOf(d.k)), R.vfRound(XUONG._r, R.vfTypeOf(d.k))); act(r); }
+  else if (a === 'vfbuy') { const rk = R.vfRank(rank, XUONG._r), sd = R.vfSold(rk, F, pid, XUONG), r = R.vfBuy(F, d.k, sd, t, R.vfVer(rk, F, pid, sd, R.vfTypeOf(d.k)), R.vfRound(XUONG._r, R.vfTypeOf(d.k))); act(r); }
   else if (a === 'hxt') { HXT = d.k === 'fav' ? 'fav' : 'all'; render(); }
   else if (a === 'fav') go('favToggle', [d.id], () => act(R.favToggle(F, d.id, pid, !!(rank || {})[d.id])));
   else if (a === 'rkfold') { let o = {}; try { o = JSON.parse(ls.get('farm_rk_fold') || '{}') || {}; } catch (e) {} if (o[d.k]) delete o[d.k]; else o[d.k] = 1; ls.set('farm_rk_fold', JSON.stringify(o)); render(); }
   else if (a === 'vffold') { const fk = 'farm_vf_fold' + (d.k || 1); ls.set(fk, ls.get(fk) === '0' ? '1' : '0'); render(); }
-  else if (a === 'vfclaim') go('vfClaim', [], () => act(R.vfClaim(F, R.vfSold(R.vfRank(rank, XUONG._r), F, pid), t)));
+  else if (a === 'vfclaim') go('vfClaim', [], () => act(R.vfClaim(F, R.vfSold(R.vfRank(rank, XUONG._r), F, pid, XUONG), t)));
   else if (a === 'logtab') { logTab = d.k; render(); }
   else if (a === 'bkdep') { const v = document.getElementById('bkamt'); BKD.bk = ''; go('bankDeposit', [v ? v.value : 0], () => act(R.bankDeposit(F, v ? v.value : 0))); }
   else if (a === 'bkwd') { const v = document.getElementById('bkamt'); BKD.bk = ''; go('bankWithdraw', [v ? v.value : 0], () => act(R.bankWithdraw(F, v ? v.value : 0))); }
