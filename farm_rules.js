@@ -1315,7 +1315,7 @@ export function vipOrder(d, tier) {
   if (tier != null) {   // đơn cố định theo bậc: giống nhau với mọi người
     const i = vipTier(tier), fx = VIP_FIXED[i], need = {};
     for (const k of MAT_KEYS) need[k] = fx.mat; for (const k of VIP_TIERS[i]) need[k] = 1; for (const [k, q] of Object.entries(fx.crops)) need[k] = q;
-    const prem = VIP_TIERS[i].some(k => VIPS[k].tier === 2); return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem, tr: i + 1 };
+    const prem = VIP_TIERS[i].some(k => VIPS[k].tier === 2); return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem, tr: i + 1, tv: VIP_TV };
   }
   let x = (Math.imul((d >>> 0) + 77, 2246822519) >>> 0) || 1; const rnd = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296, ks = MAT_KEYS.slice();
   for (let j = ks.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [ks[j], ks[k]] = [ks[k], ks[j]]; }
@@ -1329,7 +1329,8 @@ export function vipOrder(d, tier) {
 /* đơn VIP hiện tại của mỗi người (F.ob.vo) NẰM MÃI cho tới khi được gửi và giao xong, không đổi theo ngày hay tuần; giao xong (24 giờ) mới tạo đơn VIP mới (F.ob.vi đếm số đơn đã giao) */
 const vipSeed = (F, n) => hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11), n + 5) >>> 0;
 export const genVip = (F, n) => vipOrder(vipSeed(F, n), n);   // bậc theo số đơn VIP đã giao
-export function ensureVip(F) { const B = F.ob; if (B && (!B.vo || !B.vo.tr) && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }   // đơn VIP kiểu cũ (ngẫu nhiên, chưa có bậc) đang chờ thì đổi một lần sang đơn cố định theo bậc
+export const VIP_TV = 2;   /* 20/12/2026 (chủ web "đổi đơn vip hiện chưa giao luôn đi, đang giao thì thôi"): đơn VIP đang chờ (chưa gửi) tạo theo bảng VIP_TIERS cũ thì đổi sang bảng mới, cùng bậc; đơn đang giao (B.vs) giữ nguyên */
+export function ensureVip(F) { const B = F.ob; if (B && (!B.vo || !B.vo.tr || +B.vo.tv !== VIP_TV) && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }   // đơn VIP kiểu cũ (ngẫu nhiên, chưa có bậc) đang chờ thì đổi một lần sang đơn cố định theo bậc
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
 export function sendVip(F, now) {
   { const j = jailNo(F, now); if (j) return no(j); }
