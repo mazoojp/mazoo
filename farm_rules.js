@@ -154,7 +154,7 @@ export const VIPS = {   // w = độ hiếm (≈ số ngày công cần để c�
   gem: { n: 'Ngọc Thần Nông', e: '💠', w: 1, price: 5000, tier: 1, how: 'Rơi khi THU HOẠCH cây (tỉ lệ cao nhất trong các vật phẩm VIP; 2 cây đầu là cà rốt, dâu tây không ra)' },
   phoenix: { n: 'Trứng Phượng Hoàng', e: '🪺', w: 1.5, price: 7500, tier: 1, how: 'Rơi khi THU TRỨNG ở Chuồng gà, Chuồng vịt, hoặc hiếm hơn khi THU HOẠCH cây' },
   royal: { n: 'Bình Sứ Hoàng Gia', e: '🏺', w: 2.2, price: 11000, tier: 1, how: 'Rơi khi THU THỊT, SỮA ở Chuồng heo, Chuồng bò, hoặc hiếm hơn khi THU HOẠCH cây' },
-  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 22500, tier: 1, how: 'Rất hiếm rơi (0,5%) mỗi lần GIAO XONG một đơn hàng thường' },
+  seal: { n: 'Ấn Thương Hội', e: '🏅', w: 4.5, price: 22500, tier: 1, how: 'Hiếm rơi (2%) mỗi lần GIAO XONG một đơn hàng thường' },
   jade: { n: 'Ngọc Hươu Thần', e: '🧿', w: 6, price: 30000, tier: 2, how: 'Rơi khi THU NHUNG ở Chuồng hươu thần, hoặc cực hiếm khi THU HOẠCH cây' },
   heart: { n: 'Tim Rồng', e: '🐲', w: 8, price: 40000, tier: 2, how: 'Rơi khi THU VẢY ở Chuồng rồng, hoặc cực hiếm khi THU HOẠCH cây' },
 };
@@ -226,7 +226,7 @@ export function auSettle(F, id, dg, now) {
   return (last && last.d === j && last.w === id) || (cur.h && cur.h[j] === id) ? won() : lost();
 }
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
-export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.005;
+export const PEN_VIP = { hen: 'phoenix', duck: 'phoenix', pig: 'royal', cow: 'royal', deer: 'jade', dragon: 'heart' }, SEAL_RATE = 0.02;   /* 20/12/2026 (chủ web "tăng tỉ lệ ấn thương hội"; 2 đơn VIP cuối đều cần Ấn): 0,5% → 2% mỗi đơn thường giao xong */
 /* chặn gian lận VIP: mỗi lần thu chuồng xét tối đa 64 sản phẩm (chuồng gà chứa nhiều nhất 8×8), xác suất mỗi sản phẩm tối đa 0,3%, nhận tối đa 2 vật phẩm VIP mỗi lần */
 export const PEN_VIP_NET_MAX = 64, PEN_VIP_P_MAX = 0.003, PEN_VIP_MAX_PER_COLLECT = 2;
 export const PEN_VIP_P_CAP = { dragon: 0.009 };   /* 19/12/2026 tối (chủ web): gỡ trần cho chuồng rồng (trần chung 0,003 làm 3 rồng chỉ ra ~1 Tim Rồng/28 ngày, ít hơn trồng cây); 0,009 = đúng GEM_RATE × 6 giờ ⇒ ~1 Tim Rồng/9 ngày */
