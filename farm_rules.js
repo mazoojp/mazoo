@@ -1300,7 +1300,7 @@ export const VIP_PAY_X = 1.2;
 export const vipGold = need => { let g = 0; for (const [k, q] of Object.entries(need || {})) { const n = +q || 0; if (VIPS[k]) g += VIP_GOLD_X * VIPS[k].price * n; else if (MATS[k]) g += MATS[k].price * n; else if (CROPS[k]) g += CROPS[k].price * n; } return Math.round(g * VIP_PAY_X / 100) * 100; };
 export const vipReward = (lv, need) => { const n = need && Object.keys(need).length ? need : vipOrder(0, 0).need, m = vipMult(n); return { gold: vipGold(n), xp: vipXp(n), m }; };   // không truyền need: tính cho đơn bậc 1
 /* 17/12/2026 (chủ web): ĐƠN VIP ĐI THEO THỨ TỰ 1, 2, 3, 4, 5, 6 (từ dễ đến khó), hết 6 thì quay lại 1. Số đơn đã giao = F.ob.vi, đơn thứ n+1 dùng bậc (n mod 6). Mỗi bậc cố định 2 loại vật phẩm VIP (nguyên liệu và cây vẫn ngẫu nhiên theo từng người). */
-export const VIP_TIERS = [['gem', 'phoenix'], ['phoenix', 'royal'], ['gem', 'seal'], ['gem', 'jade'], ['heart', 'phoenix'], ['heart', 'seal']];
+export const VIP_TIERS = [['gem', 'phoenix'], ['gem', 'royal'], ['phoenix', 'jade'], ['royal', 'heart'], ['seal', 'jade'], ['seal', 'heart']];   /* 20/12/2026 (chủ web): 6 món hiếm mỗi món đúng 2 lần, Ấn Thương Hội ở 2 đơn cuối; trước gem/phoenix 3 lần, Bình sứ, Ngọc hươu 1 lần. Đơn VIP đang chờ giữ nguyên */
 export const vipTier = n => ((Math.floor(+n) || 0) % VIP_TIERS.length + VIP_TIERS.length) % VIP_TIERS.length;
 /* 17/12/2026 (chủ web): MỌI NGƯỜI CÙNG BẬC THÌ ĐƠN VIP GIỐNG HỆT NHAU (cùng vật phẩm VIP, cùng nguyên liệu, cùng cây, cùng số lượng), đồ nhỏ cho NHIỀU: cả 6 loại nguyên liệu mỗi loại q cái (17/12: tăng gấp đôi lên 20/25/30/36/44/52 = 120/150/180/216/264/312) + 2 loại cây. */
 export const VIP_FIXED = [   // 18/12/2026: đơn VIP dùng các cây còn lại, số lượng tăng dần theo bậc
