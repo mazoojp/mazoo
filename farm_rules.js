@@ -670,9 +670,10 @@ export const dogState = (F, now) => { const d = +(F && F.dog) || 0; if (d <= 0) 
 export function dogTick(F, now) { if (dogState(F, now).s === 'dead') { F.dgl = (+F.dog || 0) + DOG_STARVE; F.dgr = 'hu'; F.dog = 0; F.dn = ''; F.dv = ''; return true; } return false; }   // chó chết đói: tính từ lúc chết thật, 7 ngày không mua chó mới ở cửa hàng
 export function feedDog(F, now) {
   const st = dogState(F, now); if (st.s === 'none' || st.s === 'dead') return no('Bạn chưa có chó để cho ăn.');
+  if (+F.dfd === dayOf(now)) return no('Hôm nay đã cho chó ăn rồi, mỗi ngày chỉ cho ăn 1 lần (no 24 giờ), mai cho tiếp nhé.');   /* 20/12/2026 (chủ web "chó cho ăn ngày 1 lần thôi") */
   if (st.s === 'fed' && st.left > DOG_CAP - DOG_FEED) return no('Chó đang no căng bụng rồi, lát nữa hãy cho ăn.');
   if (F.gold < DOG_FOOD) return no(`Thức ăn cho chó ${DOG_FOOD} xu, bạn chưa đủ.`);
-  F.gold -= DOG_FOOD; F.dog = Math.max(F.dog, now) + DOG_FEED; return ok(st.s === 'hungry' ? '🍖 Chó đói ngấu nghiến bữa ăn, lại canh nhà rồi!' : '🍖 Chó ăn no, vẫy đuôi rối rít!');
+  F.gold -= DOG_FOOD; F.dog = Math.max(F.dog, now) + DOG_FEED; F.dfd = dayOf(now); return ok(st.s === 'hungry' ? '🍖 Chó đói ngấu nghiến bữa ăn, lại canh nhà rồi!' : '🍖 Chó ăn no, vẫy đuôi rối rít!');
 }
 /* 19/12/2026: NÂNG CẤP ĐẤT ô i (0-based). bua = 1: dùng 📿 Bùa giữ đất (thất bại không rớt cấp). Đất mới có tác dụng với cây gieo SAU khi nâng. */
 export function soilUp(F, i, bua, rnd = Math.random) {
@@ -2176,9 +2177,10 @@ export const dxRate = x => { const ul = Math.min(3, Math.floor(+(x && x.ul) || 0
 export const dxBonus = (V, mainOn) => { const r = dxRate(V && V.dx); return mainOn ? r * DX_FRAC : r; };
 export function feedDx(F, now) {
   const st = dxState(F, now); if (st.s === 'none' || st.s === 'dead') return no('Bạn chưa có chó phụ để cho ăn.');
+  if (+F.dx.fd === dayOf(now)) return no('Hôm nay đã cho chó phụ ăn rồi, mỗi ngày chỉ cho ăn 1 lần, mai cho tiếp nhé.');
   if (st.s === 'fed' && st.left > DOG_CAP - DOG_FEED) return no('Chó phụ đang no căng bụng rồi, lát nữa hãy cho ăn.');
   if (F.gold < DOG_FOOD) return no(`Thức ăn cho chó ${DOG_FOOD} xu, bạn chưa đủ.`);
-  F.gold -= DOG_FOOD; F.dx.t = Math.max(F.dx.t, now) + DOG_FEED; return ok(st.s === 'hungry' ? '🍖 Chó phụ đói ngấu nghiến bữa ăn!' : '🍖 Chó phụ ăn no, vẫy đuôi rối rít!');
+  F.gold -= DOG_FOOD; F.dx.t = Math.max(F.dx.t, now) + DOG_FEED; F.dx.fd = dayOf(now); return ok(st.s === 'hungry' ? '🍖 Chó phụ đói ngấu nghiến bữa ăn!' : '🍖 Chó phụ ăn no, vẫy đuôi rối rít!');
 }
 export function dxTick(F, now) { if (dxState(F, now).s === 'dead') { F.dx = null; delete F.dx; return true; } return false; }   // chó phụ chết đói thì mất, không bị cấm mua chó
 /* kho chó: nuôi (khi chưa có chó) hoặc rao bán */
