@@ -561,7 +561,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=254';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=255';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -2855,8 +2855,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612210810';
-const SHELL_V = '6ec1de4aceb0';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612210833';
+const SHELL_V = '08afe6e5ddaf';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
@@ -3051,7 +3051,7 @@ function fcDraw() {
     } else body = `${hd}<div class="note" style="padding:12px">✊✋✌️ Oẳn tù tì cược xu (với Bác Ba hoặc thách người chơi thật) chơi trong <b>Nông Trại Vui</b>.<br><br><button class="go" data-fc="rps" style="background:#1371E2;color:#fff;border-color:#1371E2">Mở oẳn tù tì trong Nông Trại</button></div>`;
   }
   const dmun = DM.open ? 0 : dmUnread(), dmFab = DM.off ? '' : `<button class="fab" data-dm="toggle" title="Chat riêng 1-1" style="background:#7a4fd6">${DM.open ? '⬇️' : '💌 Riêng'}${dmun ? `<b>${dmun}</b>` : ''}</button>`;
-  el.innerHTML = (DM.open && !DM.off ? dmHtml(tm) : body ? `<div class="pn">${body}</div>` : '') + `<div style="display:flex;gap:8px;justify-content:flex-end">${dmFab}<button class="fab" data-fc="toggle">${FC.open ? '⬇️ Thu gọn' : '💬 Chat'}${un ? `<b>${un}</b>` : ''}</button></div>`;
+  el.innerHTML = (DM.open && !DM.off ? dmHtml(tm) : body ? `<div class="pn">${body}</div>` : '') + `<div style="display:flex;gap:8px;justify-content:flex-end">${dmFab}<button class="fab" data-fc="toggle">${FC.open ? '⬇️ Thu gọn' : '💬 .'}${un ? `<b>${un}</b>` : ''}</button></div>`;
   const inp = document.getElementById('fcin'); if (inp) { inp.value = draft; if (focus) inp.focus(); }
   chFix('fcml', 'fc', snapFc, Object.keys(FC.msgs || {}).filter(k => FC.msgs[k] && FC.msgs[k].x).sort());
   chFix('dmml', 'dm', snapDm, DM.cur ? dmMsgs(DM.cur).map(([k]) => k) : []);
