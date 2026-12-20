@@ -1041,13 +1041,13 @@ function khiLookDo(id, loc) {
 function khiCard(loc) {
   const e0 = khiNow(); if (!e0.open || !Object.prototype.hasOwnProperty.call(R.KHI_LOCS, loc)) return '';
   const w0 = KHI && KHI.id === e0.id && Array.isArray(KHI.w) ? KHI.w : [], st = KHIL[e0.id + '|' + loc], mins = Math.max(1, Math.ceil(e0.left / 60000)), nm0 = e0.king ? '👑 Vua Thần Khỉ' : '🐒 Thần Khỉ';
-  if (!st && w0.length >= R.KHI_SLOTS) return loc === 'home' ? `<div class="card" style="padding:8px;border:1px dashed #e0a812">${nm0} lần này đã nhận quà của đủ ${R.KHI_SLOTS} người (${w0.map(x => esc(x.n)).join(', ')}), đợi lần sau nhé.</div>` : '';   /* 20/12/2026 (chủ web "sao a k thấy"): đủ người thì báo ở Home thay vì im lặng */
+  /* 20/12/2026 (chủ web "đủ người vẫn hiện để người sau biết đã hết slot"): đủ người vẫn đi tìm như thường; chỗ ông ngồi hiện thẻ báo hết suất, chỗ khác ghi kèm đã đủ người */
   if (!st && F.kh === e0.id) return '';
   if (!st && R.khiToday(F, srvNow()) >= R.KHI_DAY_MAX) return loc === 'home' ? `<div class="card" style="padding:8px;border:1px dashed #e0a812">🐒 Hôm nay bạn đã gặp Thần Khỉ đủ ${R.KHI_DAY_MAX} lần, mai gặp tiếp nhé.</div>` : '';   /* 20/12/2026: đủ 3 lần/ngày thì khỏi đi tìm */
   const strip = x => `<div class="card" style="padding:8px;border:1px dashed #e0a812">${x}</div>`;
   if (!st) { if (WURL) setTimeout(() => khiLookDo(e0.id, loc), 0); return strip(`👀 ${nm0} đang ở đâu đó trong làng (còn ${mins} phút). Đang nhìn quanh ${R.KHI_LOCS[loc]}…`); }
   if (st.wait) return strip(`👀 ${nm0} đang ở đâu đó trong làng. Mắt mỏi rồi, nghỉ <b>${Math.max(1, Math.ceil((st.wait - Date.now()) / 1000))} giây</b> rồi nhìn quanh ${R.KHI_LOCS[loc]} tiếp…`);
-  if (!st.found) return st.err ? '' : strip(`🐒 ${nm0} đang ở đâu đó trong làng (còn ${mins} phút, đã có ${w0.length}/${R.KHI_SLOTS} người tìm thấy), nhưng <b>không ngồi ở ${R.KHI_LOCS[loc]}</b>. Đi chỗ khác tìm nhé!`);
+  if (!st.found) return st.err ? '' : strip(`🐒 ${nm0} đang ở đâu đó trong làng (còn ${mins} phút, ${w0.length >= R.KHI_SLOTS ? `<b>đã đủ ${R.KHI_SLOTS} người dâng quà: ${w0.map(x => esc(x.n)).join(', ')}</b>, lần này hết suất` : `đã có ${w0.length}/${R.KHI_SLOTS} người tìm thấy`}), nhưng <b>không ngồi ở ${R.KHI_LOCS[loc]}</b>.${w0.length >= R.KHI_SLOTS ? '' : ' Đi chỗ khác tìm nhé!'}`);
   const ev = { ...e0, want: st.want || {} };
   const w = KHI && KHI.id === ev.id && Array.isArray(KHI.w) ? KHI.w : [], full = w.length >= R.KHI_SLOTS, done = F.kh === ev.id, lowLv = (F.lv || 1) < R.KHI_LV;
   const want = Object.entries(ev.want).map(([k, q]) => { const h = F.inv[k] || 0; return `<span class="chip" style="${h >= q ? '' : 'color:#c0392b'}">${THING[k].e} ${THING[k].n} ${fm(Math.min(h, q))}/${fm(q)}</span>`; }).join(' ');
