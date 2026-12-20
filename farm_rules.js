@@ -198,6 +198,7 @@ export const AU_KEEP = 30;
 const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.w && dg.d < d) h[dg.d] = dg.w; return h; };
 export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), l: last, h: auHist(dg, d), r: dg && !dg.w ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
 export const auReady = cur => Object.keys((cur && cur.r) || {}).length >= AU_START_N;
+export const AU_SOON = 15 * MIN;   /* 20/12/2026: báo "sắp kết thúc" khi còn 15 phút */
 export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e && auReady(cur);   // ra giá được: trong giờ và đã đủ người
 export const auInHours = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e;
 export const auMinBid = cur => (cur.b > 0 ? Math.max(cur.b + AU_STEP_MIN, Math.ceil(cur.b * (1 + AU_STEP) / 100) * 100) : AU_MIN);
