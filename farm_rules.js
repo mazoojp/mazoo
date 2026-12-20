@@ -2625,15 +2625,15 @@ export const khiToday = (F, now) => (F.khd && +F.khd.d === dayOf(now) ? Math.max
 /* 20/12/2026 (chủ web chọn "thử thách khi dâng" để chặn tool): tìm thấy ông thì máy chủ ra câu đố bấm đúng con khỉ trong 6 hình xáo trộn; dâng quà phải gửi kèm đáp án. Sai thì chờ KHI_CH_WRONG rồi làm câu mới. */
 export const KHI_CH = [['🙈', 'đang bịt mắt'], ['🙉', 'đang bịt tai'], ['🙊', 'đang bịt miệng'], ['🐒', 'đang ngồi chơi (không bịt gì)'], ['🦍', 'to con nhất, lông đen (khỉ đột)'], ['🦧', 'lông màu cam (đười ươi)']], KHI_CH_OTHER = ['🐶', '🐱', '🐻', '🐼', '🦊', '🐰'], KHI_CH_Q = ['Bấm vào con khỉ {d}', 'Con khỉ nào {d}? Bấm vào nó', 'Thần Khỉ hỏi: con {d} là con nào?'], KHI_CH_WRONG = 15000, KHI_CH_TTL = 10 * MIN;
 /* 20/12/2026 tối (chủ web "câu hỏi của Khỉ nên đổi mới, dùng mãi một câu"): 8 kiểu câu đố xoay ngẫu nhiên (khỉ, không phải khỉ, trái cây, con vật, tiếng kêu, màu tim, biết bay, tính nhẩm chuối); mỗi câu đúng 1 đáp án trong 6 ô */
-export const KHI_CH_FRUIT = [['🍌', 'quả chuối'], ['🍎', 'quả táo'], ['🍇', 'chùm nho'], ['🍉', 'quả dưa hấu'], ['🍓', 'quả dâu'], ['🍍', 'quả dứa'], ['🥥', 'quả dừa'], ['🍑', 'quả đào'], ['🍒', 'quả anh đào'], ['🥝', 'quả kiwi'], ['🍋', 'quả chanh'], ['🍐', 'quả lê'], ['🥭', 'quả xoài'], ['🌽', 'bắp ngô']];
-export const KHI_ANI = [['🐶', 'con chó', 'gâu gâu'], ['🐱', 'con mèo', 'meo meo'], ['🐮', 'con bò', 'ò ò'], ['🐷', 'con heo', 'ụt ịt'], ['🐔', 'con gà', 'ò ó o'], ['🦆', 'con vịt', 'cạp cạp'], ['🐸', 'con ếch', 'ộp ộp'], ['🐐', 'con dê', 'be be'], ['🐰', 'con thỏ'], ['🐟', 'con cá'], ['🐘', 'con voi'], ['🐯', 'con hổ'], ['🐍', 'con rắn'], ['🐢', 'con rùa'], ['🐌', 'con ốc sên'], ['🦒', 'con hươu cao cổ']];
+export const KHI_CH_FRUIT = [['🍌', 'quả chuối'], ['🍎', 'quả táo'], ['🍇', 'chùm nho'], ['🍉', 'quả dưa hấu'], ['🍓', 'quả dâu'], ['🍍', 'quả dứa'], ['🥥', 'quả dừa'], ['🍑', 'quả đào'], ['🥝', 'quả kiwi'], ['🍋', 'quả chanh'], ['🍐', 'quả lê'], ['🥭', 'quả xoài'], ['🌽', 'bắp ngô']];
+export const KHI_ANI = [['🐶', 'con chó', 'gâu gâu'], ['🐱', 'con mèo', 'meo meo'], ['🐮', 'con bò', 'ò ò'], ['🐷', 'con heo', 'ụt ịt'], ['🐔', 'con gà', 'ò ó o'], ['🦆', 'con vịt', 'cạp cạp'], ['🐸', 'con ếch', 'ộp ộp'], ['🐐', 'con dê', 'be be'], ['🐰', 'con thỏ'], ['🐟', 'con cá'], ['🐘', 'con voi'], ['🐯', 'con hổ'], ['🐍', 'con rắn'], ['🐢', 'con rùa']];
 export const KHI_FLY = [['🐦', 'con chim'], ['🦋', 'con bướm'], ['🐝', 'con ong'], ['🦉', 'con cú'], ['🦅', 'con đại bàng'], ['🦜', 'con vẹt']];
 export const KHI_HEART = [['❤️', 'màu đỏ'], ['🧡', 'màu cam'], ['💛', 'màu vàng'], ['💚', 'màu xanh lá'], ['💙', 'màu xanh dương'], ['💜', 'màu tím'], ['🖤', 'màu đen'], ['🤍', 'màu trắng']];
-export const KHI_CH_KINDS = 8;
+export const KHI_CH_KINDS = [1, 2, 3, 5, 6];   /* 20/12/2026 tối (chủ web "câu đơn giản thôi, chỉ để chống tool, không làm khó người chơi"): chỉ giữ kiểu dễ nhìn là biết: con không phải khỉ, trái cây, con vật, màu tim, biết bay. Bỏ tính nhẩm, tiếng kêu, phân biệt các con khỉ */
 export function khiChal(rnd) {
   const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, pick = a => a[Math.floor(rnd() * a.length)];
   const one = (pool, q) => { const ms = sh(pool), tg = ms[0], ic = sh(ms.slice(0, 6).map(x => x[0])); return { a: ic.indexOf(tg[0]), q: q(tg), ic }; };
-  const kind = Math.floor(rnd() * KHI_CH_KINDS);
+  const kind = KHI_CH_KINDS[Math.floor(rnd() * KHI_CH_KINDS.length)];
   if (kind === 1) { const odd = pick(KHI_CH_OTHER), ic = sh([odd, ...sh(KHI_CH).slice(0, 5).map(x => x[0])]); return { a: ic.indexOf(odd), q: pick(['Con nào KHÔNG phải là khỉ? Bấm vào nó', 'Có một con lạ trà trộn vào bầy khỉ, bấm vào con đó']), ic }; }
   if (kind === 2) return one(KHI_CH_FRUIT, t => pick(['Thần Khỉ đói bụng, bấm vào {d}', 'Ông muốn ăn {d}, bấm vào nó', 'Đưa cho ông {d} nào']).replace('{d}', t[1]));
   if (kind === 3) return one(KHI_ANI, t => pick(['Bấm vào {d}', 'Con nào là {d}?', 'Thần Khỉ tìm bạn: bấm vào {d}']).replace('{d}', t[1]));
