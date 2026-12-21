@@ -2777,3 +2777,41 @@ export function khiGive(F, now, wish, taken, rnd = Math.random) {
   const W = KHI_WISH[wish];
   return ok(`${ev.king ? '👑 Vua Thần Khỉ' : '🐒 Thần Khỉ'} nhận quà, gật gù rồi ban điều ước ${W.e} ${W.n}! Bạn nhận được: ${got.join(', ')}.`, { got, wish, ev });
 }
+/* ---- BẦU CUA CÁ CỌP 🎲 (21/12/2026, chủ web: gian Cờ bạc trong Chợ; "người chủ phòng mở phòng, người chơi khác vào đặt, mỗi ván đặt bao nhiêu do chủ phòng quyết định; chủ phòng không đủ tiền thì không cho bắt đầu", chọn mức "gấp 3"): một người mở SÒNG làm cái và đặt mức cược mỗi ván; người khác vào sòng chọn MỘT con (bầu, cua, tôm, cá, gà, cọp) là sẵn sàng, cược đúng mức đó bằng xu Nông Trại. Chủ sòng bấm Lắc: máy chủ lắc 3 xúc xắc; con của người chơi ra k viên (k ≥ 1) thì người đó ăn k lần mức cược của chủ sòng, không ra viên nào thì mất mức cược cho chủ sòng. Chủ sòng phải có ít nhất mức cược × số người sẵn sàng × BC_X (= 3, ván xấu nhất cả sòng cùng một con ra 3 viên) thì mới lắc được. Lắc và trả tiền làm một lần trên máy chủ nên không ai quỵt được. Dữ liệu công khai farm/bc/<mã chủ sòng> = { h, hn, bet, t, k: số ván, p: { mã: { n, s: con 0–5, r: 1 sẵn sàng } }, l: { d: '035', t, r: { mã: lời/lỗ } } }. Sòng không ai đụng tới BC_IDLE thì tự đóng. ---- */
+export const BC_SYM = [['🎃', 'Bầu'], ['🦀', 'Cua'], ['🦐', 'Tôm'], ['🐟', 'Cá'], ['🐓', 'Gà'], ['🐯', 'Cọp']];
+export const BC_MIN = 100, BC_MAX = 100000000, BC_MAXP = 10, BC_X = 3, BC_IDLE = 30 * 60000, BC_ROOMS = 30;
+export const bcRoll = rnd => [0, 1, 2].map(() => Math.min(5, Math.floor(rnd() * 6)));
+export const bcLive = (s, now) => !!(s && s.h && now - (+s.t || 0) < BC_IDLE);
+export const bcReady = s => Object.entries((s && s.p) || {}).filter(([, p]) => p && p.r && p.s >= 0 && p.s <= 5).map(([id, p]) => [id, +p.s]);
+export const bcNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * BC_X;
+export const bcNet = (bet, s, dice) => { const k = dice.filter(d => d === s).length; return k ? bet * k : -bet; };
+export const bcDice = d => String(d || '').split('').map(x => (BC_SYM[+x] || ['?'])[0]).join(' ');
+/* ---- XÌ DÁCH 🃏 (21/12/2026, chủ web "làm thêm sòng xì dách"; chủ chọn: bài đặc biệt ăn gấp 2, cả con lẫn cái đủ 16 mới được dằn, cùng quắc thì hoà, đến lượt 30 giây không bấm thì tự dằn). Chủ sòng làm cái, đặt mức cược; người chơi vào sòng bấm sẵn sàng; chủ sòng chia bài (máy chủ xáo bộ 52 lá, chia mỗi người 2 lá, bài của ai người đó xem, nằm ở sv/xd chỉ máy chủ đọc). Điểm: 2–10 theo số, J Q K = 10, A = 11 hoặc 10 khi có 2 lá, 10 hoặc 1 khi có 3 lá, 1 khi có 4–5 lá (tự chọn cách có lợi nhất). Bài đặc biệt: XÌ BÀN (2 lá A) > XÌ DÁCH (A + 10/J/Q/K) > NGŨ LINH (5 lá không quá 21). Chia xong ai có Xì bàn/Xì dách là lật ngay. Lần lượt từng người Rút/Dằn (tối đa 5 lá), cuối cùng tới cái. Dưới 16 điểm mà dằn là NON, quá 21 là QUẮC; non và quắc đều là bài hỏng. So từng người với cái: hai bên cùng hỏng thì hoà; một bên hỏng thì bên kia thắng; cùng ngũ linh thì ít điểm hơn thắng; ngũ linh thắng bài thường; bài thường thì nhiều điểm hơn thắng, bằng điểm hoà. Thắng bằng bài đặc biệt (xì bàn, xì dách, ngũ linh) ăn gấp 2, thắng thường ăn bằng mức cược (áp cho cả cái lẫn con). Vì thua tối đa gấp 2: con phải có ≥ 2 × mức cược mới vào, cái phải có ≥ 2 × mức cược × số người mới chia; lúc chia máy chủ giữ trước phần đó của cả hai bên, xong ván trả lại kèm tiền ăn thua, không ai quỵt được. ---- */
+export const XD_MIN = 100, XD_MAX = 100000000, XD_MAXP = 8, XD_X = 2, XD_AGE = 16, XD_TURN = 30000, XD_IDLE = 30 * 60000, XD_ROOMS = 30;
+export const XD_RANK = 'A23456789TJQK', XD_SUIT = ['♠', '♥', '♦', '♣'];
+export const xdDeck = rnd => { const d = []; for (const r of XD_RANK) for (const s of XD_SUIT) d.push(r + s); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; };
+export const xdCards = h => (Array.isArray(h) ? h : String(h || '').split(',')).filter(Boolean);
+export const xdCardTxt = c => (c[0] === 'T' ? '10' : c[0]) + c.slice(1);
+export function xdScore(h) {
+  const cs = xdCards(h), n = cs.length, ten = r => 'TJQK'.includes(r);
+  if (n === 2 && cs[0][0] === 'A' && cs[1][0] === 'A') return { pts: 21, n, k: 'xb' };
+  if (n === 2 && cs.some(c => c[0] === 'A') && cs.some(c => ten(c[0]))) return { pts: 21, n, k: 'xd' };
+  let base = 0, aces = 0; for (const c of cs) { if (c[0] === 'A') aces++; else base += ten(c[0]) ? 10 : +c[0]; }
+  const opt = n <= 2 ? [11, 10] : n === 3 ? [10, 1] : [1];
+  let best = null; const go = (i, s) => { if (i === aces) { if (best === null || (s <= 21 && (best > 21 || s > best)) || (s > 21 && best > 21 && s < best)) best = s; return; } for (const v of opt) go(i + 1, s + v); }; go(0, base);
+  const pts = best;
+  return { pts, n, k: pts > 21 ? 'qu' : n >= 5 ? 'nl' : 'ok' };
+}
+export const XD_KIND = { xb: 'Xì bàn', xd: 'Xì dách', nl: 'Ngũ linh', qu: 'Quắc', non: 'Non', ok: '' };
+export const xdFinal = (h, age = XD_AGE) => { const s = xdScore(h); if (s.k === 'ok' && s.pts < age) s.k = 'non'; return s; };
+/* kết quả của CON so với CÁI: +2/+1 con ăn, 0 hoà, −1/−2 con mất (gấp 2 khi bên thắng có bài đặc biệt) */
+export function xdVs(p, d) {
+  const sp = { xb: 3, xd: 2 }; if (sp[p.k] || sp[d.k]) { const a = sp[p.k] || 0, b = sp[d.k] || 0; return a > b ? 2 : a < b ? -2 : 0; }
+  const bad = k => k === 'qu' || k === 'non', pb = bad(p.k), db = bad(d.k);
+  if (pb && db) return 0; if (pb) return d.k === 'nl' ? -2 : -1; if (db) return p.k === 'nl' ? 2 : 1;
+  if (p.k === 'nl' && d.k === 'nl') return p.pts < d.pts ? 2 : p.pts > d.pts ? -2 : 0; if (p.k === 'nl') return 2; if (d.k === 'nl') return -2;
+  return p.pts > d.pts ? 1 : p.pts < d.pts ? -1 : 0;
+}
+export const xdLive = (s, now) => !!(s && s.h && (s.g || now - (+s.t || 0) < XD_IDLE));
+export const xdReady = s => Object.entries((s && s.p) || {}).filter(([, p]) => p && p.r).map(([id]) => id);
+export const xdNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * XD_X;
