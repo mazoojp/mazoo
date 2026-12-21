@@ -1749,6 +1749,14 @@ export function startJob(F, rk, now) {
   const slot = Array.from({ length: T.costs.length }, (_, i) => 'j' + i).find(k => !S.j[k]); const last = Object.values(S.j).reduce((m, j) => Math.max(m, jobEnd(j) === Infinity ? 0 : jobEnd(j)), 0), st = Math.max(now, last); S.j[slot] = { r: rk, at: now, st, tm: Math.round(Rc.time * (1 - facCut(F, ft))) };
   return ok(st > now ? `Đã xếp ${GOODS[rk].n} ${GOODS[rk].e} vào hàng chờ, xưởng làm xong món trước sẽ làm món này.` : `Bắt đầu làm ${GOODS[rk].n} ${GOODS[rk].e}.`);
 }
+/* 21/12/2026 (oze, chủ web "thêm cái chức năng gỡ hàng trên xưởng"): GỠ một món CHƯA XONG (đang làm hoặc đang chờ) khỏi xưởng nhà: hoàn đủ nguyên liệu vào Kho, các món xếp sau dồn lên (món chờ bắt đầu ngay khi món trước nó xong; đang làm thì giữ nguyên). Món đã xong thì phải thu, không gỡ. */
+export function cancelJob(F, ft, slot, now) {
+  const T = FACS[ft]; if (!T) return no('Không có xưởng này.'); const S = facPeek(F, ft), j = (S.j || {})[slot]; if (!j || !/^j\d+$/.test(String(slot))) return no('Ô này không có món nào.');
+  const Rc = RECIPES[j.r]; if (Rc && jobReady(j, now)) return no('Món này làm xong rồi, bấm Thu hàng nhé.');
+  if (Rc) for (const [c, n] of Object.entries(Rc.need)) F.inv[c] = (F.inv[c] || 0) + n; delete S.j[slot];
+  let prev = 0; for (const x of Object.values(S.j).filter(x => RECIPES[x.r]).sort((a, b) => jobStart(a) - jobStart(b))) { if (jobStart(x) <= now) { prev = Math.max(prev, jobEnd(x)); continue; } x.st = Math.max(now, prev); prev = jobEnd(x); }
+  const G = GOODS[j.r] || { n: 'món', e: '' }; return ok(`Đã gỡ ${G.n} ${G.e} khỏi ${T.n}, hoàn ${Rc ? Object.entries(Rc.need).map(([c, n]) => n + ' ' + THING[c].e + ' ' + THING[c].n).join(', ') : 'nguyên liệu'} vào Kho.`);
+}
 /* 18/12/2026 LỖI ĐÃ SỬA: kết quả từng trả về khoá 'drop' (đồ rơi) trùng cờ 'drop' của server (transact: r.drop = không ghi) nên thu hàng xưởng không được lưu suốt từ 09:42 tới khi sửa. Đồ rơi giờ trả về ở 'got'. KHÔNG dùng tên 'drop' trong kết quả hành động. */
 export function collectJobs(F, now, rnd = Math.random) {
   let n = 0; const drop = {}; for (const ft of Object.keys(FACS)) { const S = facPeek(F, ft); for (const [k, j] of Object.entries(S.j || {})) if (jobReady(j, now)) { F.inv[j.r] = (F.inv[j.r] || 0) + 1; delete S.j[k]; n++; if (rnd() < AU_TICKET_P) { F.inv[AU_TICKET] = (F.inv[AU_TICKET] || 0) + 1; drop[AU_TICKET] = (drop[AU_TICKET] || 0) + 1; } } }

@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=238';
+import * as R from './farm_rules.js?v=239';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -865,11 +865,11 @@ function factoryCard(ft) {
   const T = R.FACS[ft], S = R.facPeek(F, ft), costs = T.costs;
   if ((F.lv || 1) < T.lv) return `<div class="card pen"><h2>${T.e} ${T.n} · 🔒 cấp ${T.lv}</h2><p class="note" style="margin:4px 0">Làm: ${T.goods.map(g => R.GOODS[g].e + ' ' + R.GOODS[g].n).join(', ')}.</p></div>`;
   const t = now(), lv = S.lv || 0, nx = costs[lv] != null ? { cost: costs[lv] } : null, N = costs.length;
-  const q = Object.values(S.j || {}).filter(j => R.RECIPES[j.r]).sort((a, b) => R.jobStart(a) - R.jobStart(b));
+  const q = Object.entries(S.j || {}).filter(([, j]) => R.RECIPES[j.r]).sort((a, b) => R.jobStart(a[1]) - R.jobStart(b[1])).map(([k, j]) => ({ ...j, _k: k }));
   const anyReady = q.some(j => R.jobReady(j, t)), full = Object.keys(S.j || {}).length >= lv, cut = R.facCut(F, ft);
   const cell = i => {
     if (i < q.length) { const j = q[i], G = R.GOODS[j.r], ready = R.jobReady(j, t), wait = R.jobStart(j) > t, run = !ready && !wait, pct = run ? Math.min(100, Math.round((t - R.jobStart(j)) / R.jobTime(j) * 100)) : ready ? 100 : 0;
-      return `<div class="fc ${ready ? 'done' : run ? 'run' : 'wait'}"><div class="fe">${G.e}</div><div class="fs">${ready ? '✅ Xong' : run ? fmt(R.jobEnd(j) - t) : '⏳ chờ'}</div>${run ? `<div class="fb"><i style="width:${pct}%"></i></div>` : ''}</div>`; }
+      return `<div class="fc ${ready ? 'done' : run ? 'run' : 'wait'}"><div class="fe">${G.e}</div><div class="fs">${ready ? '✅ Xong' : run ? fmt(R.jobEnd(j) - t) : '⏳ chờ'}</div>${run ? `<div class="fb"><i style="width:${pct}%"></i></div>` : ''}${ready ? '' : `<button data-a="cancelfa" data-k="${ft}" data-i="${j._k}" title="Gỡ món này, hoàn nguyên liệu" style="padding:0 6px;font-size:11px;margin-top:2px">✕ Gỡ</button>`}</div>`; }   /* 21/12/2026: nút gỡ món chưa xong */
     if (i < lv) return `<div class="fc empty"><div class="fe">＋</div></div>`;
     return `<div class="fc lock"><div class="fe">🔒</div>${i === lv ? `<div class="fs">${fm(nx.cost)}</div>` : ''}</div>`; };
   const grid = lv ? `<div class="fg">${Array.from({ length: N }, (_, i) => cell(i)).join('')}</div>` : '';
@@ -1833,6 +1833,7 @@ $app.addEventListener('click', e => {
   else if (a === 'buyfacup') go('buyFacUp', [d.k], () => act(R.buyFacUp(F, d.k)));
   else if (a === 'collectfa') go('collectJobs', [], () => act(R.collectJobs(F, t)));
   else if (a === 'mkjob') go('startJob', [d.k], () => act(R.startJob(F, d.k, t)));
+  else if (a === 'cancelfa') { const j = ((R.facPeek(F, d.k) || {}).j || {})[d.i], G = j && R.GOODS[j.r]; if (j && confirm(`Gỡ ${G ? G.n : 'món này'} khỏi xưởng? ${R.jobStart(j) <= t ? 'Món đang làm sẽ mất phần thời gian đã chạy. ' : ''}Nguyên liệu được hoàn đủ vào Kho.`)) go('cancelJob', [d.k, d.i], () => act(R.cancelJob(F, d.k, d.i, t))); }   /* 21/12/2026 */
   else if (a === 'mklist') { if (R.VIPS[MKD.c] && !confirm(`${R.VIPS[MKD.c].e} ${R.VIPS[MKD.c].n} là vật phẩm RẤT QUÝ GIÁ (rơi cực hiếm, cần để làm đơn VIP thưởng từ ${fm(R.vipReward(F.lv).gold)} xu, vật phẩm càng hiếm thưởng càng cao).\nBạn tự đặt giá, không có giá tham khảo.\nBạn chắc chắn rao bán ${MKD.q || '?'} cái với giá ${payOne(payNow('s')) || '?'} mỗi cái chứ?`)) return; { const pay = payNow('s'), free = !payOne(pay); if (free && !confirm(`🎁 Bạn sẽ TẶNG MIỄN PHÍ ${MKD.q || '?'} ${(THING[MKD.c] || {}).n || ''} (không nhận lại xu hay món nào). Ai bấm nhận cũng lấy được. Chắc chắn tặng chứ?`)) return; const lc = MKD.c, lq = MKD.q; goOpt('listItem2', [lc, lq || 0, pay.p || 0, pay.x || null, pay.xq || null, pay.y || null, pay.yq || null, free ? 'tang' : null], () => R.listItem2(F, lc, lq, pay, t, free)).then(o => { if (o && o.ok) { MKD.c = MKD.q = MKD.p = MKD.lx = MKD.ly = MKD.xq1 = MKD.xq2 = ''; render(); } }); if (WURL) { /* đã chạy tại chỗ: xoá form ngay, khỏi chờ máy chủ */ if (F.ml && Object.values(F.ml).some(m => m && m.c === lc && m.q === +lq)) { MKD.c = MKD.q = MKD.p = MKD.lx = MKD.ly = MKD.xq1 = MKD.xq2 = ''; render(); } } } }   // đăng xong thì xoá form (17/12/2026)
   else if (a === 'delist') delistSafe(d.k);
   else if (a === 'wantpost') { const pay = payNow('w'); const clr = () => { MKD.wc = MKD.wq = MKD.wp = MKD.wbx = MKD.wby = MKD.wxq = MKD.wyq = ''; }; if (WURL) { const wc = MKD.wc, wq = MKD.wq; goOpt('wantPost2', [wc || '', wq || 0, pay.p || 0, pay.x || null, pay.xq || null, pay.y || null, pay.yq || null], () => R.wantPost2(F, wc, wq, pay, t)).then(o => { if (o && o.ok) { clr(); render(); } }); if (F.wl && Object.values(F.wl).some(w => w && w.c === wc && w.q === +wq)) { clr(); render(); } } else { const r = R.wantPost2(F, MKD.wc, MKD.wq, pay, t); if (r.ok) clr(); act(r); } }
