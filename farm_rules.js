@@ -2721,7 +2721,10 @@ export const KHI_LOCS = { home: '🏠 Home', chua: '⛩️ Chùa', cho: '🏪 Ch
 /* 19/12/2026 khuya (chủ web "mỗi lần phải đổi, nghĩ món khác tương đương để xoay vòng"): 8 giỏ hàng trứng/sữa/trái cây trị giá tương đương (~2.100–3.600 xu); giỏ thứ (giờ × 3) mod 8 nên hai lần hiện liền nhau KHÔNG BAO GIỜ trùng giỏ (3 và 8 nguyên tố cùng nhau), 8 giờ mới lặp. Giỏ đầu còn đổi loại trái cây theo giờ. */
 const KHI_FRUIT = [['strawberry', 60], ['pumpkin', 30], ['grape', 20], ['orange', 15]];
 export const KHI_BASKETS = [null, { egg: 80, milk: 20, grape: 15 }, { duckegg: 60, milk: 10, orange: 12 }, { egg: 60, duckegg: 40, strawberry: 100, pumpkin: 40 }, { milk: 30, grape: 10, orange: 6 }, { egg: 100, duckegg: 30, blueberry: 3 }, { egg: 50, milk: 25, pumpkin: 40 }, { duckegg: 50, grape: 12, strawberry: 80 }];
-export const khiBasket = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_FRUIT[khiHash(h, 3) % KHI_FRUIT.length]; return i === 0 ? { egg: 40, duckegg: 25, milk: 15, [f[0]]: f[1] } : { ...KHI_BASKETS[i] }; };
+export const KHI_F50_H = 499404, KHI_F50_Q = 50, KHI_F50_LV = 20;   /* 21/12/2026 20:30 JST (chủ web "tăng trái cây cần cho khỉ, tăng phần thưởng tương ứng, 50 quả, loại quả tuỳ chọn rải đều từ trái cấp 1 đến 20"): từ giờ này (chỉ số giờ UTC) giỏ Thần Khỉ bỏ phần trái cây cũ, thay bằng KHI_F50_Q quả của MỘT loại cây cấp 1–KHI_F50_LV chọn ngẫu nhiên đều (9 loại); quà xu tính theo giá trị hàng dâng nên tự tăng theo */
+export const khiF50List = () => Object.keys(CROPS).filter(k => (CROPS[k].lv || 1) <= KHI_F50_LV).sort((a, b) => CROPS[a].lv - CROPS[b].lv || (a < b ? -1 : 1));
+export const khiBasket = (h, king) => { if (h >= KHI_F50_H && !king) {   /* chủ web "Vua thần khỉ không đổi": Vua giữ giỏ cũ */ const b = khiBasket0(h), L = khiF50List(), o = {}; for (const [k, q] of Object.entries(b)) if (!CROPS[k]) o[k] = q; o[L[khiHash(h, 4) % L.length]] = KHI_F50_Q; return o; } return khiBasket0(h); };
+const khiBasket0 = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_FRUIT[khiHash(h, 3) % KHI_FRUIT.length]; return i === 0 ? { egg: 40, duckegg: 25, milk: 15, [f[0]]: f[1] } : { ...KHI_BASKETS[i] }; };
 /* 20/12/2026 (chủ web: iupa tìm thấy trước cả tin làng): lịch Thần Khỉ trộn MÃ BÍ MẬT của máy chủ (sv/khiseed, người chơi không đọc được) nên không ai tính trước được từ mã công khai. Máy chủ gọi setKhiSeed trước khi tính; trình duyệt KHÔNG tự tính lịch mà đọc lần hiện máy chủ công bố ở farm/khiev lúc ông hiện. */
 let KHI_SEED = 0; export const setKhiSeed = s => { KHI_SEED = (Math.floor(+s) || 0) >>> 0; };
 const khiHash = (h, s) => { let x = ((Math.imul(h, 2654435761) + Math.imul(s, 40503) + 0x9e3779b9) ^ KHI_SEED) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x = Math.imul(x, 3266489917) >>> 0; x ^= x >>> 16; return x >>> 0; };
@@ -2735,7 +2738,7 @@ export const khiKingWait = (F, now) => { const k = Math.floor(+F.khv); return k 
 export const khiDayName = d => { const t = new Date(d * 24 * HOUR); return t.getUTCDate() + '/' + (t.getUTCMonth() + 1); };   /* 19/12/2026 khuya (chủ web "Vua cũng giờ random"): mỗi khối 6 tiếng (0–5h, 6–11h, 12–17h, 18–23h giờ VN) có đúng MỘT giờ ngẫu nhiên là Vua */
 export const KHI_KING_MS = 2 * HOUR;   /* 19/12/2026 khuya (chủ web "Vua ngồi 2 tiếng"): Vua ngồi KHI_KING_MS; trong lúc Vua ngồi, Thần Khỉ thường của các giờ trùng KHÔNG hiện */
 export const khiAt = h => {
-  const at = h * HOUR + (khiHash(h, 1) % (60 - KHI_MS / MIN)) * MIN, L = Object.keys(KHI_LOCS), kg = khiKing(h), b = khiBasket(h);
+  const at = h * HOUR + (khiHash(h, 1) % (60 - KHI_MS / MIN)) * MIN, L = Object.keys(KHI_LOCS), kg = khiKing(h), b = khiBasket(h, kg);
   return { id: 'k' + h, h, at, end: at + (kg ? KHI_KING_MS : KHI_MS), loc: L[khiHash(h, 2) % L.length], want: kg ? Object.fromEntries(Object.entries(b).map(([k, q]) => [k, q * KHI_KING_X])) : b, king: kg, x: kg ? KHI_KING_X : 1 };
 };
 export function khiEvent(now) {
