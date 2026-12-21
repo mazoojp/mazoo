@@ -36,6 +36,9 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   peanut: { n: 'Xoài cát', e: '🥭', lv: 28, seed: 2700, grow: 20 * HOUR, y: 15, price: 675, xp: 280 },
   lotus: { n: 'Kiwi', e: '🥝', lv: 31, seed: 2840, grow: 23 * HOUR, y: 19, price: 710, xp: 345 },
   yam: { n: 'Khoai lang tím', e: '🍠', lv: 31, seed: 2916, grow: 21 * HOUR, y: 17, price: 729, xp: 315, side: true },
+  /* 21/12/2026 (chủ web: "cây mới mở cấp 35 và 39, 2 loại em tự chọn tên nghe sang 1 xíu, lên cấp nhận được 3 hạt giống"): cây chính tuyến nên lên cấp tặng LV_SEEDS = 3 hạt. Chín 24 giờ (không kéo quá 1 ngày), tăng số quả thay giờ; lời/giờ/ô ≈ 613 (cấp 35) và 708 (cấp 39), tiếp đà Kiwi 556. Biểu tượng cũ để Safari hiện được. */
+  rose: { n: 'Hồng nhung Hoàng gia', e: '🌹', lv: 35, seed: 3040, grow: 24 * HOUR, y: 20, price: 760, xp: 395 },   /* chủ web "cân bằng với đồ cũ, trái cây tăng 1 ít": giá quả nhỉnh hơn Kiwi (710) một bậc */
+  truffle: { n: 'Nấm Truffle trắng', e: '🍄', lv: 39, seed: 3280, grow: 24 * HOUR, y: 21, price: 820, xp: 430 },
 };
 export const SIDE_CROPS = Object.keys(CROPS).filter(k => CROPS[k].side);   // cây phụ: chỉ có ở xe hạt giống
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
@@ -63,7 +66,12 @@ export const GOODS = {   // hàng chế biến ở xưởng
   tiec: { n: 'Tiệc heo quay', e: '🍖', price: 2850 },
   hqua: { n: 'Hộp quà trái cây', e: '🧺', price: 4420 },
   ruoudua: { n: 'Rượu dừa', e: '🍶', price: 4250 },   /* 19/12/2026 (Fu): Xưởng Rượu thêm 2 món; giá ≈ 1,18 × nguyên liệu như Hộp quà */
-  cocktail: { n: 'Cocktail kiwi', e: '🍸', price: 5030 },   // 17/12/2026 (chủ web): xưởng làng thứ 4 — Xưởng Rượu
+  cocktail: { n: 'Cocktail kiwi', e: '🍸', price: 5030 },
+  /* 21/12/2026 (chủ web "lên danh sách món xưởng, mở xưởng hoa"): XƯỞNG HOA cấp 35 làm từ 🌹 Hồng nhung Hoàng gia; món Truffle vào Bếp Tiệc. Giá ≈ 1,23 × nguyên liệu (bán thẳng lời ~23% như Rượu nho sau khi chỉnh), đơn hàng trả 1,8 × giá như hàng xưởng khác. */
+  bohong: { n: 'Bó hồng Hoàng gia', e: '💐', price: 5400 },
+  nuochoa: { n: 'Nước hoa hồng', e: '🌸', price: 5700 },
+  giohoa: { n: 'Giỏ hoa trái cây', e: '🎀', price: 6000 },
+  mytruffle: { n: 'Mì Ý nấm Truffle', e: '🍝', price: 6250 },   // 17/12/2026 (chủ web): xưởng làng thứ 4 — Xưởng Rượu
 };
 /* 18/12/2026 (chủ web): NGUYÊN LIỆU TĂNG GẤP ĐÔI nhưng mỗi mẻ vẫn ra 1 thành phẩm, thành phẩm TĂNG GIÁ gấp đôi (giữ nguyên tỉ lệ lời, lời tuyệt đối gấp đôi). Cùng ngày: THỜI GIAN LÀM TĂNG GẤP 3 (sản lượng mỗi giờ giảm còn 1/3) nên lời mỗi giờ ≈ 2/3 so với trước khi chỉnh. */
 export const ORDER_GOODS_LV = { jam: 20, pie: 20, cake: 20, cheese: 20 };   // 18/12/2026 (chủ web): HÀNG XƯỞNG CHỈ XUẤT HIỆN TRONG ĐƠN TỪ CẤP 20 (dưới cấp 20 đơn không đòi hàng xưởng dù đã xây xưởng), và GẮN THEO CẤP: 4 món cũ từ cấp 20, món mới có RECIPES[g].lv (26–32). Món cấp thấp vẫn xoay vòng chen cùng món cấp cao.
@@ -71,7 +79,8 @@ export const goodsLv = g => ((RECIPES[g] && RECIPES[g].lv) || ORDER_GOODS_LV[g] 
 export const ORDER_FAC_LV = 20, FAC_FORCE_P = 0.75;   // 18/12/2026 (chủ web): CẤP CÀNG CAO TỈ LỆ ĐƠN CÓ HÀNG XƯỞNG CÀNG CAO (cấp 20 ~84%, 28 ~90%, 30 ~97%, 36+ 100%): xác suất ép thêm 1 món vào đơn chưa có hàng xưởng (facForceP)
 export const facForceP = lv => (lv >= ORDER_FAC_LV ? 1 : 0);   // 18/12/2026 (chủ web): LÀM CHẬM NHỊP GIAO ĐƠN BẰNG HÀNG XƯỞNG (giống Hay Day: thời gian làm hàng là thứ giữ nhịp): từ cấp 20 ĐƠN NÀO CŨNG có ít nhất 1 món xưởng
 export const FAC_TWO_P = lv => (lv >= 35 ? 0.9 : lv >= 30 ? 0.8 : lv >= 25 ? 0.65 : 0.5);   /* 20/12/2026 (chủ web "tăng đơn hàng có hàng xưởng lên", chọn cả hai): xác suất món xưởng thứ hai +0,25 (trước 0,25/0,4/0,55/0,7) */
-export const ORD_GOODS_X = 2, ORD_GOODS_MORE = 0;   /* 20/12/2026: hàng xưởng trong đơn trả 200% giá bán (đồ chuồng giữ 130%). ORD_GOODS_MORE (đòi thêm cái mỗi món xưởng) để 0: thử +1 thì 5 đơn/ngày cần 43–55 giờ công xưởng nhà (t119 trần 36) và chỉ kịp ~2,6 đơn/ngày (t134), nên chỉ tăng XÁC SUẤT món xưởng thứ hai */   // xác suất đơn đòi thêm món xưởng THỨ HAI (khác món đầu)
+export const ORD_GOODS_X = 1.4, ORD_GOODS_MORE = 0;   /* 20/12/2026: hàng xưởng trong đơn trả 200% giá bán (đồ chuồng giữ 130%). ORD_GOODS_MORE (đòi thêm cái mỗi món xưởng) để 0: thử +1 thì 5 đơn/ngày cần 43–55 giờ công xưởng nhà (t119 trần 36) và chỉ kịp ~2,6 đơn/ngày (t134), nên chỉ tăng XÁC SUẤT món xưởng thứ hai */   // xác suất đơn đòi thêm món xưởng THỨ HAI (khác món đầu)
+export const ORD_GOODS_XK = { bohong: 1.25, nuochoa: 1.25, giohoa: 1.25, mytruffle: 1.25 };   /* 21/12/2026 (chủ web chọn "số 2": hạ thưởng riêng 4 món mới trong đơn): món Xưởng Hoa + Mì Truffle hệ số 1,67 × ORDER_GOLD_X 0,9 ≈ 1,5 × giá (món khác ORD_GOODS_X = 2 → 1,8) */
 export const ORDER_SKIP = ['flan'];   /* 19/12/2026 (Fu): bỏ Bánh flan khỏi Xưởng Bếp Tiệc (trùng nguyên liệu Bánh kem) nên đơn hàng không đòi nữa; công thức giữ lại để hàng đang làm dở vẫn thu được, Xưởng Làng Bánh flan giữ nguyên */   // 18/12/2026 (chủ web): Xưởng Rượu cấp 25 nên Rượu nho vào đơn hàng từ cấp 25 (trước đây bị loại)   // 17/12/2026: Rượu nho chỉ để bán/xưởng làng, đơn hàng KHÔNG đòi (giữ cân bằng giờ công xưởng)
 export const RECIPES = {
   jam: { need: { strawberry: 12 }, time: 135 * MIN },
@@ -87,6 +96,10 @@ export const RECIPES = {
   hqua: { need: { orange: 16, grape: 22 }, time: 450 * MIN, lv: 30 },
   ruoudua: { need: { olive: 6 }, time: 450 * MIN, lv: 28 },
   cocktail: { need: { lotus: 6 }, time: 450 * MIN, lv: 32 },
+  bohong: { need: { rose: 6 }, time: 450 * MIN, lv: 35 },   /* 21/12 chủ web "cân bằng với đồ xưởng cũ, món tăng 1 ít": như Rượu dừa/Cocktail (6 quả, lời ~18%), giá nối tiếp Cocktail 5.030 → 5.400 → 5.700 → 6.000 → 6.250 */
+  nuochoa: { need: { rose: 6, milk: 4 }, time: 450 * MIN, lv: 36 },
+  giohoa: { need: { rose: 4, orange: 10, grape: 10 }, time: 450 * MIN, lv: 37 },
+  mytruffle: { need: { truffle: 6, egg: 12, milk: 4 }, time: 450 * MIN, lv: 39 },
 };
 export const FACTORY = [20000, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 40000].map(cost => ({ cost }));   // cấp N = N ô xếp hàng (làm lần lượt từng món), tối đa 9; càng nhiều ô giá mở càng cao (17/12/2026, chủ web: trước chỉ 3 ô)
 /* ======== nguyên liệu (rơi khi thu hoạch) + đơn hàng thị trấn: mỗi người rơi NHIỀU 2 loại, VỪA 2 loại, ÍT 2 loại (khác nhau theo từng người, theo F.mp) nên phải giao dịch với nhau mới đủ làm đơn ======== */
@@ -301,7 +314,7 @@ export const SLOW_FROM = 10, SLOW_BASE = 2000, SLOW_GROW = 1.08;
 export const HARD_FROM = 25, HARD_TOP = 34, HARD_ADD = 1000;
 /* 18/12/2026 (chủ web: "từ cấp 26 số kinh nghiệm cần để lên cấp sẽ tăng, để người chơi không thể chỉ spam cây mà phải đi đơn"): từ Cấp UP26_FROM nhân thêm 1,25 + 5% mỗi cấp */
 export const UP26_FROM = 30, UP26_X = k => (k >= UP26_FROM ? 4 : 1);   /* chủ web "từ 30 tăng thêm": ×3 so với cũ (trước ×2) */   /* chủ web chốt: tăng (×2) từ Cấp 30 (người cao nhất đang Cấp 28 nên không ai bị lệch mốc kinh nghiệm) */   /* chủ web "tăng thêm đi": ×2 so với cũ (trước ×1,5) */   /* chủ web chốt: "mỗi cấp tăng số kinh nghiệm cần 50% so với cũ, tăng từ cấp 26" */
-export const UP35_FROM = 35, UP35_X = k => (k >= UP35_FROM ? 1.32 : 1);   /* 21/12/2026 lần 2 (chủ web "thêm 10% kinh nghiệm cần lên cấp từ 35 nữa"): 1,2 × 1,1 = 1,32 */   /* 21/12/2026 (chủ web "bắt đầu từ cấp 35, nâng kinh nghiệm cần lên một xíu"): từ cấp 35 mỗi cấp cần thêm 20% (lúc đổi người cao nhất mới cấp 32 nên không ai bị lệch mốc) */
+export const UP35_FROM = 35, UP35_X = k => (k >= UP35_FROM ? 1.452 : 1);   /* 21/12/2026 lần 3 (chủ web "thêm 10% nữa"): 1,32 × 1,1 = 1,452 */   /* 21/12/2026 lần 2 (chủ web "thêm 10% kinh nghiệm cần lên cấp từ 35 nữa"): 1,2 × 1,1 = 1,32 */   /* 21/12/2026 (chủ web "bắt đầu từ cấp 35, nâng kinh nghiệm cần lên một xíu"): từ cấp 35 mỗi cấp cần thêm 20% (lúc đổi người cao nhất mới cấp 32 nên không ai bị lệch mốc) */
 export const stepXp = k => Math.round(stepXp0(k) * UP26_X(k) * UP35_X(k) / 10) * 10;
 const stepXp0 = k => { const b = x => SLOW_BASE * Math.pow(SLOW_GROW, x - SLOW_FROM) * (x >= HARD_FROM ? 1 + 0.05 * (x - HARD_FROM + 1) : 1); return Math.round((k <= HARD_TOP ? b(k) : b(HARD_TOP) + HARD_ADD * (k - HARD_TOP)) / 10) * 10; };   // xp cần để từ cấp k lên k+1 (k ≥ 10)
 export const xpFor = lv => { let x = (Math.min(lv, SLOW_FROM) - 1) ** 2 * 20; for (let k = SLOW_FROM; k < lv; k++) x += stepXp(k); return x; };
@@ -575,7 +588,7 @@ export const orderPoints = o => Object.entries((o && o.need) || {}).reduce((s, [
 export const ORDER_P0 = 17.6;   // 16/12/2026: nâng từ 15,5 vì số nguyên liệu mỗi đơn tăng (2–4 thay 1–3), giữ nguyên kinh nghiệm trung bình mỗi đơn
 export const XP_FLAT_LV = 20;   // 18/12/2026 (chủ web): TỪ CẤP 20 kinh nghiệm cơ bản mỗi đơn GIỮ ĐỀU (không tăng % theo cấp); mỗi cấp cần xp tăng 8% nên cấp càng cao càng phải giao NHIỀU ĐƠN hơn mới lên cấp. Đơn đòi hàng khó (hàng xưởng đắt) thì nhân thêm kinh nghiệm (orderXpOf)
 const orderXp0 = lv => Math.max(5, Math.round((lv >= SLOW_FROM ? stepXp(lv) : (2 * lv - 1) * 20) / ordersPerLevel(lv) / 5) * 5);
-export const ORDER_GOLD_X = 0.9;   // 18/12/2026 (tính đường dài): TIỀN đơn giảm còn 90% chứ không 70%: ở 70% tiền đơn thấp hơn bán thẳng hàng cho hệ thống (cấp 35: bằng 85%) nên không ai giao đơn nữa
+export const ORDER_GOLD_X = 0.64;   /* 21/12/2026 lần 2 (chủ web "giảm tiền tất cả các đơn, không bắt buộc cao hơn tổng đơn, giảm xuống 0,8"): 0,8 → 0,64, sàn ORD_MIN_X 0,7 ⇒ đơn thường ≈ 0,75–0,83 × giá các món. Lần 1: 0,9 → 0,8; cùng ORD_GOODS_X 2 → 1,4, món mới 1,67 → 1,25, sàn ORD_MIN_X 1,1 → 0,85: đơn trả ≈ 0,92–1,02 × giá các món (trước 1,14–1,39) */   // 18/12/2026 (tính đường dài): TIỀN đơn giảm còn 90% chứ không 70%: ở 70% tiền đơn thấp hơn bán thẳng hàng cho hệ thống (cấp 35: bằng 85%) nên không ai giao đơn nữa
 export const ORDER_REWARD_X = 0.7;   // 18/12/2026 (chủ web): GIAO ĐƠN TỨC THÌ nên GIẢM THƯỞNG còn 70% (tiền và kinh nghiệm mỗi đơn) để giao được nhiều đơn mà không lên cấp/giàu quá nhanh; cấp càng cao càng phải giao nhiều đơn
 export const ORDER_XP_FAC = 1.7;   // 18/12/2026 (chủ web: 40 ngày lên cấp 35 là lâu quá): từ cấp 20 đơn nào cũng đòi hàng xưởng nên kinh nghiệm cơ bản ×1,7 (920) thay vì ×0,7; từ cấp 24 lên 35 còn khoảng 2–3 tuần
 export const orderXp = lv => Math.max(5, Math.round(orderXp0(Math.min(lv, XP_FLAT_LV)) * (lv >= XP_FLAT_LV ? ORDER_XP_FAC : ORDER_REWARD_X) / 5) * 5);
@@ -590,12 +603,12 @@ export const matProfile = (F, now = Date.now()) => { const a = matPerm(matSeed(F
 /* mỗi cây chỉ rơi những nguyên liệu hợp lý với nó; trong nhóm đó vẫn chia nhiều/vừa/ít theo hồ sơ từng người */
 /* 16/12/2026 (chủ web): CÂN LẠI để MỖI nguyên liệu có tổng rơi kỳ vọng bằng nhau (~12,3) trên cả tất cả cây, và cũng đều theo từng nhóm cấp (≤10, 11–16, ≥17); tìm bằng tối ưu hoá, giữ 13/25 cây như cũ. */
 export const CROP_MATS = {
-  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil', 'herb'], potato: ['mushroom', 'flour', 'herb'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil']
+  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil', 'herb'], potato: ['mushroom', 'flour', 'herb'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil'], rose: ['honey', 'herb'], truffle: ['mushroom', 'chili', 'oil']
 };   /* 19/12/2026 khuya (Fu: thảo mộc khan, dưới cấp 13 chỉ cà rốt ra mà cà rốt gần như không rơi): thêm thảo mộc vào Bí ngô (cấp 7) và Khoai tây (cấp 10) */   // 18/12/2026 (chủ web hỏi đã chia đều chưa): mỗi nguyên liệu 4–5 cây rơi (ớt bột trước chỉ 3)
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
-export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1, bellpepper: 0.9, ginger: 1, yam: 1 };
+export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1, bellpepper: 0.9, ginger: 1, yam: 1, rose: 1, truffle: 1 };
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 1.2, strawberry: 1.44, corn: 1.68, pumpkin: 1.84, potato: 2, grape: 2.6, orange: 4.32, blueberry: 6.16, chestnut: 8.12, olive: 10.2, peanut: 12.4, lotus: 14.72, bellpepper: 2.04, ginger: 8.85, yam: 13.5 };   // 18/12/2026: nguyên liệu/giờ/ô tăng đều theo độ dài cây 0,30 (cà rốt) → 0,64 (sen vàng); cây cấp cao chín 5/8/11/14/17/20/23 giờ, mỗi bậc +3 giờ (góp ý Funkyydota + chủ web "cho giãn cách ra")
+export const MATS_E = { carrot: 1.2, strawberry: 1.44, corn: 1.68, pumpkin: 1.84, potato: 2, grape: 2.6, orange: 4.32, blueberry: 6.16, chestnut: 8.12, olive: 10.2, peanut: 12.4, lotus: 14.72, bellpepper: 2.04, ginger: 8.85, yam: 13.5, rose: 16, truffle: 17.3 };   // 18/12/2026: nguyên liệu/giờ/ô tăng đều theo độ dài cây 0,30 (cà rốt) → 0,64 (sen vàng); cây cấp cao chín 5/8/11/14/17/20/23 giờ, mỗi bậc +3 giờ (góp ý Funkyydota + chủ web "cho giãn cách ra")
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
@@ -1218,7 +1231,7 @@ function balSort(F, keys, rnd) {
 }
 const balUse = (F, k) => { if (F.ob && F.ob.u && typeof F.ob.u === 'object') F.ob.u[k] = (F.ob.u[k] > 0 ? F.ob.u[k] : 0) + 1; };
 /* 18/12/2026 (góp ý người chơi Funkyydota, chủ web cho làm): trái cây trồng là CHẮC có nên đơn thường đòi NHIỀU trái cây (10–15 quả mỗi loại, cây cấp 26+ 6–10 quả), còn nguyên liệu rơi ngẫu nhiên đòi ÍT loại hơn (ORD_MAT_TYPES = 2, trước 3). Phần trái cây trả ĐÚNG giá bán (ORD_CROP_X = 1, trước 1,3): giao đơn chỉ lời hơn bán thẳng một chút nên tiền vào chậm lại, trái cây phải để dành giao đơn. Kinh nghiệm mỗi đơn giữ như cũ (ORD_CROP_PTS). */
-export const ORD_MIN_X = 1.1, ORD_MAT_TYPES = 2, ORD_CROP_X = 1.12, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
+export const ORD_MIN_X = 0.7, ORD_MAT_TYPES = 2, ORD_CROP_X = 1.12, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
 export const ordCropQty = (k, rnd) => (CROPS[k].lv >= 26 ? 5 + Math.floor(rnd() * 4) : 10 + Math.floor(rnd() * 6));
 export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
@@ -1253,8 +1266,9 @@ export function genOrder(F, n) {
     if (big.length) { dk = big[Math.floor(rnd() * big.length)]; const q = Math.max(8, Math.min(30, Math.round(F.inv[dk] * 0.15))); need[dk] = q; itemVal += q * (CROPS[dk] || PRODUCTS[dk]).price; }
   }
   const v = (F.lv || 1) <= 2 ? 1 : Math.round((1 - ORDER_VAR + rnd() * 2 * ORDER_VAR) * 100) / 100;   // v = hệ số tiền; kinh nghiệm theo (2 − v)
-  const goodsVal = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price : 0), 0);   /* 20/12/2026: phần hàng xưởng trả ORD_GOODS_X */
-  const g0 = Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + (itemVal - goodsVal) * 1.3 + goodsVal * ORD_GOODS_X) * v * ORDER_GOLD_X / 10) * 10, sv = Object.entries(need).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);   /* 18/12/2026 (chủ web: "giao đơn phải lợi hơn bán"): tiền đơn không dưới ORD_MIN_X × giá bán thẳng mọi món trong đơn (hệ số v thấp vẫn được bù kinh nghiệm như cũ) */
+  const goodsVal = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price : 0), 0);
+  const goodsPay = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price * (ORD_GOODS_XK[k] || ORD_GOODS_X) : 0), 0);   /* 21/12/2026: hệ số đơn riêng từng món (ORD_GOODS_XK) */   /* 20/12/2026: phần hàng xưởng trả ORD_GOODS_X */
+  const g0 = Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + (itemVal - goodsVal) * 1.3 + goodsPay) * v * ORDER_GOLD_X / 10) * 10, sv = Object.entries(need).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);   /* 18/12/2026 (chủ web: "giao đơn phải lợi hơn bán"): tiền đơn không dưới ORD_MIN_X × giá bán thẳng mọi món trong đơn (hệ số v thấp vẫn được bù kinh nghiệm như cũ) */
   return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.max(g0, Math.ceil(sv * ORD_MIN_X / 10) * 10), n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
@@ -1352,15 +1366,21 @@ export const genVip = (F, n) => vipOrder(vipSeed(F, n), n);   // bậc theo số
 export const VIP_TV = 2;   /* 20/12/2026 (chủ web "đổi đơn vip hiện chưa giao luôn đi, đang giao thì thôi"): đơn VIP đang chờ (chưa gửi) tạo theo bảng VIP_TIERS cũ thì đổi sang bảng mới, cùng bậc; đơn đang giao (B.vs) giữ nguyên */
 export function ensureVip(F) { const B = F.ob; if (B && (!B.vo || !B.vo.tr || +B.vo.tv !== VIP_TV) && !B.vs) B.vo = genVip(F, Math.max(0, Math.floor(+B.vi) || 0)); return B; }   // đơn VIP kiểu cũ (ngẫu nhiên, chưa có bậc) đang chờ thì đổi một lần sang đơn cố định theo bậc
 export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv[k] || 0) >= q);
+/* 21/12/2026 (chủ web "VIP 1 xong được làm nhiều lần, xong 6 đơn thì trở lại đơn 1 được, nhưng mỗi lần trở lại phải thanh toán 100.000"): gửi đơn VIP BẬC 1 của vòng thứ 2 trở đi (F.ob.vi ≥ 6, chia hết cho 6) phải trả thêm VIP_LOOP_FEE xu */
+export const VIP_LOOP_FEE = 100000;
+export const vipLoopFee = F => { const i = Math.floor(+((F && F.ob && F.ob.vi) || 0)) || 0; return i >= 6 && i % 6 === 0 ? VIP_LOOP_FEE : 0; };
 export function sendVip(F, now) {
   { const j = jailNo(F, now); if (j) return no(j); }
   const B = ensureOrders(F, now); if (B.vs) return no(`Đơn VIP trước vẫn đang trên đường giao, còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ nữa shipper mới giao xong.`);
+  if (vip2Left(F, now) > 0) return no(`Đơn VIP 2 đang trên đường giao (còn ${Math.ceil(vip2Left(F, now) / HOUR)} giờ). Đơn VIP và Đơn VIP 2 không giao song song được, đợi giao xong nhé.`);   /* 21/12/2026 (chủ web "đang giao vip 1 không được giao vip 2, 2 đơn đó không được song song") */
   const o = B.vo; if (!o) return no('Chưa có đơn VIP nào.');
   const lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].n}`);
   if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
+  const fee = vipLoopFee(F); if (fee && (F.gold || 0) < fee) return no(`Bắt đầu vòng Đơn VIP mới (quay lại bậc 1) cần trả ${fmtN(fee)} xu, bạn chưa đủ xu.`);
+  if (fee) F.gold -= fee;
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
   const r = vipReward(F.lv, o.need); B.vs = { t: now, o: { who: o.who, vip: 1, gold: r.gold, xp: r.xp } }; B.vo = null;   // đơn đang giao; đơn VIP mới chỉ có sau khi giao xong
-  return ok(`👑 Đã gửi ĐƠN VIP (độ hiếm ×${String(r.m).replace('.', ',')})! Shipper cần 24 giờ để giao xong: +${fmtN(r.gold)} xu, +${fmtN(r.xp)} kinh nghiệm.`);
+  return ok(`👑 Đã gửi ĐƠN VIP (độ hiếm ×${String(r.m).replace('.', ',')})${fee ? `, trả ${fmtN(fee)} xu mở vòng mới` : ''}! Shipper cần 24 giờ để giao xong: +${fmtN(r.gold)} xu, +${fmtN(r.xp)} kinh nghiệm.`);
 }
 /* gọi liên tục (khi mở game, mỗi giây): hết 30 phút thì giao hàng, trả thưởng và tạo đơn mới. Trả { gold, xp, who } hoặc null */
 export function settleShip(F, now, rnd = Math.random) {
@@ -1387,6 +1407,7 @@ export const vip2Left = (F, now) => { const v = vip2Of(F); return v.s ? Math.max
 export function sendVip2(F, now) {
   { const j = jailNo(F, now); if (j) return no(j); } if (!vip2Open(F)) return no(`Đơn VIP 2 mở khi bạn đã giao xong ${VIP2_NEED} đơn VIP và trả ${fmtN(VIP2_FEE)} xu.`);
   const B = ensureOrders(F, now), v = vip2Of(F); if (v.s) return no(`Đơn VIP 2 trước còn ${Math.ceil(vip2Left(F, now) / HOUR)} giờ nữa mới giao xong.`);
+  if (B.vs && vipLeft(F, now) > 0) return no(`Đơn VIP đang trên đường giao (còn ${Math.ceil(vipLeft(F, now) / HOUR)} giờ). Đơn VIP và Đơn VIP 2 không giao song song được, đợi giao xong nhé.`);   /* 21/12/2026: không song song */
   const o = vip2Order(v.i), lack = Object.entries(o.need).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].n}`); if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(o.need)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
   B.v2 = { ...v, s: { t: now, gold: o.gold, xp: o.xp, i: o.i } }; return ok(`💎 Đã gửi ĐƠN VIP 2 bậc ${o.i + 1}/6! Shipper cần 24 giờ: +${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm.`, { news: [`💎 ${F.name} gửi ĐƠN VIP 2 bậc ${o.i + 1} (${THING[VIP2_KEYS[o.i]].e} ${THING[VIP2_KEYS[o.i]].n})!`] });
@@ -1581,7 +1602,8 @@ export const bountySum = o => Object.values(o || {}).reduce((a, b) => a + Math.m
 export const FACS = {
   banh: { n: 'Xưởng Bánh', e: '🥧', lv: 0, goods: ['jam', 'cake', 'pie', 'cheese'], costs: FACTORY.map(f => f.cost), up: [{ cost: 10000, minLv: 20, cut: 0.2 }, { cost: 25000, minLv: 26, cut: 0.35 }, { cost: 60000, minLv: 32, cut: 0.5 }] },
   ruou: { n: 'Xưởng Rượu', e: '🍷', lv: 25, goods: ['wine', 'ruoudua', 'cocktail'], costs: [30000, 5000, 8000, 12000, 17000, 23000, 30000, 40000, 50000], up: [{ cost: 15000, minLv: 25, cut: 0.2 }, { cost: 35000, minLv: 30, cut: 0.35 }, { cost: 90000, minLv: 35, cut: 0.5 }] },
-  bep: { n: 'Xưởng Bếp Tiệc', e: '🍽️', lv: 30, goods: ['gio', 'bbao', 'kem', 'tiec', 'hqua'], costs: [60000, 8000, 12000, 17000, 23000, 30000, 40000, 55000, 70000], up: [{ cost: 20000, minLv: 30, cut: 0.2 }, { cost: 50000, minLv: 34, cut: 0.35 }, { cost: 120000, minLv: 38, cut: 0.5 }] },
+  bep: { n: 'Xưởng Bếp Tiệc', e: '🍽️', lv: 30, goods: ['gio', 'bbao', 'kem', 'tiec', 'hqua', 'mytruffle'], costs: [60000, 8000, 12000, 17000, 23000, 30000, 40000, 55000, 70000], up: [{ cost: 20000, minLv: 30, cut: 0.2 }, { cost: 50000, minLv: 34, cut: 0.35 }, { cost: 120000, minLv: 38, cut: 0.5 }] },
+  hoa: { n: 'Xưởng Hoa', e: '💐', lv: 35, goods: ['bohong', 'nuochoa', 'giohoa'], costs: [80000, 10000, 15000, 22000, 30000, 40000, 52000, 68000, 85000], up: [{ cost: 25000, minLv: 35, cut: 0.2 }, { cost: 60000, minLv: 38, cut: 0.35 }, { cost: 150000, minLv: 40, cut: 0.5 }] },   /* 21/12/2026: xưởng nhà thứ 4 */
 };
 export const facTypeOf = g => Object.keys(FACS).find(k => FACS[k].goods.includes(g)) || '';
 export const facPeek = (F, ft) => (ft === 'banh' ? F.fa : F.fx && F.fx[ft]) || { lv: 0, j: {} };
@@ -1602,10 +1624,11 @@ export function buyFacUp(F, ft) {
 export const VF_MAT_RATIO = 1,   // 18/12/2026 (chủ web: tăng nguyên liệu): nguyên liệu mỗi suất trị giá = VF_MAT_RATIO × số xu (trước là 0,5)
   VF_PART_XU = 2000, VF_SLOTS = 12, VF_MAX_PER = Math.floor(VF_SLOTS / 3), VF_DAYS = 3, VF_RATE = 0.33, VF_MAX_DAYS = 10;   // mỗi ngày giao 33% số món (làm tròn lên) ⇒ với số món hiện có (16–35) giao hết đúng trong 3 ngày   // 18/12/2026 (chủ web: "trong 3 ngày thôi"): xưởng giao hết hàng trong VF_DAYS = 3 ngày (mỗi ngày 1/3 số món, làm tròn lên)
 /* 18/12/2026 (chủ web): mỗi xưởng một cấp mở: Mứt cấp 8, Bánh cấp 10, Sữa cấp 12 (lv = cấp người chơi tối thiểu để mua suất) */
-export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 120 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 180 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 240 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 14, xu: 8000, xpd: 312 },
-  mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 120 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 180 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 240 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 14, xu: 8000, xpd: 312 },
-  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 20, xu: 10000, xpd: 120 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 20, xu: 12000, xpd: 140 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 20, xu: 12000, xpd: 140 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 20, xu: 20000, xpd: 160 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 20, xu: 30000, xpd: 180 },
-  rdua: { n: 'Xưởng Rượu dừa', e: '🍶', goods: ['ruoudua'], lv: 20, xu: 28000, xpd: 180 }, ckiwi: { n: 'Xưởng Cocktail kiwi', e: '🍸', goods: ['cocktail'], lv: 20, xu: 30000, xpd: 180 } };   /* 21/12/2026 (Funkyydota: xưởng làng chưa có rượu dừa và kiwi): thêm 2 xưởng làng Rượu dừa, Cocktail kiwi, cùng mức Quà trái cây */
+/* 21/12/2026 (chủ web "tất cả đều thêm cấp hợp lý, tránh người mới vào quá sớm"): cấp mở xưởng làng = cấp làm được món đó ở nhà và có đủ nguyên liệu (Mứt 8, Bánh 10, Sữa 12, Rượu 25, Rượu dừa 28, Bếp Tiệc 30, Cocktail 32; trước 8/10/12/14 và 20 cho xưởng mới). Từng món còn kiểm vfNeedLv (Bánh kem cần 12 vì sữa). */
+export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 120 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 180 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 240 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 25, xu: 8000, xpd: 312 },
+  mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 120 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 180 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 240 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 25, xu: 8000, xpd: 312 },
+  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 30, xu: 10000, xpd: 120 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 30, xu: 12000, xpd: 140 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 30, xu: 12000, xpd: 140 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 30, xu: 20000, xpd: 160 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 30, xu: 30000, xpd: 180 },
+  rdua: { n: 'Xưởng Rượu dừa', e: '🍶', goods: ['ruoudua'], lv: 28, xu: 28000, xpd: 180 }, ckiwi: { n: 'Xưởng Cocktail kiwi', e: '🍸', goods: ['cocktail'], lv: 32, xu: 30000, xpd: 180 } };   /* 21/12/2026 (Funkyydota: xưởng làng chưa có rượu dừa và kiwi): thêm 2 xưởng làng Rượu dừa, Cocktail kiwi, cùng mức Quà trái cây */
 /* 19/12/2026 chiều (chủ web "thêm chút kinh nghiệm để thu hút người vào"): xpd × 1,5 (Mứt 120, Bánh 180, Sữa 240, Rượu 312); Làng 3 × 3 (60/72) vì trước chỉ 15–18 mỗi suất, quá thấp so với vốn. */
 /* 19/12/2026 (chủ web "giảm kinh nghiệm xưởng", "xưởng làng cũng giảm luôn"): xpd còn 1/2: Mứt 80, Bánh 120, Sữa 160, Rượu 208; Làng 3: 20/24. */
 /* 18/12/2026 lần 2 (chủ web "hạ chừa 1/3 kinh nghiệm hiện tại"): xpd còn 1/3 mức 1/2 ở trên, chọn số chia hết cho 4 (suất nhỏ = 1/4, khỏi lệch khi làm tròn): Mứt 160, Bánh 240, Sữa 320, Rượu 420; Làng 3: 40/48. */
@@ -1701,9 +1724,16 @@ export function vfRoll(F, rounds, rnd = Math.random) {
 }
 export const vfSlots = k => VF_SLOTS * vfDiv(k), vfMaxPer = k => VF_MAX_PER * vfDiv(k);
 export const vfOpen = (sold, k) => ((sold && sold[k]) || 0) >= vfSlots(k);
+/* 21/12/2026 (chủ web: "xưởng làng chế sản phẩm phải đủ cấp với nguyên liệu, trong kho có nguyên liệu mà không đủ cấp thì không được vào"): cấp cần để góp suất = cao nhất của cấp xưởng làng, cấp làm ra món (cấp công thức + cấp xưởng nhà làm món đó) và cấp mở mọi nguyên liệu trong suất (cây: CROPS.lv, đồ chuồng: PENS.lv) */
+const vfPenLv = x => { for (const P of Object.values(PENS)) if (P.prod === x) return P.lv || 0; return 0; };
+export const vfNeedLv = (g, ver = VF_VER) => { const k = vfTypeOf(g); if (!k) return 0; const b = vfBase(g), ft = facTypeOf(b); let L = Math.max(VF_TYPES[k].lv || 0, (RECIPES[b] && RECIPES[b].lv) || 0, (ft && FACS[ft].lv) || 0); for (const x of Object.keys(vfNeed(g, ver))) L = Math.max(L, (CROPS[x] && CROPS[x].lv) || 0, vfPenLv(x)); return L; };
+/* 21/12/2026 (chủ web "ai đã đăng ký xưởng rồi thì bắt đầu từ xưởng sau sẽ luật mới"): ở ĐỢT đang bán lúc đổi luật (VF_LV_ROUND), người ĐÃ có suất ở xưởng đó vẫn mua thêm theo cấp cũ (VF_LV_OLD); người mới vào và mọi đợt sau theo vfNeedLv */
+export const VF_LV_ROUND = { mut: 1, banh: 1, sua: 1, ruou: 0, mut2: 0, banh2: 1, sua2: 0, ruou2: 1, gio: 0, bbao: 0, kem: 0, tiec: 0, hqua: 0, rdua: 0, ckiwi: 0 };
+export const VF_LV_OLD = { mut: 8, banh: 10, sua: 12, ruou: 14, mut2: 8, banh2: 10, sua2: 12, ruou2: 14, gio: 20, bbao: 20, kem: 20, tiec: 20, hqua: 20, rdua: 20, ckiwi: 20 };
+export const vfBuyLv = (F, g, round = 0, ver = VF_VER) => { const k = vfTypeOf(g); if (!k) return 0; const had = ((F && F.vf && F.vf.s) || {})[k] > 0; return had && VF_LV_OLD[k] != null && (Math.floor(+round) || 0) <= (VF_LV_ROUND[k] || 0) ? VF_LV_OLD[k] : vfNeedLv(g, ver); };
 export function vfBuy(F, g, sold, now, ver = VF_VER, round = 0) {
   const k = vfTypeOf(g); if (!k) return no('Chọn món để góp nguyên liệu.'); { const j = jailNo(F, now); if (j) return no(j); }
-  if ((F.lv || 1) < VF_TYPES[k].lv) return no(`Cần cấp ${VF_TYPES[k].lv} mới đầu tư vào ${VF_TYPES[k].n}.`);
+  { const L = vfBuyLv(F, g, round, ver); if ((F.lv || 1) < L) return no(`Cần cấp ${L} mới góp vào ${VF_TYPES[k].n} (phải đủ cấp làm ${GOODS[vfBase(g)].n} và đủ cấp có các nguyên liệu, có sẵn trong kho cũng chưa được).`); }
   if (loanOwed(F) > 0) return no('Bạn đang nợ ngân hàng, trả hết nợ rồi mới đầu tư được.');
   if (((sold && sold[k]) || 0) >= vfSlots(k)) return no(`${VF_TYPES[k].n} đã bán hết ${vfSlots(k)} suất rồi.`);
   const V = F.vf && typeof F.vf === 'object' ? F.vf : { s: {}, c: 0, b: {}, q: {}, d: 0, xr: 2 };
