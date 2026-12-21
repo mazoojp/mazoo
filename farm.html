@@ -196,6 +196,7 @@
   }
   @media(max-width:360px){ .tabs button{font-size:9px} .tabs button .ti{font-size:18px} .grid{gap:4px} .card{padding:8px} h2{font-size:15px} .top b{font-size:15px} .stalls button{padding:0 9px;font-size:12px} }
   @media(max-height:520px) and (orientation:landscape){ .grid{grid-template-columns:repeat(6,1fr)} .plot{font-size:22px} .tabs{position:static} .wrap{padding-bottom:10px} .actbar{position:static} }
+img.gi{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-0.2em}
 </style>
 </head>
 <body>
@@ -203,12 +204,27 @@
 <script src="config.js?v=2"></script>
 <script type="module">
 import * as R from './farm_rules.js?v=249';
-import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
+import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-try { if (localStorage.getItem('farm_quiet') === '1') document.documentElement.classList.add('quiet'); } catch (e) {}   // chế độ kín đáo (giảm màu mè)
+try { if (localStorage.getItem('farm_quiet') === '1') document.documentElement.classList.add('quiet'); } catch (e) {}
+/* 21/12/2026 (chủ web "làm nút bật tắt icon", CHƯA ĐẨY): CHẾ ĐỘ ICON VẼ TAY. Bật thì mọi emoji của vật phẩm (THING) trong khung game được thay bằng hình icons/<mã emoji>.<đuôi> NẾU hình đó có trong icons/list.json ({"1f955": "1f955.webp", ...}); chưa có hình thì giữ emoji. Không đụng ô nhập chữ. Tắt thì vẽ lại emoji như cũ. Tên file = mã Unicode của emoji (bỏ FE0F), danh sách ở icons/DANH_SACH.md */
+let ICON_DEV = false; try { ICON_DEV = /[?&]icons=1\b/.test(location.search) || localStorage.getItem('farm_icons_dev') === '1'; if (/[?&]icons=1\b/.test(location.search)) localStorage.setItem('farm_icons_dev', '1'); } catch (e) {}   /* ĐANG PHÁT TRIỂN: nút chỉ hiện khi mở farm.html?icons=1 (nhớ trên máy đó) */
+let ICON_ON = false; try { ICON_ON = ICON_DEV && localStorage.getItem('farm_icons') === '1'; } catch (e) {}
+let ICON_LIST = null, ICON_RE = null, ICON_BUSY = false;
+const iconCode = e => [...String(e)].map(ch => ch.codePointAt(0)).filter(c => c !== 0xfe0f).map(c => c.toString(16)).join('-');
+async function iconLoad() { if (ICON_LIST) return ICON_LIST; try { const r = await fetch('icons/list.json?v=' + Date.now().toString(36).slice(0, -4), { cache: 'no-cache' }); ICON_LIST = r.ok ? await r.json() : {}; } catch (e) { ICON_LIST = {}; } return ICON_LIST; }
+function iconize(root) {
+  if (!ICON_ON || !ICON_LIST || !root || typeof THING === 'undefined') return;
+  if (!ICON_RE) { const es = [...new Set(Object.values(THING).map(t => t && t.e).filter(e => e && ICON_LIST[iconCode(e)]))].sort((a, b) => b.length - a.length); if (!es.length) return; ICON_RE = new RegExp('(' + es.map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?', 'gu'); }
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest('input,textarea,script,style,[data-noicon]')) ? NodeFilter.FILTER_REJECT : (ICON_RE.lastIndex = 0, ICON_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }), ns = []; while (tw.nextNode()) ns.push(tw.currentNode);
+  for (const n of ns) { const parts = n.nodeValue.split(ICON_RE), fr = document.createDocumentFragment(); for (let i = 0; i < parts.length; i++) { const x = parts[i]; if (!x) continue; if (i % 2) { const f = ICON_LIST[iconCode(x)]; if (f) { const im = document.createElement('img'); im.className = 'gi'; im.alt = x; im.src = 'icons/' + f; im.onerror = () => im.replaceWith(document.createTextNode(x)); fr.appendChild(im); continue; } } fr.appendChild(document.createTextNode(x)); } n.replaceWith(fr); }
+}
+const iconObs = new MutationObserver(() => { if (!ICON_ON || ICON_BUSY) return; ICON_BUSY = true; requestAnimationFrame(() => { iconObs.disconnect(); try { iconize(document.body); } finally { iconObs.observe(document.body, { childList: true, subtree: true, characterData: true }); ICON_BUSY = false; } }); });
+iconObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+if (ICON_ON) iconLoad().then(() => iconize(document.body));   // chế độ kín đáo (giảm màu mè)
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = '', myName = '';   // lấy từ tài khoản đăng nhập (dùng chung với tài khoản cờ caro: users/<tên>)
 const ASQ = new URLSearchParams(location.search).get('as');   // chỉ để thử nhiều người trên một máy ở chế độ thử (không có Firebase): ?as=Ten
@@ -634,7 +650,7 @@ function noteBoard(Fm, mine) {   // các tờ giấy dán ngay trên bảng tên
 }
 function topHtml() {
   const lo = R.xpFor(F.lv), hi = R.xpFor(F.lv + 1), pct = Math.max(0, Math.min(100, Math.round((F.xp - lo) / (hi - lo) * 100)));
-  return `<div class="top"><b>${avHtml(F.av) || '🌾'} ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><span class="chip" title="Kinh nghiệm hiện có / cần để lên cấp ${F.lv + 1}">✨ ${fm(F.xp)} / ${fm(hi)}</span><div class="st">${SUBVIEWS.includes(view) ? '<button data-a="tab" data-k="home" style="min-height:26px;padding:0 8px;font-size:12px">← Home</button>' : ''}${B && B.changePw ? '<button data-a="doimk" style="min-height:26px;padding:0 8px;font-size:12px" title="Đổi mật khẩu">🔑</button>' : ''}<button data-a="quiet" style="min-height:26px;padding:0 8px;font-size:12px${document.documentElement.classList.contains('quiet') ? ';background:#333;color:#fff' : ''}" title="Giảm màu mè: tắt màu, bỏ hiệu ứng cho đỡ lộ đang chơi game">🕶️ ${document.documentElement.classList.contains('quiet') ? 'Kín đáo: BẬT' : 'Kín đáo'}</button><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="top"><b>${avHtml(F.av) || '🌾'} ${esc(F.name)}</b><span class="chip">Cấp ${F.lv}</span><span class="chip" title="Kinh nghiệm hiện có / cần để lên cấp ${F.lv + 1}">✨ ${fm(F.xp)} / ${fm(hi)}</span><div class="st">${SUBVIEWS.includes(view) ? '<button data-a="tab" data-k="home" style="min-height:26px;padding:0 8px;font-size:12px">← Home</button>' : ''}${B && B.changePw ? '<button data-a="doimk" style="min-height:26px;padding:0 8px;font-size:12px" title="Đổi mật khẩu">🔑</button>' : ''}${ICON_DEV ? `<button data-a="icons" style="min-height:26px;padding:0 8px;font-size:12px" title="Bật/tắt icon vẽ tay">${ICON_ON ? '🖼️' : '😀'}</button>` : ''}<button data-a="quiet" style="min-height:26px;padding:0 8px;font-size:12px${document.documentElement.classList.contains('quiet') ? ';background:#333;color:#fff' : ''}" title="Giảm màu mè: tắt màu, bỏ hiệu ứng cho đỡ lộ đang chơi game">🕶️ ${document.documentElement.classList.contains('quiet') ? 'Kín đáo: BẬT' : 'Kín đáo'}</button><button data-a="logout" style="min-height:26px;padding:0 8px;font-size:12px" title="Đăng xuất">Đăng xuất</button><span>🪙 ${F.gold}</span><span data-a="tab" data-k="inv" style="cursor:pointer">🧺 ${Object.values(F.inv).reduce((a, b) => a + b, 0)}</span></div><div class="xpbar"><i style="width:${pct}%"></i></div></div>`;
 }
 /* đổi mật khẩu: khung riêng ngoài #app để không bị vẽ lại khi đang gõ */
 function pwBox() {
@@ -1762,6 +1778,7 @@ $app.addEventListener('click', e => {
   else if (a === 'mkmax') { MKD.q = String(F.inv[MKD.c] || ''); render(); }
   else if (a === 'shopt') { SHOPT = d.k; render(); }
   else if (a === 'sellbackq') { const el = document.getElementById('sbq_' + d.k), have = F.inv[d.k] || 0, q = Math.min(have, Math.floor(+(el && el.value))); if (!(q >= 1)) { say('Nhập số lượng muốn bán lại (từ 1).', true); return; } go('sellBack', [d.k, q], () => act(R.sellBack(F, d.k, q))); }
+  else if (a === 'icons') { ICON_ON = !ICON_ON; ls.set('farm_icons', ICON_ON ? '1' : '0'); render(); if (ICON_ON) iconLoad().then(() => iconize(document.body)); say(ICON_ON ? '🖼️ Đã bật icon vẽ tay (món nào chưa có hình thì vẫn hiện emoji).' : '😀 Đã tắt icon vẽ tay, dùng emoji như cũ.'); }
   else if (a === 'quiet') { const on = !document.documentElement.classList.contains('quiet'); document.documentElement.classList.toggle('quiet', on); ls.set('farm_quiet', on ? '1' : '0'); render(); }
   else if (a === 'truckfold') { if (d.f === '1') { ls.set('farm_truck_fold', ''); ls.set('farm_truck_open', d.k); } else { ls.set('farm_truck_fold', d.k); ls.set('farm_truck_open', ''); } render(); }   // 18/12/2026: hết thùng để nhặt (bạn đã mở hoặc 15 thùng bị mở hết) thì tự thu gọn; bấm Bung ra vẫn xem lại được
   else if (a === 'truckinfo') { ls.set('farm_truck_info', ls.get('farm_truck_info') === '1' ? '0' : '1'); render(); }

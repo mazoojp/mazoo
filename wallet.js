@@ -3,7 +3,7 @@
    Dữ liệu: wallet/<khoá tài khoản> = { c: số dư, d: ngày (giờ VN), e: đã nhận hôm nay, n: tên, h: { <mã ván>: { g: game, a: số xu, t: giờ } } }
    Chống gian: mỗi ván chỉ thưởng một lần (mã ván), trần nhận mỗi ngày, chỉ tính ván có từ 2 người thật. */
 export const WALLET = {
-  RATE: { masoi: 100, caro: 10, sh: 100, ty: 100, kh: 100, typ: 50 },   // xu chung cho mỗi ván thắng
+  RATE: { masoi: 500, caro: 10, sh: 100, ty: 100, kh: 100, typ: 50 },   /* xu chung cho mỗi ván thắng. 21/12/2026 (chủ web "nâng xu thưởng game ma sói, mỗi trận thắng 500 xu"): masoi 100 → 500 */
   DAILY_CAP: 0,                                                          // 0 = không giới hạn xu chung nhận từ thắng ván (chỉ giới hạn khi ĐỔI sang game riêng: EXCHANGE_DAILY)
   KEEP: 12,                                                              // số lịch sử giữ lại
   EXCHANGE: { farm: { rate: 1, name: 'Nông Trại Vui' } },                // 1 xu chung = rate xu của trò
