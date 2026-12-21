@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=248';
+import * as R from './farm_rules.js?v=249';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -270,7 +270,7 @@ let upMode = false;   // 18/12/2026: chế độ nhổ bỏ cây ở vườn
 let B, F = null, view = 'home', sel = 'carrot', vmode = 'steal', pz = 0, hsel = 'carrot', noteDraft = '', toast = null, visit = null /* {id,name,npc,V,un} */, rank = null, lastSave = 0, ready = false;
 const now = () => (window.FARM_WORKER_URL ? srvNow() : Date.now());   // server quyết định mọi việc nên màn hình cũng theo giờ server, máy lệch giờ vẫn đúng
 const srvNow = () => Date.now() + ((typeof B !== 'undefined' && B && B.serverOffset && B.serverOffset.v) || 0);   // giờ máy chủ: dùng cho Lô đề và Jumbo (chỉnh đồng hồ máy không còn mua vé sau khi đã có kết quả)
-const MINE = ['x2od', 'x2o', 'x2x', 'x2xd', 'x2v', 'dfd', 'khd', 'khv', 'x2d', 'kh', 'x2', 'hs', 'au', 'xa', 'fv', 'tx', 'sst', 'vf', 'bk', 'ln', 'dx', 'dv', 'wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'fx', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc', 'qv', 'dq', 'rq', 'dl', 'bgk'];
+const MINE = ['x2od', 'x2o', 'x2x', 'x2xd', 'x2v', 'dfd', 'khd', 'khv', 'x3', 'x2d', 'kh', 'x2', 'hs', 'au', 'xa', 'fv', 'tx', 'sst', 'vf', 'bk', 'ln', 'dx', 'dv', 'wo', 'jl', 'gn', 'name', 'xp', 'lv', 'gold', 'n', 'p', 'inv', 'dog', 'scare', 'fence', 'trap', 'day', 'streak', 'ds', 'dp', 'dd', 'cd', 'tt', 'pk', 'seen', 'made', 'an', 'fz', 'earn', 'av', 'ms', 'rn', 'rps', 'sk', 'dc', 'ti', 'up', 'ck', 'fa', 'fx', 'wk', 'mk', 'll', 'ol', 'g7', 'rs', 'hd', 'dg', 'ann', 'annv', 'gx', 'gp', 'mp', 'od', 'ml', 'wl', 'pn', 'ob', 'dk', 'dgl', 'dgr', 'dn', 'dbuy', 'mslot', 'bg', 'bgt', 'bgx', 'tl', 'lt', 'jb', 'jh', 'po', 'sv', 'sv2', 'sl', 'tk', 'tg', 'ts', 'tgv', 'tgl', 'tsl', 'pu', 'dpc', 'qv', 'dq', 'rq', 'dl', 'bgk'];
 const uPath = id => 'farm/u/' + id;
 function say(m, bad) { toast = { m, bad: !!bad, at: now() }; render(); }
 async function saveMine(extra) {
@@ -720,7 +720,8 @@ function x2Bar() {   /* 19/12/2026: thẻ x2 đang chạy */
   const rows = kinds.map(([fld, dfl, k24, k30, a30, e, nm]) => { const left = (+F[fld] || 0) - T0, have = F.inv[k24] || 0, hs = F.inv[k30] || 0; if (left <= 0 && !have && !hs) return ''; const on = left > 0, usedT = +F[dfl] === today;
     return `<div style="margin:2px 0">${e} <b>${nm}</b>: ${on ? `đang chạy, còn <b>${Math.floor(left / 3600000)} giờ ${Math.floor(left % 3600000 / 60000)} phút</b>` : 'chưa dùng'}${have ? ` <button class="primary" data-a="useitem" data-k="${fld}" ${on || usedT ? 'disabled' : ''}>Dùng thẻ 24 giờ (còn ${have})${usedT && !on ? ' · hôm nay đã dùng' : ''}</button>` : ''}${hs ? ` <button class="primary" data-a="useitem" data-k="${a30}" ${on || usedT ? 'disabled' : ''}>Dùng thẻ 30 phút (còn ${hs})</button>` : ''}${on && (have || hs) ? ' <span class="note">(không cộng dồn)</span>' : ''}</div>`; }).join('');
   const ho = F.inv[R.X2O_KEY] || 0, oRow = F.x2o || ho ? `<div style="margin:2px 0">🎟️ <b>Thẻ x2 đơn hàng</b>: ${F.x2o ? '<b>đang bật</b>, đơn thường giao kế tiếp được x2 xu + x2 kinh nghiệm' : 'chưa bật'}${ho ? ` <button class="primary" data-a="useitem" data-k="x2o" ${F.x2o || x2oUsed(T0) >= R.X2O_DAY ? 'disabled' : ''}>Bật thẻ (còn ${ho}, hôm nay ${x2oUsed(T0)}/${R.X2O_DAY})</button>` : ''}</div>` : '';   /* 20/12/2026 */
-  return rows || oRow ? `<div class="card" style="padding:6px 10px;background:#fff3c4;border:1px solid #e0b84a">${rows}${oRow}<span class="note">Thẻ x1,2 chỉ cho trồng trọt (thu hoạch). Mỗi ngày mỗi loại thẻ x1,2 chỉ dùng 1 thẻ. Thẻ x2 đơn hàng mỗi thẻ cho 1 đơn thường (không dùng cho đơn VIP), tối đa ${R.X2O_DAY} thẻ mỗi ngày.</span></div>` : '';
+  const h3 = F.inv[R.X3_KEY] || 0, l3 = (+F.x3 || 0) - T0, x3Row = h3 || l3 > 0 ? `<div style="margin:2px 0">🌟 <b>Thẻ đặc biệt x3 kinh nghiệm</b>: ${l3 > 0 ? `đang chạy, còn <b>${Math.floor(l3 / 3600000)} giờ ${Math.floor(l3 % 3600000 / 60000)} phút</b> (mọi kinh nghiệm ×3)` : 'chưa dùng'}${h3 ? ` <button class="primary" data-a="useitem" data-k="x3" ${l3 > 0 ? 'disabled' : ''}>Dùng thẻ 24 giờ (còn ${h3})</button>` : ''}</div>` : '';   /* 21/12/2026 */
+  return rows || oRow || x3Row ? `<div class="card" style="padding:6px 10px;background:#fff3c4;border:1px solid #e0b84a">${x3Row}${rows}${oRow}<span class="note">Thẻ x1,2 chỉ cho trồng trọt (thu hoạch). Mỗi ngày mỗi loại thẻ x1,2 chỉ dùng 1 thẻ. Thẻ x2 đơn hàng mỗi thẻ cho 1 đơn thường (không dùng cho đơn VIP), tối đa ${R.X2O_DAY} thẻ mỗi ngày.</span></div>` : '';
 }
 function statueMini() {
   const full = statueCard(true); if (!full) return ''; const pls = R.placedStatues(F);

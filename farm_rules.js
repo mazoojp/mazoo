@@ -403,7 +403,10 @@ export const x2Split = F => { if (!F || !F.inv || +F.x2v === 2) return; for (con
 export const X2_DROP = { deer: 0.01, dragon: 0.04 };
 export const x2On = (F, now = Date.now()) => (+F.x2 || 0) > now;   /* x2 trái cây */
 export const x2xOn = (F, now = Date.now()) => (+F.x2x || 0) > now;   /* x2 kinh nghiệm trồng trọt */
-export const addXp = (F, x) => { F.xp += x; F.lv = Math.max(F.lv || 1, lvOf(F.xp)); };
+/* 21/12/2026 (chủ web "thêm thẻ đặc biệt x3 kinh nghiệm trong một ngày cho bạn ấy"): THẺ ĐẶC BIỆT x3 KINH NGHIỆM (it_x3, chỉ admin tặng, không bán/rao/tặng lại): dùng thì 24 giờ MỌI kinh nghiệm nhận được ×3 (F.x3 = hết hạn); đang chạy thì không dùng thêm */
+export const X3_KEY = 'it_x3', X3_DUR = 24 * HOUR, X3_MUL = 3;
+export const x3On = (F, now = Date.now()) => (+(F && F.x3) || 0) > now;
+export const addXp = (F, x) => { F.xp += x * (x > 0 && x3On(F) ? X3_MUL : 1); F.lv = Math.max(F.lv || 1, lvOf(F.xp)); };
 export const worth = F => F.gold + Object.entries(F.inv).reduce((a, [c, n]) => a + (THING[c] ? sellPriceOf(c) * n : 0), 0);
 
 const ok = (m, extra) => ({ ok: true, m, ...extra }), no = m => ({ ok: false, m });
@@ -757,6 +760,7 @@ export function useRush(F, which, now, rnd = Math.random) {
 }
 export function useItem(F, k, now) {
   if (k === 'x2o') { if ((F.inv[X2O_KEY] || 0) <= 0) return no('Trong Kho không có Thẻ x2 đơn hàng.'); const od = F.x2od && +F.x2od.d === dayOf(now) ? Math.floor(+F.x2od.n) || 0 : 0; if (od >= X2O_DAY) return no(`Hôm nay đã bật đủ ${X2O_DAY} Thẻ x2 đơn hàng, mai bật tiếp nhé.`);   /* 20/12/2026 (chủ web): bỏ luật không dùng chung; thẻ x2 đơn tối đa 5 thẻ/ngày */ if (F.x2o) return no('Đã có một Thẻ x2 đơn hàng đang bật, giao xong đơn thường kế tiếp rồi mới bật thẻ khác.'); F.inv[X2O_KEY]--; if (F.inv[X2O_KEY] <= 0) delete F.inv[X2O_KEY]; F.x2o = 1; F.x2od = { d: dayOf(now), n: od + 1 }; return ok('🎟️ Đã bật Thẻ x2 đơn hàng: ĐƠN THƯỜNG giao kế tiếp được x2 xu và x2 kinh nghiệm (không áp cho đơn VIP), giao xong thẻ mất.'); }   /* 20/12/2026 (chủ web) */
+  if (k === 'x3') { if ((F.inv[X3_KEY] || 0) <= 0) return no('Trong Kho không có Thẻ đặc biệt x3 kinh nghiệm.'); if (x3On(F, now)) return no('Thẻ x3 kinh nghiệm đang chạy, hết hạn rồi mới dùng thẻ khác.'); F.inv[X3_KEY]--; if (F.inv[X3_KEY] <= 0) delete F.inv[X3_KEY]; F.x3 = now + X3_DUR; return ok('🌟 Đã dùng Thẻ đặc biệt x3 kinh nghiệm: 24 giờ tới mọi kinh nghiệm nhận được ×3!'); }
   if (X2_CARDS[k]) { x2Split(F); const [key, dur, nm, fld, dfl] = X2_CARDS[k], what = fld === 'x2' ? 'x1,2 trái cây khi thu hoạch' : 'x1,2 kinh nghiệm khi thu hoạch'; if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${nm}.`); if (dfl && +F[dfl] === dayOf(now)) return no(`Hôm nay đã dùng 1 thẻ ${fld === 'x2' ? 'x1,2 trái cây' : 'x1,2 kinh nghiệm'} rồi, mỗi ngày chỉ 1 thẻ mỗi loại, mai dùng tiếp nhé.`);   /* 20/12/2026 (chủ web) */ if ((+F[fld] || 0) > now) { const e = new Date(+F[fld] + 7 * HOUR).toISOString(); return no(`Thẻ không cộng dồn: ${what} đang chạy tới ${e.slice(11, 16)} ngày ${e.slice(8, 10)}/${e.slice(5, 7)} (giờ VN), hết rồi mới dùng thẻ cùng loại.`); }   /* 20/12/2026 (chủ web "Ko cộng dồn") */ const t = now + dur; F[fld] = t; if (dfl) F[dfl] = dayOf(now); F.inv[key]--; if (F.inv[key] <= 0) delete F.inv[key]; const vn = new Date(t + 7 * HOUR).toISOString(); return ok(`🎴 Đã dùng ${nm}: ${what} tới ${vn.slice(11, 16)} ngày ${vn.slice(8, 10)}/${vn.slice(5, 7)} (giờ VN).`); }
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
   if (k === 'rush') return no('🚀 Ship hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
@@ -943,6 +947,7 @@ for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: k === 'rush' ? 'Phiếu 
 THING[X2_KEY] = { n: 'Thẻ x1,2 trái cây', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 số quả khi thu hoạch (mỗi ngày 1 lần).' };
 THING[X2S_KEY] = { n: 'Thẻ x1,2 trái cây (30 phút)', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2s', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: 30 phút ×1,2 số quả khi thu hoạch.' };
 THING[X2X_KEY] = { n: 'Thẻ x1,2 kinh nghiệm trồng trọt', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2x', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 kinh nghiệm khi thu hoạch (mỗi ngày 1 lần).' };
+THING[X3_KEY] = { n: 'Thẻ đặc biệt x3 kinh nghiệm (1 ngày)', e: '🌟', price: 0, noNpc: true, noBack: true, noMk: true, nt: true, stock: 'x3', hint: 'quà đặc biệt từ chủ làng, không bán, không tặng', use: 'Bấm Dùng: 24 giờ mọi kinh nghiệm nhận được ×3' };   /* 21/12/2026 */
 THING[X2XS_KEY] = { n: 'Thẻ x1,2 kinh nghiệm trồng trọt (30 phút)', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2xs', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: 30 phút ×1,2 kinh nghiệm khi thu hoạch.' };
 THING[X2O_KEY] = { n: 'Thẻ x2 đơn hàng', e: '🎟️', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2o', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: đơn thường giao kế tiếp được x2 xu và x2 kinh nghiệm (không áp cho đơn VIP), giao xong thẻ mất.' };
 export const dogTier = V => (upLv(V, 'dog') > 0 ? 5 + Math.min(3, upLv(V, 'dog')) : glv(V, 'dog'));
