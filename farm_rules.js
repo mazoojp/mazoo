@@ -2639,7 +2639,7 @@ export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...
 /* ---- THẦN KHỈ 🐒 (19/12/2026 tối, chủ web): mỗi giờ hiện ra MỘT lần, ở một chỗ ngẫu nhiên (Home, Chùa, Chợ chung, Ngân hàng, Sàn đấu giá), mỗi lần KHI_MS = 15 phút, giờ hiện trong giờ cũng ngẫu nhiên (phút 0–44). Ai tìm thấy ông và dâng đủ hàng ông muốn (trứng gà, trứng vịt, sữa, một loại trái cây) thì được ƯỚC một điều và nhận quà hậu hĩnh. Mỗi lần chỉ KHI_SLOTS = 3 người đến sớm nhất (máy chủ giữ danh sách ở farm/khi, khoá #khi), mỗi người một lần mỗi lần hiện (F.kh = mã lần hiện). Tin làng báo khi ông giáng trần nhưng KHÔNG nói ông ở đâu. ---- */
 export const KHI_MS = 20 * MIN,   /* 19/12/2026 khuya (chủ web): Thần Khỉ thường ngồi 20 phút; phút hiện 0–39 để không lấn sang giờ sau */ KHI_SLOTS = 3, KHI_LV = 12;
 export const KHI_KING_MUA_X = 4;
-export const KHI_DAY_MAX = 3;   /* 20/12/2026 (chủ web "vị thần khỉ 1 tk ngày gặp được 3 lần thôi"): mỗi tài khoản mỗi ngày (giờ VN) dâng quà tối đa 3 lần, tính cả Vua. F.khd = {d: ngày, n: số lần} */
+export const KHI_DAY_MAX = 3;   /* 21/12/2026 (chủ web "gặp thần khỉ không tính, gặp vua khỉ đi, vua khỉ 1 lần, thần khỉ 3 lần"): 3 lần/ngày CHỈ tính Thần Khỉ thường; Vua tính riêng 1 lần/ngày (F.khv, khiKingWait) và không cộng vào F.khd */   /* 20/12/2026 (chủ web "vị thần khỉ 1 tk ngày gặp được 3 lần thôi"): mỗi tài khoản mỗi ngày (giờ VN) dâng quà tối đa 3 lần, tính cả Vua. F.khd = {d: ngày, n: số lần} */
 export const khiToday = (F, now) => (F.khd && +F.khd.d === dayOf(now) ? Math.max(0, Math.floor(+F.khd.n) || 0) : 0);
 /* 20/12/2026 (chủ web chọn "thử thách khi dâng" để chặn tool): tìm thấy ông thì máy chủ ra câu đố bấm đúng con khỉ trong 6 hình xáo trộn; dâng quà phải gửi kèm đáp án. Sai thì chờ KHI_CH_WRONG rồi làm câu mới. */
 export const KHI_CH = [['🙈', 'đang bịt mắt'], ['🙉', 'đang bịt tai'], ['🙊', 'đang bịt miệng'], ['🐒', 'đang ngồi chơi (không bịt gì)'], ['🦍', 'to con nhất, lông đen (khỉ đột)'], ['🦧', 'lông màu cam (đười ươi)']], KHI_CH_OTHER = ['🐶', '🐱', '🐻', '🐼', '🦊', '🐰'], KHI_CH_Q = ['Bấm vào con khỉ {d}', 'Con khỉ nào {d}? Bấm vào nó', 'Thần Khỉ hỏi: con {d} là con nào?'], KHI_CH_WRONG = 15000, KHI_CH_TTL = 10 * MIN;
@@ -2702,14 +2702,14 @@ export function khiGive(F, now, wish, taken, rnd = Math.random) {
   if (!KHI_WISH[wish]) return no('Chọn một điều ước nhé.'); if ((F.lv || 1) < KHI_LV) return no(`Cần cấp ${KHI_LV} mới dâng quà cho Thần Khỉ được.`);
   { const j = jailNo(F, now); if (j) return no(j); }
   if (F.kh === ev.id) return no('Bạn đã dâng quà cho Thần Khỉ lần này rồi, đợi lần sau nhé.');
-  if (khiToday(F, now) >= KHI_DAY_MAX) return no(`Hôm nay bạn đã gặp Thần Khỉ đủ ${KHI_DAY_MAX} lần rồi, mai gặp tiếp nhé.`);
+  if (!ev.king && khiToday(F, now) >= KHI_DAY_MAX) return no(`Hôm nay bạn đã gặp Thần Khỉ đủ ${KHI_DAY_MAX} lần rồi, mai gặp tiếp nhé (Vua Thần Khỉ tính riêng).`);
   if (ev.king) { const kw = khiKingWait(F, now); if (kw) return no(`Hôm nay bạn đã dâng quà Vua Thần Khỉ rồi, mỗi người mỗi ngày chỉ dâng Vua được một lần. Từ ngày ${khiDayName(kw)} mới gặp lại Vua nhé.`); }
   if (taken.length >= KHI_SLOTS) return no(`Thần Khỉ đã nhận quà của ${KHI_SLOTS} người đến sớm nhất rồi, đợi lần sau nhanh chân hơn nhé.`);
   if (taken.includes(wish)) return no(`Điều ước ${KHI_WISH[wish].e} ${KHI_WISH[wish].n} đã có người chọn rồi, chọn điều ước còn lại nhé.`);
   const lack = Object.entries(ev.want).filter(([k, q]) => (F.inv[k] || 0) < q).map(([k, q]) => `${q - (F.inv[k] || 0)} ${THING[k].e} ${THING[k].n}`);
   if (lack.length) return no('Còn thiếu: ' + lack.join(', ') + '.');
   for (const [k, q] of Object.entries(ev.want)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
-  const V = khiValue(ev.want), got = []; F.fz = F.fz || {}; F.kh = ev.id; F.khd = { d: dayOf(now), n: khiToday(F, now) + 1 }; if (ev.king) F.khv = dayOf(now);
+  const V = khiValue(ev.want), got = []; F.fz = F.fz || {}; F.kh = ev.id; if (ev.king) F.khv = dayOf(now); else F.khd = { d: dayOf(now), n: khiToday(F, now) + 1 };
   const G = ev.king ? KHI_KING_GIFT : 1; let xu = Math.round(V / (ev.x || 1) * (wish === 'giau' ? 5 : KHI_XU) * G); F.gold += xu; F.earn = (F.earn || 0) + xu; got.push(`${xu.toLocaleString('vi-VN')} xu`);
   const X = G, b0 = F.fz.boost || 0, bw = wish === 'mua' ? 25 * (X > 1 ? KHI_KING_MUA_X : 1) : (3 + Math.floor(rnd() * 3)) * X;   /* 20/12/2026 (chủ web "được mùa của vua thần khỉ nhiều phân quá giảm bớt"): Vua ước được mùa 250 → 100 bao phân (×4 thay ×10) */ F.fz.boost = Math.min(FERT_MAX, b0 + bw); got.push(`${bw} ⚡ phân siêu tốc${F.fz.boost - b0 < bw ? ` (kho phân đầy, vào được ${F.fz.boost - b0})` : ''}`);
   if (wish === 'mua') { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 10 * X; got.push(`${10 * X} 🟤 phù sa`); }
