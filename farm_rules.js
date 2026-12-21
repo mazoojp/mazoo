@@ -51,11 +51,11 @@ export const PRODUCTS = {   // sản phẩm chăn nuôi (nằm chung kho với n
   scale: { n: 'Vảy rồng', e: '🔮', price: 7200 },
 };
 export const GOODS = {   // hàng chế biến ở xưởng
-  cake: { n: 'Bánh kem', e: '🍰', price: 440 },
+  cake: { n: 'Bánh kem', e: '🍰', price: 500 },   /* 21/12/2026 (chủ web duyệt tính lại xưởng): 440 → 500, bán thẳng lời ~36% (trước 20%, kém xa Bánh bí 130%) */
   cheese: { n: 'Phô mai', e: '🧀', price: 660 },
   jam: { n: 'Mứt dâu', e: '🥤', price: 150 },   /* 19/12/2026 (chủ web: mứt dâu và mật ong 🍯 giống nhau; chủ chọn "lấy cái ly nước màu đỏ"): 🥤, máy nào cũng hiện */
   pie: { n: 'Bánh bí', e: '🥧', price: 350 },
-  wine: { n: 'Rượu nho', e: '🍷', price: 1100 },
+  wine: { n: 'Rượu nho', e: '🍷', price: 1250 },   /* 21/12/2026 (chủ web duyệt tính lại xưởng): 1.100 → 1.250, bán thẳng lời ~23% (trước 8%, làm 7,5 giờ lời 80 xu) */
   gio: { n: 'Giò chả heo', e: '🥓', price: 1040 },   // 18/12/2026 (chủ web): 6 MÓN XƯỞNG MỚI dùng thịt heo, trứng, sữa, trái cây (cấp mở 26–32), mỗi món có một Xưởng Làng riêng (VF_G3)
   flan: { n: 'Bánh flan', e: '🍮', price: 620 },
   bbao: { n: 'Bánh bao thịt', e: '🥟', price: 1130 },
@@ -1603,14 +1603,15 @@ export const VF_MAT_RATIO = 1,   // 18/12/2026 (chủ web: tăng nguyên liệu)
 /* 18/12/2026 (chủ web): mỗi xưởng một cấp mở: Mứt cấp 8, Bánh cấp 10, Sữa cấp 12 (lv = cấp người chơi tối thiểu để mua suất) */
 export const VF_TYPES = { mut: { n: 'Xưởng Mứt', e: '🍓', goods: ['jam'], lv: 8, xu: 2000, xpd: 120 }, banh: { n: 'Xưởng Bánh', e: '🥧', goods: ['cake', 'pie'], lv: 10, xu: 4000, xpd: 180 }, sua: { n: 'Xưởng Sữa', e: '🧀', goods: ['cheese'], lv: 12, xu: 6000, xpd: 240 }, ruou: { n: 'Xưởng Rượu', e: '🍷', goods: ['wine'], lv: 14, xu: 8000, xpd: 312 },
   mut2: { n: 'Xưởng Mứt 2', e: '🍓', goods: ['jam2'], lv: 8, xu: 2000, xpd: 120 }, banh2: { n: 'Xưởng Bánh 2', e: '🥧', goods: ['cake2', 'pie2'], lv: 10, xu: 4000, xpd: 180 }, sua2: { n: 'Xưởng Sữa 2', e: '🧀', goods: ['cheese2'], lv: 12, xu: 6000, xpd: 240 }, ruou2: { n: 'Xưởng Rượu 2', e: '🍷', goods: ['wine2'], lv: 14, xu: 8000, xpd: 312 },
-  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 20, xu: 10000, xpd: 60 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 20, xu: 12000, xpd: 60 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 20, xu: 12000, xpd: 60 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 20, xu: 20000, xpd: 72 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 20, xu: 30000, xpd: 72 },
-  rdua: { n: 'Xưởng Rượu dừa', e: '🍶', goods: ['ruoudua'], lv: 20, xu: 28000, xpd: 72 }, ckiwi: { n: 'Xưởng Cocktail kiwi', e: '🍸', goods: ['cocktail'], lv: 20, xu: 30000, xpd: 72 } };   /* 21/12/2026 (Funkyydota: xưởng làng chưa có rượu dừa và kiwi): thêm 2 xưởng làng Rượu dừa, Cocktail kiwi, cùng mức Quà trái cây */
+  gio: { n: 'Xưởng Giò chả', e: '🥓', goods: ['gio'], lv: 20, xu: 10000, xpd: 120 }, bbao: { n: 'Xưởng Bánh bao', e: '🥟', goods: ['bbao'], lv: 20, xu: 12000, xpd: 140 }, kem: { n: 'Xưởng Kem', e: '🍨', goods: ['kem'], lv: 20, xu: 12000, xpd: 140 }, tiec: { n: 'Xưởng Heo quay', e: '🍖', goods: ['tiec'], lv: 20, xu: 20000, xpd: 160 }, hqua: { n: 'Xưởng Quà trái cây', e: '🧺', goods: ['hqua'], lv: 20, xu: 30000, xpd: 180 },
+  rdua: { n: 'Xưởng Rượu dừa', e: '🍶', goods: ['ruoudua'], lv: 20, xu: 28000, xpd: 180 }, ckiwi: { n: 'Xưởng Cocktail kiwi', e: '🍸', goods: ['cocktail'], lv: 20, xu: 30000, xpd: 180 } };   /* 21/12/2026 (Funkyydota: xưởng làng chưa có rượu dừa và kiwi): thêm 2 xưởng làng Rượu dừa, Cocktail kiwi, cùng mức Quà trái cây */
 /* 19/12/2026 chiều (chủ web "thêm chút kinh nghiệm để thu hút người vào"): xpd × 1,5 (Mứt 120, Bánh 180, Sữa 240, Rượu 312); Làng 3 × 3 (60/72) vì trước chỉ 15–18 mỗi suất, quá thấp so với vốn. */
 /* 19/12/2026 (chủ web "giảm kinh nghiệm xưởng", "xưởng làng cũng giảm luôn"): xpd còn 1/2: Mứt 80, Bánh 120, Sữa 160, Rượu 208; Làng 3: 20/24. */
 /* 18/12/2026 lần 2 (chủ web "hạ chừa 1/3 kinh nghiệm hiện tại"): xpd còn 1/3 mức 1/2 ở trên, chọn số chia hết cho 4 (suất nhỏ = 1/4, khỏi lệch khi làm tròn): Mứt 160, Bánh 240, Sữa 320, Rượu 420; Làng 3: 40/48. */
 /* 18/12/2026 (chủ web "chỉnh cho thấp xuống"): kinh nghiệm mọi Xưởng Làng còn 1/2 (Mứt 500, Bánh 750, Sữa 1.000, Rượu 1.250; Làng 3: 125/150). */
 /* xpd của Xưởng Làng 3 để THẤP (250–300): một người giữ tối đa 4 phần × 6 xưởng nên 2.500–3.000 như lúc đầu là 64.000 kinh nghiệm/ngày = 7 cấp mỗi ngày ở cấp 30 */
 /* 19/12/2026 tối (Fu, chủ web "cái nào hợp lý thì làm"): BỎ Xưởng Làng Bánh flan (bếp tiệc đã bỏ flan); 22 suất đã bán được hoàn xu + nguyên liệu qua quà (tools/hoan_vf_flan.py). Công thức ăn trứng hơn vì trứng gà, trứng vịt thừa: Bánh kem trứng 8→12, Bánh bí 4→8, Bánh bao 6→10, Giò chả trứng vịt 6→8, Heo quay 8→10 (lời vẫn dương, xưởng làng tự tính lại số mẻ theo giá trị). */
+/* 21/12/2026 (chủ web duyệt tính lại xưởng): kinh nghiệm 7 xưởng làng Bếp Tiệc + Rượu mới lên 30–45 KN/suất nhỏ/ngày (xpd 120–180, trước 60–72 = 15–18/suất) cho tương xứng vốn góp 2.500–7.500 xu/suất, gần mức Xưởng Bánh/Sữa */
 export const VF_G3 = ['gio', 'bbao', 'kem', 'tiec', 'hqua'];   // 18/12/2026 (chủ web): XƯỞNG LÀNG 3 = 6 xưởng mới, mỗi xưởng ứng với một món mới   // 17/12/2026 (chủ web): thêm xưởng làng THỨ HAI cho Mứt/Bánh/Sữa (cùng món, cùng giá, 12 suất mới cho người khác đăng ký, đủ 12 suất thì chạy như xưởng 1). Món ảo 'jam2'... chỉ là khoá riêng của xưởng 2, hàng nhận về vẫn là jam/cake/pie/cheese (vfBase)
 export const vfBase = g => (/^(jam|cake|pie|cheese|wine)2$/.test(g) ? g.slice(0, -1) : g);   // 17/12/2026: thêm Xưởng Rượu (cấp 14, 8.000 xu/suất, +2.500 kinh nghiệm/ngày)
 /* 18/12/2026 (chủ web): giá mỗi suất (xu) tăng dần theo xưởng: Mứt 2.000, Bánh 4.000, Sữa 6.000 (xưởng 3 cao nhất). Nguyên liệu mỗi suất vẫn tính theo VF_PART_XU (2.000 xu) nên không đổi. */
