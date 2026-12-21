@@ -2790,7 +2790,10 @@ export const bcNet1 = (bet, s, dice) => { const k = dice.filter(d => d === s).le
 export const bcNet = (bet, ss, dice) => bcPicks(ss).reduce((t, s) => t + bcNet1(bet, s, dice), 0);   /* ss: một con hoặc danh sách lần đặt (có thể trùng con) */
 const BC_ALL = []; for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 6; c++) BC_ALL.push([a, b, c]);
 export const bcMaxWin = ss => bcPicks(ss).length ? Math.max(0, ...BC_ALL.map(d => bcNet(1, ss, d))) : 0;   /* số lần mức cược chủ sòng phải trả nhiều nhất cho một người */
-export const bcNeedP = (bet, list) => Math.max(0, Math.floor(+bet || 0)) * list.reduce((t, ss) => t + bcMaxWin(ss), 0);   /* list: danh sách lần đặt của từng người */
+/* 21/12/2026 22:50 (chủ web "số lần được đặt dựa vào tài khoản của chủ phòng... tính số lần theo số tiền tối đa mà chủ ván có thể chung"): tiền chung cần = mức cược × số tiền chủ sòng phải chung NHIỀU NHẤT cho CẢ SÒNG (thử hết 216 cách ra, đã trừ tiền người thua). Đặt rải nhiều con thì cần ít, cả sòng dồn một con thì cần nhiều */
+export const bcRisk = list => list.length ? Math.max(0, ...BC_ALL.map(d => list.reduce((t, ss) => t + bcNet(1, ss, d), 0))) : 0;
+export const bcNeedP = (bet, list) => Math.max(0, Math.floor(+bet || 0)) * bcRisk(list);   /* list: danh sách lần đặt của từng người */
+export const BC_WAIT = 3000;   /* 21/12/2026 (chủ web "mỗi khi có người đặt thêm thì chủ phòng mở kết quả sẽ đếm ngược 3s, có người đặt 3s đếm lại từ đầu"): farm/bc/<chủ>.lb = lúc đặt/bỏ gần nhất */
 export const bcNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * BC_X;   /* mức tối thiểu khi mở sòng (1 người đặt 1 lần) */
 export const bcPickTxt = ss => { const c = {}; for (const i of bcPicks(ss)) c[i] = (c[i] || 0) + 1; return Object.entries(c).map(([i, n]) => BC_SYM[i][0] + ' ' + BC_SYM[i][1] + (n > 1 ? ' ×' + n : '')).join(', '); };
 export const bcDice = d => String(d || '').split('').map(x => (BC_SYM[+x] || ['?'])[0]).join(' ');
