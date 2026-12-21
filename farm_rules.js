@@ -195,12 +195,16 @@ export const auFresh = d => ({ d, b: 0, w: '', n: '', e: auCloseAt(d), k: 0, r: 
 /* phiên của hôm nay + kết quả phiên trước, từ dữ liệu farm/dg (có thể còn là phiên của ngày cũ) */
 /* h = sổ người thắng theo ngày {ngày: mã} (giữ AU_KEEP ngày) để người thắng vắng mặt nhiều ngày vẫn nhận được ô */
 export const AU_KEEP = 30;
-const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.w && dg.d < d) h[dg.d] = dg.w; return h; };
+const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.d < d && auOk(dg)) h[dg.d] = dg.w; return h; };
 /* 21/12/2026 (chủ web "giá khởi điểm của ô đất càng ngày càng tăng: ô đầu 40, ô thứ hai 50, ô thứ ba 60"): c = số phiên ĐÃ CÓ người thắng trước phiên này (lưu ở farm/dg/c; dữ liệu cũ chưa có c thì đếm sổ h); khởi điểm = AU_MIN + AU_INC × c */
 export const AU_INC = 10000;
 const auC0 = dg => (dg && dg.c != null ? Math.max(0, Math.floor(+dg.c) || 0) : Object.keys((dg && dg.h) || {}).filter(k => +k < +(dg && dg.d)).length);
 export const auStart = cur => AU_MIN + AU_INC * Math.max(0, Math.floor(+(cur && cur.c)) || 0);
-export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, c: auC0(dg), r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), c: dg ? auC0(dg) + (dg.d < d && dg.w ? 1 : 0) : 0, l: last, h: auHist(dg, d), r: dg && !dg.w ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
+/* 21/12/2026 (chủ web "đấu giá phải có ít nhất 3 bước giá, phải tăng 50% giá trị của ô đất của ngày đó, nếu không đấu giá sẽ không thành công"): phiên chỉ THÀNH CÔNG khi có ≥ AU_OK_K lượt ra giá VÀ giá cuối ≥ khởi điểm × AU_OK_X. Không đạt: không ai được ô, mọi người được hoàn đủ xu, danh sách đăng ký giữ sang hôm sau (không mất vé), giá khởi điểm hôm sau không tăng. */
+export const AU_OK_K = 3, AU_OK_X = 1.5;
+export const auGoal = dg => Math.ceil(auStart({ c: auC0(dg) }) * AU_OK_X / 1000) * 1000;
+export const auOk = dg => !!(dg && dg.w) && (Math.floor(+dg.k) || 0) >= AU_OK_K && (+dg.b || 0) >= auGoal(dg);
+export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, c: auC0(dg), r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const okd = dg && dg.d < d && auOk(dg), last = dg && dg.d < d ? (okd ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), c: dg ? auC0(dg) + (okd ? 1 : 0) : 0, l: last, h: auHist(dg, d), r: dg && !okd ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
 export const auReady = cur => Object.keys((cur && cur.r) || {}).length >= AU_START_N;
 export const AU_SOON = 15 * MIN;   /* 20/12/2026: báo "sắp kết thúc" khi còn 15 phút */
 export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e && auReady(cur);   // ra giá được: trong giờ và đã đủ người
@@ -226,7 +230,7 @@ export function auBid(F, id, dg, amt, now) {
 export function auSettle(F, id, dg, now) {
   if (!F.au || !(F.au.p > 0)) return null; const { cur, last } = auCur(dg, now), j = F.au.j, p = F.au.p;
   const lost = () => { F.gold += p; F.au.p = 0; return { refund: p }; }, won = () => { F.au.p = 0; const full = plotBase(F) >= LAND_MAX; if (full) F.xa = auPlots(F) + 1; F.n = (F.n || START_PLOTS) + 1; return { won: p, d: j, full }; };
-  if (cur.d === j) { if (now < cur.e) return null; return cur.w === id ? won() : lost(); }
+  if (cur.d === j) { if (now < cur.e) return null; return cur.w === id && auOk(cur) ? won() : lost(); }
   return (last && last.d === j && last.w === id) || (cur.h && cur.h[j] === id) ? won() : lost();
 }
 export const VIP_KEYS = Object.keys(VIPS), VIP_BASIC = VIP_KEYS.filter(k => VIPS[k].tier === 1), VIP_PREM = VIP_KEYS.filter(k => VIPS[k].tier === 2);
