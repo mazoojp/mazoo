@@ -176,7 +176,7 @@ for (const [k, v] of Object.entries(RETIRED_CROPS)) THING[k] = { n: v.n + ' (cũ
    thất bại thì mất phù sa và xu, lên cấp SOIL_DROP_FROM trở lên thì RỚT 1 CẤP (trừ khi dùng 📿 Bùa giữ đất). Đất cấp L: cây GIEO SAU ĐÓ chín nhanh hơn SOIL_CUT[L] (p.gd)
    và ra thêm SOIL_MORE[L] số quả (p.gy, phần lẻ xét theo xác suất cố định lúc gieo). PHÙ SA 🟤 rơi khi thu hoạch: xác suất = SOIL_DROP_H × số giờ chín gốc của cây (cà rốt gần như không rơi), tối đa SOIL_DROP_MAX; rao Chợ, tặng được, thị trấn không mua. */
 export const SOIL_LV = 15, SOIL_MAX = 5, SOIL_CUT = [0, 0.04, 0.08, 0.12, 0.16, 0.20], SOIL_MORE = [0, 0.05, 0.10, 0.15, 0.20, 0.25];   /* 19/12/2026 (chủ web: "gấp đôi"): chín nhanh 4–20%, thêm quả 5–25% (trước 2–10% / 2–10%) */
-export const SOIL_NEED = [0, 5, 10, 20, 40, 80], SOIL_XU = [0, 5000, 20000, 50000, 120000, 300000], SOIL_P = [0, 0.6, 0.45, 0.3, 0.19, 0.11], SOIL_DROP_FROM = 4;   /* 19/12/2026 (chủ web: "giảm tỉ lệ đập thành công lại", rồi "giảm tỉ lệ thành công 3/4"): 60/45/30/19/11% (lần trước 80/60/40/25/15%, đầu tiên 100/80/60/40/25%) */
+export const SOIL_NEED = [0, 5, 10, 20, 40, 80], SOIL_XU = [0, 5000, 20000, 50000, 120000, 300000], SOIL_P = [0, 0.6, 0.45, 0.3, 0.14, 0.08], SOIL_DROP_FROM = 4;   /* 21/12/2026 (chủ web "phù sa cấp 4 và 5 giảm tỷ lệ thành công đi"): cấp 4: 19% → 14%, cấp 5: 11% → 8% (khoảng 3/4 như lần giảm trước) */   /* 19/12/2026 (chủ web: "giảm tỉ lệ đập thành công lại", rồi "giảm tỉ lệ thành công 3/4"): 60/45/30/19/11% (lần trước 80/60/40/25/15%, đầu tiên 100/80/60/40/25%) */
 export const SOIL_KEY = 'phusa', SOIL_DROP_H = 0.13, SOIL_DROP_MAX = 3;   /* 19/12/2026 chiều (chủ web: "mỗi ngày thông thường rơi tầm 50 phù sa"): KỲ VỌNG số phù sa mỗi lần thu = 0,13 × giờ chín gốc (tối đa 3); phần nguyên chắc chắn rơi, phần lẻ theo xác suất. 24 ô ≈ 50/ngày người chơi thường */   /* 19/12/2026 (chủ web, chỉnh nhiều lần; lần cuối "giảm tỉ lệ rơi phân nửa"): tối đa 2% mỗi lần thu (cây ≥ 17 giờ), cây ngắn ít hơn theo giờ chín (0,12%/giờ) ≈ 0,5 phù sa/ngày với 24 ô cây lâu chín */
 THING[SOIL_KEY] = { n: 'Phù sa', e: '🟤', price: 500, vip: true, hint: 'nâng cấp đất ở Sở Địa Chính', use: '🟫 Dùng để NÂNG CẤP Ô ĐẤT ở 🏛️ Sở Địa Chính (trang Home): đất cấp cao cây chín nhanh hơn, ra thêm quả.', go: 'land' };   /* 19/12/2026: use/go hiện rõ công dụng + nút đi tới trong Kho */
 export const soilLv = (F, i) => Math.max(0, Math.min(SOIL_MAX, Math.floor(+((F && F.dl) || {})[i]) || 0));
@@ -196,12 +196,16 @@ export const auFresh = d => ({ d, b: 0, w: '', n: '', e: auCloseAt(d), k: 0, r: 
 /* h = sổ người thắng theo ngày {ngày: mã} (giữ AU_KEEP ngày) để người thắng vắng mặt nhiều ngày vẫn nhận được ô */
 export const AU_KEEP = 30;
 const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((dg && dg.h) || {})) if (+k > d - AU_KEEP) h[k] = v; if (dg && dg.w && dg.d < d) h[dg.d] = dg.w; return h; };
-export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), l: last, h: auHist(dg, d), r: dg && !dg.w ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
+/* 21/12/2026 (chủ web "giá khởi điểm của ô đất càng ngày càng tăng: ô đầu 40, ô thứ hai 50, ô thứ ba 60"): c = số phiên ĐÃ CÓ người thắng trước phiên này (lưu ở farm/dg/c; dữ liệu cũ chưa có c thì đếm sổ h); khởi điểm = AU_MIN + AU_INC × c */
+export const AU_INC = 10000;
+const auC0 = dg => (dg && dg.c != null ? Math.max(0, Math.floor(+dg.c) || 0) : Object.keys((dg && dg.h) || {}).filter(k => +k < +(dg && dg.d)).length);
+export const auStart = cur => AU_MIN + AU_INC * Math.max(0, Math.floor(+(cur && cur.c)) || 0);
+export function auCur(dg, now) { const d = dayOf(now); if (dg && dg.d === d) return { cur: { ...dg, c: auC0(dg), r: { ...(dg.r || {}) }, h: auHist(dg, d) }, last: dg.l || null }; const last = dg && dg.d < d ? (dg.w ? { d: dg.d, w: dg.w, n: dg.n, b: dg.b } : dg.l || null) : null; return { cur: { ...auFresh(d), c: dg ? auC0(dg) + (dg.d < d && dg.w ? 1 : 0) : 0, l: last, h: auHist(dg, d), r: dg && !dg.w ? { ...(dg.r || {}) } : {} }, last }; }   // phiên trước không có người thắng (chưa đủ 5 người) thì giữ danh sách đăng ký
 export const auReady = cur => Object.keys((cur && cur.r) || {}).length >= AU_START_N;
 export const AU_SOON = 15 * MIN;   /* 20/12/2026: báo "sắp kết thúc" khi còn 15 phút */
 export const auIsOpen = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e && auReady(cur);   // ra giá được: trong giờ và đã đủ người
 export const auInHours = (cur, now) => now >= auOpenAt(cur.d) && now < cur.e;
-export const auMinBid = cur => (cur.b > 0 ? Math.max(cur.b + AU_STEP_MIN, Math.ceil(cur.b * (1 + AU_STEP) / 100) * 100) : AU_MIN);
+export const auMinBid = cur => (cur.b > 0 ? Math.max(cur.b + AU_STEP_MIN, Math.ceil(cur.b * (1 + AU_STEP) / 100) * 100) : auStart(cur));
 export const auPlots = F => Math.max(0, Math.floor(+F.xa || 0));
 export const plotBase = F => (F.n || START_PLOTS) - auPlots(F);   // số ô mua bằng xu/vật liệu (không tính ô đấu giá)
 export function auJoin(F, id, dg, now) {
