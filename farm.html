@@ -202,7 +202,7 @@
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=236';
+import * as R from './farm_rules.js?v=237';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=4';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -916,12 +916,13 @@ function vfCard() {
   const claim = `<p class="note" style="margin:8px 0 4px">${pend.length ? 'Chờ nhận: ' + pend.map(([g, n]) => { const k = R.vfTypeOf(g), dl = Math.max(0, R.VF_DAYS - ((V.dd || {})[k] || 0)); return `<b>${n}${R.GOODS[R.vfBase(g)].e}</b>${R.vfOpen(sold, k) ? (dl ? ' (' + dl + ' ngày)' : '') : ' (chờ mở)'}`; }).join(', ') : 'Chưa có hàng chờ nhận.'}</p><div class="row"><button class="primary" data-a="vfclaim" ${claimWhy ? 'disabled' : ''}>🏭 Nhận hàng${claimWhy ? ' (' + claimWhy + ')' : ''}</button></div>`;
   const card = (no, ks, head) => { const fold = ls.get('farm_vf_fold' + no) !== '0', btn = `<button data-a="vffold" data-k="${no}" style="float:right;padding:2px 10px">${fold ? '▼ Bung ra' : '▲ Thu nhỏ'}</button>`;
     if (fold) { const sm = ks.map(k => { const T = R.VF_TYPES[k]; return `${T.e} ${T.n.replace('Xưởng ', '')} ${sold[k] >= R.vfSlots(k) ? '✅' : sold[k] + '/' + R.vfSlots(k)}${((V.s || {})[k] || 0) ? ' (bạn ' + V.s[k] + ')' : ''}`; }).join(' · ');
-      return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2 style="margin:0">🏗️ Xưởng Làng ${no}</h2><p class="note" style="margin:4px 0 0">${sm}${pn && no === 1 ? ' · bạn đang chờ nhận ' + pn + ' món' : ''}</p></div>`; }
-    return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2>🏗️ Xưởng Làng ${no}</h2>${head}${facOf(ks)}${claim}</div>`; };
+      return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2 style="margin:0">${VFG_NAME[no]}</h2><p class="note" style="margin:4px 0 0">${sm}${pn && no === 1 ? ' · bạn đang chờ nhận ' + pn + ' món' : ''}</p></div>`; }
+    return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2>${VFG_NAME[no]}</h2>${head}${facOf(ks)}${claim}</div>`; };
   const intro = `<p class="note" style="margin:0 0 4px">Góp xu + nguyên liệu mua suất. Bán đủ ${R.vfSlots('mut')} suất (hoặc ${R.VF_IDLE_MS / 3600e3} giờ không ai mua thêm) thì xưởng mở, giao hàng dần trong ${R.VF_DAYS} ngày. Mỗi người tối đa 1/3. <a href="#" data-a="tab" data-k="rules">Luật chi tiết</a></p>`;
-  return card(1, G1, intro) + card(2, G2, intro) + card(3, G3, intro);
+  const VFG_NAME = { 1: R.VF_GROUPS[0][1], 2: R.VF_GROUPS[1][1], 3: R.VF_GROUPS[2][1] };   /* 21/12/2026 (Funkyydota): 3 khung theo loại xưởng nhà Bánh / Rượu / Bếp Tiệc */
+  return card(1, R.VF_GROUPS[0][2], intro) + card(2, R.VF_GROUPS[1][2], intro) + card(3, R.VF_GROUPS[2][2], intro);
 }
-const VFNEWS = { mut: 'Mứt', banh: 'Bánh', sua: 'Sữa', ruou: 'Rượu', mut2: 'Mứt 2', banh2: 'Bánh 2', sua2: 'Sữa 2', ruou2: 'Rượu 2', gio: 'Giò chả', flan: 'Bánh flan', bbao: 'Bánh bao', kem: 'Kem', tiec: 'Heo quay', hqua: 'Quà trái cây' };
+const VFNEWS = { mut: 'Mứt', banh: 'Bánh', sua: 'Sữa', ruou: 'Rượu', mut2: 'Mứt 2', banh2: 'Bánh 2', sua2: 'Sữa 2', ruou2: 'Rượu 2', gio: 'Giò chả', flan: 'Bánh flan', bbao: 'Bánh bao', kem: 'Kem', tiec: 'Heo quay', hqua: 'Quà trái cây', rdua: 'Rượu dừa', ckiwi: 'Cocktail kiwi' };
 function vfNews() {   // báo bản tin làng khi một xưởng bán hết suất (mỗi xưởng một tin, khoá cố định nên chỉ đăng một lần)
   if (WURL) return;   // server tự đăng
   if (!F || !rank) return; const sold = R.vfSold(R.vfRank(rank, XUONG._r), F, pid, XUONG); let seen = {}; try { seen = JSON.parse(ls.get('farm_vf_open') || '{}'); } catch (e) {}
