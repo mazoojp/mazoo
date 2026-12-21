@@ -1380,7 +1380,7 @@ export function unlockVip2(F, now) {
   return ok(`💎 Đã mở ĐƠN VIP 2 (−${fmtN(VIP2_FEE)} xu)! Trồng cây phụ để tìm ngọc.`, { news: [`💎 ${F.name} đã mở ĐƠN VIP 2!`] });
 }
 const V2_PAIR = [['bellpepper', 'chiliex'], ['bellpepper', 'chiliex'], ['ginger', 'gingeroil'], ['ginger', 'gingeroil'], ['yam', 'yamflour'], ['yam', 'yamflour']];
-export function vip2Order(i) { i = ((Math.floor(+i) || 0) % 6 + 6) % 6; const [c, m] = V2_PAIR[i], need = { [VIP2_KEYS[i]]: 1, [m]: 6 + 2 * (i % 2), [c]: [10, 12, 6, 7, 5, 6][i] }; return { i, need, gold: [60000, 80000, 110000, 140000, 180000, 240000][i], xp: [15000, 20000, 30000, 38000, 48000, 60000][i] }; }
+export function vip2Order(i) { i = ((Math.floor(+i) || 0) % 6 + 6) % 6; const [c, m] = V2_PAIR[i], need = { [VIP2_KEYS[i]]: 1, [m]: 6 + 2 * (i % 2), [c]: [10, 12, 6, 7, 5, 6][i] }; return { i, need, gold: [160000, 210000, 280000, 350000, 420000, 560000][i], xp: [22000, 30000, 45000, 57000, 72000, 90000][i] }; }   /* 21/12/2026 (chủ web "tăng thưởng của đơn VIP 2 lên"): trước 60k–240k xu (cả chuỗi 810k, chỉ 0,76–0,87 × giá trị đồ nộp, chưa đủ bù phí mở 1 triệu) → ~2 × giá trị đồ nộp, cả chuỗi 1.980.000 xu; kinh nghiệm × 1,5 (cả chuỗi 316.000) */
 export const vip2Of = F => { const B = F.ob || {}; return B.v2 && typeof B.v2 === 'object' ? B.v2 : { i: 0, n: 0 }; };
 export const vip2Left = (F, now) => { const v = vip2Of(F); return v.s ? Math.max(0, (+v.s.t || 0) + VIP2_SHIP_MS - now) : 0; };
 export function sendVip2(F, now) {
@@ -1391,7 +1391,7 @@ export function sendVip2(F, now) {
   B.v2 = { ...v, s: { t: now, gold: o.gold, xp: o.xp, i: o.i } }; return ok(`💎 Đã gửi ĐƠN VIP 2 bậc ${o.i + 1}/6! Shipper cần 24 giờ: +${fmtN(o.gold)} xu, +${fmtN(o.xp)} kinh nghiệm.`, { news: [`💎 ${F.name} gửi ĐƠN VIP 2 bậc ${o.i + 1} (${THING[VIP2_KEYS[o.i]].e} ${THING[VIP2_KEYS[o.i]].n})!`] });
 }
 export function settleVip2(F, now) {
-  const v = vip2Of(F); if (!v.s || now < (+v.s.t || 0) + VIP2_SHIP_MS) return null; const gold = Math.max(0, Math.floor(+v.s.gold) || 0), xp = Math.max(0, Math.floor(+v.s.xp) || 0), i = Math.floor(+v.s.i) || 0;
+  const v = vip2Of(F); if (!v.s || now < (+v.s.t || 0) + VIP2_SHIP_MS) return null; const i = Math.floor(+v.s.i) || 0, nw = vip2Order(i), gold = Math.max(0, Math.floor(+v.s.gold) || 0, nw.gold), xp = Math.max(0, Math.floor(+v.s.xp) || 0, nw.xp);   /* 21/12/2026: đơn đang giao trước lúc tăng thưởng cũng nhận mức mới */
   F.gold += gold; F.earn = (F.earn || 0) + gold; clampGold(F); addXp(F, xp); F.ob.v2 = { i: (i + 1) % 6, n: (v.n || 0) + 1 };   /* v2u (đã trả phí mở) nằm ở F.ob.v2u nên không mất */ return { gold, xp, i };
 }
 export function settleVip(F, now) {
