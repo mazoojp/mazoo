@@ -1242,6 +1242,10 @@ const balUse = (F, k) => { if (F.ob && F.ob.u && typeof F.ob.u === 'object') F.o
 /* 18/12/2026 (góp ý người chơi Funkyydota, chủ web cho làm): trái cây trồng là CHẮC có nên đơn thường đòi NHIỀU trái cây (10–15 quả mỗi loại, cây cấp 26+ 6–10 quả), còn nguyên liệu rơi ngẫu nhiên đòi ÍT loại hơn (ORD_MAT_TYPES = 2, trước 3). Phần trái cây trả ĐÚNG giá bán (ORD_CROP_X = 1, trước 1,3): giao đơn chỉ lời hơn bán thẳng một chút nên tiền vào chậm lại, trái cây phải để dành giao đơn. Kinh nghiệm mỗi đơn giữ như cũ (ORD_CROP_PTS). */
 export const ORD_MIN_X = 0.7, ORD_MAT_TYPES = 2, ORD_CROP_X = 1.12, ORD_MAT_GX = 1.15;   // trái cây trả đúng giá bán; đơn còn 2 loại nguyên liệu nên mỗi loại trả cao hơn 15%; giao đơn vẫn lời hơn bán thẳng một chút (t134: 0,99–1,44 lần)
 export const ordCropQty = (k, rnd) => (CROPS[k].lv >= 26 ? 5 + Math.floor(rnd() * 4) : 10 + Math.floor(rnd() * 6));
+/* 21/12/2026 tối (chủ web "cho đơn thường lời so với nguyên liệu từ 1,0 đến 1,3 lần, không cho dưới"): tiền đơn thường = tổng giá bán các món × ngẫu nhiên từ ORD_PAY_LO đến ORD_PAY_HI (không còn dùng ORDER_GOLD_X/ORD_MIN_X cho đơn thường; đơn VIP giữ như cũ) */
+export const ORD_PAY_LO = 1.0, ORD_PAY_HI = 1.3, ORD_PV = 1;
+export const ordSell = need => Object.entries(need || {}).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);
+export const ordPay = (sv, u) => { const lo = Math.ceil(sv * ORD_PAY_LO / 10) * 10, hi = Math.max(lo, Math.floor(sv * ORD_PAY_HI / 10) * 10); return Math.min(hi, Math.max(lo, Math.round(sv * (ORD_PAY_LO + (ORD_PAY_HI - ORD_PAY_LO) * Math.min(1, Math.max(0, +u || 0))) / 10) * 10)); };
 export function genOrder(F, n) {
   const pools = orderPools(F), rnd = orderRnd(F, n), left = pools.mats.slice(), ks = [];
   /* chọn tối đa 3 loại nguyên liệu theo ĐÚNG tỉ lệ vườn này làm ra được (loại hay rơi thì hay được hỏi, loại hiếm rơi thì ít khi bị hỏi), để thứ đơn đòi khớp với thứ vườn làm ra */
@@ -1278,7 +1282,7 @@ export function genOrder(F, n) {
   const goodsVal = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price : 0), 0);
   const goodsPay = Object.entries(need).reduce((a, [k, q]) => a + (GOODS[k] && k !== dk ? q * GOODS[k].price * (ORD_GOODS_XK[k] || ORD_GOODS_X) : 0), 0);   /* 21/12/2026: hệ số đơn riêng từng món (ORD_GOODS_XK) */   /* 20/12/2026: phần hàng xưởng trả ORD_GOODS_X */
   const g0 = Math.round((val * 6 * ORD_MAT_GX * (3 / ordQMean(F.lv || 1)) + cropVal * ORD_CROP_X + (itemVal - goodsVal) * 1.3 + goodsPay) * v * ORDER_GOLD_X / 10) * 10, sv = Object.entries(need).reduce((a, [k, q]) => a + q * sellPriceOf(k), 0);   /* 18/12/2026 (chủ web: "giao đơn phải lợi hơn bán"): tiền đơn không dưới ORD_MIN_X × giá bán thẳng mọi món trong đơn (hệ số v thấp vẫn được bù kinh nghiệm như cũ) */
-  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: Math.max(g0, Math.ceil(sv * ORD_MIN_X / 10) * 10), n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
+  return { who: ORDER_WHO[Math.floor(rnd() * ORDER_WHO.length)], need, gold: ordPay(sv, rnd()), n, ...(v !== 1 ? { v } : {}), ...(dk ? { dk } : {}) };
 }
 /* số sản phẩm chăn nuôi/hàng xưởng kèm trong đơn: đồ rẻ nhiều, đồ đắt ít */
 /* 17/12/2026 (chủ web: giữ số cũ, TỪ CẤP 20 trở lên đòi nhiều hơn, rồi CÂN BẰNG với sức làm của xưởng): hàng XƯỞNG đòi số cũ ở dưới cấp 20; từ cấp 20 cộng thêm: đồ rẻ (≤150 xu, Mứt dâu) +1 ở cấp 20 rồi +1 mỗi 4 cấp (tối đa +4), đồ đắt (Bánh kem, Phô mai, Bánh bí) +1 ở cấp 20 rồi +1 mỗi 8 cấp (tối đa +3). Xưởng làm lần lượt nên 5 đơn/ngày chỉ đòi khoảng 6–12 giờ công xưởng, một lần xếp đầy 9 ô đã đủ ~11 giờ. Đồ chăn nuôi giữ như cũ. */
@@ -1293,6 +1297,8 @@ export function ensureOrders(F, now = Date.now()) {
   F.ob = F.ob && typeof F.ob === 'object' ? F.ob : {}; F.ob.s = Math.max(0, Math.floor(+F.ob.s) || 0); F.ob.o = F.ob.o && typeof F.ob.o === 'object' ? F.ob.o : {};
   const SL = orderSlots(F.lv);
   for (let i = 0; i < SL; i++) if (!F.ob.o[i] && !(F.ob.sh && F.ob.sh.slot === i)) { if (F.ob.rc && +F.ob.rc[i] > now) continue; if (F.ob.rc) delete F.ob.rc[i]; F.ob.o[i] = genOrder(F, F.ob.s++); }
+  /* 21/12/2026 tối: MỘT LẦN, tính lại tiền các đơn thường ĐANG CHỜ theo mức 1,0–1,3 lần giá các món (đơn đang giao giữ nguyên) */
+  if (F.ob.pv !== ORD_PV) { for (let i = 0; i < SL; i++) { const o = F.ob.o[i]; if (o && o.need && !o.vip) o.gold = ordPay(ordSell(o.need), (hash((+o.n || 0) >>> 0, i + 31) % 1000) / 1000); } F.ob.pv = ORD_PV; }
   /* 16/12/2026: MỘT LẦN, đổi các đơn thường ĐANG CHỜ (chưa gửi) còn là kiểu cũ (không kèm cây) sang đơn mới có kèm cây trồng được. Đơn đang trên đường giao (F.ob.sh) và đơn VIP không bị đụng tới. */
   if (F.ob.rv !== 2) { for (let i = 0; i < SL; i++) { const o = F.ob.o[i]; if (o && o.need && !Object.keys(o.need).some(k => CROPS[k])) F.ob.o[i] = genOrder(F, F.ob.s++); } F.ob.rv = 2; }
   /* 18/12/2026 (chủ web): đơn thường ĐANG CHỜ có hàng xưởng mà người chơi CHƯA xây xưởng thì đổi sang đơn mới (đơn đang giao F.ob.sh và đơn VIP giữ nguyên). */
