@@ -443,6 +443,7 @@ function boot3() {
   B.watch('farm/khi', v => { KHI = v || null; if (view === 'mk' || view === 'home' || view === 'fac') render(); });   /* 19/12/2026: Thần Khỉ */
   B.watch('farm/dg', v => { DG = v || null; if (view === 'mk' || view === 'home') render(); });   // 18/12/2026: phiên đấu giá ô đất
   thuCu(); B.watch('farm/xuong', v => { XUONG = v || {}; if (view === 'mk' || view === 'fac' || view === 'home' || view === 'shop') render(); });
+  tqLoad();
   B.watch('farm/tin', v => { const moi = TIN && v && v.t !== TIN.t; TIN = v || null; if (moi) tinMo = null; if (view === 'home') render(); });
   B.watch('farm/rank', v => { rank = v || {}; sweepStolenStatues(); vfNews(); if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
@@ -1561,6 +1562,34 @@ function canhHtml() {
   ${CG.khoa.length ? `<h3>Đang khoá</h3><div class="list">${CG.khoa.map(x => `<div class="it"><span class="m"><b>${esc(x.n)}</b><br><span class="note">${esc(x.l)} · còn ${fmt(Math.max(0, x.u - now()))}</span></span><button data-a="cgk" data-id="${esc(x.i)}" data-n="0">🔓 Mở</button></div>`).join('')}</div>` : ''}
   <h3>Server hôm nay</h3><p class="note">Lượt gọi ${fm(D.req || 0)} / 100.000 (${pt((D.req || 0) + (D.msg || 0) / 20, 1e5)}) · ghi đĩa ${fm(D.ghi || 0)} / 100.000 (${pt(D.ghi || 0, 1e5)}) · gửi ra ${GB(D.ra || 0)} (không giới hạn) · ${D.conn || 0} trang đang mở</p></div>`;
 }
+/* 21/12/2026 (chủ web): acc tạo từ 21/12/2026 (giờ VN) có nút xin quà tân thủ ở Home; bấm là tự gửi tin riêng cho Cánh Hồng Phai, mỗi acc một lần (xem lại trong hộp tin) */
+const TQ_ADMIN = 'cánh_hồng_phai', TQ_FROM = Date.UTC(2026, 11, 20, 17), TQ_MARK = 'xin nhận quà tân thủ';
+let TQ = null, tqBusy = false;
+async function tqLoad() {
+  try {
+    if (!pid || pid === TQ_ADMIN || !B || B.mode === 'local') { TQ = { ok: false }; return; }
+    const u = await B.get('users/' + pid), ca = u && +u.createdAt || 0;
+    if (ca < TQ_FROM) { TQ = { ok: false }; return; }
+    const conv = await B.get('dm/' + pid + '/' + TQ_ADMIN) || {};
+    TQ = { ok: true, sent: Object.values(conv).some(m => m && m.f === pid && String(m.x || '').includes(TQ_MARK)) };
+  } catch (e) { TQ = { ok: false }; }
+  if (view === 'home') render();
+}
+function tanThuHtml() {
+  if (!TQ || !TQ.ok) return '';
+  return TQ.sent ? '<div class="card" style="padding:8px">🎁 Đã gửi yêu cầu quà tân thủ cho <b>Cánh Hồng Phai</b>. Quà sẽ được gửi vào vườn bạn sớm nhé!</div>'
+    : `<div class="card" style="padding:10px;border:2px solid #e0a812;background:#fff8dc"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Nhận quà tân thủ</button></div></div>`;
+}
+async function tqSend() {
+  if (!TQ || !TQ.ok || TQ.sent || tqBusy) return; tqBusy = true; render();
+  try {
+    const x = `🎁 Chào bác, em là người chơi mới, em ${TQ_MARK} ạ. Tên: ${String(myName).slice(0, 20)} (cấp ${F.lv}). Em cảm ơn bác!`.slice(0, 200);
+    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: pid, n: String(myName).slice(0, 20), to: 'Cánh Hồng Phai', x, t: Date.now() };
+    await B.update({ ['dm/' + pid + '/' + TQ_ADMIN + '/' + k]: rec, ['dm/' + TQ_ADMIN + '/' + pid + '/' + k]: rec });
+    TQ.sent = true; say('🎁 Đã gửi tin xin quà tân thủ cho Cánh Hồng Phai. Chờ chút quà sẽ tới nhé!');
+  } catch (e) { say('Chưa gửi được, thử lại sau nhé.', true); }
+  tqBusy = false; render();
+}
 function homeView() {
   const t = now(), ripe = Array.from({ length: F.n }, (_, i) => R.plotState(F, i, t).s === 'ripe').filter(Boolean).length;
   const penReady = Object.keys(PENS).reduce((a, k) => { if (!F.an[k]) return a; const v = R.penView(F, k, t); return a + (v ? v.net : 0); }, 0);
@@ -1571,7 +1600,7 @@ function homeView() {
   const tiles = [['farm', '🌱', 'Vườn', `${ripe ? ripe + ' ô chín, thu đi!' : F.n + ' ô đất'}`, ripe ? '🟢' : ''], ['pen', '🐔', 'Chuồng', canOpenN ? `🔓 ${canOpenN} chuồng đủ điều kiện, vào bấm Mở!` : penReady ? `${penReady} sản phẩm chờ thu` : 'Gà, vịt, heo, bò', canOpenN || penReady ? '🟢' : ''], (() => { const fr = Object.keys(R.FACS).reduce((a, ft) => a + Object.values(R.facPeek(F, ft).j || {}).filter(j => R.jobReady(j, t)).length, 0); return ['fac', '🏭', 'Xưởng', fr ? `${fr} món xong, thu đi!` : 'Xưởng nhà, xưởng làng', fr ? '🟢' : '']; })(), ['inv', '📦', 'Nhà kho', `${invN} món · ${fm(invV)} xu`, ''], ['shop', '🛒', 'Cửa hàng', 'Phân bón, phòng thủ, khoe của', ''], ['od', '📋', 'Đơn hàng', shipping ? `📦 Đang giao, còn ${fmt(shipping)}` : ordReady ? `${ordReady} đơn đủ hàng, gửi đi!` : 'Đơn không giới hạn, gom nguyên liệu', shipping ? '' : ordReady ? '🟢' : ''], ['mk', '🏪', 'Chợ', (() => { const { cur } = R.auCur(DG, now()); return R.auIsOpen(cur, now()) ? '🔨 Đấu giá đất <i class="nw" style="font-style:normal;font-size:10px;background:#c0392b;color:#fff;border-radius:8px;padding:0 5px">MỚI</i> đang mở!' : 'Mua bán, tặng quà · 🔨 Đấu giá đất <i class="nw" style="font-style:normal;font-size:10px;background:#c0392b;color:#fff;border-radius:8px;padding:0 5px">MỚI</i>'; })(), (() => { const { cur } = R.auCur(DG, now()); return R.auIsOpen(cur, now()) ? '🟢' : ''; })()], ['near', '🏘️', 'Hàng xóm', `${online} người đang online`, ''], ['land', '🏛️', 'Sở Địa Chính', F.lv < R.SOIL_LV ? `Nâng cấp đất từ cấp ${R.SOIL_LV}` : `Nâng cấp đất · có ${F.inv[R.SOIL_KEY] || 0} 🟤`, ''], ['log', '📜', 'Nhật ký', hit ? 'Có người vừa đụng vườn bạn!' : 'Ai làm gì với ai', hit ? '🔴' : ''], ['rank', '🏆', 'Xếp hạng', (() => { const p1 = phuHoList()[0]; return p1 ? '👑 Phú hộ: ' + esc(p1[1].n) : 'Phú hộ, trộm giỏi, quậy phá'; })(), ''], ['rules', '📖', 'Luật chơi', 'Cách chơi và mẹo', '']]
     .map(([k, ic, n, sub, dot]) => `<button class="tile" data-a="tab" data-k="${k}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small>${dot ? `<span class="dot">${dot}</span>` : ''}</button>`).join('');
   const d = R.dayOf(t), board = R.giftBoard(rank, t), canGift = R.giftOpen(t) && F.g7 !== d && board.length < R.GIFT_SLOTS && !board.some(x => x.id === pid);
-  return `${topHtml()}${khiCard('home')}${canhHtml()}${tinHtml()}${walletHtml()}${canGift ? giftHtml() : ''}<div class="hub">${tiles}</div>${canGift ? '' : giftHtml()}${newsHtml()}`;   // bảng tin server ở trên cùng; quà điểm danh đã bỏ (dgHtml không còn hiện)
+  return `${topHtml()}${khiCard('home')}${tanThuHtml()}${canhHtml()}${tinHtml()}${walletHtml()}${canGift ? giftHtml() : ''}<div class="hub">${tiles}</div>${canGift ? '' : giftHtml()}${newsHtml()}`;   // bảng tin server ở trên cùng; quà điểm danh đã bỏ (dgHtml không còn hiện)
 }
 /* 18/12/2026 (chủ web): thanh tìm hàng xóm theo tên (không phân biệt hoa thường/dấu); đang tìm thì hiện mọi kết quả (tối đa 200), không thì 80 người đầu */
 let HXQ = '', HXT = 'all';
@@ -1801,6 +1830,7 @@ $app.addEventListener('click', e => {
   else if (a === 'sellbackq') { const el = document.getElementById('sbq_' + d.k), have = F.inv[d.k] || 0, q = Math.min(have, Math.floor(+(el && el.value))); if (!(q >= 1)) { say('Nhập số lượng muốn bán lại (từ 1).', true); return; } go('sellBack', [d.k, q], () => act(R.sellBack(F, d.k, q))); }
   else if (a === 'iconnote') { ls.set('farm_icon_note', '1'); render(); }
   else if (a === 'icons' || a === 'iconmode') { if (a === 'iconmode' && d.k === ICON_MODE) return; ICON_MODE = a === 'iconmode' ? d.k : ICON_MODE === 'icon' ? 'emoji' : ICON_MODE === 'emoji' ? 'text' : 'icon'; if (!['icon', 'emoji', 'text'].includes(ICON_MODE)) ICON_MODE = 'icon'; ICON_ON = ICON_MODE === 'icon'; TEXT_ON = ICON_MODE === 'text'; ls.set('farm_icons', ICON_ON ? '1' : TEXT_ON ? 't' : '0'); document.documentElement.classList.toggle('txtmode', TEXT_ON); render(); if (ICON_ON) iconLoad().then(() => { try { if (typeof F !== 'undefined' && F && typeof render === 'function') render(); } catch (e) {} iconize(document.body); }); if (TEXT_ON) plainify(document.body); say(ICON_ON ? 'Giao diện: icon vẽ tay.' : TEXT_ON ? 'Giao diện tối giản: chỉ chữ, không hình, không emoji.' : 'Giao diện: emoji như cũ.'); }   /* 21/12/2026: bấm xoay vòng icon vẽ → emoji → tối giản */
+  else if (a === 'tanthu') { tqSend(); return; }
   else if (a === 'napxu') { say('Game free nạp cái éo gì, cày đi 😂'); render(); return; } /* 21/12/2026 (chủ web): nút + nạp xu/kim cương chỉ để đùa, không nạp gì */
   else if (a === 'quiet') { const on = !document.documentElement.classList.contains('quiet'); document.documentElement.classList.toggle('quiet', on); ls.set('farm_quiet', on ? '1' : '0'); render(); }
   else if (a === 'truckfold') { if (d.f === '1') { ls.set('farm_truck_fold', ''); ls.set('farm_truck_open', d.k); } else { ls.set('farm_truck_fold', d.k); ls.set('farm_truck_open', ''); } render(); }   // 18/12/2026: hết thùng để nhặt (bạn đã mở hoặc 15 thùng bị mở hết) thì tự thu gọn; bấm Bung ra vẫn xem lại được
