@@ -690,7 +690,7 @@ export function sellRetired(F, now) { const s = Object.fromEntries(Object.keys(F
 export function sellSelected(F, sel, now) {
   const s = normSel(F, sel), keys = Object.keys(s); if (!keys.length) return no('Chưa chọn cây và số lượng muốn bán. Nhập số lượng ở loại cây muốn bán trước.');
   let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c], now); if (r.ok) { g += r.gold; n += s[c]; } }
-  return ok(`${thanTai(now, F) ? '💰 Vía Thần Tài +50%! ' : ''}Bán ${keys.map(c => `${s[c]} ${THING[c].e}${THING[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
+  return ok(`${thanTai(now, F) ? '💰 Vía Thần Tài x2! ' : ''}Bán ${keys.map(c => `${s[c]} ${THING[c].e}${THING[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
 }
 export function sellAll(F, now) {
   let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c, undefined, now); if (r.ok) g += r.gold; }
@@ -2854,7 +2854,7 @@ export const xdNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * XD_X;
 /* 22/12/2026 (chủ web "event có thể bật tắt nha, để năm sau dùng lại"): lịch không cố định trong code nữa. Cấu hình chung farm/ev/tet = { on: 1|0, m1: 'YYYY-MM-DD' (mùng 1 Tết), t23: 'YYYY-MM-DD' (23 tháng Chạp) }
    do chủ web bật/tắt ở trang 🧧 Tết (adm 'tet'). Server đọc mỗi thao tác, trình duyệt nghe đường dẫn này; setTet() tính lại mọi mốc. Chưa có cấu hình hoặc on = 0 thì event tắt hẳn.
    Dữ liệu người chơi F.tet ghi kèm năm (y): sang năm khác tự làm lại từ đầu (điểm, lộc xuân, cá chép, xông đất). */
-export const TET_TT_X = 1.5;   // vía Thần Tài: 19h–22h VN mùng 10, bán nông sản +50%
+export const TET_TT_X = 2;   /* 22/12/2026 (chủ web "ngày vía Thần Tài là 1-1, cả ngày đó bán nông sản x2 giá"): cả ngày Thần Tài, bán nông sản cho thị trấn x2 */
 export let TET_TITLE = '', TET_ID = '', TET_ON = 0, TET_Y = 0, TET_NAME = '', TET_M1 = '', TET_T23 = '', TET_END = 0, TET_TAO0 = 0, TET_TAO1 = 0, TET_GT = 0, TET_XD1 = 0, TET_TT0 = 0, TET_TT1 = 0;
 const tetDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 7 * HOUR : NaN; };   // 0h giờ VN của ngày đó
 export const canChi = y => ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'][((y % 10) + 10) % 10] + ' ' + ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'][((y % 12) + 12) % 12];
@@ -2874,7 +2874,7 @@ export const tetPart = (k, F) => tetTest(F) || (TET_ON === 1 && !!TET_P[k]);
 export function setTet(c) {
   const ok = c && typeof c === 'object' && !tetCheck(c), P = ok ? tetPlan(c) : { m1: 0, t23: 0, end: 0, tt: 0 }, m1 = P.m1, t23 = P.t23, name = ok ? String(c.name || '').replace(/[<>&"'`]/g, '').trim().slice(0, 30) : '';
   TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_P = Object.fromEntries((typeof (c && c.p) === 'string' ? c.p.split(',') : Object.keys(TET_PARTS)).filter(k => Object.hasOwn(TET_PARTS, k)).map(k => [k, 1])); TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? (name ? name.replace(/^Hội /, '') : canChi(TET_Y)) : ''; TET_TITLE = ok ? (name || `Tết ${canChi(TET_Y)} ${TET_Y}`) : ''; TET_ID = TET_M1;
-  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? P.end + 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? P.tt + 19 * HOUR : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 3 * HOUR : 0;
+  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? P.end + 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? P.tt : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 24 * HOUR : 0;
 }
 export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
 /* 22/12/2026 (chủ web "cho a xem rảnh test luôn"): chế độ CHẠY THỬ on = 2: chỉ vườn có F.tth (server đặt cho chủ web) thấy event, và mở hết các mốc ngay (khỏi chờ tới ngày). Người khác như đang tắt.
@@ -2944,7 +2944,7 @@ export function tetLocCa(F, n, cost, rnd = Math.random, ep = false) {
   }
   if (r < dat + 0.03) { F.gold += cost * 5; clampGold(F); return `💥 NỔ HŨ: ${fm0(cost * 5)} xu (gấp 5 giá cá)`; }
   const p = (r - dat - 0.03) / (1 - dat - 0.03);   // phần còn lại chia theo tỉ lệ
-  if (p < 0.35) { const k = TET_CROPS[Math.floor(rnd() * TET_CROPS.length) % TET_CROPS.length], q = Math.max(3, Math.round(cost * 0.6 / CROPS[k].price)); F.inv[k] = (F.inv[k] || 0) + q; return `${fm0(q)} ${CROPS[k].e} ${CROPS[k].n}`; }
+  if (p < 0.35) { const k = TET_CROPS[Math.floor(rnd() * TET_CROPS.length) % TET_CROPS.length], q = Math.max(3, Math.round(cost * 0.45 / CROPS[k].price)); F.inv[k] = (F.inv[k] || 0) + q; return `${fm0(q)} ${CROPS[k].e} ${CROPS[k].n}`; }
   if (p < 0.55) { const q = Math.max(1, Math.min(50, Math.round(cost / 2000))), got = {}; for (let i = 0; i < q; i++) { const k = giveRareSeed(F, rnd); got[k] = (got[k] || 0) + 1; } return `${q} hạt hiếm (${Object.entries(got).map(([k, v]) => v + ' ' + CROPS[k].e + ' ' + CROPS[k].n).join(', ')}) ✨`; }
   if (p < 0.72) { const q = Math.max(1, Math.min(200, Math.round(cost / 1000)));   /* 22/12/2026 (chủ web "phù sa ít lại đi") */ F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + q; return `${q} 🟤 Phù sa`; }
   if (p < 0.97 || n < CA_THE_TU) { const g = Math.round(cost * (0.3 + rnd() * 1.2)); F.gold += g; clampGold(F); return `${fm0(g)} xu`; }
