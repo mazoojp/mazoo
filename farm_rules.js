@@ -3000,11 +3000,11 @@ export function tetReport(F) {
 const fm0 = n => Math.floor(+n || 0).toLocaleString('vi-VN');
 /* QUÀ TOP MÂM NGŨ QUẢ (22/12/2026, chủ web: "top 1 6 ô đất 5, 3 ô 4, 3 ô 3, top2 3 ô 5, 2 ô 4, 2 ô 3, top3 1 ô5, 1 ô4, 1 ô3"). Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì không đụng.
    Phát bằng tay sau khi chủ web duyệt danh sách, không tự phát. */
-export const TET_PRIZES = [
-  { soil: [[5, 6], [4, 3], [3, 3]], seeds: 10, th: ['🏮', 'Phúc Lộc'] },
-  { soil: [[5, 3], [4, 2], [3, 2]], seeds: 7, th: ['🧧', 'Lộc Xuân'] },
-  { soil: [[5, 1], [4, 1], [3, 1]], seeds: 5, th: ['🧧', 'Lộc Xuân'] },
-  ...Array.from({ length: 7 }, (_, i) => ({ soil: [[3, 7 - i]], seeds: 3, th: ['🌸', 'Xuân Như Ý'] })),   // chủ web: "top 4 7 ô 3, top 5 6 ô 3 cứ vậy tới top 10"
+export const TET_PRIZES = [   // 22/12/2026 (chủ web "giảm quà top 1 đến 10", chọn "giảm mạnh")
+  { soil: [[5, 2], [4, 1]], seeds: 5, th: ['🏮', 'Phúc Lộc'] },
+  { soil: [[5, 1]], seeds: 3, th: ['🧧', 'Lộc Xuân'] },
+  { soil: [[4, 1]], seeds: 2, th: ['🧧', 'Lộc Xuân'] },
+  ...Array.from({ length: 7 }, () => ({ soil: [[3, 1]], seeds: 1, th: ['🌸', 'Xuân Như Ý'] })),
 ];
 export function tetPrize(F, pos, rnd = Math.random) {
   const P = TET_PRIZES[pos - 1]; if (!P) return no('Chỉ top 10 có quà.');
