@@ -3000,11 +3000,12 @@ export function tetReport(F) {
 const fm0 = n => Math.floor(+n || 0).toLocaleString('vi-VN');
 /* QUÀ TOP MÂM NGŨ QUẢ (22/12/2026, chủ web: "top 1 6 ô đất 5, 3 ô 4, 3 ô 3, top2 3 ô 5, 2 ô 4, 2 ô 3, top3 1 ô5, 1 ô4, 1 ô3"). Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì không đụng.
    Phát bằng tay sau khi chủ web duyệt danh sách, không tự phát. */
-export const TET_PRIZES = [   // 22/12/2026 (chủ web "giảm quà top 1 đến 10", chọn "giảm mạnh")
-  { soil: [[5, 2], [4, 1]], seeds: 5, th: ['🏮', 'Phúc Lộc'] },
-  { soil: [[5, 1]], seeds: 3, th: ['🧧', 'Lộc Xuân'] },
-  { soil: [[4, 1]], seeds: 2, th: ['🧧', 'Lộc Xuân'] },
-  ...Array.from({ length: 7 }, () => ({ soil: [[3, 1]], seeds: 1, th: ['🌸', 'Xuân Như Ý'] })),
+export const TET_PRIZES = [   // 22/12/2026 (chủ web đồng ý đề xuất của Funkyydota): rồi chủ sửa "top 1 3 ô 5, top 2 là 2, top 3 là 1"; hạng 4–6: 1 ô cấp 4, hạng 7–10: 1 ô cấp 3 + 100.000 xu; danh hiệu và hạt hiếm giữ theo bậc
+  { soil: [[5, 3]], seeds: 5, th: ['🏮', 'Phúc Lộc'] },
+  { soil: [[5, 2]], seeds: 3, th: ['🧧', 'Lộc Xuân'] },
+  { soil: [[5, 1]], seeds: 2, th: ['🧧', 'Lộc Xuân'] },
+  ...Array.from({ length: 3 }, () => ({ soil: [[4, 1]], seeds: 2, th: ['🧧', 'Lộc Xuân'] })),
+  ...Array.from({ length: 4 }, () => ({ soil: [[3, 1]], seeds: 1, xu: 100000, th: ['🌸', 'Xuân Như Ý'] })),
 ];
 export function tetPrize(F, pos, rnd = Math.random) {
   const P = TET_PRIZES[pos - 1]; if (!P) return no('Chỉ top 10 có quà.');
@@ -3014,8 +3015,9 @@ export function tetPrize(F, pos, rnd = Math.random) {
     for (const i of ds) { F.dl[i] = lv; used.add(i); } if (ds.length) up.push(`${ds.length} ô đất cấp ${lv}`);
   }
   for (let i = 0; i < P.seeds; i++) giveRareSeed(F, rnd);
+  if (P.xu) { F.gold += P.xu; clampGold(F); }
   F.th = { e: P.th[0], n: `${P.th[1]} ${TET_NAME}` };
-  return ok(`🏆 Quà Tết hạng ${pos}: danh hiệu ${P.th[0]} ${F.th.n}${up.length ? ', ' + up.join(', ') : ''}, ${P.seeds} hạt hiếm.`, { up });
+  return ok(`🏆 Quà Tết hạng ${pos}: danh hiệu ${P.th[0]} ${F.th.n}${up.length ? ', ' + up.join(', ') : ''}, ${P.seeds} hạt hiếm${P.xu ? `, ${P.xu.toLocaleString('vi-VN')} xu` : ''}.`, { up });
 }
 
 /* 22/12/2026 (chủ web "bắn pháo hoa 0h 1/1/2027 theo giờ VN", "người onl khi đang pháo hoa nhận được tiền quà trái cây"): 30 phút đầu năm, mỗi tài khoản nhận 1 lần: xu + trái cây */

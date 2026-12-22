@@ -215,7 +215,7 @@ img.gi{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-0.2em;displ
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=267';
+import * as R from './farm_rules.js?v=268';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -1801,7 +1801,7 @@ function tradeLogHtml() {
 /* ---- 22/12/2026 EVENT TẾT ĐINH MÙI 🧧 (chủ web "nghĩ ra event gì cho tết", chọn Ông Táo + Táo quân, Cây Tết + Mâm ngũ quả, Xông đất + giao thừa + Thần Tài; "nay làm xong thì mở event luôn") ---- */
 const tetDate = ms => { const d = new Date(ms + 7 * 3600e3); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
 function tetTileSub(t) { if (t >= R.TET_END && !R.tetTest(F)) return 'Đã hết dịp, xem bảng xếp hạng'; if (R.tetTest(F)) return '🧪 Đang chạy thử (chỉ mình bạn thấy)'; if (R.thanTai(t, F)) return '💰 Vía Thần Tài: bán nông sản x2 cả ngày!'; if (R.taoOpen(t, F)) return '🐟 Hôm nay thả cá chép!'; if (R.xongOpen(t, F)) return '🚪 Đang mở xông đất!'; const T = R.tetMine(F); if (!R.tetPart('mam', F)) return 'Sự kiện đang mở'; return !T.s ? 'Nhận lộc xuân miễn phí' : `Mâm ngũ quả · ${fm(T.p || 0)} điểm`; }
-const tetPrizeTxt = () => [[1, '🥇'], [2, '🥈'], [3, '🥉'], [4, 'hạng 4:'], [5, 'hạng 5:'], [6, 'hạng 6:'], [7, 'hạng 7:'], [8, 'hạng 8:'], [9, 'hạng 9:'], [10, 'hạng 10:']].map(([p, m]) => { const P = R.TET_PRIZES[p - 1]; return `${m} danh hiệu ${P.th[0]} <b>${P.th[1]} ${R.TET_NAME}</b>${P.soil.map(([lv, q]) => `, ${q} ô <b>đất cấp ${lv}</b>`).join('')}, ${P.seeds} hạt hiếm`; }).join(' · ') + '. Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì giữ nguyên.';
+const tetPrizeTxt = () => [[1, '🥇'], [2, '🥈'], [3, '🥉'], [4, 'hạng 4:'], [5, 'hạng 5:'], [6, 'hạng 6:'], [7, 'hạng 7:'], [8, 'hạng 8:'], [9, 'hạng 9:'], [10, 'hạng 10:']].map(([p, m]) => { const P = R.TET_PRIZES[p - 1]; return `${m} danh hiệu ${P.th[0]} <b>${P.th[1]} ${R.TET_NAME}</b>${P.soil.map(([lv, q]) => `, ${q} ô <b>đất cấp ${lv}</b>`).join('')}, ${P.seeds} hạt hiếm${P.xu ? `, <b>${fm(P.xu)} xu</b>` : ''}`; }).join(' · ') + '. Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì giữ nguyên.';
 const XONG_TRIED = {};
 function tetXongTry(id) {
   if (!WURL || !R.xongOpen(now(), F) || XONG_TRIED[id] || !visit || visit.npc || !visit.V || id === pid) return; const V = visit.V;
@@ -1837,8 +1837,8 @@ function tetBanner(t) {
   return `<button data-a="tab" data-k="tet" class="card" style="display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--card);color:var(--text)"><b style="font-size:15px">🧧 ${esc(R.TET_TITLE)}${R.tetMine(F).s ? '' : ' 🆕'}</b><br><span class="note">${tetTileSub(t)} · Bấm để vào ›</span></button>`;
 }
 function tetRewardHtml() {
-  const medal = p => ['🥇', '🥈', '🥉'][p - 1] || 'Hạng ' + p;
-  const rows = R.TET_PRIZES.map((P, i) => `<div class="it"><span class="e2">${P.th[0]}</span><span class="m"><b>${medal(i + 1)}</b> · danh hiệu <b>${P.th[1]} ${R.TET_NAME}</b><br><span class="note">${[...P.soil.map(([lv, q]) => `${q} ô đất cấp ${lv}`), `${P.seeds} hạt hiếm`].join(' · ')}</span></span></div>`).join('');
+  const medal = p => ['🥇 Hạng 1', '🥈 Hạng 2', '🥉 Hạng 3'][p - 1] || 'Hạng ' + p;
+  const rows = R.TET_PRIZES.map((P, i) => `<div class="it"><span class="e2">${P.th[0]}</span><span class="m"><b>${medal(i + 1)}</b> · danh hiệu <b>${P.th[1]} ${R.TET_NAME}</b><br><span class="note">${[...P.soil.map(([lv, q]) => `${q} ô đất cấp ${lv}`), `${P.seeds} hạt hiếm`, ...(P.xu ? [`${fm(P.xu)} xu`] : [])].join(' · ')}</span></span></div>`).join('');
   return !R.tetPart('mam', F) && !R.tetPart('ca', F) && !R.tetPart('xong', F) ? '<div class="card"><p class="note">Đợt này không có quà.</p></div>' : `<div class="card"><h2>🏆 Top 10 Mâm ngũ quả</h2><div class="list">${rows}</div><p class="note">Chốt hết ngày ${R.tetDateTxt(R.TET_END - 1)}, chủ làng trao. Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì giữ nguyên.</p></div>
   <div class="card"><h2>🐟 Cá chép trả xu (từ con thứ 2): giá càng cao quà càng lớn</h2><p class="note" style="margin:0 0 8px">Mỗi con ra ngẫu nhiên 1 thứ:<br>• Trái cây Tết trị giá khoảng 45% giá cá<br>• Xu từ 30% đến 150% giá cá<br>• 💥 Nổ hũ: xu gấp 5 giá cá (3%)<br>• Hạt hiếm: 1 hạt cho mỗi 2.000 xu giá cá (tối đa 50)<br>• 🟤 Phù sa: 1 cho mỗi 1.000 xu giá cá (tối đa 200)<br>• Thẻ x1,2 trái cây: chỉ từ con thứ 5, khoảng 1 thẻ cho mỗi 10.000 xu giá cá (con 50.000 được 5 thẻ)<br>• 🌟 Trúng lớn: nâng 1 ô đất thêm 1 cấp. Tỉ lệ theo giá cá: con 50.000 xu là 2%, con rẻ thấp hơn (ít nhất 0,5%).</p><p class="note" style="margin:0 0 8px"><b>🍀 Kèm bùa may mắn</b> (dùng khi nâng đất): mỗi con cá có thể kèm bùa (mỗi loại tối đa 1 lá). Con 50.000 xu: +3% là 70%, +6% là 36%, +10% là 12%. Con rẻ hơn thì tỉ lệ giảm theo giá (con 5.000 xu bằng 1/10). Lá +10% cửa hàng không bán. Rao bán ở Chợ được, không bán lại cho cửa hàng.</p><h2>🧧 Hộp lộc thường (cá chép miễn phí, xông đất; cá miễn phí không ra thẻ)</h2><p class="note" style="margin:0">Mỗi hộp ra 1 trong: 3 trái cây Tết (35%) · 1 hạt hiếm (20%) · 2 🟤 Phù sa (20%) · xu = 1.000 + 100 × cấp (22%) · 1 thẻ x1,2 trái cây (3%).</p></div>`;
 }
