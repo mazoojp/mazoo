@@ -881,13 +881,8 @@ export const rpsLeft = (F, now) => RPS_DAILY - (F.rps && F.rps.d === dayOf(now) 
 const RPS_WIN = ['Bác Ba gãi đầu: "Trời, thua nhóc rồi!"', 'Bác Ba than: "Ván này bác nhường đấy nhé!"', 'Bác Ba móc ví đưa xu, mặt méo xệch.'];
 const RPS_LOSE = ['Bác Ba cười ha hả: "Còn non lắm cháu ơi!"', 'Bác Ba nhét xu vào túi, huýt sáo.', 'Bác Ba: "Hôm nay bác có số đỏ!"'];
 const RPS_TIE = ['Hoà! Hai bên nhìn nhau trân trối.', 'Hoà rồi, đấu lại nào!'];
-/* nước đi của Bác Ba: tỉ lệ thắng/hoà/thua của người chơi phụ thuộc mức cược (u: số ngẫu nhiên 0..1) */
-const BOT_ODDS = [[Infinity, 0.30, 0.32]];
-export function rpsBotMove(bet, pick, u) {
-  const row = BOT_ODDS.find(r => bet < r[0]), w = row[1], t = row[2];
-  const out = u < w ? 1 : u < w + t ? 0 : 2;   // 1: người chơi thắng, 0: hoà, 2: người chơi thua
-  return out === 0 ? pick : out === 1 ? (pick + 2) % 3 : (pick + 1) % 3;
-}
+/* nước đi ngẫu nhiên đều, chỉ dùng ở chế độ thử trên máy. Bản chơi thật do máy chủ quyết (worker/src/rps_bot.js, không đưa lên web) */
+export function rpsBotMove(bet, pick, u) { return Math.min(2, Math.floor(u * 3)); }
 /* 0 = hoà, 1 = a thắng, 2 = b thắng (0 búa, 1 bao, 2 kéo) */
 export const rpsOutcome = (a, b) => (a - b + 3) % 3;
 /* trừ tiền thua oẳn tù tì với người chơi thật (người thắng ghi vào F.rd), không trừ quá số xu đang có */
