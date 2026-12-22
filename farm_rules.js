@@ -40,7 +40,7 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   rose: { n: 'Hồng nhung Hoàng gia', e: '🌹', lv: 35, seed: 3040, grow: 24 * HOUR, y: 20, price: 760, xp: 395 },   /* chủ web "cân bằng với đồ cũ, trái cây tăng 1 ít": giá quả nhỉnh hơn Kiwi (710) một bậc */
   truffle: { n: 'Nấm Truffle trắng', e: '🍄', lv: 39, seed: 3280, grow: 24 * HOUR, y: 21, price: 820, xp: 430 },
   /* 22/12/2026 (chủ web "event Tết", chọn "Cây Tết: bán giá cao + dâng mâm"): 3 CÂY TẾT (tet: 1) cấp 1, chỉ TRỒNG được trong dịp Tết (tetOpen); không tặng khi lên cấp, không vào đơn VIP, khỉ, người máy. Lãi mỗi giờ cao hơn cây thường cùng thời gian. */
-  mai: { n: 'Hoa mai', e: '🌼', lv: 1, seed: 60, grow: 1 * HOUR, y: 5, price: 60, xp: 6, tet: 1, noMk: true },
+  mai: { n: 'Hoa mai', e: '🌼', lv: 1, seed: 60, grow: 2 * HOUR, y: 5, price: 60, xp: 6, tet: 1, noMk: true },
   dao: { n: 'Hoa đào', e: '🌸', lv: 1, seed: 220, grow: 4 * HOUR, y: 6, price: 220, xp: 24, tet: 1, noMk: true },
   quat: { n: 'Cây quất', e: '🪴', lv: 1, seed: 380, grow: 8 * HOUR, y: 8, price: 380, xp: 48, tet: 1, noMk: true },   /* 22/12/2026 (chủ web "cây của event không giao dịch được"): không rao bán, rao mua, đổi, tặng, trồng giúp */
 };
@@ -2907,10 +2907,10 @@ export function tetLoc(F, rnd = Math.random, noThe = false) {
 /* MÂM NGŨ QUẢ: mỗi mâm đòi 5 loại khác nhau (2 cây Tết + 3 cây thường đủ cấp; thiếu cây thường thì bù cây Tết); dâng đủ thì cộng điểm, mâm mới hiện ngay */
 export const tetPts = m => Math.max(1, Math.round(Object.entries(m || {}).reduce((a, [k, q]) => a + (CROPS[k] ? q * CROPS[k].price * (CROPS[k].tet ? 2 : 1) : 0), 0) / 10));
 export function tetNewMam(F, rnd = Math.random) {
-  const sh = a => { a = a.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
-  const nor = sh(Object.keys(CROPS).filter(k => !CROPS[k].tet && !CROPS[k].side && CROPS[k].lv <= (F.lv || 1))), tt = sh(TET_CROPS);
-  const pick = [...tt.slice(0, 2), ...nor.slice(0, 3)]; for (const k of tt.slice(2)) if (pick.length < 5 && !pick.includes(k)) pick.push(k);
-  const m = {}; for (const k of pick) m[k] = Math.max(2, Math.round(CROPS[k].y * 2)); tetOf(F).m = m; return m;
+  /* 22/12/2026 (chủ web "3 cây hoa mai, hoa đào và cây quất thì bắt buộc có số lượng random, còn mấy cây khác là random"): mâm nào cũng đủ 3 cây sự kiện + 2 cây thường bất kỳ đủ cấp; số lượng mỗi loại ngẫu nhiên từ 1 đến 3 lần sản lượng một ô */
+  const nor = Object.keys(CROPS).filter(k => !CROPS[k].tet && !CROPS[k].side && CROPS[k].lv <= (F.lv || 1));
+  for (let j = nor.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [nor[j], nor[k]] = [nor[k], nor[j]]; }
+  const m = {}; for (const k of [...TET_CROPS, ...nor.slice(0, 2)]) m[k] = CROPS[k].y + Math.floor(rnd() * (CROPS[k].y * 2 + 1)); tetOf(F).m = m; return m;
 }
 export function tetJoin(F, now, rnd = Math.random) {
   if (!tetOpen(now, F)) return no('Dịp Tết đã kết thúc.'); const T = tetOf(F); if (T.s) return no('Bạn đã nhận lộc xuân rồi.');

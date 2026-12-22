@@ -215,7 +215,7 @@ img.gi{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-0.2em;displ
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=265';
+import * as R from './farm_rules.js?v=266';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -1891,7 +1891,7 @@ function tetTiLeHtml() {
 }
 function tetRulesHtml() {
   if (!R.tetLive(F)) return ''; return `<h3>${esc(R.TET_TITLE)} 🧧</h3><ul><li><b>Lộc xuân:</b> vào thẻ 🧧 Sự kiện Tết ở đầu trang Home, mục Tham gia, nhận miễn phí ${R.TET_START_SEEDS} mỗi loại cây Tết (${R.TET_CROPS.map(k => `${CROPS[k].e} ${CROPS[k].n} chín ${fmt(CROPS[k].grow)}, giá ${fm(CROPS[k].price)} xu`).join('; ')}). Cây Tết trồng như cây thường, <b>không giao dịch được</b> (không rao bán, rao mua, đổi, tặng hay trồng giúp), bán cho thị trấn được giá cao, chỉ trồng được tới hết ngày ${R.tetDateTxt(R.TET_END - 1)}; hết dịp cây còn trong kho vẫn bán được.</li>
-  <li><b>Mâm ngũ quả:</b> mỗi mâm đòi 5 loại (2 cây Tết + 3 cây thường bạn đủ cấp). Dâng đủ được điểm Tết = tổng giá trị trái dâng ÷ 10, cây Tết tính gấp đôi; mâm mới hiện ngay, dâng bao nhiêu mâm cũng được. Không thích mâm đang có thì đổi mâm khác (${fm(R.TET_MAM_SKIP)} xu). Hết event, top 10 bảng xếp hạng nhận quà: ${tetPrizeTxt()}</li>
+  <li><b>Mâm ngũ quả:</b> mỗi mâm đòi 5 loại: đủ 3 cây Tết (hoa mai, hoa đào, cây quất) + 2 cây thường bất kỳ bạn đủ cấp, số lượng mỗi loại ngẫu nhiên. Dâng đủ được điểm Tết = tổng giá trị trái dâng ÷ 10, cây Tết tính gấp đôi; mâm mới hiện ngay, dâng bao nhiêu mâm cũng được. Không thích mâm đang có thì đổi mâm khác (${fm(R.TET_MAM_SKIP)} xu). Hết event, top 10 bảng xếp hạng nhận quà: ${tetPrizeTxt()}</li>
   <li><b>Thả cá chép (${R.tetDateTxt(R.TET_TAO0)}):</b> con đầu miễn phí, các con sau giá ${tetGiaTxt()}, thả không giới hạn; mỗi con 1 hộp lộc ngẫu nhiên, con càng đắt quà càng lớn, có thể kèm 🍀 bùa may mắn để nâng đất (chi tiết ở mục Phần thưởng). Từ hôm đó xem được <b>Táo quân báo cáo</b>: tổng kết năm của vườn bạn.</li>
   <li><b>Xông đất (${tetXongTxt()}):</b> người đầu tiên ghé thăm vườn bạn là người xông đất, cả hai cùng nhận 1 hộp lộc. Cần cả hai từ cấp ${R.TET_XONG_LV}, mỗi người xông tối đa ${R.TET_XONG_MAX} vườn, mỗi vườn chỉ 1 người xông.</li>
   <li><b>Thần Tài (cả ngày ${R.tetDateTxt(R.TET_TT0)}):</b> bán nông sản cho thị trấn được gấp đôi (x2) giá.</li></ul>${tetTiLeHtml()}`;
