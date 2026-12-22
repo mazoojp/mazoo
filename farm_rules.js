@@ -2860,10 +2860,11 @@ const tetDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')
 export const canChi = y => ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'][((y % 10) + 10) % 10] + ' ' + ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'][((y % 12) + 12) % 12];
 /* 22/12/2026 (chủ web "sửa ngày cho đúng với hôm nay", "event diễn ra trong 2 tuần nay"): lịch tự đặt được, không buộc theo Tết âm: m1 = ngày xông đất, t23 = ngày thả cá, tt = ngày Thần Tài, end = ngày cuối, name = tên event.
    Bỏ trống end/tt/name thì theo kiểu Tết âm như cũ (kết thúc mùng 10, tên can chi). Dữ liệu người chơi ghi theo mã event (ngày m1) nên đợt sau tự làm lại từ đầu. */
-const tetPlan = c => { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23), end = c && c.end ? tetDay(c.end) : m1 + 9 * 24 * HOUR, tt = c && c.tt ? tetDay(c.tt) : end; return { m1, t23, end, tt }; };
+const tetPlan = c => { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23), end = c && c.end ? tetDay(c.end) : m1 + 9 * 24 * HOUR, tt = c && c.tt ? tetDay(c.tt) : end, xd = c && c.xd ? tetDay(c.xd) : m1; return { m1, t23, end, tt, xd }; };   // xd = ngày xông đất cuối (22/12/2026: chủ web "xông đất từ 1-1 đến 3-1")
 export function tetCheck(c) {
-  const { m1, t23, end, tt } = tetPlan(c); if (![m1, t23, end, tt].every(x => x > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.';
+  const { m1, t23, end, tt, xd } = tetPlan(c); if (![m1, t23, end, tt, xd].every(x => x > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.';
   if (t23 >= m1 || m1 - t23 > 10 * 24 * HOUR) return 'Ngày thả cá phải trước ngày xông đất từ 1 đến 10 ngày.';
+  if (xd < m1 || xd > end) return 'Ngày xông đất cuối phải từ ngày xông đất đầu tới ngày kết thúc.';
   if (m1 > end || tt > end || tt < t23 || end - t23 > 60 * 24 * HOUR) return 'Ngày xông đất và Thần Tài phải trước ngày kết thúc (event không quá 60 ngày).'; return '';
 }
 /* 22/12/2026 (chủ web "mở hết event cho a thử trước, a duyệt cái nào thì bật cho mọi người"): khi bật thật (on = 1) chỉ các phần có trong c.p mới mở cho cả làng; chạy thử thì chủ web thấy hết.
@@ -2874,7 +2875,7 @@ export const tetPart = (k, F) => tetTest(F) || (TET_ON === 1 && !!TET_P[k]);
 export function setTet(c) {
   const ok = c && typeof c === 'object' && !tetCheck(c), P = ok ? tetPlan(c) : { m1: 0, t23: 0, end: 0, tt: 0 }, m1 = P.m1, t23 = P.t23, name = ok ? String(c.name || '').replace(/[<>&"'`]/g, '').trim().slice(0, 30) : '';
   TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_P = Object.fromEntries((typeof (c && c.p) === 'string' ? c.p.split(',') : Object.keys(TET_PARTS)).filter(k => Object.hasOwn(TET_PARTS, k)).map(k => [k, 1])); TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? (name ? name.replace(/^Hội /, '') : canChi(TET_Y)) : ''; TET_TITLE = ok ? (name || `Tết ${canChi(TET_Y)} ${TET_Y}`) : ''; TET_ID = TET_M1;
-  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? P.end + 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? P.tt : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 24 * HOUR : 0;
+  TET_GT = m1; TET_XD1 = m1 ? P.xd + 24 * HOUR : 0; TET_END = m1 ? P.end + 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? P.tt : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 24 * HOUR : 0;
 }
 export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
 /* 22/12/2026 (chủ web "cho a xem rảnh test luôn"): chế độ CHẠY THỬ on = 2: chỉ vườn có F.tth (server đặt cho chủ web) thấy event, và mở hết các mốc ngay (khỏi chờ tới ngày). Người khác như đang tắt.

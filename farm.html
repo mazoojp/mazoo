@@ -215,7 +215,7 @@ img.gi{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-0.2em;displ
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=262';
+import * as R from './farm_rules.js?v=263';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -1792,7 +1792,7 @@ function tradeLogHtml() {
 }
 /* ---- 22/12/2026 EVENT TẾT ĐINH MÙI 🧧 (chủ web "nghĩ ra event gì cho tết", chọn Ông Táo + Táo quân, Cây Tết + Mâm ngũ quả, Xông đất + giao thừa + Thần Tài; "nay làm xong thì mở event luôn") ---- */
 const tetDate = ms => { const d = new Date(ms + 7 * 3600e3); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
-function tetTileSub(t) { if (t >= R.TET_END && !R.tetTest(F)) return 'Đã hết dịp, xem bảng xếp hạng'; if (R.tetTest(F)) return '🧪 Đang chạy thử (chỉ mình bạn thấy)'; if (R.thanTai(t, F)) return '💰 Vía Thần Tài: bán nông sản x2 cả ngày!'; if (R.taoOpen(t, F)) return '🐟 Hôm nay thả cá chép!'; if (R.xongOpen(t, F)) return '🚪 Hôm nay đi xông đất!'; const T = R.tetMine(F); if (!R.tetPart('mam', F)) return 'Sự kiện đang mở'; return !T.s ? 'Nhận lộc xuân miễn phí' : `Mâm ngũ quả · ${fm(T.p || 0)} điểm`; }
+function tetTileSub(t) { if (t >= R.TET_END && !R.tetTest(F)) return 'Đã hết dịp, xem bảng xếp hạng'; if (R.tetTest(F)) return '🧪 Đang chạy thử (chỉ mình bạn thấy)'; if (R.thanTai(t, F)) return '💰 Vía Thần Tài: bán nông sản x2 cả ngày!'; if (R.taoOpen(t, F)) return '🐟 Hôm nay thả cá chép!'; if (R.xongOpen(t, F)) return '🚪 Đang mở xông đất!'; const T = R.tetMine(F); if (!R.tetPart('mam', F)) return 'Sự kiện đang mở'; return !T.s ? 'Nhận lộc xuân miễn phí' : `Mâm ngũ quả · ${fm(T.p || 0)} điểm`; }
 const tetPrizeTxt = () => [[1, '🥇'], [2, '🥈'], [3, '🥉'], [4, 'hạng 4:'], [5, 'hạng 5:'], [6, 'hạng 6:'], [7, 'hạng 7:'], [8, 'hạng 8:'], [9, 'hạng 9:'], [10, 'hạng 10:']].map(([p, m]) => { const P = R.TET_PRIZES[p - 1]; return `${m} danh hiệu ${P.th[0]} <b>${P.th[1]} ${R.TET_NAME}</b>${P.soil.map(([lv, q]) => `, ${q} ô <b>đất cấp ${lv}</b>`).join('')}, ${P.seeds} hạt hiếm`; }).join(' · ') + '. Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì giữ nguyên.';
 const XONG_TRIED = {};
 function tetXongTry(id) {
@@ -1800,10 +1800,12 @@ function tetXongTry(id) {
   if (R.tetMine(V).g || (F.lv || 1) < R.TET_XONG_LV || (V.lv || 1) < R.TET_XONG_LV || (R.tetMine(F).x || 0) >= R.TET_XONG_MAX) return; XONG_TRIED[id] = 1; go('tetXong', [id]);
 }
 function tetBoard() { return Object.entries({ ...(rank || {}), [pid]: R.rankRow(F) }).filter(([, r]) => r && r.n && (r.tp || 0) > 0 && r.ty === R.TET_ID && (r.n !== ADMIN_NAME || R.tetTest(F))).sort((a, b) => (b[1].tp || 0) - (a[1].tp || 0) || (b[1].lv || 0) - (a[1].lv || 0)); }
+/* khoảng ngày xông đất */
+const tetXongTxt = () => (R.TET_XD1 - R.TET_GT > 86400e3 ? `${tetDate(R.TET_GT)} đến hết ${tetDate(R.TET_XD1 - 1)}` : tetDate(R.TET_GT));
 function tetView() {
   if (!R.tetLive(F)) return `${topHtml()}<div class="card"><p class="note">Hiện không có sự kiện Tết.</p></div>`;
   const t = now(), T = R.tetMine(F), dm = ms => tetDate(ms);
-  const head = `<div class="card" style="border-color:#c0392b;background:linear-gradient(180deg,#ffe3e3,var(--card))"><h2>🧧 ${esc(R.TET_TITLE)}</h2><p class="note" style="margin:4px 0 0">Sự kiện chạy tới hết ngày ${R.tetDateTxt(R.TET_END - 1)}. Lịch: 🐟 Thả cá ${dm(R.TET_TAO0)} · 🚪 Xông đất ${dm(R.TET_GT)} · 💰 Thần Tài ${dm(R.TET_TT0)} (cả ngày, x2).</p></div>`;
+  const head = `<div class="card" style="border-color:#c0392b;background:linear-gradient(180deg,#ffe3e3,var(--card))"><h2>🧧 ${esc(R.TET_TITLE)}</h2><p class="note" style="margin:4px 0 0">Sự kiện chạy tới hết ngày ${R.tetDateTxt(R.TET_END - 1)}. Lịch: 🐟 Thả cá ${dm(R.TET_TAO0)} · 🚪 Xông đất ${tetXongTxt()} · 💰 Thần Tài ${dm(R.TET_TT0)} (cả ngày, x2).</p></div>`;
   const join = !T.s ? `<div class="card"><h2>🎁 Lộc xuân</h2><p>Nhận miễn phí <b>${R.TET_START_SEEDS}</b> mỗi loại cây Tết: ${R.TET_CROPS.map(k => CROPS[k].e + ' ' + CROPS[k].n).join(', ')} để trồng.</p><button class="primary" data-a="tetjoin">🧧 Nhận lộc xuân</button></div>` : '';
   const m = T.m || {}, ks = Object.keys(m), full = ks.length && ks.every(k => (F.inv[k] || 0) >= m[k]);
   const mam = `<div class="card"><h2>🍊 Mâm ngũ quả</h2>${ks.length ? `<p class="note" style="margin:0 0 6px">Dâng đủ 5 loại thì được <b>${fm(R.tetPts(m))} điểm Tết</b>, mâm mới hiện ngay. Cây Tết tính điểm gấp đôi.</p><div class="list">${ks.map(k => { const h = F.inv[k] || 0, okk = h >= m[k]; return `<div class="it"><span class="e2">${CROPS[k].e}</span><span class="m"><b>${CROPS[k].n}</b>${CROPS[k].tet ? ' 🧧' : ''}<br><span class="note">cần ${fm(m[k])} · đang có <b style="color:${okk ? '#2f9e44' : '#c0392b'}">${fm(h)}</b></span></span><span>${okk ? '✅' : '❌'}</span></div>`; }).join('')}</div><div class="row" style="margin-top:8px"><button class="primary" data-a="tetoffer" ${full && R.tetOpen(t, F) ? '' : 'disabled'}>🙏 Dâng mâm</button><button data-a="tetskip" ${R.tetOpen(t, F) ? '' : 'disabled'}>🔄 Đổi mâm khác (${fm(R.TET_MAM_SKIP)} xu)</button></div>` : '<p class="note">Nhận lộc xuân để bày mâm đầu tiên.</p>'}<p class="note" style="margin:6px 0 0">Bạn đã dâng <b>${fm(T.n || 0)}</b> mâm · <b>${fm(T.p || 0)}</b> điểm Tết.</p></div>`;
@@ -1811,7 +1813,7 @@ function tetView() {
   const board = `<div class="card" style="border-color:#e0a812;background:linear-gradient(180deg,#fff8dc,var(--card))"><h2>🏆 Bảng xếp hạng Mâm ngũ quả</h2>${bd.slice(0, 20).map(([id, r], i) => `<div class="rk ${id === pid ? 'me' : ''}"><span class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span style="flex:1">${avh(r)}${ttl(r)}${id === pid ? esc(r.n) : `<b class="lk" data-a="visit" data-id="${esc(id)}" data-n="${esc(r.n)}">${esc(r.n)}</b>`} <span class="note">cấp ${r.lv || 1}</span></span><b>${fm(r.tp)} điểm</b></div>`).join('') || '<p class="note">Chưa ai dâng mâm.</p>'}${myPos > 20 ? `<div class="rk me"><span class="n">${myPos}</span><span style="flex:1">${esc(F.name)} (bạn)</span><b>${fm(T.p || 0)} điểm</b></div>` : ''}<p class="note" style="margin:6px 0 0">Chốt hết ngày ${R.tetDateTxt(R.TET_END - 1)}. Xem quà ở mục 🎁 Phần thưởng.</p></div>`;
   const fishN = T.c || 0, fishC = R.tetFishCost(fishN);
   const tao = `<div class="card"><h2>🐟 Thả cá chép (${R.tetDateTxt(R.TET_TAO0)})</h2>${R.taoOpen(t, F) ? `<p>Mỗi con được 1 hộp lộc ngẫu nhiên. Con đầu <b>miễn phí</b>, các con sau trả xu theo bảng giá ${tetGiaTxt()}; <b>con càng đắt quà càng lớn</b> (xem mục 🎁 Phần thưởng).</p><button class="primary" data-a="tetfish">🐟 Thả con thứ ${fishN + 1} · ${fishC ? fm(fishC) + ' xu' : 'miễn phí'}</button>` : t < R.TET_TAO0 ? `<p class="note">Mở cả ngày ${R.tetDateTxt(R.TET_TAO0)} (giờ VN): con cá đầu miễn phí, con sau giá ${tetGiaTxt()}. Cùng ngày có <b>Táo quân báo cáo</b> tổng kết năm của vườn bạn.</p>` : `<p class="note">Đã hết ngày thả cá. Bạn đã thả ${fm(fishN)} con cá chép.</p>`}${R.taoSeen(t, F) ? tetReportHtml() : ''}</div>`;
-  const g = T.g, xong = `<div class="card"><h2>🚪 Xông đất (${R.tetDateTxt(R.TET_GT)})</h2><p class="note" style="margin:0">Trong ngày đó, ai <b>ghé vườn đầu tiên</b> thì người đó xông đất: <b>cả hai cùng nhận 1 hộp lộc</b>. Cần cả hai từ cấp ${R.TET_XONG_LV}; mỗi người xông tối đa ${R.TET_XONG_MAX} vườn. Chỉ cần vào thăm vườn ở tab Hàng xóm là tự xông.</p>${R.xongOpen(t, F) || g || T.x ? `<p style="margin:6px 0 0">${g ? `🧧 Vườn bạn được <b>${esc(g.n)}</b> xông đất.` : '🏡 Vườn bạn chưa có ai xông đất.'} · Bạn đã xông ${fm(T.x || 0)}/${R.TET_XONG_MAX} vườn.</p>` : ''}</div>`;
+  const g = T.g, xong = `<div class="card"><h2>🚪 Xông đất (${tetXongTxt()})</h2><p class="note" style="margin:0">Trong những ngày đó, ai <b>ghé vườn đầu tiên</b> thì người đó xông đất: <b>cả hai cùng nhận 1 hộp lộc</b>. Cần cả hai từ cấp ${R.TET_XONG_LV}; mỗi người xông tối đa ${R.TET_XONG_MAX} vườn. Chỉ cần vào thăm vườn ở tab Hàng xóm là tự xông.</p>${R.xongOpen(t, F) || g || T.x ? `<p style="margin:6px 0 0">${g ? `🧧 Vườn bạn được <b>${esc(g.n)}</b> xông đất.` : '🏡 Vườn bạn chưa có ai xông đất.'} · Bạn đã xông ${fm(T.x || 0)}/${R.TET_XONG_MAX} vườn.</p>` : ''}</div>`;
   const tt = `<div class="card"><h2>💰 Thần Tài (${R.tetDateTxt(R.TET_TT0)})</h2><p class="note" style="margin:0"><b>Cả ngày</b> đó (giờ VN), bán nông sản cho thị trấn (Kho, Bán nhanh) được <b>gấp đôi (x2)</b> giá.${R.thanTai(t, F) ? ' <b style="color:#2f9e44">ĐANG DIỄN RA!</b>' : ''}</p></div>`;
   const thu = R.tetTest(F) ? `<div class="card" style="border:2px dashed #e8590c"><b>🧪 CHẠY THỬ:</b> chỉ mình bạn thấy. Mọi mốc (Ông Táo, xông đất, Thần Tài) mở sẵn để bấm thử. Điểm và lượt thử không tính khi bật thật; đồ và xu nhận được thì giữ.</div>` : '';
   const tabs = [['luat', '📖', 'Luật'], ['qua', '🎁', 'Phần thưởng'], ['join', '🙏', 'Tham gia'], ['nv', '✅', 'Nhiệm vụ'], ['bxh', '🏆', 'Xếp hạng']].filter(([k]) => k !== 'bxh' || R.tetPart('mam', F)); if (tetTab === 'bxh' && !R.tetPart('mam', F)) tetTab = 'join';
@@ -1840,7 +1842,7 @@ function tetTaskHtml(t) {
     ['🌱', 'Trồng cây Tết ở vườn', planted ? 'Đang trồng' : have ? 'Có cây trong kho, đem trồng nhé' : 'Chưa có cây Tết', planted, ['tab', 'farm']],
     ['🍊', 'Dâng mâm ngũ quả', `${fm(T.n || 0)} mâm · ${fm(T.p || 0)} điểm`, (T.n || 0) > 0, ['tettab', 'join']],
     ['🐟', `Thả cá chép (${tetDate(R.TET_TAO0)})`, T.c ? `Đã thả ${fm(T.c)} con` : R.taoOpen(t, F) ? 'Hôm nay thả được!' : t < R.TET_TAO0 ? 'Chưa tới ngày' : 'Đã qua', !!T.c, R.taoOpen(t, F) ? ['tettab', 'join'] : null],
-    ['🚪', `Đi xông đất (${tetDate(R.TET_GT)})`, `${fm(T.x || 0)}/${R.TET_XONG_MAX} vườn`, (T.x || 0) >= R.TET_XONG_MAX, R.xongOpen(t, F) ? ['tab', 'near'] : null],
+    ['🚪', `Đi xông đất (${tetXongTxt()})`, `${fm(T.x || 0)}/${R.TET_XONG_MAX} vườn`, (T.x || 0) >= R.TET_XONG_MAX, R.xongOpen(t, F) ? ['tab', 'near'] : null],
   ];
   const PH = { '🎁': 'mam', '🌱': 'mam', '🍊': 'mam', '🐟': 'ca', '🚪': 'xong' };
   return `<div class="card"><h2>✅ Nhiệm vụ Tết</h2><div class="list">${list.filter(([e]) => R.tetPart(PH[e], F)).map(([e, n, sub, done, go]) => `<div class="it"><span class="e2">${e}</span><span class="m"><b>${n}</b><br><span class="note">${sub}</span></span>${done ? '<span>✅</span>' : go ? `<button data-a="${go[0]}" data-k="${go[1]}" style="width:auto;flex:0 0 auto">Đi ›</button>` : '<span>⏳</span>'}</div>`).join('')}</div><p class="note" style="margin:6px 0 0">Trồng cây Tết, tưới, thu hoạch, nhặt nguyên liệu làm ở tab 🌱 Vườn như cây thường.</p></div>`;
@@ -1856,12 +1858,12 @@ function tetAdminHtml() {
   if (!tetAdOpen) return `<div class="card"><button data-a="tetad" style="width:100%">🧧 Event Tết: ${['đang tắt', 'đang bật', 'đang chạy thử'][R.TET_ON]} (chỉ mình bạn thấy)</button></div>`;
   const f = tetForm();
   return `<div class="card"><h2>🧧 Event Tết</h2><p style="margin:2px 0">Hiện ${st}.</p><p class="note">Đợt sau chỉ cần đổi tên, ngày rồi bấm Bật: điểm, lộc xuân, cá chép, xông đất của mọi người tự tính lại từ đầu. Tắt thì ô Tết, cây Tết (không trồng được nữa), thưởng Thần Tài đều ngừng; cây Tết trong kho vẫn bán được.</p>
-  <p style="margin:4px 0">Tên event <input type="text" maxlength="30" value="${esc(f.name)}" oninput="window.__tetf('name', this.value)"></p>${[['t23', '🐟 Ngày thả cá'], ['m1', '🚪 Ngày xông đất'], ['tt', '💰 Ngày Thần Tài'], ['end', '🏁 Ngày cuối']].map(([k, n]) => `<p style="margin:4px 0">${n} <input type="date" value="${esc(f[k])}" oninput="window.__tetf('${k}', this.value)"></p>`).join('')}
+  <p style="margin:4px 0">Tên event <input type="text" maxlength="30" value="${esc(f.name)}" oninput="window.__tetf('name', this.value)"></p>${[['t23', '🐟 Ngày thả cá'], ['m1', '🚪 Xông đất từ ngày'], ['xd', '🚪 Xông đất đến ngày'], ['tt', '💰 Ngày Thần Tài'], ['end', '🏁 Ngày cuối']].map(([k, n]) => `<p style="margin:4px 0">${n} <input type="date" value="${esc(f[k])}" oninput="window.__tetf('${k}', this.value)"></p>`).join('')}
   <p style="margin:8px 0 2px"><b>Phần nào mở cho cả làng</b> <span class="note">(chạy thử thì bạn luôn thấy hết)</span></p>${Object.entries(R.TET_PARTS).map(([k, n]) => `<label style="display:block;padding:4px 0"><input type="checkbox" ${tetChon()[k] ? 'checked' : ''} onchange="window.__tetp('${k}', this.checked)"> ${n}</label>`).join('')}
   <div class="row" style="gap:6px;margin-top:6px"><button class="primary" data-a="tetbat">${R.TET_ON === 1 ? '💾 Lưu ngày' : '✅ Bật cho cả làng'}</button>${R.TET_ON !== 2 ? '<button data-a="tetthu">🧪 Chạy thử (chỉ mình bạn)</button>' : ''}${R.TET_ON ? '<button data-a="tettat">⛔ Tắt event</button>' : ''}<button data-a="phaothu">🎆 Xem thử pháo hoa</button><button data-a="tetad">Thu gọn</button></div></div>`;
 }
 /* mặc định: đợt Hội Năm Mới 22/12/2026 – 4/1/2027 (chủ web "event diễn ra trong 2 tuần nay") */
-const TET_DEF = { name: 'Hội Năm Mới 2027', t23: '2026-12-27', m1: '2027-01-01', tt: '2027-01-01', end: '2027-01-04' };
+const TET_DEF = { name: 'Hội Năm Mới 2027', t23: '2026-12-27', m1: '2027-01-01', tt: '2027-01-01', xd: '2027-01-03', end: '2027-01-04' };
 let tetCfg = null;
 const tetForm = () => TETF || (tetCfg && tetCfg.end ? { ...TET_DEF, ...tetCfg } : { ...TET_DEF });
 window.__tetf = (k, v) => { TETF = { ...tetForm(), [k]: v }; };
@@ -1873,7 +1875,7 @@ async function tetLuu(on) {
   if (on === 1 && !p) return say('Đánh dấu ít nhất 1 phần muốn mở cho cả làng.', true);
   const f = tetForm(), er = R.tetCheck(f); if (er) return say(er, true);
   if (!confirm(on === 2 ? 'Chạy thử event Tết (chỉ mình bạn thấy, người khác coi như đang tắt)?' : on ? `Mở cho cả làng: ${p.split(',').map(k => R.TET_PARTS[k]).join('; ')}. Thả cá ${f.t23}, xông đất ${f.m1}, Thần Tài ${f.tt}, kết thúc ${f.end}?` : 'Tắt event Tết với mọi người?')) return;
-  const r = await B.act('adm', ['tet', String(on), f.m1, f.t23, p, f.end, f.tt, f.name]); if (r && r.ok) TETP = null; say((r && r.m) || 'Chưa làm được.', !(r && r.ok)); if (r && r.ok) { TETF = null; render(); }
+  const r = await B.act('adm', ['tet', String(on), f.m1, f.t23, p, f.end, f.tt, f.name, f.xd]); if (r && r.ok) TETP = null; say((r && r.m) || 'Chưa làm được.', !(r && r.ok)); if (r && r.ok) { TETF = null; render(); }
 }
 /* 22/12/2026 (chủ web "ghi rõ tỉ lệ vào luật luôn"): bảng tỉ lệ lấy thẳng từ số trong farm_rules để không lệch */
 function tetTiLeHtml() {
@@ -1889,7 +1891,7 @@ function tetRulesHtml() {
   if (!R.tetLive(F)) return ''; return `<h3>${esc(R.TET_TITLE)} 🧧</h3><ul><li><b>Lộc xuân:</b> vào thẻ 🧧 Sự kiện Tết ở đầu trang Home, mục Tham gia, nhận miễn phí ${R.TET_START_SEEDS} mỗi loại cây Tết (${R.TET_CROPS.map(k => `${CROPS[k].e} ${CROPS[k].n} chín ${fmt(CROPS[k].grow)}, giá ${fm(CROPS[k].price)} xu`).join('; ')}). Cây Tết trồng như cây thường, bán được giá cao, chỉ trồng được tới hết ngày ${R.tetDateTxt(R.TET_END - 1)}; hết dịp cây còn trong kho vẫn bán được.</li>
   <li><b>Mâm ngũ quả:</b> mỗi mâm đòi 5 loại (2 cây Tết + 3 cây thường bạn đủ cấp). Dâng đủ được điểm Tết = tổng giá trị trái dâng ÷ 10, cây Tết tính gấp đôi; mâm mới hiện ngay, dâng bao nhiêu mâm cũng được. Không thích mâm đang có thì đổi mâm khác (${fm(R.TET_MAM_SKIP)} xu). Hết event, top 10 bảng xếp hạng nhận quà: ${tetPrizeTxt()}</li>
   <li><b>Thả cá chép (${R.tetDateTxt(R.TET_TAO0)}):</b> con đầu miễn phí, các con sau giá ${tetGiaTxt()}, thả không giới hạn; mỗi con 1 hộp lộc ngẫu nhiên, con càng đắt quà càng lớn, có thể kèm 🍀 bùa may mắn để nâng đất (chi tiết ở mục Phần thưởng). Từ hôm đó xem được <b>Táo quân báo cáo</b>: tổng kết năm của vườn bạn.</li>
-  <li><b>Xông đất (${R.tetDateTxt(R.TET_GT)}):</b> người đầu tiên ghé thăm vườn bạn là người xông đất, cả hai cùng nhận 1 hộp lộc. Cần cả hai từ cấp ${R.TET_XONG_LV}, mỗi người xông tối đa ${R.TET_XONG_MAX} vườn, mỗi vườn chỉ 1 người xông.</li>
+  <li><b>Xông đất (${tetXongTxt()}):</b> người đầu tiên ghé thăm vườn bạn là người xông đất, cả hai cùng nhận 1 hộp lộc. Cần cả hai từ cấp ${R.TET_XONG_LV}, mỗi người xông tối đa ${R.TET_XONG_MAX} vườn, mỗi vườn chỉ 1 người xông.</li>
   <li><b>Thần Tài (cả ngày ${R.tetDateTxt(R.TET_TT0)}):</b> bán nông sản cho thị trấn được gấp đôi (x2) giá.</li></ul>${tetTiLeHtml()}`;
 }
 /* 22/12/2026 (chủ web "bắn pháo hoa 0h 1/1/2027 đi, theo giờ vn"): tự bắn cho ai đang mở Nông Trại từ 0h00 tới 0h30 ngày 1/1/2027 giờ VN, mỗi trình duyệt một lần; không phụ thuộc event */
