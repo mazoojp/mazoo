@@ -2952,13 +2952,13 @@ export function tetLocCa(F, n, cost, rnd = Math.random, ep = false) {
   const q = Math.max(1, Math.min(30, Math.round(cost / 10000))); F.inv[X2_KEY] = (F.inv[X2_KEY] || 0) + q; return `${q} ${THING[X2_KEY].e} ${THING[X2_KEY].n}`;
 }
 /* 22/12/2026 (chủ web "bùa đập ô đất thả cá cho đi" … "bùa 6 8% bùa 3 15%", +10% 5%; chọn "con 50k, cá rẻ ít hơn"): ngoài hộp lộc, mỗi con cá có thể KÈM bùa may mắn (mỗi loại tối đa 1 lá).
-   Con đắt nhất (50.000): +3% 70%, +6% 36%, +10% 24%. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
+   Con đắt nhất (50.000): +3% 70%, +6% 36%, +10% 12%. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
    Bùa này không bán lại cho cửa hàng được (tránh đổi cá rẻ ra xu). */
-export const CA_BUA_TL = { may1: 0.70, may2: 0.36, may3: 0.24 };   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
+export const CA_BUA_TL = { may1: 0.70, may2: 0.36, may3: 0.12 };   // 22/12/2026 (chủ web "bùa 10 tỉ lệ thấp lại phân nửa")   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
 export const caBuaHeSo = n => Math.max(TET_FISH_GIA[1], tetFishCost(n)) / TET_FISH_GIA[TET_FISH_TOP];
-export function caBua(F, n, rnd = Math.random) {
+export function caBua(F, n, rnd = Math.random, chac10 = false) {
   const h = caBuaHeSo(n), got = [];   /* 22/12/2026 (chủ web "tăng tỉ lệ rớt bùa lên gấp 2 lần"): gấp đôi là quá 100% nên mỗi loại quay riêng, một con cá có thể ra hơn 1 lá */
-  for (const [k, w] of Object.entries(CA_BUA_TL)) if (rnd() < w * h) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; got.push(`1 ${ITEMS[k].e} ${ITEMS[k].n}`); }
+  for (const [k, w] of Object.entries(CA_BUA_TL)) if (rnd() < w * h || (chac10 && k === 'may3')) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; got.push(`1 ${ITEMS[k].e} ${ITEMS[k].n}`); }
   return got.join(', ');
 }
 export function tetFish(F, now, rnd = Math.random) {
@@ -2966,8 +2966,15 @@ export function tetFish(F, now, rnd = Math.random) {
   if (F.gold < cost) return no(`Con cá chép thứ ${n + 1} giá ${fm0(cost)} xu, bạn chưa đủ.`);
   F.gold -= cost; T.c = n + 1;
   /* 22/12/2026 (chủ web "bảo đảm 1 người chơi từ thả lần 1 tới lần 5 có nổ hũ 1 lần"): chưa nổ lần nào thì trong con 2–5 chắc chắn có 1 con nổ, rơi ngẫu nhiên đều (con 1 miễn phí nên không tính được gấp 5) */
-  const ep = !T.h && n >= 1 && n <= 4 && rnd() < 1 / (5 - n), got = tetLocCa(F, n, cost, rnd, ep), bua = caBua(F, n, rnd); if (got.startsWith('💥')) T.h = 1;
-  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`);
+  const ep = !T.h && n >= 1 && n <= 4 && rnd() < 1 / (5 - n), got = tetLocCa(F, n, cost, rnd, ep);
+  /* 22/12/2026 (chủ web "3 lần đầu thả cá 50k phải có 1 lần được bùa 10%"): 3 con giá cao nhất đầu tiên chắc chắn có ít nhất 1 lá +10%, rơi ngẫu nhiên đều. T.k = số con 50k đã thả, T.u = đã ra +10% */
+  const top = n >= TET_FISH_TOP, k50 = Math.floor(+T.k) || 0, bua = caBua(F, n, rnd, top && !T.u && k50 < 3 && rnd() < 1 / (3 - k50));
+  if (top) { T.k = k50 + 1; if (bua.includes(ITEMS.may3.n)) T.u = 1; }
+  if (got.startsWith('💥')) T.h = 1;
+  /* 22/12/2026 (chủ web "trúng phần thưởng lớn sẽ đăng lên tin làng"): trúng lớn, nổ hũ từ 100.000 xu, bùa +10%. Đang chạy thử thì không đăng (người khác chưa thấy event). */
+  const to = []; if (got.startsWith('🌟') || (got.startsWith('💥') && cost * 5 >= 100000)) to.push(got.replace(/^\S+ /, '')); if (bua.includes(ITEMS.may3.n)) to.push(`${ITEMS.may3.e} ${ITEMS.may3.n}`);
+  const tin = TET_ON === 1 && to.length ? { news: [`🐟 ${F.name} thả cá chép trúng ${to.join(' và ')}!`] } : {};
+  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`, tin);
 }
 /* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
 export function tetXong(M, V, mid, now, rnd = Math.random) {
