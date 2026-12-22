@@ -561,7 +561,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=307';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=308';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -1168,7 +1168,7 @@ function helpBody() {
     <li><b>Tiên tri</b>: đừng lộ vai quá sớm, Sói sẽ cắn bạn đầu tiên.</li>
     <li><b>Bảo vệ</b>: đoán xem Sói định cắn ai.</li>
     <li>Lỡ thoát giữa ván? Mở lại link, nhập <b>đúng tên cũ</b> và số phòng để vào lại (nếu mất mạng đột ngột, chờ khoảng 30 giây). Không dùng được tên của người đang chơi.</li>
-    <li>Phòng đã đủ người hoặc ván đã bắt đầu? Bạn vào <b>Khán đài</b> 👀: thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”), không thấy vai hay hành động bí mật. Khán giả có khung <b>Chat khán đài</b> riêng để nói chuyện với nhau (người chơi không thấy). Chủ phòng có thể bật hoặc tắt Khán đài.</li>
+    <li>Phòng đã đủ người hoặc ván đã bắt đầu? Bạn vào <b>Khán đài</b> 👀: thấy diễn biến ván và các khung chat (trừ khung Chat Sói), không thấy vai hay hành động bí mật. Khán giả có khung <b>Chat khán đài</b> riêng để nói chuyện với nhau (người chơi không thấy). Chủ phòng có thể bật hoặc tắt Khán đài.</li>
   </ul>`;
 }
 
@@ -1355,7 +1355,7 @@ function specHTML() {
   if (S.phase === 'end') out += histHTML(S.log, S.hist);
   const full = Object.keys(p).length >= capOf(S);
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
-  if (S.phase !== 'lobby' && S.phase !== 'end') out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (khung Sói chỉ hiện “Sói 1, Sói 2…”, không hiện tên thật), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
+  if (S.phase !== 'lobby' && S.phase !== 'end') out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (trừ khung Chat Sói), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
   out += eventCard();
   if (S.winner) out += `<div class="card ann"><b>${esc(S.winner)}</b></div>`;
@@ -1622,6 +1622,7 @@ const shownName = m => m.adm ? m.name : (wolfMask() && m.c === 'wolf') ? wolfAli
 function chatSees(ch) {   // kênh nào mình được đọc
   if (admActive()) return true;
   if (ch === 'spec') return !!me.spec;   // khung Khán đài: chỉ khán giả đọc, người chơi không thấy
+  if (ch === 'wolf' && me.spec) return false;   // 22/12/2026 (chủ web): người xem không được đọc khung Chat Sói
   if (ch === 'day' || me.spec || S.phase === 'end') return true;
   if (ch === 'wolf') return inPack(S, me.pid) || deadViewer();
   if (ch === 'love') return !!loveOf(me.pid) || ((me.spec || deadViewer()) && !!coupleNow());
@@ -1677,7 +1678,7 @@ function chatBox(ch) {
 }
 function chatSplit() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
-  const chs = me.spec ? ['day', 'wolf', 'dead'].concat(coupleNow() ? ['love'] : [], sisExist() ? ['sis'] : []) : ['day'];   // khán giả đọc được cả ba khung (chỉ đọc); ở khung Sói tên được thay bằng Sói 1, Sói 2…
+  const chs = me.spec ? ['day', 'dead'].concat(coupleNow() ? ['love'] : [], sisExist() ? ['sis'] : []) : ['day'];   /* khán giả chỉ đọc, không có khung Chat Sói */
   if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive && !hunterWait()) chs.push('dead'); if (deadViewer() && !chs.includes('wolf')) chs.push('wolf'); if (deadViewer() && coupleNow() && !chs.includes('love')) chs.push('love'); if (deadViewer() && sisExist() && !chs.includes('sis')) chs.push('sis'); }
   if (admActive()) { chs.length = 0; chs.push('day', 'wolf', 'dead'); if (coupleOf(S)) chs.push('love'); if (Object.values(S.roles || {}).includes('sister')) chs.push('sis'); }   // Admin: thấy mọi khung
   { const ORD = ['day', 'dead', 'wolf', 'love', 'sis', 'spec']; chs.sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)); }
@@ -2855,8 +2856,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612221654';
-const SHELL_V = '6aaecb1f57f1';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612221859';
+const SHELL_V = 'ad79e39e347e';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
