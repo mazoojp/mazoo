@@ -145,6 +145,10 @@ export const ITEMS = {
   rush: { n: 'Phí ship hỏa tốc', e: '🚀', lv: 4, price: 500, rush: true, d: 'Đơn thường đang giao: giao ngay. Đơn VIP đang giao: rút ngắn 6 giờ. Không cần mua trước: dùng thẳng ở tab Đơn hàng, trả PHÍ SHIP HỎA TỐC theo giá trị đơn (lần 1–5 trong ngày 10% thưởng của đơn, lần 6–15 20%, lần 16–25 40%; tối thiểu 50 xu). Mỗi ngày tối đa 25 lần.' },
   cart: { n: 'Xe rùa', e: '🛺', lv: 10, price: 3000, cart: true, d: 'Xe rùa đẩy tượng về: dùng 1 cái mỗi chuyến để (1) lấy tượng nhà mình từ ⛩️ Chùa (tab Chợ) về Kho, hoặc (2) qua vườn người khác đẩy tượng nhà mình đang chưng ở đó về Kho. Mua cất trong Kho.' },
   bua: { n: 'Bùa giữ đất', e: '📿', lv: 15, price: 50000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT ở 🏛️ Sở Địa Chính (trang Home): nếu nâng thất bại thì ô đất KHÔNG bị rớt cấp. Mất 1 bùa mỗi lần dùng, dù thành hay bại.' },   /* 19/12/2026 (chủ web): bùa cho nâng cấp đất */
+  /* 22/12/2026 (chủ web "thêm bùa tăng % đập ô đất, bùa to nhất 10%, mỗi lần đập dùng được 2 bùa"): 3 cỡ bùa may mắn; giá do em đặt */
+  may1: { n: 'Bùa may mắn nhỏ (+3%)', e: '🍀', lv: 15, price: 60000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT ở 🏛️ Sở Địa Chính: tỉ lệ thành công +3%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
+  may2: { n: 'Bùa may mắn vừa (+6%)', e: '🌟', lv: 15, price: 150000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +6%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
+  may3: { n: 'Bùa may mắn lớn (+10%)', e: '💫', lv: 15, price: 300000, ng: true, noShop: true,   /* 22/12/2026 (chủ web "cửa hàng k bán thẻ 10%"): chỉ ra từ cá chép */ d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +10%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
 /* cấp độ món phòng thủ (F.up['g_'+k], 0..5): bắt đầu tỉ lệ thấp, nâng dần. fence: số giờ giữ vườn. */
@@ -718,7 +722,9 @@ export function feedDog(F, now) {
   F.gold -= DOG_FOOD; F.dog = Math.max(F.dog, now) + DOG_FEED; F.dfd = dayOf(now); return ok(st.s === 'hungry' ? '🍖 Chó đói ngấu nghiến bữa ăn, lại canh nhà rồi!' : '🍖 Chó ăn no, vẫy đuôi rối rít!');
 }
 /* 19/12/2026: NÂNG CẤP ĐẤT ô i (0-based). bua = 1: dùng 📿 Bùa giữ đất (thất bại không rớt cấp). Đất mới có tác dụng với cây gieo SAU khi nâng. */
-export function soilUp(F, i, bua, rnd = Math.random) {
+export const SOIL_LUCK = { may1: 0.03, may2: 0.06, may3: 0.10 }, SOIL_LUCK_MAX = 2;
+export const soilChance = (to, luck) => Math.min(1, (SOIL_P[to] || 0) + (luck || []).reduce((a, k) => a + (SOIL_LUCK[k] || 0), 0));
+export function soilUp(F, i, bua, rnd = Math.random, luck = []) {
   i = Math.floor(+i); if (!(i >= 0 && i < F.n)) return no('Ô này chưa mở.');
   if ((F.lv || 1) < SOIL_LV) return no(`Cần cấp ${SOIL_LV} mới nâng cấp đất được.`);
   const cur = soilLv(F, i), to = cur + 1; if (cur >= SOIL_MAX) return no(`Ô ${i + 1} đã đạt cấp đất tối đa (${SOIL_MAX}).`);
@@ -727,14 +733,19 @@ export function soilUp(F, i, bua, rnd = Math.random) {
   if (F.gold < xu) return no(`Nâng ô ${i + 1} lên đất cấp ${to} cần ${fmN(xu)} xu.`);
   const useB = !!bua && to >= SOIL_DROP_FROM; if (bua && !useB) return no(`Lên cấp ${to} thất bại không bị rớt cấp, không cần dùng bùa.`);
   if (useB && (F.inv[bk] || 0) < 1) return no('Bạn không có 📿 Bùa giữ đất (mua ở Cửa hàng).');
+  const lk = (Array.isArray(luck) ? luck : []).filter(k => k); if (lk.length > SOIL_LUCK_MAX) return no(`Mỗi lần nâng chỉ gắn được ${SOIL_LUCK_MAX} bùa may mắn.`);
+  const needL = {}; for (const k of lk) { if (!Object.hasOwn(SOIL_LUCK, k)) return no('Bùa không hợp lệ.'); needL[k] = (needL[k] || 0) + 1; }
+  for (const [k, q] of Object.entries(needL)) if ((F.inv[ITEM_PFX + k] || 0) < q) return no(`Bạn không đủ ${ITEMS[k].e} ${ITEMS[k].n} (mua ở Cửa hàng).`);
+  const p = soilChance(to, lk); for (const [k, q] of Object.entries(needL)) { F.inv[ITEM_PFX + k] -= q; if (F.inv[ITEM_PFX + k] <= 0) delete F.inv[ITEM_PFX + k]; }
   F.inv[SOIL_KEY] = have - need; if (F.inv[SOIL_KEY] <= 0) delete F.inv[SOIL_KEY]; F.gold -= xu; if (useB) { F.inv[bk]--; if (F.inv[bk] <= 0) delete F.inv[bk]; }
   F.dl = F.dl && typeof F.dl === 'object' ? F.dl : {};
-  if (rnd() < SOIL_P[to]) { F.dl[i] = to; const tx = `🟫 Ô ${i + 1} lên ĐẤT CẤP ${to}: cây gieo từ giờ chín nhanh hơn và ra thêm quả.`; return ok(tx, { up: 1, lv: to, news: [`🟫 ${F.name} nâng thành công một ô lên ĐẤT CẤP ${to}!`]   /* 19/12/2026 (chủ web): mọi lần nâng thành công đều lên tin làng (trước chỉ từ cấp 4) */ }); }
+  if (rnd() < p) { F.dl[i] = to; const tx = `🟫 Ô ${i + 1} lên ĐẤT CẤP ${to}: cây gieo từ giờ chín nhanh hơn và ra thêm quả.`; return ok(tx, { up: 1, lv: to, news: [`🟫 ${F.name} nâng thành công một ô lên ĐẤT CẤP ${to}!`]   /* 19/12/2026 (chủ web): mọi lần nâng thành công đều lên tin làng (trước chỉ từ cấp 4) */ }); }
   const down = to >= SOIL_DROP_FROM && !useB; if (down) { if (cur - 1 > 0) F.dl[i] = cur - 1; else delete F.dl[i]; }
   return ok(`💥 Nâng ô ${i + 1} thất bại, mất ${need} phù sa và ${fmN(xu)} xu.${down ? ` Đất RỚT về cấp ${cur - 1}.` : useB ? ' 📿 Bùa giữ đất nên không rớt cấp.' : ' Đất giữ nguyên cấp.'}`, { up: 0, bad: 1, lv: soilLv(F, i) });
 }
 export function buyItem(F, k, now) {
   const I = ITEMS[k]; if (!I) return no('Không có món này.');
+  if (I.noShop) return no(`${I.n} không bán ở cửa hàng, chỉ ra từ thả cá chép (hoặc mua lại của người khác ở Chợ).`);
   if (I.rush) return no('Ship hỏa tốc không cần mua phiếu nữa: dùng thẳng ở tab Đơn hàng, trả phí ship theo giá trị đơn.');
   if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới mua được ${I.n}.`);
   if (k === 'dog') { const blk = dogShopBlock(F, now), st0 = dogState(F, now); if (blk && st0.s !== 'fed' && st0.s !== 'hungry') return no(blk); }
@@ -776,6 +787,7 @@ export function useItem(F, k, now) {
   const I = ITEMS[k]; if (!I || !STOCK_ITEMS.includes(k)) return no('Món này không dùng được.'); const key = ITEM_PFX + k;
   if (k === 'rush') return no('🚀 Ship hỏa tốc dùng ở tab Đơn hàng khi có đơn đang giao.');
   if (k === 'cart') return no('🛺 Xe rùa dùng ở ⛩️ Chùa (tab Chợ) hoặc khi qua vườn người khác đẩy tượng nhà mình về.');
+  if (k === 'may1' || k === 'may2' || k === 'may3') return no('Bùa may mắn dùng kèm khi nâng cấp đất ở 🏛️ Sở Địa Chính (trang Home).');
   if (k === 'bua') return no('📿 Bùa giữ đất dùng kèm khi nâng cấp đất ở 🏛️ Sở Địa Chính (trang Home), bật nút "Dùng bùa".');
   if ((F.inv[key] || 0) <= 0) return no(`Trong Kho không có ${I.n}.`); if (F.lv < (I.lv || 1)) return no(`Cần cấp ${I.lv} mới dùng được ${I.n}.`);
   if (I.cnt) { if ((F[k] || 0) >= I.max) return no(`Vườn đã đặt đủ ${I.max} ${I.n} rồi.`); F[k] = (F[k] || 0) + 1; }
@@ -950,11 +962,11 @@ const DOGBAITS = [[2, 'Thịt nướng cấp 2', 'cấp 2'], [3, 'Thịt nướn
 for (const [t, n, lab] of DOGBAITS) GEAR['bone' + t] = { n, e: '🥩', price: 2 * DOG_VALUE[t], tier: t, d: `DỤ CHÓ: chó mải gặm thịt, không cắn. Dụ được chó ${lab} và các chó thấp hơn. Tự dùng khi bị chó cắn, mất 1 cái.` };
 for (const [t, n, lab] of DOGTOOLS) GEAR['dogtool' + t] = { n, e: '🥅', price: 2 * DOG_VALUE[t], manual: true, tier: t, d: `DÙNG TAY: chọn 🐕 Trộm chó ở vườn người khác để bắt chó ${lab} (và các chó thấp hơn). Giá gấp đôi giá trị con chó. Mất 1 cái mỗi lần.` };
 /* 16/12/2026: ĐỒ NGHỀ KẺ TRỘM và VẬT PHẨM CHỐNG TRỘM nằm TRONG KHO như món thường (F.inv['gx_<đồ nghề>'], F.inv['it_<món>']): hiện ở tab Kho, rao bán/mua/đổi được ở Chợ, nhận từ hộp quà thì vào kho. KHÔNG bán được cho thị trấn (noNpc) để khỏi cày tổng xu bằng cách mua rồi bán lại cùng giá. */
-export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart', 'bua'], GUARD_STOCK = ['trap', 'scare', 'fence'];
+export const GEAR_PFX = 'gx_', ITEM_PFX = 'it_', STOCK_ITEMS = ['trap', 'scare', 'fence', 'rush', 'cart', 'bua', 'may1', 'may2', 'may3'], GUARD_STOCK = ['trap', 'scare', 'fence'];
 /* 18/12/2026 (chủ web: "thêm rọ mõm chó", "rọ mõm chó của quà sáng đều là cấp 5, chỉ rọ mõm chó giữ nhà", "quà sáng random"): RỌ MÕM CHÓ chỉ có trong quà sáng (một giải bí ẩn ngẫu nhiên, không theo cấp). Tự dùng khi CHÓ GIỮ NHÀ cấp 0–5 định cắn: chó bị bịt mõm, không cắn. Không có tác dụng với Chó săn (cấp 6–8). Không bán ở Cửa hàng, không bán lại cho hệ thống; trao đổi ở Chợ được. */
 GEAR.muzzle = { n: 'Rọ mõm chó', e: '😷', price: 2 * DOG_VALUE[5], tier: 5, gift: true, d: 'CHỈ CÓ TRONG QUÀ SÁNG. Bịt mõm CHÓ GIỮ NHÀ cấp 0 đến 5: tự dùng khi chó định cắn, chó không cắn được, mất 1 cái. Không dùng được với Chó săn.' };
 for (const [k, G] of Object.entries(GEAR)) THING[GEAR_PFX + k] = { n: G.n, e: G.e, price: G.price, noNpc: true, gear: k, hint: G.manual ? 'dùng tay khi đi trộm chó' : 'tự dùng khi đi trộm' };
-for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { n: k === 'rush' ? 'Phiếu miễn phí ship hỏa tốc' : ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : k === 'bua' ? { stock: k, hint: 'dùng kèm khi nâng cấp đất ở Sở Địa Chính' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
+for (const k of STOCK_ITEMS) THING[ITEM_PFX + k] = { ...(k.startsWith('may') ? { noBack: true } : {}), n: k === 'rush' ? 'Phiếu miễn phí ship hỏa tốc' : ITEMS[k].n, e: ITEMS[k].e, price: ITEMS[k].price, noNpc: true, ...(k === 'rush' ? { hint: 'dùng ở tab Đơn hàng khi có đơn đang giao' } : k === 'bua' ? { stock: k, hint: 'dùng kèm khi nâng cấp đất ở Sở Địa Chính' } : { stock: k, hint: 'bấm Dùng để đặt vào vườn' }) };
 THING[X2_KEY] = { n: 'Thẻ x1,2 trái cây', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 số quả khi thu hoạch (mỗi ngày 1 lần).' };
 THING[X2S_KEY] = { n: 'Thẻ x1,2 trái cây (30 phút)', e: '🎴', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2s', hint: 'quà Thần Khỉ; không bán', use: 'Bấm Dùng: 30 phút ×1,2 số quả khi thu hoạch.' };
 THING[X2X_KEY] = { n: 'Thẻ x1,2 kinh nghiệm trồng trọt', e: '🃏', price: 0, noNpc: true, noBack: true, noMk: true, stock: 'x2x', hint: 'quà tặng, không bán', use: 'Bấm Dùng: 24 giờ ×1,2 kinh nghiệm khi thu hoạch (mỗi ngày 1 lần).' };
@@ -976,6 +988,7 @@ export function buyGear(F, k) {
 /* 17/12/2026 (chủ web): BÁN LẠI cho hệ thống đồ mua ở Cửa hàng (phân bón, đồ chống trộm cất kho, đồ nghề), đúng GIÁ GỐC: mua bao nhiêu bán bấy nhiêu. k = 'fert'|'boost'|'wash' hoặc khoá trong kho ('it_trap', 'gx_bone'…). */
 export function sellBack(F, k, q) {
   k = String(k); let have = 0, price = 0, name = '', take = null;
+  if (/^it_may[123]$/.test(k)) return no('Bùa may mắn không bán lại cho cửa hàng được (rao ở Chợ thì được).');
   if (FERT[k]) return no('Phân bón không bán lại cho cửa hàng được.');   // 17/12/2026 (chủ web): tắt bán lại phân cho hệ thống
   else if (k.startsWith(ITEM_PFX) && STOCK_ITEMS.includes(k.slice(ITEM_PFX.length))) { const I = ITEMS[k.slice(ITEM_PFX.length)]; have = F.inv[k] || 0; price = I.price; name = I.n; take = n => { F.inv[k] = have - n; if (F.inv[k] <= 0) delete F.inv[k]; }; }
   else if (k.startsWith(GEAR_PFX) && GEAR[k.slice(GEAR_PFX.length)] && GEAR[k.slice(GEAR_PFX.length)].gift) return no('Quà sáng không bán lại cho cửa hàng được (rao ở Chợ thì được).');
@@ -2694,7 +2707,7 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, dat: Math.max(0, Math.floor(+F.n) || START_PLOTS),   /* 20/12/2026 (chủ web): bảng Địa chủ xếp theo số ô đất (kể cả ô đấu giá) */ w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, vr: F.vf && F.vf.r && Object.keys(F.vf.r).length ? F.vf.r : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, tp: Math.floor(+tetMine(F).p) || 0, ty: tetMine(F).p ? TET_Y : 0, th: (F.th && F.th.e) ? { e: String(F.th.e).slice(0, 4), n: String(F.th.n || '').slice(0, 30) } : null, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, dat: Math.max(0, Math.floor(+F.n) || START_PLOTS),   /* 20/12/2026 (chủ web): bảng Địa chủ xếp theo số ô đất (kể cả ô đấu giá) */ w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, vr: F.vf && F.vf.r && Object.keys(F.vf.r).length ? F.vf.r : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, tp: Math.floor(+tetMine(F).p) || 0, ty: tetMine(F).p ? TET_ID : '', th: (F.th && F.th.e) ? { e: String(F.th.e).slice(0, 4), n: String(F.th.n || '').slice(0, 30) } : null, s: F.seen || 0 });
 
 /* ---- THẦN KHỈ 🐒 (19/12/2026 tối, chủ web): mỗi giờ hiện ra MỘT lần, ở một chỗ ngẫu nhiên (Home, Chùa, Chợ chung, Ngân hàng, Sàn đấu giá), mỗi lần KHI_MS = 15 phút, giờ hiện trong giờ cũng ngẫu nhiên (phút 0–44). Ai tìm thấy ông và dâng đủ hàng ông muốn (trứng gà, trứng vịt, sữa, một loại trái cây) thì được ƯỚC một điều và nhận quà hậu hĩnh. Mỗi lần chỉ KHI_SLOTS = 3 người đến sớm nhất (máy chủ giữ danh sách ở farm/khi, khoá #khi), mỗi người một lần mỗi lần hiện (F.kh = mã lần hiện). Tin làng báo khi ông giáng trần nhưng KHÔNG nói ông ở đâu. ---- */
 export const KHI_MS = 20 * MIN,   /* 19/12/2026 khuya (chủ web): Thần Khỉ thường ngồi 20 phút; phút hiện 0–39 để không lấn sang giờ sau */ KHI_SLOTS = 3, KHI_LV = 12;
@@ -2842,19 +2855,26 @@ export const xdNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * XD_X;
    do chủ web bật/tắt ở trang 🧧 Tết (adm 'tet'). Server đọc mỗi thao tác, trình duyệt nghe đường dẫn này; setTet() tính lại mọi mốc. Chưa có cấu hình hoặc on = 0 thì event tắt hẳn.
    Dữ liệu người chơi F.tet ghi kèm năm (y): sang năm khác tự làm lại từ đầu (điểm, lộc xuân, cá chép, xông đất). */
 export const TET_TT_X = 1.5;   // vía Thần Tài: 19h–22h VN mùng 10, bán nông sản +50%
-export let TET_ON = 0, TET_Y = 0, TET_NAME = '', TET_M1 = '', TET_T23 = '', TET_END = 0, TET_TAO0 = 0, TET_TAO1 = 0, TET_GT = 0, TET_XD1 = 0, TET_TT0 = 0, TET_TT1 = 0;
+export let TET_TITLE = '', TET_ID = '', TET_ON = 0, TET_Y = 0, TET_NAME = '', TET_M1 = '', TET_T23 = '', TET_END = 0, TET_TAO0 = 0, TET_TAO1 = 0, TET_GT = 0, TET_XD1 = 0, TET_TT0 = 0, TET_TT1 = 0;
 const tetDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 7 * HOUR : NaN; };   // 0h giờ VN của ngày đó
 export const canChi = y => ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'][((y % 10) + 10) % 10] + ' ' + ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'][((y % 12) + 12) % 12];
-export function tetCheck(c) { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23); if (!(m1 > 0) || !(t23 > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.'; if (t23 >= m1 || m1 - t23 > 10 * 24 * HOUR) return 'Ngày 23 tháng Chạp phải trước mùng 1 từ 6 đến 8 ngày.'; return ''; }
+/* 22/12/2026 (chủ web "sửa ngày cho đúng với hôm nay", "event diễn ra trong 2 tuần nay"): lịch tự đặt được, không buộc theo Tết âm: m1 = ngày xông đất, t23 = ngày thả cá, tt = ngày Thần Tài, end = ngày cuối, name = tên event.
+   Bỏ trống end/tt/name thì theo kiểu Tết âm như cũ (kết thúc mùng 10, tên can chi). Dữ liệu người chơi ghi theo mã event (ngày m1) nên đợt sau tự làm lại từ đầu. */
+const tetPlan = c => { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23), end = c && c.end ? tetDay(c.end) : m1 + 9 * 24 * HOUR, tt = c && c.tt ? tetDay(c.tt) : end; return { m1, t23, end, tt }; };
+export function tetCheck(c) {
+  const { m1, t23, end, tt } = tetPlan(c); if (![m1, t23, end, tt].every(x => x > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.';
+  if (t23 >= m1 || m1 - t23 > 10 * 24 * HOUR) return 'Ngày thả cá phải trước ngày xông đất từ 1 đến 10 ngày.';
+  if (m1 > end || tt > end || tt < t23 || end - t23 > 60 * 24 * HOUR) return 'Ngày xông đất và Thần Tài phải trước ngày kết thúc (event không quá 60 ngày).'; return '';
+}
 /* 22/12/2026 (chủ web "mở hết event cho a thử trước, a duyệt cái nào thì bật cho mọi người"): khi bật thật (on = 1) chỉ các phần có trong c.p mới mở cho cả làng; chạy thử thì chủ web thấy hết.
    c.p = chuỗi các mã cách nhau dấu phẩy; không có c.p = mở hết. */
-export const TET_PARTS = { mam: '🍊 Cây Tết + Mâm ngũ quả + Xếp hạng', ca: '🐟 Ông Táo + Táo quân', xong: '🚪 Xông đất', tt: '💰 Vía Thần Tài' };
+export const TET_PARTS = { mam: '🍊 Cây Tết + Mâm ngũ quả + Xếp hạng', ca: '🐟 Thả cá chép', xong: '🚪 Xông đất', tt: '💰 Vía Thần Tài' };
 export let TET_P = {};
 export const tetPart = (k, F) => tetTest(F) || (TET_ON === 1 && !!TET_P[k]);
 export function setTet(c) {
-  const ok = c && typeof c === 'object' && !tetCheck(c), m1 = ok ? tetDay(c.m1) : 0, t23 = ok ? tetDay(c.t23) : 0;
-  TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_P = Object.fromEntries((typeof (c && c.p) === 'string' ? c.p.split(',') : Object.keys(TET_PARTS)).filter(k => Object.hasOwn(TET_PARTS, k)).map(k => [k, 1])); TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? canChi(TET_Y) : '';
-  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? m1 + 10 * 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? m1 + 9 * 24 * HOUR + 19 * HOUR : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 3 * HOUR : 0;
+  const ok = c && typeof c === 'object' && !tetCheck(c), P = ok ? tetPlan(c) : { m1: 0, t23: 0, end: 0, tt: 0 }, m1 = P.m1, t23 = P.t23, name = ok ? String(c.name || '').replace(/[<>&"'`]/g, '').trim().slice(0, 30) : '';
+  TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_P = Object.fromEntries((typeof (c && c.p) === 'string' ? c.p.split(',') : Object.keys(TET_PARTS)).filter(k => Object.hasOwn(TET_PARTS, k)).map(k => [k, 1])); TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? (name ? name.replace(/^Hội /, '') : canChi(TET_Y)) : ''; TET_TITLE = ok ? (name || `Tết ${canChi(TET_Y)} ${TET_Y}`) : ''; TET_ID = TET_M1;
+  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? P.end + 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? P.tt + 19 * HOUR : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 3 * HOUR : 0;
 }
 export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
 /* 22/12/2026 (chủ web "cho a xem rảnh test luôn"): chế độ CHẠY THỬ on = 2: chỉ vườn có F.tth (server đặt cho chủ web) thấy event, và mở hết các mốc ngay (khỏi chờ tới ngày). Người khác như đang tắt.
@@ -2866,19 +2886,20 @@ export const taoOpen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.ca && 
 export const taoSeen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.ca && now >= TET_TAO0 && now < TET_END);   // báo cáo Táo quân xem được từ 23 tháng Chạp tới hết dịp
 export const xongOpen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.xong && now >= TET_GT && now < TET_XD1);
 export const thanTai = (now, F) => now != null && (tetTest(F) || (TET_ON === 1 && !!TET_P.tt && now >= TET_TT0 && now < TET_TT1));
-const tetSame = (F, test) => !!(F && F.tet && +F.tet.y === TET_Y && TET_Y && !!F.tet.t === test);
+const tetSame = (F, test) => !!(F && F.tet && F.tet.y === TET_ID && TET_ID && !!F.tet.t === test);
 export const tetMine = F => (tetSame(F, tetTest(F)) ? F.tet : {});   // dữ liệu Tết của năm đang chạy
 export const sellMul = (c, now, F) => (thanTai(now, F) && CROPS[c] ? TET_TT_X : 1);
 export const TET_CROPS = Object.keys(CROPS).filter(k => CROPS[k].tet);
 export const TET_START_SEEDS = 5, TET_MAM_SKIP = 500, TET_FISH0 = 1000, TET_XONG_MAX = 3, TET_XONG_LV = 5;
-const tetOf = (F, test = tetTest(F)) => { if (!tetSame(F, test)) F.tet = { y: TET_Y, ...(test ? { t: 1 } : {}) }; return F.tet; };
+const tetOf = (F, test = tetTest(F)) => { if (!tetSame(F, test)) F.tet = { y: TET_ID, ...(test ? { t: 1 } : {}) }; return F.tet; };
 /* hộp lộc (cá chép, xông đất) */
-export function tetLoc(F, rnd = Math.random) {
+export const CA_THE_TU = 4;   /* 22/12/2026 (chủ web "giảm thẻ xuống, lần 5 trở lên mới ra thẻ"): thả cá từ con thứ 5 (n = 4) mới ra thẻ */
+export function tetLoc(F, rnd = Math.random, noThe = false) {
   const r = rnd();
   if (r < 0.35) { const k = TET_CROPS[Math.floor(rnd() * TET_CROPS.length) % TET_CROPS.length]; F.inv[k] = (F.inv[k] || 0) + 3; return `3 ${CROPS[k].e} ${CROPS[k].n}`; }
   if (r < 0.55) { const k = giveRareSeed(F, rnd); return `1 hạt hiếm ${CROPS[k].e} ${CROPS[k].n} ✨`; }
-  if (r < 0.75) { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 5; return '5 🟤 Phù sa'; }
-  if (r < 0.9) { const g = 1000 + 100 * (F.lv || 1); F.gold += g; clampGold(F); return `${g} xu`; }
+  if (r < 0.75) { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 2; return '2 🟤 Phù sa'; }
+  if (r < 0.97 || noThe) { const g = 1000 + 100 * (F.lv || 1); F.gold += g; clampGold(F); return `${g} xu`; }
   F.inv[X2_KEY] = (F.inv[X2_KEY] || 0) + 1; return `1 ${THING[X2_KEY].e} ${THING[X2_KEY].n}`;
 }
 /* MÂM NGŨ QUẢ: mỗi mâm đòi 5 loại khác nhau (2 cây Tết + 3 cây thường đủ cấp; thiếu cây thường thì bù cây Tết); dâng đủ thì cộng điểm, mâm mới hiện ngay */
@@ -2906,16 +2927,47 @@ export function tetSkip(F, now, rnd = Math.random) {
   F.gold -= TET_MAM_SKIP; tetNewMam(F, rnd); return ok(`Đổi mâm khác: −${TET_MAM_SKIP} xu.`);
 }
 /* ÔNG TÁO CHẦU TRỜI: con cá chép đầu tiên miễn phí, con sau giá gấp đôi con trước (1.000, 2.000, 4.000…), không giới hạn; mỗi con = 1 hộp lộc */
-export const tetFishCost = n => (n <= 0 ? 0 : TET_FISH0 * Math.pow(2, n - 1));
+/* 22/12/2026 (chủ web "giảm giá 10 lượt thả cá, max 100k thôi, lần 10 trở đi vẫn 100k, quà cũng giảm theo"): bảng giá cố định, con đầu miễn phí */
+export const TET_FISH_GIA = [0, 1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 50000], TET_FISH_TOP = TET_FISH_GIA.length - 1;
+export const tetFishCost = n => TET_FISH_GIA[Math.max(0, Math.min(TET_FISH_TOP, Math.floor(+n) || 0))];
+/* 22/12/2026 (chủ web "tốn xu càng cao quà càng cao đi, random"): con cá trả xu (từ con thứ 2) mở HỘP THEO GIÁ; con đầu miễn phí vẫn hộp thường (tetLoc).
+   n = số thứ tự tính từ 0, cost = giá con đó. Trung bình phần quy ra xu (xu + trái) khoảng một nửa giá cá nên không đẻ ra tiền; phần còn lại là hạt hiếm, phù sa, thẻ, nâng đất. */
+export const caJackpot = n => Math.max(0.005, 0.04 * tetFishCost(n) / 100000);   // theo giá: con 50.000 là 2%   // tỉ lệ nâng 1 ô đất thêm 1 cấp
+export function tetLocCa(F, n, cost, rnd = Math.random) {
+  if (n <= 0 || cost <= 0) return tetLoc(F, rnd, true);
+  const r = rnd(), dat = caJackpot(n);
+  if (r < dat) {   // trúng lớn: nâng ô thấp cấp nhất thêm 1 cấp; đã kịch cấp hết thì đổi ra xu
+    F.dl = F.dl || {}; let j = -1; for (let i = 0; i < F.n; i++) if (soilLv(F, i) < SOIL_MAX && (j < 0 || soilLv(F, i) < soilLv(F, j))) j = i;
+    if (j >= 0) { F.dl[j] = soilLv(F, j) + 1; return `🌟 TRÚNG LỚN: ô đất số ${j + 1} được nâng lên cấp ${F.dl[j]}!`; }
+    F.gold += cost * 3; clampGold(F); return `🌟 TRÚNG LỚN: ${fm0(cost * 3)} xu`;
+  }
+  if (r < dat + 0.03) { F.gold += cost * 5; clampGold(F); return `💥 NỔ HŨ: ${fm0(cost * 5)} xu (gấp 5 giá cá)`; }
+  const p = (r - dat - 0.03) / (1 - dat - 0.03);   // phần còn lại chia theo tỉ lệ
+  if (p < 0.35) { const k = TET_CROPS[Math.floor(rnd() * TET_CROPS.length) % TET_CROPS.length], q = Math.max(3, Math.round(cost * 0.6 / CROPS[k].price)); F.inv[k] = (F.inv[k] || 0) + q; return `${fm0(q)} ${CROPS[k].e} ${CROPS[k].n}`; }
+  if (p < 0.55) { const q = Math.max(1, Math.min(50, Math.round(cost / 2000))), got = {}; for (let i = 0; i < q; i++) { const k = giveRareSeed(F, rnd); got[k] = (got[k] || 0) + 1; } return `${q} hạt hiếm (${Object.entries(got).map(([k, v]) => v + ' ' + CROPS[k].e + ' ' + CROPS[k].n).join(', ')}) ✨`; }
+  if (p < 0.72) { const q = Math.max(1, Math.min(200, Math.round(cost / 1000)));   /* 22/12/2026 (chủ web "phù sa ít lại đi") */ F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + q; return `${q} 🟤 Phù sa`; }
+  if (p < 0.97 || n < CA_THE_TU) { const g = Math.round(cost * (0.3 + rnd() * 1.2)); F.gold += g; clampGold(F); return `${fm0(g)} xu`; }
+  const q = Math.max(1, Math.min(30, Math.round(cost / 10000))); F.inv[X2_KEY] = (F.inv[X2_KEY] || 0) + q; return `${q} ${THING[X2_KEY].e} ${THING[X2_KEY].n}`;
+}
+/* 22/12/2026 (chủ web "bùa đập ô đất thả cá cho đi" … "bùa 6 8% bùa 3 15%", +10% 5%; chọn "con 50k, cá rẻ ít hơn"): ngoài hộp lộc, mỗi con cá có thể KÈM 1 lá bùa may mắn.
+   Con đắt nhất (50.000): +3% 35%, +6% 18%, +10% 12%, còn lại không ra. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
+   Bùa này không bán lại cho cửa hàng được (tránh đổi cá rẻ ra xu). */
+export const CA_BUA_TL = { may1: 0.35, may2: 0.18, may3: 0.12 };   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
+export const caBuaHeSo = n => Math.max(TET_FISH_GIA[1], tetFishCost(n)) / TET_FISH_GIA[TET_FISH_TOP];
+export function caBua(F, n, rnd = Math.random) {
+  const h = caBuaHeSo(n), r = rnd(); let c = 0;
+  for (const [k, w] of Object.entries(CA_BUA_TL)) { c += w * h; if (r < c) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; return `1 ${ITEMS[k].e} ${ITEMS[k].n}`; } }
+  return '';
+}
 export function tetFish(F, now, rnd = Math.random) {
-  if (!taoOpen(now, F)) return no(`Chỉ thả cá chép trong ngày 23 tháng Chạp${TET_TAO0 ? ` (${tetDateTxt(TET_TAO0)}, giờ VN)` : ''}.`); const T = tetOf(F), n = Math.floor(+T.c) || 0, cost = tetFishCost(n);
+  if (!taoOpen(now, F)) return no(`Chỉ thả cá chép trong ngày thả cá${TET_TAO0 ? ` (${tetDateTxt(TET_TAO0)}, giờ VN)` : ''}.`); const T = tetOf(F), n = Math.floor(+T.c) || 0, cost = tetFishCost(n);
   if (F.gold < cost) return no(`Con cá chép thứ ${n + 1} giá ${fm0(cost)} xu, bạn chưa đủ.`);
-  F.gold -= cost; T.c = n + 1; const got = tetLoc(F, rnd);
-  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'} tiễn Ông Táo về trời. Ông Táo ban lộc: ${got}. Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`);
+  F.gold -= cost; T.c = n + 1; const got = tetLocCa(F, n, cost, rnd), bua = caBua(F, n, rnd);
+  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`);
 }
 /* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
 export function tetXong(M, V, mid, now, rnd = Math.random) {
-  if (!xongOpen(now, M)) return no(`Chỉ xông đất trong ngày mùng 1 Tết${TET_GT ? ` (${tetDateTxt(TET_GT)}, giờ VN)` : ''}.`); if (tetTest(M)) {   /* 22/12/2026 (chủ web "đảm bảo chỉ mình a thấy"): xông thử KHÔNG đụng tới vườn kia (không quà, không nhật ký) */
+  if (!xongOpen(now, M)) return no(`Chỉ xông đất trong ngày xông đất${TET_GT ? ` (${tetDateTxt(TET_GT)}, giờ VN)` : ''}.`); if (tetTest(M)) {   /* 22/12/2026 (chủ web "đảm bảo chỉ mình a thấy"): xông thử KHÔNG đụng tới vườn kia (không quà, không nhật ký) */
     const T = tetOf(M); if ((Math.floor(+T.x) || 0) >= TET_XONG_MAX) return no(`Bạn đã xông đất đủ ${TET_XONG_MAX} vườn.`); T.x = (Math.floor(+T.x) || 0) + 1;
     return ok(`🧪 Xông thử vườn ${V.name || ''}: bạn được lộc ${tetLoc(M, rnd)}. Vườn kia không bị gì (khi bật thật thì cả hai cùng được).`);
   }
@@ -2966,3 +3018,9 @@ export function phaoQua(F, now, rnd = Math.random) {
 }
 /* đang chạy thử: không đem cây Tết ra chợ, rao mua, tặng, trồng giúp (người khác sẽ thấy) */
 export const tetKin = args => TET_ON === 2 && (args || []).some(x => typeof x === 'string' && CROPS[x] && CROPS[x].tet);
+
+/* 22/12/2026 (chủ web "thông báo dễ đọc hơn, mỗi món xuống hàng 1 cái chứ để 1 nùi khó đọc"): tách câu thông báo thành từng dòng: mỗi câu một dòng, danh sách đồ mỗi món một dòng. Chỉ đổi cách hiện, giữ nguyên thẻ HTML. */
+export function toastLines(m) {
+  const ITEM = '(?:\\d[\\d.]*\\s*(?:hạt |trái )?)?\\p{Extended_Pictographic}', list = new RegExp(`,\\s+(?=${ITEM}|\\d[\\d.]* (?:xu|hạt)\\b)`, 'gu'), head = new RegExp(`(:|Nhặt thêm|Nhặt được|NHẶT ĐƯỢC)\\s+(?=(?:${ITEM}|\\d[\\d.]* xu)[^.!?]*,\\s+(?:\\d|\\p{Extended_Pictographic}))`, 'gu');
+  return String(m == null ? '' : m).split(/(<[^>]*>)/).map((x, i) => (i % 2 ? x : x.replace(/(hạt hiếm) \(([^()]*)\)/g, '$1: $2').replace(/(hạt hiếm): (?=\d)/g, '$1:\n').replace(head, '$1\n').replace(list, '\n').replace(/([.!?…])\s+(?=\S)(?!\p{Extended_Pictographic}\uFE0F?\s*$)/gu, '$1\n').replace(/\n/g, '<br>'))).join('');
+}
