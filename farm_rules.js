@@ -3038,3 +3038,38 @@ export function toastLines(m) {
   const ITEM = '(?:\\d[\\d.]*\\s*(?:hạt |trái )?)?\\p{Extended_Pictographic}', list = new RegExp(`,\\s+(?=${ITEM}|\\d[\\d.]* (?:xu|hạt)\\b)`, 'gu'), head = new RegExp(`(:|Nhặt thêm|Nhặt được|NHẶT ĐƯỢC)\\s+(?=(?:${ITEM}|\\d[\\d.]* xu)[^.!?]*,\\s+(?:\\d|\\p{Extended_Pictographic}))`, 'gu');
   return String(m == null ? '' : m).split(/(<[^>]*>)/).map((x, i) => (i % 2 ? x : x.replace(/(hạt hiếm) \(([^()]*)\)/g, '$1: $2').replace(/(hạt hiếm): (?=\d)/g, '$1:\n').replace(head, '$1\n').replace(list, '\n').replace(/([.!?…])\s+(?=\S)(?!\p{Extended_Pictographic}\uFE0F?\s*$)/gu, '$1\n').replace(/\n/g, '<br>'))).join('');
 }
+
+/* ---- SÒNG BẦU CUA CỦA BÁC BA (22/12/2026, chủ web "mở quầy bầu cua của bác ba, ai chơi giờ nào cũng được, bác ba làm cái, có đếm ngược, thêm mấy câu chăm chọc khi thua") ----
+   Mỗi ván BN_MS, BN_LOCK cuối ván úp bát không đặt nữa. Tiền trừ NGAY lúc đặt. Xúc xắc do máy chủ sinh từ hạt giống bí mật + số ván (không ai biết trước, không chỉnh được theo người).
+   Ăn thua như sòng người chơi: ra 1 viên ăn bằng, 2 ăn gấp 2, 3 ăn gấp 3; nhà cái lợi khoảng 8% nên chơi lâu thì mất xu (không đẻ ra tiền). */
+export const BN_MS = 40000, BN_LOCK = 3000, BN_MIN = 100, BN_MAX = 100000, BN_PICK = 3;
+export const bnRound = now => Math.floor(now / BN_MS);
+export const bnLeft = now => BN_MS - (now % BN_MS);
+export const BN_CHOC = ['Bác Ba rung đùi: "Tiền này bác mua rượu dừa nhé, cảm ơn cháu!"', 'Bác Ba cười ha hả: "Đặt vậy mà cũng đòi giàu? Về trồng cà rốt đi!"', 'Bác Ba nhét xu vào túi, huýt sáo: "Nữa không? Túi bác còn rộng lắm."', 'Bác Ba gật gù: "Cháu chơi hay đấy, hay cho bác."', 'Bác Ba vỗ vai: "Thua keo này ta bày keo khác... để bác ăn tiếp."', 'Bác Ba nháy mắt: "Con đó hồi nãy còn hỏi thăm cháu, mà nó không ra."', 'Bác Ba thở dài giả bộ: "Tội quá, thôi bác ăn giùm cho."', 'Bác Ba gõ bát cốc cốc: "Xúc xắc nhà bác nó thương bác hơn."', 'Bác Ba: "Ví cháu nhẹ đi rồi, đi đứng cho thoải mái."', 'Bác Ba: "Đừng buồn, nhờ cháu mà tối nay bác có mồi nhậu."', 'Bác Ba: "Tổ tiên mách con nào mà sai bét vậy cháu?"', 'Bác Ba cười rung râu: "Bác nhắm mắt lắc cũng thắng cháu!"'];
+export const BN_KHEN = ['Bác Ba xị mặt: "Ăn may thôi, ván sau biết tay bác!"', 'Bác Ba đếm xu tiếc rẻ: "Cầm đi, rồi nhớ quay lại trả bác."', 'Bác Ba lẩm bẩm: "Chắc nãy bác lắc hơi nhẹ tay..."'];
+export function bnBet(F, sym, bet, now) {
+  sym = Math.floor(+sym); bet = Math.floor(+bet); const r = bnRound(now);
+  if (!(sym >= 0 && sym < 6)) return no('Con này không có trên bàn.');
+  if (F.bn && F.bn.r !== r) return no('Ván trước chưa mở xong, đợi một chút nhé.');
+  if (bnLeft(now) <= BN_LOCK) return no('🔒 Bác Ba úp bát rồi, đợi ván sau nhé.');
+  const u = F.bn ? F.bn.u : bet;
+  if (!(u >= BN_MIN && u <= BN_MAX)) return no(`Mức cược từ ${BN_MIN.toLocaleString('vi-VN')} đến ${BN_MAX.toLocaleString('vi-VN')} xu.`);
+  if (F.bn && F.bn.s.length >= BN_PICK) return no(`Mỗi ván đặt tối đa ${BN_PICK} lần. Muốn đổi thì bấm Bỏ cược.`);
+  if (F.gold < u) return no(`Đặt 1 lần tốn ${u.toLocaleString('vi-VN')} xu, bạn chưa đủ.`);
+  F.gold -= u; F.bn = { r, u, s: (F.bn ? F.bn.s : '') + sym };
+  return ok(`Đặt ${u.toLocaleString('vi-VN')} xu vào ${BC_SYM[sym][0]} ${BC_SYM[sym][1]}.`);
+}
+export function bnClear(F, now) {
+  if (!F.bn) return no('Bạn chưa đặt gì.');
+  if (F.bn.r !== bnRound(now) || bnLeft(now) <= BN_LOCK) return no('🔒 Bác Ba úp bát rồi, không rút được nữa.');
+  const t = F.bn.u * F.bn.s.length; F.gold += t; delete F.bn; clampGold(F); return ok(`Đã rút cược, trả lại ${t.toLocaleString('vi-VN')} xu.`);
+}
+/* mở bát cho ván đã đặt: dice = chuỗi 3 chữ số 0–5 của đúng ván đó */
+export function bnSettle(F, dice, now, rnd = Math.random) {
+  const b = F.bn; if (!b || b.r >= bnRound(now)) return null;
+  const d = String(dice).split('').map(Number); let ve = 0; for (const s of String(b.s).split('').map(Number)) { const k = d.filter(x => x === s).length; if (k) ve += b.u * (1 + k); }
+  const net = ve - b.u * b.s.length; F.gold += ve; clampGold(F); delete F.bn;
+  const cau = net < 0 ? BN_CHOC[Math.floor(rnd() * BN_CHOC.length) % BN_CHOC.length] : net > 0 ? BN_KHEN[Math.floor(rnd() * BN_KHEN.length) % BN_KHEN.length] : 'Bác Ba nhún vai: "Huề, coi như chơi cho vui."';
+  F.bnl = { r: b.r, d: String(dice), net, s: b.s, u: b.u, c: cau };
+  return `🎲 Mở bát: ${bcDice(dice)}. ${net < 0 ? `Bạn thua ${(-net).toLocaleString('vi-VN')} xu.` : net > 0 ? `Bạn ăn ${net.toLocaleString('vi-VN')} xu!` : 'Huề vốn.'} ${cau}`;
+}
