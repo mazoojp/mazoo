@@ -40,9 +40,9 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   rose: { n: 'Hồng nhung Hoàng gia', e: '🌹', lv: 35, seed: 3040, grow: 24 * HOUR, y: 20, price: 760, xp: 395 },   /* chủ web "cân bằng với đồ cũ, trái cây tăng 1 ít": giá quả nhỉnh hơn Kiwi (710) một bậc */
   truffle: { n: 'Nấm Truffle trắng', e: '🍄', lv: 39, seed: 3280, grow: 24 * HOUR, y: 21, price: 820, xp: 430 },
   /* 22/12/2026 (chủ web "event Tết", chọn "Cây Tết: bán giá cao + dâng mâm"): 3 CÂY TẾT (tet: 1) cấp 1, chỉ TRỒNG được trong dịp Tết (tetOpen); không tặng khi lên cấp, không vào đơn VIP, khỉ, người máy. Lãi mỗi giờ cao hơn cây thường cùng thời gian. */
-  mai: { n: 'Hoa mai', e: '🌼', lv: 1, seed: 60, grow: 1 * HOUR, y: 5, price: 60, xp: 6, tet: 1 },
-  dao: { n: 'Hoa đào', e: '🌸', lv: 1, seed: 220, grow: 4 * HOUR, y: 6, price: 220, xp: 24, tet: 1 },
-  quat: { n: 'Cây quất', e: '🪴', lv: 1, seed: 380, grow: 8 * HOUR, y: 8, price: 380, xp: 48, tet: 1 },
+  mai: { n: 'Hoa mai', e: '🌼', lv: 1, seed: 60, grow: 1 * HOUR, y: 5, price: 60, xp: 6, tet: 1, noMk: true },
+  dao: { n: 'Hoa đào', e: '🌸', lv: 1, seed: 220, grow: 4 * HOUR, y: 6, price: 220, xp: 24, tet: 1, noMk: true },
+  quat: { n: 'Cây quất', e: '🪴', lv: 1, seed: 380, grow: 8 * HOUR, y: 8, price: 380, xp: 48, tet: 1, noMk: true },   /* 22/12/2026 (chủ web "cây của event không giao dịch được"): không rao bán, rao mua, đổi, tặng, trồng giúp */
 };
 export const SIDE_CROPS = Object.keys(CROPS).filter(k => CROPS[k].side);   // cây phụ: chỉ có ở xe hạt giống
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
@@ -1034,6 +1034,7 @@ export function canHelpPlant(V, M, i, c, now) {
 }
 /* Khách trồng giúp: trừ tiền hạt ở ví khách. Trả hp (yêu cầu ghi vào vườn chủ, chủ vườn tự gieo khi online) và nhật ký. */
 export function helpPlant(V, M, i, c, myId, now) {
+  if (CROPS[c] && CROPS[c].tet) return no('Cây của sự kiện chỉ tự trồng ở vườn mình, không trồng giúp được.');
   const why = canHelpPlant(V, M, i, c, now); if (why) return no(why); const C = CROPS[c], d = dayOf(now);
   if (!M.hd || M.hd.d !== d) M.hd = { d, n: 0, o: {} }; M.hd.n++; M.hd.o[V.id] = (M.hd.o[V.id] || 0) + 1; M.inv[c] -= 1; if (M.inv[c] <= 0) delete M.inv[c]; addXp(M, 1);
   const key = 'h' + now.toString(36) + myId.slice(-3), entry = { k: 'help', by: myId, bn: M.name, c, i, n: 1, u: 1, t: now };
@@ -2165,7 +2166,7 @@ export function sendGift(F, c, q, now = Date.now()) {
   { const j = jailNo(F, Date.now()); if (j) return no(j); }
   q = Math.floor(+q); if (!(q >= 1)) return no('Nhập số lượng.');
   if (c === 'gold') { if (F.gold < q) return no('Không đủ xu để tặng.'); const w = moveOut(F, q, now); if (w) return no(w); spend(F, q); return ok(`Đã gửi ${q} xu.`, { c, q }); }
-  if (!THING[c]) return no('Chọn món để tặng.'); if (THING[c].noMk) return no(`${THING[c].n} là quà riêng, không tặng lại được.`); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); if (THING[c].nt) return no(`${THING[c].n} không tặng được, phải tự nhặt.`); if (THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
+  if (!THING[c]) return no('Chọn món để tặng.'); if (THING[c].noMk) return no(THING[c].tet ? `${THING[c].n} là cây của sự kiện, không tặng được.` : `${THING[c].n} là quà riêng, không tặng lại được.`); if (c === 'statue') return no('🗿 Tượng không tặng được, chỉ rao bán ở Chợ hoặc trả lại cho người bị trộm.'); if (THING[c].vip) return no('Vật phẩm đặc biệt không tặng được, muốn nhượng lại thì rao bán ở Chợ.'); if (THING[c].nt) return no(`${THING[c].n} không tặng được, phải tự nhặt.`); if (THING[c].old) return no(`${THING[c].n} là cây đã bỏ, chỉ bán được cho thị trấn.`); const have = F.inv[c] || 0; if (q > have) return no(`Bạn chỉ có ${have} ${THING[c].n}.`); { const w = moveOut(F, q * thiGia(c), now); if (w) return no(w); }
   F.inv[c] = have - q; if (F.inv[c] <= 0) delete F.inv[c]; return ok(`Đã gửi ${q} ${THING[c].n}.`, { c, q });
 }
 export function takeGifts(F) {
