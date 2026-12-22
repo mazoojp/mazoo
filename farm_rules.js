@@ -3050,7 +3050,9 @@ export const BN_KHEN = ['Bác Ba xị mặt: "Ăn may thôi, ván sau biết tay
 /* 22/12/2026 (chủ web "ai thua sòng bác ba từ 50k đến 100k thì đăng tin bác ba chọc quê vào chat"): thua một ván từ BN_BEU_TU xu (kể cả hơn 100k) thì Bác Ba nhắn vào khung chat chung */
 export const BN_BEU_TU = 50000;
 export const BN_BEU = ['Cả làng ơi, {n} vừa cúng cho bác {x} xu! Cảm ơn cháu nha 🤣', '{n} thua bác {x} xu rồi nè bà con, ai cho nó mượn cái quần không?', 'Tối nay bác khao rượu dừa, {n} trả tiền: {x} xu 🍶', '{n} đặt mạnh tay lắm, mất {x} xu mà mặt vẫn tỉnh bơ 😏', 'Loa loa! {n} vừa rơi {x} xu vào túi Bác Ba, nhặt không kịp!', '{n} ơi, {x} xu đó bác giữ giùm, giữ luôn nha 😂', 'Bác Ba xin vinh danh nhà tài trợ {n} với {x} xu 👏', '{n} thua {x} xu, từ mai bác thấy chắc đi trồng cà rốt lại 🥕'];
-export const bnBeu = (name, mat, rnd = Math.random) => BN_BEU[Math.floor(rnd() * BN_BEU.length) % BN_BEU.length].replace('{n}', String(name || 'Người lạ').slice(0, 20)).replace('{x}', Math.floor(mat).toLocaleString('vi-VN'));
+/* 22/12/2026 (chủ web "người chơi thắng lớn cũng vào khung chat"): ăn lời từ BN_BEU_TU xu một ván thì Bác Ba than trong chat */
+export const BN_THAN = ['Trời ơi {n} hốt của bác {x} xu, bác phải bán con bò rồi 😭', 'Cả làng ra xem: {n} vừa ăn bác {x} xu, chắc đi cúng ông Địa về!', '{n} ăn {x} xu rồi tính chạy hả? Ngồi lại chơi ván nữa cho bác gỡ 😤', 'Bác Ba xin chia buồn với ví của bác: {n} lấy mất {x} xu 💸', '{n} hên quá trời, {x} xu! Bữa nay khao cả làng đi cháu 🎉', 'Bác lắc kiểu gì mà {n} hốt {x} xu vậy nè, chắc phải đổi cái bát 🥲'];
+export const bnBeu = (name, mat, rnd = Math.random, ds = BN_BEU) => ds[Math.floor(rnd() * ds.length) % ds.length].replace('{n}', String(name || 'Người lạ').slice(0, 20)).replace('{x}', Math.floor(mat).toLocaleString('vi-VN'));
 export function bnBet(F, sym, bet, now) {
   sym = Math.floor(+sym); bet = Math.floor(+bet); const r = bnRound(now);
   if (!(sym >= 0 && sym < 6)) return no('Con này không có trên bàn.');
