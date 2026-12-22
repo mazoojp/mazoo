@@ -450,6 +450,7 @@ function boot3() {
   thuCu(); B.watch('farm/xuong', v => { XUONG = v || {}; if (view === 'mk' || view === 'fac' || view === 'home' || view === 'shop') render(); });
   tqLoad();
   B.watch('farm/tin', v => { const moi = TIN && v && v.t !== TIN.t; TIN = v || null; if (moi) tinMo = null; if (view === 'home') render(); });
+  B.watch('farm/bn', v => { BNLS = (v && v.h) || {}; if (view === 'mk' && mkStall === 'cb' && cbSub === 'bc') render(); });   /* 22/12/2026: lịch sử sòng Bác Ba */
   B.watch('farm/ev/tet', v => { tetCfg = v; R.setTet(v); if (ready) render(); });   /* 22/12/2026: cấu hình event Tết (bật/tắt, ngày) */
   B.watch('farm/rank', v => { rank = v || {}; sweepStolenStatues(); vfNews(); if (pid && rank[pid] && rank[pid].lk) myLk = { ...rank[pid].lk }; giftCheck(); if (['rank', 'near', 'home', 'mk'].includes(view)) render(); });
   render(); chatInit();
@@ -1257,7 +1258,7 @@ function songHead(g, rid, s, open, extra) { const n = Object.values(s.p || {}).f
   return `<h2 data-a="songfold" data-k="${g}:${esc(rid)}" style="cursor:pointer;margin-bottom:${open ? 6 : 0}px">${open ? '▾' : '▸'} ${g === 'bc' ? '🎲' : '🃏'} Sòng ${esc(s.hn || rid)} · ${fm(s.bet)} xu/ván <span class="note" style="font-weight:400">· ${n} người${s.g ? ' · đang chia bài' : ''}${!open && l ? ` · ván trước ${g === 'bc' ? R.bcDice(l.d) : 'cái ' + xdKind(R.xdFinal(l.d))}` : ''}${extra || ''}</span></h2>`; }
 function bcLast(s) { const l = s.l; if (!l || !l.d) return ''; const rs = Object.entries(l.r || {}).map(([id, n]) => `${esc((s.p && s.p[id] && s.p[id].n) || id)} <b style="color:${n > 0 ? '#1e8e3e' : '#c0392b'}">${n > 0 ? '+' : ''}${fm(n)}</b>`).join(' · '); return `<p style="margin:6px 0 2px">Ván ${fm(l.k)}: <span style="font-size:26px">${R.bcDice(l.d)}</span> <span class="note">${clk(l.t)}</span></p>${rs ? `<p class="note" style="margin:0">${rs}</p>` : ''}`; }
 /* 22/12/2026: SÒNG BÁC BA (bầu cua mở 24/24, máy chủ làm cái) */
-let BNHS = [], bnBet0 = '100', bnSeen = 0, bnBusy = false;
+let BNLS = {}, BNHS = [], bnBet0 = '100', bnSeen = 0, bnBusy = false;
 function bnCardHtml() {
   if (!WURL) return '';
   const t = srvNow(), r = R.bnRound(t), left = R.bnLeft(t), lock = left <= R.BN_LOCK, b = F.bn && F.bn.r === r ? F.bn : null, l = F.bnl;
@@ -1268,8 +1269,14 @@ function bnCardHtml() {
   <div style="display:flex;flex-wrap:wrap;gap:6px">${nut}</div>
   ${b ? `<p style="margin:6px 0 0">Đang đặt: <b>${R.bcPickTxt(b.s)}</b> · tổng <b>${fm(b.u * b.s.length)} xu</b> ${lock ? '' : '<button data-a="bnclear" style="width:auto">Bỏ cược</button>'}</p>` : '<p class="note" style="margin:6px 0 0">Chạm con muốn đặt (tối đa 3 lần mỗi ván). Tiền trừ ngay khi đặt, ăn thì trả lại cả vốn lẫn lời.</p>'}
   ${l ? `<div style="margin-top:8px;padding:8px;border-radius:10px;border:1px dashed var(--line)">Ván vừa rồi: <b style="font-size:20px">${R.bcDice(l.d)}</b> · ${l.net < 0 ? `<b style="color:#c0392b">thua ${fm(-l.net)} xu</b>` : l.net > 0 ? `<b style="color:#2f9e44">ăn ${fm(l.net)} xu</b>` : '<b>huề</b>'}<br><span class="note">🗣️ ${esc(l.c)}</span></div>` : ''}
+  ${bnLsHtml()}
   ${BNHS.length ? `<p class="note" style="margin:6px 0 0">5 ván gần nhất: ${BNHS.map(x => R.bcDice(x.d)).join(' | ')}</p>` : ''}
   <p class="note" style="margin:4px 0 0">Ra 1 viên ăn bằng tiền đặt, 2 viên ăn gấp 2, 3 viên ăn gấp 3, không ra thì mất. Cược ${fm(R.BN_MIN)}–${fm(R.BN_MAX)} xu mỗi lần. Máy chủ lắc ngẫu nhiên, Bác Ba không chỉnh được.</p></div>`;
+}
+function bnLsHtml() {
+  const ks = Object.keys(BNLS || {}).sort((a, b) => +b.slice(1) - +a.slice(1)).slice(0, 3); if (!ks.length) return '';
+  return `<div style="margin-top:8px"><b>📜 Ai thắng ai thua (3 ván gần nhất)</b>${ks.map(k => { const ds = Object.entries(BNLS[k] || {}).filter(([, x]) => x).sort((a, b) => b[1].net - a[1].net); if (!ds.length) return ''; const gio = new Date((+k.slice(1) + 1) * R.BN_MS + 7 * 3600e3).toISOString().slice(11, 19);
+    return `<div style="margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:10px"><div class="note">${gio} · ${R.bcDice(ds[0][1].d)}</div>${ds.map(([id, x]) => `<div class="rk ${id === pid ? 'me' : ''}"><span style="flex:1">${esc(x.n)} <span class="note">${R.bcPickTxt(x.s)} × ${fm(x.u)}</span></span><b style="color:${x.net > 0 ? '#2f9e44' : x.net < 0 ? '#c0392b' : 'inherit'}">${x.net > 0 ? '+' : ''}${fm(x.net)}</b></div>`).join('')}</div>`; }).join('')}</div>`;
 }
 function bnCdTxt(t) { const s = Math.ceil(R.bnLeft(t) / 1000); return R.bnLeft(t) <= R.BN_LOCK ? `🔒 Bác Ba úp bát... <b>${s}s</b>` : `⏳ Còn <b style="font-size:22px">${s}s</b> nữa mở bát`; }
 window.__bnb = v => { bnBet0 = v; };
