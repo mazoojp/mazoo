@@ -2933,8 +2933,9 @@ export const tetFishCost = n => TET_FISH_GIA[Math.max(0, Math.min(TET_FISH_TOP, 
 /* 22/12/2026 (chủ web "tốn xu càng cao quà càng cao đi, random"): con cá trả xu (từ con thứ 2) mở HỘP THEO GIÁ; con đầu miễn phí vẫn hộp thường (tetLoc).
    n = số thứ tự tính từ 0, cost = giá con đó. Trung bình phần quy ra xu (xu + trái) khoảng một nửa giá cá nên không đẻ ra tiền; phần còn lại là hạt hiếm, phù sa, thẻ, nâng đất. */
 export const caJackpot = n => Math.max(0.005, 0.04 * tetFishCost(n) / 100000);   // theo giá: con 50.000 là 2%   // tỉ lệ nâng 1 ô đất thêm 1 cấp
-export function tetLocCa(F, n, cost, rnd = Math.random) {
+export function tetLocCa(F, n, cost, rnd = Math.random, ep = false) {
   if (n <= 0 || cost <= 0) return tetLoc(F, rnd, true);
+  if (ep) { F.gold += cost * 5; clampGold(F); return `💥 NỔ HŨ: ${fm0(cost * 5)} xu (gấp 5 giá cá)`; }
   const r = rnd(), dat = caJackpot(n);
   if (r < dat) {   // trúng lớn: nâng ô thấp cấp nhất thêm 1 cấp; đã kịch cấp hết thì đổi ra xu
     F.dl = F.dl || {}; let j = -1; for (let i = 0; i < F.n; i++) if (soilLv(F, i) < SOIL_MAX && (j < 0 || soilLv(F, i) < soilLv(F, j))) j = i;
@@ -2949,20 +2950,22 @@ export function tetLocCa(F, n, cost, rnd = Math.random) {
   if (p < 0.97 || n < CA_THE_TU) { const g = Math.round(cost * (0.3 + rnd() * 1.2)); F.gold += g; clampGold(F); return `${fm0(g)} xu`; }
   const q = Math.max(1, Math.min(30, Math.round(cost / 10000))); F.inv[X2_KEY] = (F.inv[X2_KEY] || 0) + q; return `${q} ${THING[X2_KEY].e} ${THING[X2_KEY].n}`;
 }
-/* 22/12/2026 (chủ web "bùa đập ô đất thả cá cho đi" … "bùa 6 8% bùa 3 15%", +10% 5%; chọn "con 50k, cá rẻ ít hơn"): ngoài hộp lộc, mỗi con cá có thể KÈM 1 lá bùa may mắn.
-   Con đắt nhất (50.000): +3% 35%, +6% 18%, +10% 12%, còn lại không ra. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
+/* 22/12/2026 (chủ web "bùa đập ô đất thả cá cho đi" … "bùa 6 8% bùa 3 15%", +10% 5%; chọn "con 50k, cá rẻ ít hơn"): ngoài hộp lộc, mỗi con cá có thể KÈM bùa may mắn (mỗi loại tối đa 1 lá).
+   Con đắt nhất (50.000): +3% 70%, +6% 36%, +10% 24%. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
    Bùa này không bán lại cho cửa hàng được (tránh đổi cá rẻ ra xu). */
-export const CA_BUA_TL = { may1: 0.35, may2: 0.18, may3: 0.12 };   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
+export const CA_BUA_TL = { may1: 0.70, may2: 0.36, may3: 0.24 };   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
 export const caBuaHeSo = n => Math.max(TET_FISH_GIA[1], tetFishCost(n)) / TET_FISH_GIA[TET_FISH_TOP];
 export function caBua(F, n, rnd = Math.random) {
-  const h = caBuaHeSo(n), r = rnd(); let c = 0;
-  for (const [k, w] of Object.entries(CA_BUA_TL)) { c += w * h; if (r < c) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; return `1 ${ITEMS[k].e} ${ITEMS[k].n}`; } }
-  return '';
+  const h = caBuaHeSo(n), got = [];   /* 22/12/2026 (chủ web "tăng tỉ lệ rớt bùa lên gấp 2 lần"): gấp đôi là quá 100% nên mỗi loại quay riêng, một con cá có thể ra hơn 1 lá */
+  for (const [k, w] of Object.entries(CA_BUA_TL)) if (rnd() < w * h) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; got.push(`1 ${ITEMS[k].e} ${ITEMS[k].n}`); }
+  return got.join(', ');
 }
 export function tetFish(F, now, rnd = Math.random) {
   if (!taoOpen(now, F)) return no(`Chỉ thả cá chép trong ngày thả cá${TET_TAO0 ? ` (${tetDateTxt(TET_TAO0)}, giờ VN)` : ''}.`); const T = tetOf(F), n = Math.floor(+T.c) || 0, cost = tetFishCost(n);
   if (F.gold < cost) return no(`Con cá chép thứ ${n + 1} giá ${fm0(cost)} xu, bạn chưa đủ.`);
-  F.gold -= cost; T.c = n + 1; const got = tetLocCa(F, n, cost, rnd), bua = caBua(F, n, rnd);
+  F.gold -= cost; T.c = n + 1;
+  /* 22/12/2026 (chủ web "bảo đảm 1 người chơi từ thả lần 1 tới lần 5 có nổ hũ 1 lần"): chưa nổ lần nào thì trong con 2–5 chắc chắn có 1 con nổ, rơi ngẫu nhiên đều (con 1 miễn phí nên không tính được gấp 5) */
+  const ep = !T.h && n >= 1 && n <= 4 && rnd() < 1 / (5 - n), got = tetLocCa(F, n, cost, rnd, ep), bua = caBua(F, n, rnd); if (got.startsWith('💥')) T.h = 1;
   return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`);
 }
 /* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
