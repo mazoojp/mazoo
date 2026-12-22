@@ -39,6 +39,10 @@ export const CROPS = {   // lãi mỗi giờ mỗi ô xấp xỉ 36 xu cho mọi
   /* 21/12/2026 (chủ web: "cây mới mở cấp 35 và 39, 2 loại em tự chọn tên nghe sang 1 xíu, lên cấp nhận được 3 hạt giống"): cây chính tuyến nên lên cấp tặng LV_SEEDS = 3 hạt. Chín 24 giờ (không kéo quá 1 ngày), tăng số quả thay giờ; lời/giờ/ô ≈ 613 (cấp 35) và 708 (cấp 39), tiếp đà Kiwi 556. Biểu tượng cũ để Safari hiện được. */
   rose: { n: 'Hồng nhung Hoàng gia', e: '🌹', lv: 35, seed: 3040, grow: 24 * HOUR, y: 20, price: 760, xp: 395 },   /* chủ web "cân bằng với đồ cũ, trái cây tăng 1 ít": giá quả nhỉnh hơn Kiwi (710) một bậc */
   truffle: { n: 'Nấm Truffle trắng', e: '🍄', lv: 39, seed: 3280, grow: 24 * HOUR, y: 21, price: 820, xp: 430 },
+  /* 22/12/2026 (chủ web "event Tết", chọn "Cây Tết: bán giá cao + dâng mâm"): 3 CÂY TẾT (tet: 1) cấp 1, chỉ TRỒNG được trong dịp Tết (tetOpen); không tặng khi lên cấp, không vào đơn VIP, khỉ, người máy. Lãi mỗi giờ cao hơn cây thường cùng thời gian. */
+  mai: { n: 'Hoa mai', e: '🌼', lv: 1, seed: 60, grow: 1 * HOUR, y: 5, price: 60, xp: 6, tet: 1 },
+  dao: { n: 'Hoa đào', e: '🌸', lv: 1, seed: 220, grow: 4 * HOUR, y: 6, price: 220, xp: 24, tet: 1 },
+  quat: { n: 'Cây quất', e: '🪴', lv: 1, seed: 380, grow: 8 * HOUR, y: 8, price: 380, xp: 48, tet: 1 },
 };
 export const SIDE_CROPS = Object.keys(CROPS).filter(k => CROPS[k].side);   // cây phụ: chỉ có ở xe hạt giống
 /* cây đã bỏ (18/12/2026): chỉ để ĐỔI đồ cũ (kho, ô đang trồng, tin rao) thành nguyên liệu rơi của chính cây đó theo giá (retireCrops) */
@@ -122,7 +126,8 @@ export const FERT = {   // 17/12/2026 (chủ web): LÀM LẠI PHẦN PHÂN. Khô
   speed: { n: 'Phân tăng tốc I', e: '💨', lv: 3, price: 50, cut: 0.10, rate: 0.04, d: 'Cây lớn nhanh hơn 10%. Giá = 4% giá trị một lứa (tối thiểu 50 xu).' },
   speed2: { n: 'Phân tăng tốc II', e: '🚀', lv: 4, price: 125, cut: 0.20, rate: 0.10, d: 'Cây lớn nhanh hơn 20%. Giá = 10% giá trị một lứa (tối thiểu 125 xu).' },
   boost: { n: 'Phân siêu tốc', e: '⚡', lv: 4, price: 375, cut: 0.30, rate: 0.24, d: 'Cây lớn nhanh hơn 30%. Giá = 24% giá trị một lứa (tối thiểu 375 xu).' },
-  wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 30, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
+/* 22/12/2026 (chủ web "Tăng giá xẻng xúc phân lên 200 1 cái", rồi "lên 1000 1 cái"): 30 → 1000 xu */
+  wash: { n: 'Xẻng hốt phân', e: '🪏', lv: 3, price: 1000, d: 'Sau khi bị ỉa bậy: chạm vào ô để xúc sạch, MIỄN phí dọn xác cây và trồng lại được ngay (khỏi chờ 1 giờ). Mỗi lần dùng hết 1 xẻng.' },
 };
 export const SPEED_KEYS = ['speed', 'speed2', 'boost'], SPEED_FLAG = { speed: 'sp', speed2: 'sq', boost: 'b' };   // mỗi ô chỉ dùng MỘT loại phân tăng tốc
 /* giá một lần bón: phân thêm quả cố định; phân tăng tốc theo giá trị một lứa của cây (cây rẻ thì chạm giá sàn) */
@@ -421,6 +426,7 @@ export function plant(F, i, c, now) {
   if (F.p['p' + i]) return no('Ô đã có cây.');
   const ban = dumpBan(F, i, now); if (ban > 0) return no(`Ô ${i + 1} bị ô nhiễm sau vụ ỉa bậy, còn ${Math.ceil(ban / HOUR)} giờ nữa mới trồng được.`);
   if (F.lv < C.lv) return no(`Cần cấp ${C.lv} mới trồng được ${C.n}.`);
+  if (C.tet && !tetOpen(now, F)) return no(`${C.e} ${C.n} là cây Tết, hết dịp Tết rồi nên không trồng được nữa. Cây còn trong kho vẫn bán được.`);
   if (!soilOkFor(F, i, c)) return no(`${C.n} là cây cấp ${C.lv}: chỉ trồng được trên ô ĐẤT CẤP ${HI_SOIL_LV} trở lên. Ô ${i + 1} đang là đất cấp ${soilLv(F, i)}, nâng đất ở tab Vườn trước nhé.`);
   if ((F.inv[c] || 0) < 1) return no(`Hết giống ${C.n}: giống chính là cây ${C.n} trong kho. Hết thì lên Chợ mua lại, cửa hàng không bán giống.`);
   F.inv[c] -= 1; if (F.inv[c] <= 0) delete F.inv[c]; const sm = statueMul(F, c), dm = 1 - sproutCut(F, c), gl = soilLv(F, i), gy = gl ? soilExtra(C.y, gl, hash(Math.floor(now / 1000) >>> 0, i + 7)) : 0; F.p['p' + i] = { c, at: now, w: 0, k: 0, ...(sm < 1 ? { sm } : {}), ...(dm < 1 ? { dm } : {}), ...(gl ? { gd: 1 - SOIL_CUT[gl] } : {}), ...(gy ? { gy } : {}) }; return ok(`Đã gieo ${C.n} (dùng 1 ${C.n} trong kho làm giống)${sm < 1 ? `, 🗿 tượng giúp chín nhanh hơn ${Math.round((1 - sm) * 100)}%` : ''}${dm < 1 ? `, 🦮 chó cày giúp thêm ${Math.round((1 - dm) * 100)}%` : ''}${gl ? `, 🟫 đất cấp ${gl}: chín nhanh hơn ${Math.round(SOIL_CUT[gl] * 100)}%${gy ? `, thêm ${gy} quả` : ''}` : ''}.`);
@@ -429,7 +435,7 @@ export function plant(F, i, c, now) {
 /* PHÁT GIỐNG MỘT LẦN (16/12/2026, chủ web chốt): mỗi tài khoản (người mới và người cũ, kể cả người lỡ bán hết trước khi có luật giống) được tặng, cho MỖI loại cây mà cấp của mình trồng được, đúng bằng SỐ Ô ĐẤT đang có. Ví dụ cấp 6 có 8 ô thì nhận 8 cây mỗi loại (cà rốt, dâu tây, ngô, cà chua, dưa hấu, bí ngô). Đánh dấu F.sv2 nên chỉ nhận một lần. */
 export function giveSeedPack(F) {
   if (F.sv2) return null; F.sv2 = 1; F.sl = F.lv || 1; const n = Math.max(1, F.n || START_PLOTS), list = [];
-  for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1) && !NEW_SEED_CROPS.includes(k)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
+  for (const [k, C] of Object.entries(CROPS)) if (C.lv <= (F.lv || 1) && !NEW_SEED_CROPS.includes(k) && !C.tet) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
   return { n, list };
 }
 /* 16/12/2026 (chủ web): MỞ CÂY MỚI THÌ ĐƯỢC TẶNG GIỐNG CÂY MỚI: mỗi lần lên cấp, với mỗi loại cây vừa mở khoá (cấp cây trong khoảng (cấp trước, cấp mới]) nhận đúng bằng SỐ Ô ĐẤT. F.sl = cấp đã phát giống tới đâu. Người nhận gói giống cũ (F.sv2) mà chưa có F.sl: bù MỘT LẦN cho cây mở khoá trong 2 cấp gần nhất mà họ không có và không đang trồng. */
@@ -437,11 +443,11 @@ export function giveLevelSeeds(F) {
   const lv = F.lv || 1, n = LV_SEEDS; if (!F.sv2) return null; const list = [], fin = () => (list.length ? { n, list } : null);
   if (F.sl == null) {   // bù một lần cho người đã nhận gói trước khi có luật này
     const planted = new Set(Object.values(F.p || {}).filter(Boolean).map(p => p.c));
-    for (const [k, C] of Object.entries(CROPS)) if (C.lv <= lv && C.lv > lv - 3 && !NEW_SEED_CROPS.includes(k) && !(F.inv[k] > 0) && !planted.has(k)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
+    for (const [k, C] of Object.entries(CROPS)) if (C.lv <= lv && C.lv > lv - 3 && !NEW_SEED_CROPS.includes(k) && !C.tet && !(F.inv[k] > 0) && !planted.has(k)) { F.inv[k] = (F.inv[k] || 0) + n; list.push(k); }
     F.sl = lv; return fin();
   }
   if (lv <= F.sl) return fin();
-  F.hs = F.hs && typeof F.hs === 'object' ? F.hs : {}; for (const [k, C] of Object.entries(CROPS)) if (C.lv > F.sl && C.lv <= lv && !NEW_SEED_CROPS.includes(k) && !F.hs[k]) { F.inv[k] = (F.inv[k] || 0) + n; F.hs[k] = 1; list.push(k); }   // CÂY MỚI (NEW_SEED_CROPS) KHÔNG tặng khi lên cấp, chỉ nhận từ hộp quà 5 giờ, lô đề, xe hạt giống
+  F.hs = F.hs && typeof F.hs === 'object' ? F.hs : {}; for (const [k, C] of Object.entries(CROPS)) if (C.lv > F.sl && C.lv <= lv && !NEW_SEED_CROPS.includes(k) && !C.tet && !F.hs[k]) { F.inv[k] = (F.inv[k] || 0) + n; F.hs[k] = 1; list.push(k); }   // CÂY MỚI (NEW_SEED_CROPS) KHÔNG tặng khi lên cấp, chỉ nhận từ hộp quà 5 giờ, lô đề, xe hạt giống
   F.sl = lv; return fin();
 }
 /* 17/12/2026 (chủ web): 7 CÂY MỚI (cấp 7, 9, 10, 11, 13, 14, 15) KHÔNG được tặng giống khi lên cấp. Hạt giống chỉ có từ: (1) HỘP QUÀ 5 giờ sáng (5 người đầu), (2) TRÚNG LÔ ĐỀ, (3) XE HẠT GIỐNG chạy ngang chợ 3 lần mỗi ngày. Mỗi lần được 1 hạt (1 cây dùng làm giống) của loại MÀ MÌNH ĐỦ CẤP trồng. */
@@ -610,12 +616,13 @@ export const matProfile = (F, now = Date.now()) => { const a = matPerm(matSeed(F
 /* mỗi cây chỉ rơi những nguyên liệu hợp lý với nó; trong nhóm đó vẫn chia nhiều/vừa/ít theo hồ sơ từng người */
 /* 16/12/2026 (chủ web): CÂN LẠI để MỖI nguyên liệu có tổng rơi kỳ vọng bằng nhau (~12,3) trên cả tất cả cây, và cũng đều theo từng nhóm cấp (≤10, 11–16, ≥17); tìm bằng tối ưu hoá, giữ 13/25 cây như cũ. */
 export const CROP_MATS = {
-  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil', 'herb'], potato: ['mushroom', 'flour', 'herb'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil'], rose: ['honey', 'herb'], truffle: ['mushroom', 'chili', 'oil']
+  carrot: ['herb', 'mushroom'], strawberry: ['honey', 'chili'], corn: ['flour', 'oil'], pumpkin: ['honey', 'flour', 'oil', 'herb'], potato: ['mushroom', 'flour', 'herb'], grape: ['oil', 'chili', 'herb'], orange: ['honey', 'herb', 'mushroom'], blueberry: ['honey', 'chili'], chestnut: ['herb', 'oil'], olive: ['mushroom', 'chili'], peanut: ['honey', 'herb'], lotus: ['oil', 'flour', 'chili'], bellpepper: ['mushroom', 'flour'], ginger: ['herb', 'chili'], yam: ['honey', 'oil'], rose: ['honey', 'herb'], truffle: ['mushroom', 'chili', 'oil'],
+  mai: ['honey', 'flour', 'herb'], dao: ['honey', 'oil'], quat: ['herb', 'mushroom', 'chili']
 };   /* 19/12/2026 khuya (Fu: thảo mộc khan, dưới cấp 13 chỉ cà rốt ra mà cà rốt gần như không rơi): thêm thảo mộc vào Bí ngô (cấp 7) và Khoai tây (cấp 10) */   // 18/12/2026 (chủ web hỏi đã chia đều chưa): mỗi nguyên liệu 4–5 cây rơi (ớt bột trước chỉ 3)
 /* xác suất rơi nguyên liệu mỗi lượt thu hoạch theo cây: cây trồng nhanh rơi ÍT hơn, cây lâu chín rơi nhiều hơn (thu cà rốt 5 phút một lần nên không được rơi dày như táo 24 giờ) */
-export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1, bellpepper: 0.9, ginger: 1, yam: 1, rose: 1, truffle: 1 };
+export const CROP_DROP = { carrot: 0.10, strawberry: 0.18, corn: 0.30, pumpkin: 0.55, potato: 0.8, grape: 0.95, orange: 1, blueberry: 1, chestnut: 1, olive: 1, peanut: 1, lotus: 1, bellpepper: 0.9, ginger: 1, yam: 1, rose: 1, truffle: 1, mai: 0.55, dao: 0.9, quat: 1 };   /* 22/12/2026: cây Tết theo thời gian chín */
 /* 16/12/2026 (chủ web chốt): TĂNG TỈ LỆ RƠI NGUYÊN LIỆU để người chơi bình thường làm được 5–6 đơn thường mỗi ngày. MATS_E = số nguyên liệu rơi TRUNG BÌNH mỗi lần thu hoạch một ô (phần nguyên rơi chắc chắn, phần lẻ là xác suất); chia theo loại cây, mỗi cây vẫn chỉ rơi các loại hợp với nó và vẫn chia nhiều/vừa/ít theo hồ sơ từng người. */
-export const MATS_E = { carrot: 1.2, strawberry: 1.44, corn: 1.68, pumpkin: 1.84, potato: 2, grape: 2.6, orange: 4.32, blueberry: 6.16, chestnut: 8.12, olive: 10.2, peanut: 12.4, lotus: 14.72, bellpepper: 2.04, ginger: 8.85, yam: 13.5, rose: 16, truffle: 17.3 };   // 18/12/2026: nguyên liệu/giờ/ô tăng đều theo độ dài cây 0,30 (cà rốt) → 0,64 (sen vàng); cây cấp cao chín 5/8/11/14/17/20/23 giờ, mỗi bậc +3 giờ (góp ý Funkyydota + chủ web "cho giãn cách ra")
+export const MATS_E = { carrot: 1.2, strawberry: 1.44, corn: 1.68, pumpkin: 1.84, potato: 2, grape: 2.6, orange: 4.32, blueberry: 6.16, chestnut: 8.12, olive: 10.2, peanut: 12.4, lotus: 14.72, bellpepper: 2.04, ginger: 8.85, yam: 13.5, rose: 16, truffle: 17.3, mai: 1.84, dao: 2.4, quat: 4.32 };   // 18/12/2026: nguyên liệu/giờ/ô tăng đều theo độ dài cây 0,30 (cà rốt) → 0,64 (sen vàng); cây cấp cao chín 5/8/11/14/17/20/23 giờ, mỗi bậc +3 giờ (góp ý Funkyydota + chủ web "cho giãn cách ra")
 /* 16/12/2026: CHỐNG CÀY DỒN: số nguyên liệu rơi mỗi lần thu hoạch nhân hệ số = min(1, số giờ cây đã nằm trên ô / MATS_FULL_H). Người vào 4–5 giờ mới thu một lần (đủ chu kỳ) nhận đủ; người thu dồn mỗi 30 phút chỉ nhận một phần mỗi lần nên tổng không vượt quá nhiều so với người chơi bình thường. */
 export const MATS_FULL_H = 4;
 export const matsFactor = hours => (hours == null ? 1 : Math.min(1, Math.max(0, hours) / MATS_FULL_H));
@@ -651,13 +658,13 @@ export function harvestAll(F, now, rnd = Math.random) {
   if (n) return ok(`Thu hoạch ${n} nông sản.${Object.keys(mats).length ? ' Nhặt thêm ' + matText(mats) + '.' : ''}${ps ? ` 🟤 Nhặt được ${ps} Phù sa.` : ''}${Object.keys(vips).length ? ` ✨ BẠN NHẶT ĐƯỢC ${vipText(vips)} (vật phẩm đặc biệt, cất kỹ cho đơn VIP)!` : ''}${dirty ? ` Còn ${dirty} ô bị ném phân, dọn rồi thu tiếp.` : ''}`, { n, gems, vips });
   return no(dirty ? `${dirty} ô chín đang bị ném phân, dọn trước đã!` : 'Chưa có ô nào chín.');
 }
-export function sell(F, c, k) {
+export function sell(F, c, k, now) {
   const C = THING[c]; const have = F.inv[c] || 0; k = k == null ? have : Math.min(k, have);
   if (C && C.vip) return no('Vật phẩm đặc biệt quý giá, thị trấn không mua. Hãy dùng cho đơn VIP hoặc rao bán ở Chợ.');
   if (c === 'statue') return no('🗿 Tượng không bán cho hệ thống (thị trấn) được. Chỉ có thể rao bán ở 🏪 Chợ hoặc trả lại cho người bị trộm.');
   if (C && C.noNpc) return no(`${C.n} không bán cho thị trấn, chỉ rao bán ở 🏪 Chợ hoặc dùng.`);
   if (!C || k <= 0) return no('Không có gì để bán.');
-  F.inv[c] = have - k; if (F.inv[c] <= 0) delete F.inv[c]; { const sp = sellPriceOf(c); F.gold += sp * k; F.earn = (F.earn || 0) + sp * k; return ok(`Bán ${k} ${C.n}: +${sp * k} xu.`, { gold: sp * k }); }
+  F.inv[c] = have - k; if (F.inv[c] <= 0) delete F.inv[c]; { const sp = Math.round(sellPriceOf(c) * sellMul(c, now, F)); F.gold += sp * k; F.earn = (F.earn || 0) + sp * k; return ok(`Bán ${k} ${C.n}: +${sp * k} xu.`, { gold: sp * k }); }
 }
 /* NÚT BÁN NHANH (16/12/2026): chỉ bán NÔNG SẢN TRỒNG ĐƯỢC (các cây trong CROPS). Nguyên liệu làm đơn hàng, sản phẩm chuồng, vật phẩm VIP và mọi thứ khác KHÔNG bị bán, muốn bán thì vào Kho bán từng món. */
 export const quickSellable = F => Object.keys(F.inv || {}).filter(c => (CROPS[c] || (THING[c] && THING[c].old)) && (F.inv[c] || 0) > 0);   // gồm cả cây đã bỏ
@@ -675,14 +682,14 @@ export function seedsAfterSale(F, sel) {
   return { inv, planted, none: inv <= 0 && planted <= 0 };
 }
 /* 18/12/2026 (chủ web: "tích x cho các cây không còn trồng được cho ae dễ bán"): bán hết cây đã bỏ một lần */
-export function sellRetired(F) { const s = Object.fromEntries(Object.keys(F.inv || {}).filter(c => THING[c] && THING[c].old && F.inv[c] > 0).map(c => [c, F.inv[c]])); if (!Object.keys(s).length) return no('Không còn cây ❌ (cây đã bỏ) nào trong kho.'); return sellSelected(F, s); }
-export function sellSelected(F, sel) {
+export function sellRetired(F, now) { const s = Object.fromEntries(Object.keys(F.inv || {}).filter(c => THING[c] && THING[c].old && F.inv[c] > 0).map(c => [c, F.inv[c]])); if (!Object.keys(s).length) return no('Không còn cây ❌ (cây đã bỏ) nào trong kho.'); return sellSelected(F, s, now); }
+export function sellSelected(F, sel, now) {
   const s = normSel(F, sel), keys = Object.keys(s); if (!keys.length) return no('Chưa chọn cây và số lượng muốn bán. Nhập số lượng ở loại cây muốn bán trước.');
-  let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c]); if (r.ok) { g += r.gold; n += s[c]; } }
-  return ok(`Bán ${keys.map(c => `${s[c]} ${THING[c].e}${THING[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
+  let g = 0, n = 0; for (const c of keys) { const r = sell(F, c, s[c], now); if (r.ok) { g += r.gold; n += s[c]; } }
+  return ok(`${thanTai(now, F) ? '💰 Vía Thần Tài +50%! ' : ''}Bán ${keys.map(c => `${s[c]} ${THING[c].e}${THING[c].n}`).join(', ')}: +${g} xu. Phần còn lại và các loại khác giữ nguyên.`, { gold: g, n, list: keys });
 }
-export function sellAll(F) {
-  let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c); if (r.ok) g += r.gold; }
+export function sellAll(F, now) {
+  let g = 0; for (const c of quickSellable(F)) { const r = sell(F, c, undefined, now); if (r.ok) g += r.gold; }
   if (g) return ok(`Bán nông sản: +${g} xu. (Nguyên liệu, sản phẩm chuồng và vật phẩm khác được giữ lại; muốn bán thì vào Kho.)`, { gold: g });
   const other = Object.keys(F.inv || {}).filter(c => (F.inv[c] || 0) > 0).length;
   return no(other ? 'Không có nông sản trồng được để bán nhanh. Nguyên liệu và vật phẩm khác thì vào Kho bán từng món.' : 'Kho đang trống.');
@@ -1195,7 +1202,7 @@ export const orderSlots = lv => { lv = Math.floor(+lv) || 1; return ORDER_SLOTS 
 const orderRnd = (F, n) => { let x = (Math.imul(hash((F.id ? String(F.id) : String(F.name || 'a')).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n + 1), 2654435761) >>> 0) || 1; return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296; };
 /* 16/12/2026: đơn thường chỉ đòi thứ NGƯỜI CHƠI LÀM RA ĐƯỢC: cây = các cây đang trồng ngoài vườn (không có thì cây trong kho, không có nữa thì mọi cây đã đủ cấp); nguyên liệu = các loại mà các cây đó rơi ra (thiếu thì bù bằng các loại của cây đủ cấp). Nhờ vậy người chơi trồng đủ 2–3 loại cây thì đơn nào cũng làm được từ chính vườn của mình. */
 export function orderPools(F) {
-  const lv = F.lv || 1, ok = c => CROPS[c] && CROPS[c].lv <= lv && (!CROPS[c].side || (F.inv || {})[c] > 0 || Object.values(F.p || {}).some(p => p && p.c === c)), all = Object.keys(CROPS).filter(ok), cnt = {};   // cây phụ (chỉ có ở xe) chỉ vào đơn khi người chơi đang có/đang trồng
+  const lv = F.lv || 1, ok = c => CROPS[c] && CROPS[c].lv <= lv && ((!CROPS[c].side && !CROPS[c].tet) || (F.inv || {})[c] > 0 || Object.values(F.p || {}).some(p => p && p.c === c)), all = Object.keys(CROPS).filter(ok), cnt = {};   // cây phụ (chỉ có ở xe) chỉ vào đơn khi người chơi đang có/đang trồng
   for (const p of Object.values(F.p || {})) if (p && ok(p.c)) cnt[p.c] = (cnt[p.c] || 0) + 1;
   if (!Object.keys(cnt).length) { const stock = Object.keys(F.inv || {}).filter(c => ok(c) && F.inv[c] > 0); for (const c of (stock.length ? stock : all)) cnt[c] = 1; }
   const supply = {};   // 16/12/2026: chuyên môn đổi theo ngày nên đơn dùng tỉ lệ ĐỀU trong nhóm rơi của cây. Kỳ vọng mỗi loại nguyên liệu vườn này làm ra: số ô × nguyên liệu mỗi lần thu × phần của loại đó trong nhóm rơi của cây
@@ -1371,7 +1378,7 @@ export function vipOrder(d, tier) {
   const need = {}; ks.slice(0, VIP_MATS).forEach(k => { need[k] = VIP_QTY; });
   const bs = VIP_BASIC.slice(); for (let j = bs.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [bs[j], bs[k]] = [bs[k], bs[j]]; }
   let prem = rnd() < 0.25; if (tier != null) { const t = VIP_TIERS[vipTier(tier)]; t.forEach(k => { need[k] = 1; }); prem = t.some(k => VIPS[k].tier === 2); } else { need[bs[0]] = 1; need[prem ? VIP_PREM[Math.floor(rnd() * VIP_PREM.length)] : bs[1]] = 1; }   // mỗi ngày cần 2 LOẠI vật phẩm đặc biệt (mỗi loại 1); 25% là đơn đặc biệt có 1 loại cực hiếm (hươu/rồng) nên thưởng cao hơn nhiều
-  const cs = Object.keys(CROPS); for (let j = cs.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [cs[j], cs[k]] = [cs[k], cs[j]]; }
+  const cs = Object.keys(CROPS).filter(k => !CROPS[k].tet); for (let j = cs.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [cs[j], cs[k]] = [cs[k], cs[j]]; }
   cs.slice(0, 2).forEach(k => { need[k] = cropQty(k, rnd, 2); });   // đơn VIP kèm 2 loại cây, KỂ CẢ cây vượt cấp (phải mua ở Chợ)
   return { who: prem ? 'Đại thương gia' : 'Thương gia bí ẩn', need, vip: 1, prem };
 }
@@ -2661,7 +2668,7 @@ export const NPC_MAX_CROP = 'pumpkin';
 export const npcTopLvs = rank => Object.values(rank || {}).filter(r => r && r.n && (r.lv | 0) > 0).sort((a, b) => ((b.xp || 0) - (a.xp || 0)) || ((b.lv | 0) - (a.lv | 0))).slice(0, 3).map(r => r.lv | 0);
 export function npcScaled(npc, idx, tops) {
   const lv = (tops && tops[idx]) || npc.lv; if (lv === npc.lv && !(tops && tops[idx])) return npc;
-  const cap = CROPS[NPC_MAX_CROP].lv, pool = Object.keys(CROPS).filter(k => CROPS[k].lv <= Math.min(lv, cap)).sort((a, b) => CROPS[b].lv - CROPS[a].lv);
+  const cap = CROPS[NPC_MAX_CROP].lv, pool = Object.keys(CROPS).filter(k => !CROPS[k].tet && CROPS[k].lv <= Math.min(lv, cap)).sort((a, b) => CROPS[b].lv - CROPS[a].lv);
   const crops = pool.length >= 3 ? [pool[0], pool[1], pool[2]] : npc.crops, pens = { hen: 4 + (lv >= 8 ? 2 : 0) };
   if (lv >= 8) pens.duck = 3; if (lv >= 10) pens.pig = 3; if (lv >= 12) pens.cow = 3;
   return { ...npc, lv, crops, pens };
@@ -2686,7 +2693,7 @@ export function npcFarm(npc, now, localSt) {
 /* ---- bảng xếp hạng ---- */
 export const GOLD_CAP = 99999999;
 export const clampGold = F => { if (F.gold > GOLD_CAP) F.gold = GOLD_CAP; };
-export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, dat: Math.max(0, Math.floor(+F.n) || START_PLOTS),   /* 20/12/2026 (chủ web): bảng Địa chủ xếp theo số ô đất (kể cả ô đấu giá) */ w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, vr: F.vf && F.vf.r && Object.keys(F.vf.r).length ? F.vf.r : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, s: F.seen || 0 });
+export const rankRow = F => ({ av: F.av || '', ti: F.ti || 0, sk: F.sk || 0, ...(F.wl && Object.keys(F.wl).length ? { wl: Object.fromEntries(Object.entries(F.wl).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v) }])) } : {}), ...(F.ml && Object.keys(F.ml).length ? { ml: Object.fromEntries(Object.entries(F.ml).filter(([, v]) => v && v.q > 0).map(([k, v]) => [k, { c: v.c, q: v.q, p: v.p, lt: v.t || 0, ...payRow(v), ...(v.c === 'dog' ? { o: v.o || '', vo: v.vo || '', lv: v.lv || 0, gl: v.gl || 0, ul: v.ul || 0, ...(v.ty ? { ty: v.ty } : {}) } : {}), ...(v.c === 'statue' ? { so: v.so || '', sv: v.sv || '', sl: v.sl || 1 } : {}) }])) } : {}), n: F.name, dat: Math.max(0, Math.floor(+F.n) || START_PLOTS),   /* 20/12/2026 (chủ web): bảng Địa chủ xếp theo số ô đất (kể cả ô đấu giá) */ w: Math.min(GOLD_CAP, Math.max(0, Math.floor(F.gold) || 0)),   /* 16/12/2026: xếp hạng giàu CHỈ tính xu đang có, không cộng giá trị đồ chưa bán */ lv: F.lv, vf: F.vf && F.vf.s && Object.values(F.vf.s).some(n => n > 0) ? F.vf.s : null, vv: F.vf && F.vf.rv && Object.values(F.vf.s || {}).some(n => n > 0) ? F.vf.rv : null, vr: F.vf && F.vf.r && Object.keys(F.vf.r).length ? F.vf.r : null, xp: F.xp || 0, bgt: F.bgt || 0, bgx: F.bgx || 0, t: F.tt || 0, pk: F.pk || 0, dpc: F.dpc || 0, vn: Math.max(0, Math.floor(+(F.ob && F.ob.vn)) || 0), rw: (F.rs && F.rs.w) || 0, rl: (F.rs && F.rs.l) || 0, rgw: (F.rs && F.rs.gw) || 0, rgl: (F.rs && F.rs.gl) || 0, tp: Math.floor(+tetMine(F).p) || 0, ty: tetMine(F).p ? TET_Y : 0, th: (F.th && F.th.e) ? { e: String(F.th.e).slice(0, 4), n: String(F.th.n || '').slice(0, 30) } : null, s: F.seen || 0 });
 
 /* ---- THẦN KHỈ 🐒 (19/12/2026 tối, chủ web): mỗi giờ hiện ra MỘT lần, ở một chỗ ngẫu nhiên (Home, Chùa, Chợ chung, Ngân hàng, Sàn đấu giá), mỗi lần KHI_MS = 15 phút, giờ hiện trong giờ cũng ngẫu nhiên (phút 0–44). Ai tìm thấy ông và dâng đủ hàng ông muốn (trứng gà, trứng vịt, sữa, một loại trái cây) thì được ƯỚC một điều và nhận quà hậu hĩnh. Mỗi lần chỉ KHI_SLOTS = 3 người đến sớm nhất (máy chủ giữ danh sách ở farm/khi, khoá #khi), mỗi người một lần mỗi lần hiện (F.kh = mã lần hiện). Tin làng báo khi ông giáng trần nhưng KHÔNG nói ông ở đâu. ---- */
 export const KHI_MS = 20 * MIN,   /* 19/12/2026 khuya (chủ web): Thần Khỉ thường ngồi 20 phút; phút hiện 0–39 để không lấn sang giờ sau */ KHI_SLOTS = 3, KHI_LV = 12;
@@ -2722,7 +2729,7 @@ export const KHI_LOCS = { home: '🏠 Home', chua: '⛩️ Chùa', cho: '🏪 Ch
 const KHI_FRUIT = [['strawberry', 60], ['pumpkin', 30], ['grape', 20], ['orange', 15]];
 export const KHI_BASKETS = [null, { egg: 80, milk: 20, grape: 15 }, { duckegg: 60, milk: 10, orange: 12 }, { egg: 60, duckegg: 40, strawberry: 100, pumpkin: 40 }, { milk: 30, grape: 10, orange: 6 }, { egg: 100, duckegg: 30, blueberry: 3 }, { egg: 50, milk: 25, pumpkin: 40 }, { duckegg: 50, grape: 12, strawberry: 80 }];
 export const KHI_F50_H = 499404, KHI_F50_Q = 50, KHI_F50_LV = 20;   /* 21/12/2026 20:30 JST (chủ web "tăng trái cây cần cho khỉ, tăng phần thưởng tương ứng, 50 quả, loại quả tuỳ chọn rải đều từ trái cấp 1 đến 20"): từ giờ này (chỉ số giờ UTC) giỏ Thần Khỉ bỏ phần trái cây cũ, thay bằng KHI_F50_Q quả của MỘT loại cây cấp 1–KHI_F50_LV chọn ngẫu nhiên đều (9 loại); quà xu tính theo giá trị hàng dâng nên tự tăng theo */
-export const khiF50List = () => Object.keys(CROPS).filter(k => (CROPS[k].lv || 1) <= KHI_F50_LV).sort((a, b) => CROPS[a].lv - CROPS[b].lv || (a < b ? -1 : 1));
+export const khiF50List = () => Object.keys(CROPS).filter(k => !CROPS[k].tet && (CROPS[k].lv || 1) <= KHI_F50_LV).sort((a, b) => CROPS[a].lv - CROPS[b].lv || (a < b ? -1 : 1));
 export const khiBasket = (h, king) => { if (h >= KHI_F50_H && !king) {   /* chủ web "Vua thần khỉ không đổi": Vua giữ giỏ cũ */ const b = khiBasket0(h), L = khiF50List(), o = {}; for (const [k, q] of Object.entries(b)) if (!CROPS[k]) o[k] = q; o[L[khiHash(h, 4) % L.length]] = KHI_F50_Q; return o; } return khiBasket0(h); };
 const khiBasket0 = h => { const i = (h * 3) % KHI_BASKETS.length, f = KHI_FRUIT[khiHash(h, 3) % KHI_FRUIT.length]; return i === 0 ? { egg: 40, duckegg: 25, milk: 15, [f[0]]: f[1] } : { ...KHI_BASKETS[i] }; };
 /* 20/12/2026 (chủ web: iupa tìm thấy trước cả tin làng): lịch Thần Khỉ trộn MÃ BÍ MẬT của máy chủ (sv/khiseed, người chơi không đọc được) nên không ai tính trước được từ mã công khai. Máy chủ gọi setKhiSeed trước khi tính; trình duyệt KHÔNG tự tính lịch mà đọc lần hiện máy chủ công bố ở farm/khiev lúc ông hiện. */
@@ -2826,3 +2833,124 @@ export function xdVs(p, d) {
 export const xdLive = (s, now) => !!(s && s.h && (s.g || now - (+s.t || 0) < XD_IDLE));
 export const xdReady = s => Object.entries((s && s.p) || {}).filter(([, p]) => p && p.r).map(([id]) => id);
 export const xdNeed = (bet, n) => Math.max(0, Math.floor(+bet || 0)) * n * XD_X;
+
+/* ---- TẾT ĐINH MÙI 2027 🧧 (22/12/2026, chủ web "nghĩ ra event gì cho Tết", chọn: Ông Táo + Táo quân báo cáo, Cây Tết + Mâm ngũ quả, Xông đất + giao thừa + Thần Tài;
+   "nay làm xong thì mở event luôn"; cá chép "1 con free + mua thêm", "giá tăng dần, không giới hạn"; mâm "điểm xếp hạng + quà cuối dịp" (danh hiệu, hạt hiếm, ô đất cấp 5/4/3);
+   xông đất "cả hai cùng nhận quà"; Thần Tài "50% trong 3h"). Lịch: mùng 1 = 6/2/2027 (giao thừa tối 5/2, tháng Chạp thiếu), 23 tháng Chạp = 30/1/2027, mùng 10 = 15/2/2027. Mọi mốc theo giờ VN (UTC+7). */
+/* 22/12/2026 (chủ web "event có thể bật tắt nha, để năm sau dùng lại"): lịch không cố định trong code nữa. Cấu hình chung farm/ev/tet = { on: 1|0, m1: 'YYYY-MM-DD' (mùng 1 Tết), t23: 'YYYY-MM-DD' (23 tháng Chạp) }
+   do chủ web bật/tắt ở trang 🧧 Tết (adm 'tet'). Server đọc mỗi thao tác, trình duyệt nghe đường dẫn này; setTet() tính lại mọi mốc. Chưa có cấu hình hoặc on = 0 thì event tắt hẳn.
+   Dữ liệu người chơi F.tet ghi kèm năm (y): sang năm khác tự làm lại từ đầu (điểm, lộc xuân, cá chép, xông đất). */
+export const TET_TT_X = 1.5;   // vía Thần Tài: 19h–22h VN mùng 10, bán nông sản +50%
+export let TET_ON = 0, TET_Y = 0, TET_NAME = '', TET_M1 = '', TET_T23 = '', TET_END = 0, TET_TAO0 = 0, TET_TAO1 = 0, TET_GT = 0, TET_XD1 = 0, TET_TT0 = 0, TET_TT1 = 0;
+const tetDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 7 * HOUR : NaN; };   // 0h giờ VN của ngày đó
+export const canChi = y => ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'][((y % 10) + 10) % 10] + ' ' + ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'][((y % 12) + 12) % 12];
+export function tetCheck(c) { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23); if (!(m1 > 0) || !(t23 > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.'; if (t23 >= m1 || m1 - t23 > 10 * 24 * HOUR) return 'Ngày 23 tháng Chạp phải trước mùng 1 từ 6 đến 8 ngày.'; return ''; }
+export function setTet(c) {
+  const ok = c && typeof c === 'object' && !tetCheck(c), m1 = ok ? tetDay(c.m1) : 0, t23 = ok ? tetDay(c.t23) : 0;
+  TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? canChi(TET_Y) : '';
+  TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? m1 + 10 * 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? m1 + 9 * 24 * HOUR + 19 * HOUR : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 3 * HOUR : 0;
+}
+export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
+/* 22/12/2026 (chủ web "cho a xem rảnh test luôn"): chế độ CHẠY THỬ on = 2: chỉ vườn có F.tth (server đặt cho chủ web) thấy event, và mở hết các mốc ngay (khỏi chờ tới ngày). Người khác như đang tắt.
+   Dữ liệu chạy thử ghi F.tet.t = 1 nên khi bật thật tự làm lại từ đầu. */
+export const tetTest = F => TET_ON === 2 && !!(F && F.tth);
+export const tetLive = F => TET_ON === 1 || tetTest(F);
+export const tetOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now < TET_END);
+export const taoOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_TAO0 && now < TET_TAO1);
+export const taoSeen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_TAO0 && now < TET_END);   // báo cáo Táo quân xem được từ 23 tháng Chạp tới hết dịp
+export const xongOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_GT && now < TET_XD1);
+export const thanTai = (now, F) => now != null && (tetTest(F) || (TET_ON === 1 && now >= TET_TT0 && now < TET_TT1));
+const tetSame = (F, test) => !!(F && F.tet && +F.tet.y === TET_Y && TET_Y && !!F.tet.t === test);
+export const tetMine = F => (tetSame(F, tetTest(F)) ? F.tet : {});   // dữ liệu Tết của năm đang chạy
+export const sellMul = (c, now, F) => (thanTai(now, F) && CROPS[c] ? TET_TT_X : 1);
+export const TET_CROPS = Object.keys(CROPS).filter(k => CROPS[k].tet);
+export const TET_START_SEEDS = 5, TET_MAM_SKIP = 500, TET_FISH0 = 1000, TET_XONG_MAX = 3, TET_XONG_LV = 5;
+const tetOf = (F, test = tetTest(F)) => { if (!tetSame(F, test)) F.tet = { y: TET_Y, ...(test ? { t: 1 } : {}) }; return F.tet; };
+/* hộp lộc (cá chép, xông đất) */
+export function tetLoc(F, rnd = Math.random) {
+  const r = rnd();
+  if (r < 0.35) { const k = TET_CROPS[Math.floor(rnd() * TET_CROPS.length) % TET_CROPS.length]; F.inv[k] = (F.inv[k] || 0) + 3; return `3 ${CROPS[k].e} ${CROPS[k].n}`; }
+  if (r < 0.55) { const k = giveRareSeed(F, rnd); return `1 hạt hiếm ${CROPS[k].e} ${CROPS[k].n} ✨`; }
+  if (r < 0.75) { F.inv[SOIL_KEY] = (F.inv[SOIL_KEY] || 0) + 5; return '5 🟤 Phù sa'; }
+  if (r < 0.9) { const g = 1000 + 100 * (F.lv || 1); F.gold += g; clampGold(F); return `${g} xu`; }
+  F.inv[X2_KEY] = (F.inv[X2_KEY] || 0) + 1; return `1 ${THING[X2_KEY].e} ${THING[X2_KEY].n}`;
+}
+/* MÂM NGŨ QUẢ: mỗi mâm đòi 5 loại khác nhau (2 cây Tết + 3 cây thường đủ cấp; thiếu cây thường thì bù cây Tết); dâng đủ thì cộng điểm, mâm mới hiện ngay */
+export const tetPts = m => Math.max(1, Math.round(Object.entries(m || {}).reduce((a, [k, q]) => a + (CROPS[k] ? q * CROPS[k].price * (CROPS[k].tet ? 2 : 1) : 0), 0) / 10));
+export function tetNewMam(F, rnd = Math.random) {
+  const sh = a => { a = a.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
+  const nor = sh(Object.keys(CROPS).filter(k => !CROPS[k].tet && !CROPS[k].side && CROPS[k].lv <= (F.lv || 1))), tt = sh(TET_CROPS);
+  const pick = [...tt.slice(0, 2), ...nor.slice(0, 3)]; for (const k of tt.slice(2)) if (pick.length < 5 && !pick.includes(k)) pick.push(k);
+  const m = {}; for (const k of pick) m[k] = Math.max(2, Math.round(CROPS[k].y * 2)); tetOf(F).m = m; return m;
+}
+export function tetJoin(F, now, rnd = Math.random) {
+  if (!tetOpen(now, F)) return no('Dịp Tết đã kết thúc.'); const T = tetOf(F); if (T.s) return no('Bạn đã nhận lộc xuân rồi.');
+  T.s = 1; for (const k of TET_CROPS) F.inv[k] = (F.inv[k] || 0) + TET_START_SEEDS; if (!T.m) tetNewMam(F, rnd);
+  return ok(`🧧 Nhận lộc xuân: ${TET_CROPS.map(k => TET_START_SEEDS + ' ' + CROPS[k].e + ' ' + CROPS[k].n).join(', ')}. Đem trồng để có thêm cây Tết dâng mâm ngũ quả nhé!`);
+}
+export function tetOffer(F, now, rnd = Math.random) {
+  if (!tetOpen(now, F)) return no('Dịp Tết đã kết thúc, không dâng mâm được nữa.'); const T = tetOf(F); if (!T.m) tetNewMam(F, rnd);
+  const miss = Object.entries(T.m).filter(([k, q]) => (F.inv[k] || 0) < q); if (miss.length) return no('Còn thiếu: ' + miss.map(([k, q]) => `${q - (F.inv[k] || 0)} ${CROPS[k].e} ${CROPS[k].n}`).join(', ') + '.');
+  for (const [k, q] of Object.entries(T.m)) { F.inv[k] -= q; if (F.inv[k] <= 0) delete F.inv[k]; }
+  const pts = tetPts(T.m); T.p = (Math.floor(+T.p) || 0) + pts; T.n = (Math.floor(+T.n) || 0) + 1; tetNewMam(F, rnd);
+  return ok(`🍊 Dâng mâm ngũ quả thứ ${T.n}: +${fm0(pts)} điểm Tết (tổng ${fm0(T.p)}). Mâm mới đã bày, gom tiếp nhé!`, { pts });
+}
+export function tetSkip(F, now, rnd = Math.random) {
+  if (!tetOpen(now, F)) return no('Dịp Tết đã kết thúc.'); if (F.gold < TET_MAM_SKIP) return no(`Đổi mâm tốn ${TET_MAM_SKIP} xu, bạn chưa đủ.`);
+  F.gold -= TET_MAM_SKIP; tetNewMam(F, rnd); return ok(`Đổi mâm khác: −${TET_MAM_SKIP} xu.`);
+}
+/* ÔNG TÁO CHẦU TRỜI: con cá chép đầu tiên miễn phí, con sau giá gấp đôi con trước (1.000, 2.000, 4.000…), không giới hạn; mỗi con = 1 hộp lộc */
+export const tetFishCost = n => (n <= 0 ? 0 : TET_FISH0 * Math.pow(2, n - 1));
+export function tetFish(F, now, rnd = Math.random) {
+  if (!taoOpen(now, F)) return no(`Chỉ thả cá chép trong ngày 23 tháng Chạp${TET_TAO0 ? ` (${tetDateTxt(TET_TAO0)}, giờ VN)` : ''}.`); const T = tetOf(F), n = Math.floor(+T.c) || 0, cost = tetFishCost(n);
+  if (F.gold < cost) return no(`Con cá chép thứ ${n + 1} giá ${fm0(cost)} xu, bạn chưa đủ.`);
+  F.gold -= cost; T.c = n + 1; const got = tetLoc(F, rnd);
+  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'} tiễn Ông Táo về trời. Ông Táo ban lộc: ${got}. Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`);
+}
+/* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
+export function tetXong(M, V, mid, now, rnd = Math.random) {
+  if (!xongOpen(now, M)) return no(`Chỉ xông đất trong ngày mùng 1 Tết${TET_GT ? ` (${tetDateTxt(TET_GT)}, giờ VN)` : ''}.`); const A = tetOf(M), B = tetOf(V, tetTest(M));
+  if ((M.lv || 1) < TET_XONG_LV || (V.lv || 1) < TET_XONG_LV) return no(`Xông đất cần cả hai vườn từ cấp ${TET_XONG_LV}.`);
+  if (B.g) return no(`Vườn ${V.name || ''} đã có ${B.g.n || 'người'} xông đất rồi.`); if ((Math.floor(+A.x) || 0) >= TET_XONG_MAX) return no(`Bạn đã xông đất đủ ${TET_XONG_MAX} vườn.`);
+  A.x = (Math.floor(+A.x) || 0) + 1; B.g = { i: mid, n: String(M.name || '?').slice(0, 24), t: now }; const a = tetLoc(M, rnd), b = tetLoc(V, rnd);
+  return ok(`🚪🧧 Bạn là người xông đất vườn ${V.name || ''}! Bạn được lộc: ${a}. Chủ vườn cũng được lộc: ${b}.`, { vm: `🚪🧧 ${M.name || 'Một người'} xông đất vườn bạn đầu năm! Bạn được lộc: ${b}.` });
+}
+/* TÁO QUÂN BÁO CÁO: tổng kết năm của một vườn từ số liệu game đang có */
+export function tetReport(F) {
+  const L = F.log || {}, me = Object.values(L).filter(e => e && e.k), stolen = me.filter(e => /steal/.test(e.k)).length, rs = F.rs || {};
+  const by = {}; for (const e of me) if (e.bn) by[e.bn] = (by[e.bn] || 0) + 1; const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  const T = tetMine(F), rows = [['⭐', 'Cấp', `${F.lv || 1}`], ['🪙', 'Tổng xu đã kiếm', fm0(F.earn || 0)], ['🟫', 'Số ô đất', `${F.n || 0}`], ['🤫', 'Nông sản đã nẫng của người khác', fm0(F.tt || 0)], ['😈', 'Số lần quậy phá vườn người khác', fm0(F.pk || 0)], ['✊', 'Oẳn tù tì thắng / thua', `${fm0(rs.w || 0)} / ${fm0(rs.l || 0)}`], ['🍊', 'Mâm ngũ quả đã dâng', fm0(T.n || 0)]];
+  const verdict = (F.tt || 0) > 500 ? 'Năm qua tay chân hơi nhanh, Ngọc Hoàng dặn năm mới bớt "ghé" vườn hàng xóm.' : (F.pk || 0) > 50 ? 'Năm qua quậy phá cũng nhiều, năm mới hiền lại cho làng nhờ.' : (F.earn || 0) > 1e6 ? 'Làm ăn phát đạt, năm mới tiếp tục phát tài phát lộc.' : 'Chăm chỉ hiền lành, năm mới mùa màng bội thu.';
+  return { rows, verdict, top: top ? { n: top[0], k: top[1] } : null, stolen };
+}
+const fm0 = n => Math.floor(+n || 0).toLocaleString('vi-VN');
+/* QUÀ TOP MÂM NGŨ QUẢ (22/12/2026, chủ web: "top 1 6 ô đất 5, 3 ô 4, 3 ô 3, top2 3 ô 5, 2 ô 4, 2 ô 3, top3 1 ô5, 1 ô4, 1 ô3"). Ô thấp cấp nhất được nâng trước; ô đã bằng hoặc cao hơn cấp quà thì không đụng.
+   Phát bằng tay sau khi chủ web duyệt danh sách, không tự phát. */
+export const TET_PRIZES = [
+  { soil: [[5, 6], [4, 3], [3, 3]], seeds: 10, th: ['🏮', 'Phúc Lộc'] },
+  { soil: [[5, 3], [4, 2], [3, 2]], seeds: 7, th: ['🧧', 'Lộc Xuân'] },
+  { soil: [[5, 1], [4, 1], [3, 1]], seeds: 5, th: ['🧧', 'Lộc Xuân'] },
+  ...Array.from({ length: 7 }, (_, i) => ({ soil: [[3, 7 - i]], seeds: 3, th: ['🌸', 'Xuân Như Ý'] })),   // chủ web: "top 4 7 ô 3, top 5 6 ô 3 cứ vậy tới top 10"
+];
+export function tetPrize(F, pos, rnd = Math.random) {
+  const P = TET_PRIZES[pos - 1]; if (!P) return no('Chỉ top 10 có quà.');
+  F.dl = F.dl || {}; const used = new Set(), up = [];
+  for (const [lv, q] of P.soil) {
+    const ds = Array.from({ length: F.n }, (_, i) => i).filter(i => !used.has(i) && soilLv(F, i) < lv).sort((a, b) => soilLv(F, a) - soilLv(F, b) || a - b).slice(0, q);
+    for (const i of ds) { F.dl[i] = lv; used.add(i); } if (ds.length) up.push(`${ds.length} ô đất cấp ${lv}`);
+  }
+  for (let i = 0; i < P.seeds; i++) giveRareSeed(F, rnd);
+  F.th = { e: P.th[0], n: `${P.th[1]} ${TET_NAME}` };
+  return ok(`🏆 Quà Tết hạng ${pos}: danh hiệu ${P.th[0]} ${F.th.n}${up.length ? ', ' + up.join(', ') : ''}, ${P.seeds} hạt hiếm.`, { up });
+}
+
+/* 22/12/2026 (chủ web "bắn pháo hoa 0h 1/1/2027 theo giờ VN", "người onl khi đang pháo hoa nhận được tiền quà trái cây"): 30 phút đầu năm, mỗi tài khoản nhận 1 lần: xu + trái cây */
+export const PHAO_AT = Date.UTC(2026, 11, 31, 17), PHAO_MS = 30 * MIN, PHAO_XU = 20000, PHAO_KINDS = 3, PHAO_QTY = 50, PHAO_LV = 3;
+export function phaoQua(F, now, rnd = Math.random) {
+  if (now < PHAO_AT || now >= PHAO_AT + PHAO_MS) return no('Quà pháo hoa chỉ nhận trong 30 phút đầu năm mới.');
+  if (F.pq === 2027) return no('Bạn đã nhận quà pháo hoa rồi.'); if ((F.lv || 1) < PHAO_LV) return no(`Quà pháo hoa dành cho vườn từ cấp ${PHAO_LV}.`);
+  const pool = Object.keys(CROPS).filter(k => !CROPS[k].tet && !CROPS[k].side && CROPS[k].lv <= (F.lv || 1)), got = [];
+  for (let i = 0; i < PHAO_KINDS && pool.length; i++) { const k = pool.splice(Math.floor(rnd() * pool.length) % pool.length, 1)[0]; F.inv[k] = (F.inv[k] || 0) + PHAO_QTY; got.push(`${PHAO_QTY} ${CROPS[k].e} ${CROPS[k].n}`); }
+  F.pq = 2027; F.gold += PHAO_XU; clampGold(F);
+  return ok(`🎆 Quà đón năm mới 2027: ${PHAO_XU.toLocaleString('vi-VN')} xu, ${got.join(', ')}. Chúc mừng năm mới! 🎉`);
+}
