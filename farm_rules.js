@@ -996,6 +996,7 @@ const guardWhy = (V, M, now) => {
 };
 const stealQuota = (M, now) => (M.ds && M.ds.d === dayOf(now) ? M.ds.n : 0);
 export function canSteal(V, M, i, myId, now) {
+  { const q = V && V.p && V.p['p' + i]; if (q && TET_ON === 2 && CROPS[q.c] && CROPS[q.c].tet && !(M && M.tth)) return 'Ô này chưa trộm được.'; }
   const g = guardWhy(V, M, now); if (g) return g;
   const s = plotState(V, i, now); if (s.s !== 'ripe') return 'Ô này chưa chín.';
   if (stealQuota(M, now) >= DAILY_STEALS) return `Hôm nay đã trộm đủ ${DAILY_STEALS} lần.`;
@@ -2845,9 +2846,14 @@ export let TET_ON = 0, TET_Y = 0, TET_NAME = '', TET_M1 = '', TET_T23 = '', TET_
 const tetDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 7 * HOUR : NaN; };   // 0h giờ VN của ngày đó
 export const canChi = y => ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'][((y % 10) + 10) % 10] + ' ' + ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'][((y % 12) + 12) % 12];
 export function tetCheck(c) { const m1 = tetDay(c && c.m1), t23 = tetDay(c && c.t23); if (!(m1 > 0) || !(t23 > 0)) return 'Ngày chưa đúng dạng năm-tháng-ngày.'; if (t23 >= m1 || m1 - t23 > 10 * 24 * HOUR) return 'Ngày 23 tháng Chạp phải trước mùng 1 từ 6 đến 8 ngày.'; return ''; }
+/* 22/12/2026 (chủ web "mở hết event cho a thử trước, a duyệt cái nào thì bật cho mọi người"): khi bật thật (on = 1) chỉ các phần có trong c.p mới mở cho cả làng; chạy thử thì chủ web thấy hết.
+   c.p = chuỗi các mã cách nhau dấu phẩy; không có c.p = mở hết. */
+export const TET_PARTS = { mam: '🍊 Cây Tết + Mâm ngũ quả + Xếp hạng', ca: '🐟 Ông Táo + Táo quân', xong: '🚪 Xông đất', tt: '💰 Vía Thần Tài' };
+export let TET_P = {};
+export const tetPart = (k, F) => tetTest(F) || (TET_ON === 1 && !!TET_P[k]);
 export function setTet(c) {
   const ok = c && typeof c === 'object' && !tetCheck(c), m1 = ok ? tetDay(c.m1) : 0, t23 = ok ? tetDay(c.t23) : 0;
-  TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? canChi(TET_Y) : '';
+  TET_ON = ok && (+c.on === 1 || +c.on === 2) ? +c.on : 0; TET_P = Object.fromEntries((typeof (c && c.p) === 'string' ? c.p.split(',') : Object.keys(TET_PARTS)).filter(k => Object.hasOwn(TET_PARTS, k)).map(k => [k, 1])); TET_M1 = ok ? c.m1 : ''; TET_T23 = ok ? c.t23 : ''; TET_Y = ok ? +c.m1.slice(0, 4) : 0; TET_NAME = ok ? canChi(TET_Y) : '';
   TET_GT = m1; TET_XD1 = m1 ? m1 + 24 * HOUR : 0; TET_END = m1 ? m1 + 10 * 24 * HOUR : 0; TET_TAO0 = t23; TET_TAO1 = t23 ? t23 + 24 * HOUR : 0; TET_TT0 = m1 ? m1 + 9 * 24 * HOUR + 19 * HOUR : 0; TET_TT1 = TET_TT0 ? TET_TT0 + 3 * HOUR : 0;
 }
 export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
@@ -2855,11 +2861,11 @@ export const tetDateTxt = ms => { const d = new Date(ms + 7 * HOUR); return `${d
    Dữ liệu chạy thử ghi F.tet.t = 1 nên khi bật thật tự làm lại từ đầu. */
 export const tetTest = F => TET_ON === 2 && !!(F && F.tth);
 export const tetLive = F => TET_ON === 1 || tetTest(F);
-export const tetOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now < TET_END);
-export const taoOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_TAO0 && now < TET_TAO1);
-export const taoSeen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_TAO0 && now < TET_END);   // báo cáo Táo quân xem được từ 23 tháng Chạp tới hết dịp
-export const xongOpen = (now, F) => tetTest(F) || (TET_ON === 1 && now >= TET_GT && now < TET_XD1);
-export const thanTai = (now, F) => now != null && (tetTest(F) || (TET_ON === 1 && now >= TET_TT0 && now < TET_TT1));
+export const tetOpen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.mam && now < TET_END);
+export const taoOpen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.ca && now >= TET_TAO0 && now < TET_TAO1);
+export const taoSeen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.ca && now >= TET_TAO0 && now < TET_END);   // báo cáo Táo quân xem được từ 23 tháng Chạp tới hết dịp
+export const xongOpen = (now, F) => tetTest(F) || (TET_ON === 1 && !!TET_P.xong && now >= TET_GT && now < TET_XD1);
+export const thanTai = (now, F) => now != null && (tetTest(F) || (TET_ON === 1 && !!TET_P.tt && now >= TET_TT0 && now < TET_TT1));
 const tetSame = (F, test) => !!(F && F.tet && +F.tet.y === TET_Y && TET_Y && !!F.tet.t === test);
 export const tetMine = F => (tetSame(F, tetTest(F)) ? F.tet : {});   // dữ liệu Tết của năm đang chạy
 export const sellMul = (c, now, F) => (thanTai(now, F) && CROPS[c] ? TET_TT_X : 1);
@@ -2909,7 +2915,11 @@ export function tetFish(F, now, rnd = Math.random) {
 }
 /* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
 export function tetXong(M, V, mid, now, rnd = Math.random) {
-  if (!xongOpen(now, M)) return no(`Chỉ xông đất trong ngày mùng 1 Tết${TET_GT ? ` (${tetDateTxt(TET_GT)}, giờ VN)` : ''}.`); const A = tetOf(M), B = tetOf(V, tetTest(M));
+  if (!xongOpen(now, M)) return no(`Chỉ xông đất trong ngày mùng 1 Tết${TET_GT ? ` (${tetDateTxt(TET_GT)}, giờ VN)` : ''}.`); if (tetTest(M)) {   /* 22/12/2026 (chủ web "đảm bảo chỉ mình a thấy"): xông thử KHÔNG đụng tới vườn kia (không quà, không nhật ký) */
+    const T = tetOf(M); if ((Math.floor(+T.x) || 0) >= TET_XONG_MAX) return no(`Bạn đã xông đất đủ ${TET_XONG_MAX} vườn.`); T.x = (Math.floor(+T.x) || 0) + 1;
+    return ok(`🧪 Xông thử vườn ${V.name || ''}: bạn được lộc ${tetLoc(M, rnd)}. Vườn kia không bị gì (khi bật thật thì cả hai cùng được).`);
+  }
+  const A = tetOf(M), B = tetOf(V);
   if ((M.lv || 1) < TET_XONG_LV || (V.lv || 1) < TET_XONG_LV) return no(`Xông đất cần cả hai vườn từ cấp ${TET_XONG_LV}.`);
   if (B.g) return no(`Vườn ${V.name || ''} đã có ${B.g.n || 'người'} xông đất rồi.`); if ((Math.floor(+A.x) || 0) >= TET_XONG_MAX) return no(`Bạn đã xông đất đủ ${TET_XONG_MAX} vườn.`);
   A.x = (Math.floor(+A.x) || 0) + 1; B.g = { i: mid, n: String(M.name || '?').slice(0, 24), t: now }; const a = tetLoc(M, rnd), b = tetLoc(V, rnd);
@@ -2954,3 +2964,5 @@ export function phaoQua(F, now, rnd = Math.random) {
   F.pq = 2027; F.gold += PHAO_XU; clampGold(F);
   return ok(`🎆 Quà đón năm mới 2027: ${PHAO_XU.toLocaleString('vi-VN')} xu, ${got.join(', ')}. Chúc mừng năm mới! 🎉`);
 }
+/* đang chạy thử: không đem cây Tết ra chợ, rao mua, tặng, trồng giúp (người khác sẽ thấy) */
+export const tetKin = args => TET_ON === 2 && (args || []).some(x => typeof x === 'string' && CROPS[x] && CROPS[x].tet);
