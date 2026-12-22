@@ -1690,12 +1690,18 @@ async function tqLoad() {
 }
 function tanThuHtml() {
   if (!TQ || !TQ.ok) return '';
+  if (TQ.clone) return '<div class="card" style="padding:8px">🚫 <b>Đây là acc clone (acc phụ)</b> nên không được nhận quà tân thủ.</div>';
   return TQ.sent ? '<div class="card" style="padding:8px">🎁 Đã gửi yêu cầu quà tân thủ cho <b>Cánh Hồng Phai</b>. Quà sẽ được gửi vào vườn bạn sớm nhé!</div>'
     : `<div class="card" style="padding:10px;border:2px solid #e0a812;background:#fff8dc"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div class="note" style="margin-top:4px">⚠️ Mỗi người chỉ được nhận 1 lần. <b>Acc clone (acc phụ) không được nhận quà.</b></div><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Nhận quà tân thủ</button></div></div>`;
 }
 async function tqSend() {
   if (!TQ || !TQ.ok || TQ.sent || tqBusy) return; tqBusy = true; render();
   try {
+    if (WURL) {   /* 22/12/2026: hỏi máy chủ trước; acc clone thì báo ngay, không gửi tin */
+      let may = ''; try { may = localStorage.getItem('mz_may') || ''; } catch (e) {}
+      const r = await B.act('tqCheck', may ? [may] : []); if (!r || !r.ok) { say((r && r.m) || 'Chưa kiểm được, thử lại sau nhé.', true); tqBusy = false; return render(); }
+      if (r.clone) { TQ.clone = true; say('🚫 Đây là acc clone (acc phụ), không được nhận quà tân thủ.', true); tqBusy = false; return render(); }
+    }
     const x = `🎁 Chào bác, em là người chơi mới, em ${TQ_MARK} ạ. Tên: ${String(myName).slice(0, 20)} (cấp ${F.lv}). Em cảm ơn bác!`.slice(0, 200);
     const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: pid, n: String(myName).slice(0, 20), to: 'Cánh Hồng Phai', x, t: Date.now() };
     await B.update({ ['dm/' + pid + '/' + TQ_ADMIN + '/' + k]: rec, ['dm/' + TQ_ADMIN + '/' + pid + '/' + k]: rec });
