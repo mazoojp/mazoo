@@ -10,6 +10,9 @@ const doc1 = k => { try { return JSON.parse(ls.get(k) || 'null'); } catch { retu
 export const ai = () => { let o = doc1(TOK); if (!con(o)) { o = ls.get(RA) ? null : doc1('farm_wtok'); if (!con(o)) return null; const c = doc1('caro_auth'); ls.set(TOK, JSON.stringify({ id: o.id, token: o.token, exp: o.exp })); if (c && c.key === o.id && c.name) ls.set(TEN, c.name); else ls.bo(TEN); }   /* đang đăng nhập Nông Trại Vui trên cùng web thì vào thẳng */
   return { id: o.id, ten: ls.get(TEN) || o.id }; };
 export async function dangNhap(ten, mk) { const r = await DB.login(db(), ten, mk); if (r.ok) { ls.set(TEN, r.name || ten); ls.bo(RA); } return r; }
+/* lập tài khoản mới, đổi mật khẩu: cùng một sổ tài khoản với Nông Trại Vui. Máy chủ tự kiểm tên, mật khẩu và báo lỗi */
+export async function taoTk(ten, mk) { const r = await DB.register(db(), ten, mk); if (r.ok) { ls.set(TEN, r.name || ten); ls.bo(RA); } return r; }
+export async function doiMk(mk, moi) { const a = ai(); return a ? DB.changePw(db(), a.ten, mk, moi) : { ok: false, m: 'Hết phiên đăng nhập, vào lại giúp nhé.' }; }
 export const dangXuat = () => { ls.bo(TOK); ls.bo(TEN); ls.set(RA, '1'); };
 export const lech = () => (MO ? db().off || 0 : 0);
 /* cú chạm thật gần nhất, gửi kèm như Nông Trại Vui (máy chủ ghi sổ dấu hiệu dùng tool) */
@@ -46,3 +49,6 @@ export async function vao(id, nghe) {
 }
 /* đồ riêng của Làng Đất Nặn. null = máy chủ chưa có phần này */
 export async function docRieng(id) { try { return (await DB.get(DB.ref(db(), RP(id)))).val() || {}; } catch { return null; } }
+/* số liệu chung của cả làng (chợ, hàng xóm, Thần Khỉ): xem = nghe liên tục, trả hàm ngừng nghe; doc = hỏi một lần */
+export const xem = (duong, cb) => DB.onValue(DB.ref(db(), duong), s => cb(s.val()));
+export const doc = async duong => { try { return (await DB.get(DB.ref(db(), duong))).val(); } catch { return null; } };

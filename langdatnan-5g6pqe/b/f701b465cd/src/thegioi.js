@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as L from './luat.js'; const MONX = L.MON;
 import { uT, tN, hauKy } from './dep.js';
 import { HINH, DAY, DUONGTRANH, MAUBO } from './tranh.js'; import { NVH } from './nvat.js';
-import { taoLop, matDat, tyLe, LEN } from './ve25.js'; import { duong } from './nap.js';
+import { taoLop, matDat, tyLe, LEN } from './ve25.js'; import * as RN from './roi.js'; import { KHOP } from './khop.js'; import { duong } from './nap.js';
 
 const V3 = THREE.Vector3, { sin, cos, PI, min, max, abs, random, floor, hypot, exp, atan2, sign } = Math, kep = (x, a, b) => min(b, max(a, x)), tron = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + random() * (b - a);
 const hat0 = (s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296))(77), rd = (a, b) => a + hat0() * (b - a);
@@ -84,7 +84,7 @@ function xepCanh() {
   for (const k of L.XUONG) XUONGV[k] = { v: ct('x_' + k, ...CHO[k], 5.4, { chan: .12, bam: { t: 'xuong', k }, cua: [.42, .6] }), x: CHO[k][0], z: CHO[k][1], bong: null };
   bankV = ct('nganhang', ...CHO.bank, 5.9, { chan: .15, bam: { t: 'bank' }, cua: [.3, .5] }); ct('cholang', ...CHO.cholang, 7.2, { chan: .10, bam: { t: 'cholang' }, cua: [.2, .8] }); vat('bienxom', ...CHO.xom, 2.0, { chan: .06, bam: { t: 'xom' } });
   // sân đình: đình làng giữa, thuỷ đình bên trái, hòn non bộ bên phải, tượng trâu vàng và đôi bonsai phía trước
-  ct('d_dinh', ...CHO.dinh, 10.6, { chan: .10, bam: { t: 'dinh' }, cua: [0, 1], cung: 1 });
+  ct('d_dinh', ...CHO.dinh, 12.6, { chan: .03, bam: { t: 'dinh' }, cua: [0, 1], cung: 1 });
   for (const [k, ten, w, c] of [['castle', 'tt_laudai', 8.2, .20], ['fountain', 'tt_hocaca', 7.4, .20], ['statue', 'tt_tuongdai', 5.0, .16], ['tree', 'tt_bonsai', 3.1, .14]]) DCV[k] = [CHO.dc[k], CHO2[k]].filter(Boolean).map((p, i) => ct(ten, ...p, w, { chan: c, bam: { t: 'trang', k }, cua: [0, 1], lat: i > 0, visible: false })), BONV[k] = [CHO.dc[k], CHO2[k]].filter(Boolean).map(p => vat('d_bontron', p[0], p[1], k === 'tree' ? 2.3 : 3.3, { chan: .3, bam: { t: 'trang', k } }));
   for (const [x, z] of [[-14.2, 17.4], [14.2, 17.4], [-14.2, 25.4], [14.2, 25.4]]) vat('d_co', x, z, 2.5, { chan: .02, lat: x > 0, lay: .02 });
   for (const x of [-13.0, -10.7, -8.4, -6.1, 6.1, 8.4, 10.7, 13.0]) vat('d_lancan', x, 35.4, 2.4, { chan: .06 }); for (const x of [-12.9, -10.6, 10.6, 12.9]) vat('d_lancan', x, 14.75, 2.4, { chan: .06 }); for (const x of [-9.2, 9.2]) vat('d_thung', x, 14.9, 1.2, { chan: .1 }); for (const x of [-4.5, 4.5]) vat('d_thung', x, 35.4, 1.25, { chan: .1 }); for (const x of [-3.4, 3.4]) vat('d_tulip', x, 35.3, 1.5, { chan: .12 });
@@ -94,7 +94,7 @@ function xepCanh() {
   bien = vat('bien', ...CHO.xay, 1.7, { chan: .05, bam: { t: 'xay' } }); cum(CHO.xay[0] - .3, CHO.xay[1] + .1, .8); cum(CHO.xay[0] + .4, CHO.xay[1] + .12, .7);
   // viền quanh luống: cỏ hoa chen nhau, không thành hàng cứng
   for (let x = -4.3; x < 4.6; x += .62) cum(x + rd(-.1, .1), 10.62 + rd(-.06, .1), .95); for (const d of [-1, 1]) for (let z = -2.9; z < 10.4; z += .66) hat0() < .22 ? cay('hoa', d * 4.66, z, .5) : cum(d * 4.66 + rd(-.08, .08), z, .85);
-  for (const x of [-2.7, -1.0, 1.0, 2.7]) vat('d_thung', x, 11.6, .95, { chan: .1 });
+  for (const x of [-3.2, -1.1, 1.1, 3.2]) vat('d_thung', x, 10.66, .95, { chan: .1 });
   for (const [t, x, z, w] of TRANG) { const v = vat(t, x, z, w, { chan: CHAN[t] ?? .16, lat: /ban|ghe|thung|oai|huongd/.test(t) && hat0() < .5, lay: /oai|huongd/.test(t) ? .015 : 0 }); if (w > 1.8) CT.push(v); }
   // cây to trong làng
   [['dua', -8.9, -10.2, 1.05], ['c_phuong', 10.6, -10.8, 1], ['chuoi', 12.6, -9.2, .9], ['c_tim', 14.6, -10.4, 1], ['c_cau', -8.9, -4.9, .8], ['c_cau', 7.6, 1.5, .7], ['c_cau', 7.6, 7.4, .7], ['c_cau', 5.4, -11.2, 1], ['tre', -15.9, -8.6, 1.05], ['tre', -12.6, -11.3, 1], ['c_mai', -9.6, 14.0, .82], ['c_cau', -.8, -11.2, 1.05],
@@ -108,7 +108,7 @@ function xepCanh() {
   xe = vat('xe_khong', ...CHO.xe, 3.5, { chan: .10, bam: { t: 'bang' } }); xe0 = { x: xe.x, z: xe.z };
   for (const a of ['be', 'cun']) for (const d of a === 'be' ? ['dung', 'vay'] : ['dung', 'ngoi', 'ngu']) HINH[a + '_' + d] = HINH[a === 'be' ? 's_nv0' : 's_tc0'];
   be = nv(vat('be_dung', -1.6, -4.4, 2.0, { chan: .03, bam: { t: 'be' } }), 'be'); cun = nv(vat('cun_dung', -2.8, -4.7, 1.2, { chan: .05, bam: { t: 'cho' } }), 'cun'); meo = nv(vat('meo_ngoi', -2.0, -5.9, .92, { chan: .05, bam: { t: 'meo' } }), 'meo'); Object.assign(cun, { vx: 0, vy: 0, vz: 0, hen: 12, troi: 0 });
-  cong = dao('congnhan', 5.4, 2, 1.45, [[5.45, -2], [5.45, 8.6]], { t: 'nhancong' }); choL = dao('cho_lua', 7.0, 7.4, 1.35, [[7.0, 7.4], [6.6, 1.4]], { t: 'cholam' }); choC = dao('cho_cay', -5.4, 9.8, 1.35, [[-5.4, 9.8], [-5.4, -2]], { t: 'cholam' });
+  cong = daoR('congnhan', 5.45, 2, 2.25, [[5.45, -2], [5.45, 8.6]], { t: 'nhancong' }); choL = daoR('cho_lua', 7.0, 7.4, 1.42, [[7.0, 7.4], [6.6, 1.4]], { t: 'cholam' }); choC = daoR('cho_cay', -3.6, 11.25, 1.5, DUONGCAY, { t: 'cholam' }); choC.a = 0; cayV = vat('dc_cay_ngang', -5.5, 11.3, CAY.w, { chan: .06, visible: false, bam: { t: 'cholam' } });
   // cụm cỏ mọc quanh chân công trình cố định
   for (const v of CT) if (!v.cung) coChan(v);
   // hoa cỏ rải quanh, chừa đường, sân và luống
@@ -153,7 +153,27 @@ export function trangSv(n) { for (const [k, x, z, w, c] of TTSV[n] || []) { cons
 
 /* người, thú đi dạo trên một đoạn đường */
 function dao(ten, x, z, w, D, bam) { const r = nv(vat(ten, x, z, w, { chan: .05, visible: false, bam }), ten); r.D = D; r.j = 0; r.cho = 1; return r; }
-function daoTick(r, dt) { if (!r.g.visible) return; let v = 0; if ((r.cho -= dt) < 0) { v = 1.7; const d = r.D[r.j]; if (toi(r, d[0], d[1] + r.le, v, dt)) { r.j = (r.j + 1) % r.D.length; r.cho = rnd(1.5, 5); r.le = rnd(-1.2, 1.2) * (r.D[0][1] > r.D[1][1] ? 1 : 1); v = 0; } } r.pha += dt * (v ? 9 : 2.2); const s = sin(r.pha), g = r.g; g.y = v ? abs(s) * .09 : 0; g.nghieng = v ? s * .05 : 0; g.sy = v ? 1 : 1 + s * .015; g.sx = 2 - g.sy; g.buoc = v ? .05 : 0; g.pb = r.pha; }
+/* người làm, chó lùa, chó cày: rối nhiều góc nhìn, mảnh nằm sẵn trong tấm tranh lớn */
+function daoR(id, x, z, H, D, bam) { const O = []; for (let j = 0; j < KHOP[id].n; j++) O.push(HINH[id + '_' + j]); const t = id + '_dung'; HINH[t] = [O[0][0], O[0][1], 240, 300]; const r = dao(t, x, z, H * .8, D, bam); r.O = O; r.le = 0; return coRoi(r, id, H, t); }
+/* CHÓ CÀY: đứng, đi và kéo cày thật. Cày dải đất cỏ trước vườn (z ~ 11.2) từ trái sang phải, rồi vòng ra đường gạch quay về; cày nối bằng hai sợi dây nên tự lết theo sau, tự xoay theo hướng kéo. Nghỉ thì đứng cúi ngửi đất, không ngồi */
+const DUONGCAY = [[-3.4, 11.25], [0, 11.25], [3.6, 11.25], [5.5, 11.45], [6.2, 12.1], [5.4, 12.75], [0, 12.75], [-5.2, 12.75], [-6.2, 12.1], [-5.5, 11.45]], CAY = { w: 1.75, L: 1.95, dx: 0, dz: 1, goc: 'truoc', di: 0, q: 0, luong: [], s: 0 }; let cayV;
+function cayTick(dt) {
+  const r = choC, g = r.g, c = cayV; c.visible = g.visible; if (!g.visible) { CAY.luong.length = 0; return; } r.cho -= dt; const nghi = r.cho > 0, d = r.D[r.j], tx = d[0] - g.x, tz = d[1] - g.z; if (hypot(tx, tz) < .55) { r.j = (r.j + 1) % r.D.length; if (random() < .22) r.cho = rnd(2.5, 4.5); }
+  if (!nghi) { let q = atan2(tz, tx) - r.a; q = atan2(sin(q), cos(q)); r.a += kep(q, -2.3 * dt, 2.3 * dt); const v = 1.15 * (1 - .35 * min(1, abs(q))); g.x += cos(r.a) * v * dt; g.z += sin(r.a) * v * dt; }
+  r.cui = tron(r.cui || 0, nghi ? .75 + sin(T * 5) * .25 : .28, 1 - exp(-dt * 5)); r.huong = r.goc; roiCD(r, dt);
+  const x = g.x - c.x, z = g.z - c.z, l = hypot(x, z) || 1; let di = 0; if (l > CAY.L) { const k = (l - CAY.L) / l; c.x += x * k; c.z += z * k; di = (l - CAY.L) / max(dt, .001); } CAY.dx = x / l; CAY.dz = z / l; CAY.di = tron(CAY.di, kep(di, 0, 1.4), 1 - exp(-dt * 8));
+  CAY.goc = RN.gocDi(CAY.goc, CAY.dx, CAY.dz); c.ten = CAY.goc === 'ngang' ? 'dc_cay_ngang' : 'dc_cay_truoc'; c.lat = CAY.goc === 'ngang' && CAY.dx < 0; c.w = CAY.goc === 'ngang' ? CAY.w : CAY.w * .82; c.nghieng = sin(T * 11) * .018 * CAY.di; c.y = max(0, sin(T * 13)) * .02 * CAY.di;
+  if (CAY.di > .3) { CAY.s += CAY.di * dt; if (c.z < 11.95 && random() < dt * 2.6) hat('dat', c.x, .15, c.z + .05, 1); if (CAY.s > .34 && c.z < 11.62 && abs(c.x) < 4.3) { CAY.s = 0; CAY.luong.push({ x: c.x - CAY.dx * .55 + rnd(-.05, .05), z: c.z - CAY.dz * .4 + rnd(-.05, .05), t: 0, k: rnd(.5, .72), l: random() < .5 }); if (CAY.luong.length > 70) CAY.luong.shift(); } } for (const m of CAY.luong) m.t += dt; while (CAY.luong[0] && CAY.luong[0].t > 30) CAY.luong.shift();
+}
+/* vệt đất mới lật: mô đất nhỏ nhô lên rồi tan dần vào cỏ */
+function luongVe() { const o = HINH.dc_dongdat; for (const m of CAY.luong) { const k = m.k * muot(0, .35, m.t), a = 1 - muot(20, 30, m.t), h = k * o[3] / o[2] * (1 - .5 * (1 - a)); LOP.ghi(LOP.duoi, m.x, -.02, m.z + .1, 0, k, 0, 0, a, 0, h * LEN[1], h * LEN[2], 1, o, m.l, 0, 0, 0, 0); } }
+/* hai sợi dây từ đầu càng cày tới đai ngực chó. xa = 1 vẽ sợi phía xa máy quay, 0 sợi phía gần */
+export const cayO = () => [choC.g.x, choC.g.z, cayV.x, cayV.z, CAY.goc, CAY.dx];
+function dayVe(xa) { const g = choC.g, c = cayV, ng = CAY.goc === 'ngang', ux = ng ? sign(CAY.dx) || 1 : CAY.dx, uz = ng ? CAY.dz * .15 : CAY.dz, /* nhìn ngang thì hình cày luôn duỗi hết bề ngang nên đầu càng ở đúng mép hình */ b = ng ? CAY.w * .46 : CAY.w * .12, yc = ng ? CAY.w * .53 : CAY.w * .40, ca = cos(choC.a), sa = sin(choC.a), H = choC.H; for (const s of [-1, 1]) { const px = -uz * s, pz = ux * s; if (ng && (pz < 0) !== !!xa) continue; const qx = -sa * s, qz = ca * s; RN.day(LOP, [c.x + ux * b + px * .1, yc + c.y, c.z + uz * b + pz * .1], [g.x - ca * .22 + qx * .24, H * .40, g.z - sa * .22 + qz * .24], .075, HINH.h_day, 1, LEN); } }
+function daoTick(r, dt) { if (!r.g.visible) return; let v = 0; if ((r.cho -= dt) < 0) { v = 1.7; const d = r.D[r.j]; if (toi(r, d[0], d[1] + r.le, v, dt)) { r.j = (r.j + 1) % r.D.length; r.cho = rnd(1.5, 5); r.le = rnd(-1.2, 1.2) * (r.D[0][1] > r.D[1][1] ? 1 : 1); v = 0; } } if (r.R) return roiCD(r, dt); r.pha += dt * (v ? 9 : 2.2); const s = sin(r.pha), g = r.g; g.y = v ? abs(s) * .09 : 0; g.nghieng = v ? s * .05 : 0; g.sy = v ? 1 : 1 + s * .015; g.sx = 2 - g.sy; g.buoc = v ? .05 : 0; g.pb = r.pha; }
+/* Thần Khỉ cưỡi mây từ chỗ trốn bay về đứng cạnh kho thóc */
+let khiB = null; export function khiTu(x, z) { const [a, b] = CHO.khi; khiB = { x: x + 1.4, z: z + 1.8, t: 0, d: kep(hypot(a - x, b - z) / 9, 1.3, 3.2) }; khiV.x = khiB.x; khiV.z = khiB.z; hat('khoi', khiB.x, .6, khiB.z, 8); }
+function khiTick(dt) { if (!khiB) return; khiB.t += dt; const u = min(1, khiB.t / khiB.d), k = u * u * (3 - 2 * u), [a, b] = CHO.khi; khiV.x = tron(khiB.x, a, k); khiV.z = tron(khiB.z, b, k); khiV.y = sin(u * PI) * 1.7; if (random() < dt * 9) hat('khoi', khiV.x, khiV.y + .2, khiV.z, 1); if (u >= 1) { khiB = null; khiV.y = 0; nay(khiV, .25); hat('sao', a, 1, b, 8); } }
 /* ---------- đổi cảnh theo nông trại ---------- */
 const NHAW = [7.2, 8.4, 8.8, 8.8, 9.6], NHAC = [.10, .16, .16, .16, .16]; const tenNha = n => (n > 1 ? 'nha' + (n - 1) : 'nha'), gan = n => { nhaV.ten = tenNha(n); nhaV.w = NHAW[n - 1]; nhaV.chan = NHAC[n - 1]; capChan(); };
 export function datNha(n, mung) { if (nhaV.ten === tenNha(n) || nhaV.dangXay) return; if (mung) xayLen(nhaV, () => gan(n), { bac: n }); else gan(n); }
@@ -161,7 +181,7 @@ export function datCanh({ xuong, trang, tuong, xequa, khi, vua, cong: c, lua, ca
   let doi = 0; for (const k in XUONGV) XUONGV[k].v.mo = xuong[k] || XUONGV[k].v.dangXay ? 0 : -.42;
   for (const k in DCV) { const co = !!trang[k]; DCV[k].forEach((v, i) => { const b = BONV[k][i]; if (co && !v.visible) { doi = 1; if (T > 3) { v.visible = true; v.hien = 0; xayLen(v, () => { b.visible = false; }, {}); } else { v.visible = true; b.visible = false; } } else if (!co && (v.visible || !b.visible)) { v.visible = false; b.visible = true; doi = 1; } }); } if (doi) capChan();
   let doiT = 0; TUONGV.forEach((v, i) => { const l = min(4, tuong[i] || 0); if (l === v.l) return; const cu = v.l; v.l = l; doiT = 1; if (!l) { v.visible = false; return; } if (T > 3 && !v.dangXay && l > cu) { if (!cu) { ganTn(v, l); v.visible = true; v.hien = 0; } xayLen(v, () => { if (v.l) ganTn(v, v.l); }, { bac: l }); } else { ganTn(v, l); v.visible = true; } }); if (doiT) capChan(); if (xequa && !xeqV.visible) nay(xeqV); xeqV.visible = !!xequa; if (xequa) xeqV.ten = xequa === 'fert' ? 'xe_phan' : 'xe_giong';
-  if (khi && !khiV.visible) { nay(khiV, .3); hat('khoi', khiV.x, .6, khiV.z, 8); } khiV.visible = !!khi; khiV.k = vua ? 1.3 : 1; cong.g.visible = !!c; choL.g.visible = !!lua; choC.g.visible = !!cay;
+  if (khi && !khiV.visible) { nay(khiV, .3); hat('khoi', khiV.x, .6, khiV.z, 8); } khiV.visible = !!khi; khiV.k = vua ? 1.3 : 1; cong.g.visible = !!c; choL.g.visible = !!lua; choC.g.visible = !!cay; if (cayV) cayV.visible = !!cay;
 }
 /* ---------- dựng công trình: giàn tre mọc lên, gõ búa, nhà lên từng tầng, giàn hạ xuống, vòng sáng lan ra ---------- */
 const XD = []; export function xayLen(v, doi, { bac = 0, nhanh = 1 } = {}) { if (v.dangXay) return; v.dangXay = 1; XD.push({ v, doi, bac, t: 0, d: 2.35 / nhanh, n: nhanh, go: 0, w0: v.w, h0: cao(v), moi: v.hien === 0 }); nghe.keu('xay'); }
@@ -183,8 +203,10 @@ function xdVe(xoay) { for (const x of XD) { const v = x.v, t = x.t, W = v.w * 1.
 /* ---------- nhân vật và thú cưng: chép dải dáng vào ô để sẵn trên tấm tranh lớn ---------- */
 const DAT = {};
 export async function doiNguoi(ai, id) {   /* ai: 'be' | 'cun' */
-  if (DAT[ai] === id) return; DAT[ai] = id; const r = ai === 'be' ? be : cun, D = NVH[id] || NVH[ai === 'be' ? 'na' : 'cun'], ma = NVH[id] ? id : ai === 'be' ? 'na' : 'cun'; const t = await new THREE.TextureLoader().loadAsync(duong(`${DUONGTRANH}nv/${ma}.webp`)); if (DAT[ai] !== id) return; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const [W, H0] = D.o, [kw, kh] = D.k;
-  for (const k of Object.keys(HINH)) if (k.startsWith(ai + '_')) delete HINH[k]; TA.generateMipmaps = false; D.p.forEach((d, j) => { const S = HINH[(ai === 'be' ? 's_nv' : 's_tc') + j]; if (j === D.p.length - 1) TA.generateMipmaps = true; /* chỉ dựng lại các tầng thu nhỏ một lần */ ve.copyTextureToTexture(t, TA, new THREE.Box2(new THREE.Vector2(j * W, 0), new THREE.Vector2(j * W + W, H0)), new THREE.Vector2(S[0], S[1])); HINH[ai + '_' + d] = [S[0] + 12, S[1] + 12, kw, kh]; }); t.dispose();
+  if (DAT[ai] === id) return; DAT[ai] = id; const r = ai === 'be' ? be : cun, D = NVH[id] || NVH[ai === 'be' ? 'na' : 'cun'], ma = NVH[id] ? id : ai === 'be' ? 'na' : 'cun'; const K = KHOP[ma], t = await new THREE.TextureLoader().loadAsync(duong(`${DUONGTRANH}nv/${ma}${K ? '_r' : ''}.webp`)); if (DAT[ai] !== id) return; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const [W, H0] = D.o, [kw, kh] = D.k;
+  if (K) { const n = min(K.n, 8), [w, h] = K.o; r.O = []; for (const k of Object.keys(HINH)) if (k.startsWith(ai + '_')) delete HINH[k]; for (let j = 0; j < n; j++) { const S = HINH[(ai === 'be' ? 's_nv' : 's_tc') + j]; TA.generateMipmaps = j === n - 1; ve.copyTextureToTexture(t, TA, new THREE.Box2(new THREE.Vector2(j * w, 0), new THREE.Vector2(j * w + w, h)), new THREE.Vector2(S[0], S[1])); r.O.push(S); } t.dispose();
+    r.id = ma; r.D = D; r.B = []; r.bay = false; coRoi(r, ma, ai === 'be' ? 2.2 * (K.w || 1) : 1.14 * (K.w || 1), ai + '_dung'); nay(r.g, .25); return; }
+  r.R = null; r.g.roi = null; for (const k of Object.keys(HINH)) if (k.startsWith(ai + '_')) delete HINH[k]; TA.generateMipmaps = false; D.p.forEach((d, j) => { const S = HINH[(ai === 'be' ? 's_nv' : 's_tc') + j]; if (j === D.p.length - 1) TA.generateMipmaps = true; /* chỉ dựng lại các tầng thu nhỏ một lần */ ve.copyTextureToTexture(t, TA, new THREE.Box2(new THREE.Vector2(j * W, 0), new THREE.Vector2(j * W + W, H0)), new THREE.Vector2(S[0], S[1])); HINH[ai + '_' + d] = [S[0] + 12, S[1] + 12, kw, kh]; }); t.dispose();
   r.id = ma; r.B = D.p.filter(d => d[0] === 'b'); r.bay = !!D.bay; r.D = D; r.W = ai === 'be' ? 2.2 / D.c * kw / kh : D.w; r.H = r.W * kh / kw; r.lx = -D.n; r.dang = ''; r.hd = null; r.g.bam && (r.g.w = r.W); doi(r, r.bay ? 'f1' : 'dung'); if (r.bay) { r.g.y = 1.3; r.vx = r.vy = r.vz = 0; r.g.chan = 0; } else { r.g.y = 0; r.g.q = 0; r.g.t2 = ''; r.g.lay = 0; r.g.chan = .05; } nay(r.g, .25);
 }
 
@@ -192,8 +214,25 @@ export async function doiNguoi(ai, id) {   /* ai: 'be' | 'cun' */
 function nv(v, ten) { const H = v.w / tyLe(v.ten); return { g: v, ten, pha: random() * 9, v: 0, hd: null, dang: '', W: v.w, H, W0: v.w, H0: H, le: 0, B: [], lx: 0, tq: 1 }; }
 const doi = (r, d) => { if (!HINH[r.ten + '_' + d]) d = d === 'ngu' && HINH[r.ten + '_ngoi'] ? 'ngoi' : d === 'an' || d === 'chay' ? 'dung' : r.ten === 'be' && d !== 'dung' ? 'vay' : 'dung'; if (r.dang === d) return; r.dang = d; const t = r.ten + '_' + d; r.g.ten = t; if (r.D && r.D.k) { r.g.w = r.W; r.g.lx = r.lx; return; } const T0 = HINH[t], G = HINH[r.ten === 'meo' ? 'meo_ngoi' : r.ten + '_dung']; r.g.w = r.W * T0[2] / G[2]; };
 /* quay mặt: ép hẹp rồi mở ra như lật tấm bìa, không đổi hướng cái rụp */
-const quayMat = (r, lat, dt) => { const g = r.g; if (g.lat !== lat) { r.tq -= dt * 9; if (r.tq <= .12) { g.lat = lat; r.tq = .12; } } else if (r.tq < 1) r.tq = min(1, r.tq + dt * 9); return r.tq; };
+const quayMat = (r, lat, dt) => { const g = r.g; if (r.R) { g.lat = lat; return 1; } if (g.lat !== lat) { r.tq -= dt * 9; if (r.tq <= .12) { g.lat = lat; r.tq = .12; } } else if (r.tq < 1) r.tq = min(1, r.tq + dt * 9); return r.tq; };
+/* ---------- rối đất nặn (roi.js): ba góc nhìn, bước chân khớp quãng đường đi thật ---------- */
+function coRoi(r, id, H, ten) { const R = KHOP[id], g = r.g; HINH[ten] = [r.O[0][0], r.O[0][1], Math.round(300 * R.bo[0]), Math.round(300 * R.bo[1])]; Object.assign(r, { R, H, W: H * R.bo[0] / R.bo[1], goc: 'truoc', ph: random(), di: 0, chay: 0, nh: 1, hx: 0, hz: 0, dung: 9, px: g.x, pz: g.z, vayT: 0, tam: '', tq: 1, st: {} }); Object.assign(g, { roi: r, ten, w: r.W, lx: 0, y: 0, q: 0, t2: '', lay: 0, buoc: 0, nghieng: 0, sx: 1, sy: 1, chan: .05, lv: false }); return r; }
+function roiCD(r, dt) {
+  const g = r.g, R = r.R, dx = g.x - r.px, dz = g.z - r.pz; r.px = g.x; r.pz = g.z; let q = dt > 0 ? hypot(dx, dz) / dt : 0; if (q > 16) q = 0; const di = q > .12, em = k => 1 - exp(-dt * k);
+  r.v = tron(r.v, q, em(14)); r.di = tron(r.di, di ? 1 : 0, em(di ? 15 : 9)); r.chay = tron(r.chay, kep((r.v - (R.cho ? 2.2 : 3)) / 2.6, 0, 1), em(7));
+  if (di) { r.dung = 0; r.hx = tron(r.hx, dx / dt, em(11)); r.hz = tron(r.hz, dz / dt, em(11)); r.nh = RN.nhip(R, r.H, max(r.v, .6), r.chay, R.cho ? 3.6 : 2.8); } else { r.dung += dt; r.hx *= .9; r.hz *= .9; } if (r.di > .03) r.ph += dt * r.nh;
+  let goc = r.goc, lat = g.lv; if (di) { goc = RN.gocDi(r.goc, r.hx, r.hz); if (abs(r.hx) > .2) { g.lat = r.hx < 0; if (goc === 'ngang') lat = g.lat; } } else if (r.dung > (R.cho ? .55 : .22) || r.hd) goc = r.huong || 'truoc'; if (goc === 'ngang' && goc !== r.goc) lat = g.lat; if (goc !== 'ngang') lat = false;
+  if (goc !== r.goc || lat !== g.lv) { r.tq -= dt * 10; if (r.tq <= (goc === r.goc ? .2 : .58)) { r.goc = goc; g.lv = lat; } } else if (r.tq < 1) r.tq = min(1, r.tq + dt * 6);   /* xoay người: khép lại rồi mở ra ở góc mới */
+  let vay = 0, nhay = 0; if (r.hd) { r.hd.t += dt; const u = r.hd.t / r.hd.d, k = r.hd.k; if (u >= 1) r.hd = null; else if (k === 'vay') vay = u < .86 ? 1 : 0; else if (k === 'nhay') nhay = abs(sin(u * PI * 2)); else if (k === 'tung') nhay = sin(u * PI); }
+  r.vayT = tron(r.vayT, vay, em(11)); const tam = !di && R.t ? (r.ngu && R.t.ngu ? 'ngu' : r.ngoi && R.t.ngoi ? 'ngoi' : '') : ''; if (tam !== r.tam) { r.tam = tam; nay(g, .12); }
+  Object.assign(r.st, { ph: r.ph, di: r.di, chay: r.chay, t: T + r.pha, vay: r.vayT, nhay, vui: r.hd ? 1 : .45, cui: r.cui || 0 }); g.sx = r.tq; g.sy = 1; g.y = 0;
+}
+function veNV(v) {
+  const r = v.roi, g = LOP.ghi, w = v.w * 1.02, tam = r.tam && r.R.t[r.tam]; g(LOP.bong, v.x, 0, v.z + w * .22, 0, w, 0, 0, v.al * .8, 0, 0, -w * .46, 1, HINH.chan, false, 0, 0, 0, 0);
+  if (tam) return RN.veTam(LOP, v, r.R, tam, r.H, r.O, LEN, DO, T); RN.veRoi(LOP, v, r.R, r.R.v[r.goc], r.H, (r.R.cho ? RN.cho : RN.nguoi)(r.R, r.goc, r.st), r.O, LEN, DO);
+}
 function cuDong(r, dt, v) {   /* v = tốc độ đang đi */
+  if (r.R) return roiCD(r, dt);
   const g = r.g; r.v = tron(r.v, v, 1 - exp(-dt * 12)); const di = v > 0 || r.v > .5, nguoi = r.ten === 'be', n = r.B.length; let y = 0, sx = 1, sy = 1, ng = 0, d = r.ten === 'meo' ? (sin(T * .05 + 1) > .2 ? 'ngu' : 'ngoi') : 'dung';
   if (di) { const V = max(r.v, .8), nhip = nguoi ? 1.15 + V * .16 : 1.0 + V * .22;   /* số bước trọn mỗi giây */ r.pha += dt * nhip * 2 * PI; const u = r.pha / (2 * PI);
     if (n > 3) { d = r.B[floor(u * n) % n]; const s = sin(r.pha); y = (nguoi ? .055 : .10) * r.H * (.5 - .5 * cos(r.pha)); ng = (nguoi ? .025 : .03) * s + (nguoi ? .03 : .02) * min(1, V / 5) * (g.lat ? -1 : 1); sy = 1 + .018 * -cos(r.pha); sx = 2 - sy; g.buoc = 0; }
@@ -239,7 +278,7 @@ function beTick(dt) {
   let v = 0; if (be.hd && viec && be.hd.k === 'vay' && be.hd.t > .5) be.hd = null;
   if (viec && !be.hd) { v = 6.2; ranh = 0; be.dich = null; if (vong(be, viec.x, viec.z, v, dt)) { v = 0; viec = null; be.mat = be.g.x > 0; be.hd = { k: 'vay', t: 0, d: .9 }; } }
   else if (!viec && !be.hd) { ranh += dt; const bo = be.g.z > LO + .35; if (!be.dich && ranh > (bo ? 4 : 6)) { ranh = bo ? 0 : rnd(-4, 0); if (!bo && random() < .4) beVay(); else be.dich = [bo ? be.g.x * .8 : choNghi(), LO + rnd(-.3, .3)]; } if (be.dich) { v = 2.6; if (vong(be, ...be.dich, v, dt)) { be.dich = null; v = 0; } } }
-  quayMat(be, !!be.mat, dt); cuDong(be, dt, v); cun.bay ? bayTick(dt) : cunTick(dt); daoTick(cong, dt); daoTick(choL, dt); daoTick(choC, dt); cuDong(meo, dt, 0); dcTick(dt);
+  quayMat(be, !!be.mat, dt); cuDong(be, dt, v); cun.bay ? bayTick(dt) : cunTick(dt); daoTick(cong, dt); daoTick(choL, dt); cayTick(dt); khiTick(dt); cuDong(meo, dt, 0); dcTick(dt);
 }
 /* thú chạy bộ: theo sau lưng chủ, lúc rảnh thì ngồi, tung tăng một vòng quanh chủ, rồi ngủ */
 function cunTick(dt) {
@@ -332,8 +371,8 @@ const cat = (o, k) => { const h = o[3] * k; RE[0] = o[0]; RE[1] = o[1] + o[3] - 
 function xepLop() {
   const g = LOP.ghi; LOP.dau(); nhin.cx = may.position.x; nhin.cy = may.position.y; nhin.cz = may.position.z; nhin.tv = Math.tan(may.fov * PI / 360); nhin.th = nhin.tv * may.aspect; nhin.tv *= 1 + 2 * max(TRAN.t, TRAN.d) / innerHeight; const C1 = LEN[1], C2 = LEN[2];
   for (const v of NAM) { if (!v.visible || !thay(v.x, v.z, v.w, 2)) continue; const w = v.w * (v.nx || 1), h = v.w * (v.nx || 1); g(LOP.duoi, v.x, .01, v.z + h / 2, 0, w, 0, 0, v.al, 0, 0, -h, 2, HINH[v.ten], v.lat, v.mo, max(v.chop, v.sang || 0), 0, 0); }
-  VAT.sort((a, b) => (a.z + a.uu) - (b.z + b.uu));
-  for (const v of VAT) { if (!v.visible || v.al <= 0 || v.hien <= 0) continue; let o = HINH[v.ten], w0 = v.w * v.k, h0 = v.H || w0 * o[3] / o[2]; if (!thay(v.x, v.z, w0 + 2, h0 + v.y)) continue; const nx = v.nx || 1, ny = v.ny || 1, w = w0 * v.sx * nx, h = h0 * v.sy * ny; let sx = v.nghieng * h; if (v.tho) h0 && (sx = 0);
+  if (cayV.visible) luongVe(); VAT.sort((a, b) => (a.z + a.uu) - (b.z + b.uu));
+  for (const v of VAT) { if (!v.visible || v.al <= 0 || v.hien <= 0) continue; let o = HINH[v.ten], w0 = v.w * v.k, h0 = v.H || w0 * o[3] / o[2]; if (!thay(v.x, v.z, w0 + 2, h0 + v.y)) continue; if (v.roi) { if (v !== choC.g) veNV(v); else { const ng = CAY.goc === 'ngang'; if (ng || CAY.dz > 0) dayVe(1); veNV(v); if (ng || CAY.dz <= 0) dayVe(0); } continue; } const nx = v.nx || 1, ny = v.ny || 1, w = w0 * v.sx * nx, h = h0 * v.sy * ny; let sx = v.nghieng * h; if (v.tho) h0 && (sx = 0);
     if (v.R) { g(LOP.dung, v.x, 0, v.z, 0, ...v.R, 1, ...v.U, 0, o, v.lat, 0, 0, 0, 0); g(LOP.bong, v.x, 0, v.z, 0, ...v.R, .85, DO[0] * h, 0, DO[2] * h, 1, o, v.lat, 0, 0, 0, 0); continue; }
     const c = v.chan * h, x = v.x + (v.lx ? (v.lat ? -v.lx : v.lx) * w : 0), lay = v.buoc ? -v.buoc : v.lay, pha = v.buoc ? v.pb : v.pha;
     if (v.q !== undefined && v.bay2 !== 0 && v.ten.startsWith('cun_f')) {   /* thú bay: xoay cả hình quanh thân, chồng hai dáng cho mượt */

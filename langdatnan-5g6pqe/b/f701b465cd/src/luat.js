@@ -89,7 +89,7 @@ export const o = i => R.plotState(F, i, gio());
 export function gieo(i, c) {
   const C = CROPS[c]; let mua = 0; if (F.lv < C.lv) return { ok: false, m: `Cấp ${C.lv} mới trồng được ${C.n}.` };
   if (F.p['p' + i]) return { ok: false, m: '' };
-  if (MZ) { if (!(F.inv[c] > 0)) return { ok: false, m: `Hết giống ${C.n}. Giống là trái ${C.n} trong kho, hết thì mua lại ở Chợ bên Nông Trại Vui.` }; return viecMz(() => R.plant(F, i, c, gio()), ['plant', i, c]); }
+  if (MZ) { if (!(F.inv[c] > 0)) return { ok: false, het: c, m: `Hết giống ${C.n}, ra chợ mua lại nhé.` }; return viecMz(() => R.plant(F, i, c, gio()), ['plant', i, c]); }
   if (!(F.inv[c] > 0)) { if (F.gold < C.seed) return { ok: false, m: `Hết giống ${C.n}, mua giống cần ${C.seed} xu.` }; F.gold -= C.seed; F.inv[c] = 1; mua = C.seed; }
   const r = R.plant(F, i, c, gio()); if (!r.ok && mua) { F.gold += mua; delete F.inv[c]; } r.mua = mua; luu(); return r;
 }
@@ -97,7 +97,7 @@ export function gieo(i, c) {
 const DOI = [[/ở *Sở Địa Chính( \(trang Home\))?/g, 'ở bảng Nâng đất'], [/ \(xem ở Kho; dùng vào phiên đấu giá đất ở Chợ\)/g, ''], [/ở Chợ(?! làng)/g, 'ở Chợ làng'], [/thị trấn/g, 'cửa hàng'], [/ \(người máy\)/g, ''], [/, hãy trộm người chơi thật\.?/g, '.'], [/người máy/g, 'hàng xóm'], [/ra tab Vườn chọn loại phân rồi chạm ô cây đang lớn để dùng \(miễn phí\)/g, 'chọn công cụ Bón để dùng'], [/Vào tab Chuồng để mua con đầu tiên\./g, ''], [/Bạn nhận ảnh đại diện kỷ niệm *\./g, ''], [/tab Kho/g, 'Kho'], [/tab Đơn hàng/g, 'bảng Đơn hàng']];
 export const sach = m => { let s = String(m || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/ {2,}/g, ' '); for (const [a, b] of DOI) s = s.replace(a, b); return s.replace(/(?<![\d.,])\d{4,}(?![\d.,]\d)/g, n => fmt(+n)).replace(/ +([.,!:;)])/g, '$1').replace(/\( +/g, '(').trim(); };
 /* lam(luật, gửi): gửi(...đối số) cho biết việc này trên máy chủ Mazoo tên gì. Mảng rỗng = chỉ làm ở máy; chữ = lời từ chối; bỏ trống = Mazoo chưa có việc này */
-const lam = (f, g) => (...a) => { if (MZ) { const v = g ? g(...a) : 'Việc này ở máy chủ Mazoo chưa làm được, vào Nông Trại Vui làm nhé.'; return typeof v === 'string' ? { ok: false, m: v } : viecMz(() => f(...a), v); } const r = f(...a); if (r && r.m) r.m = sach(r.m); luu(); return r; };
+const CUA = 'Món này đang chờ mở ở máy chủ Mazoo.', lam = (f, g) => (...a) => { if (MZ) { const v = g ? g(...a) : CUA; return typeof v === 'string' ? { ok: false, m: v } : viecMz(() => f(...a), v); } const r = f(...a); if (r && r.m) r.m = sach(r.m); luu(); return r; };
 const tuoi1 = lam(i => R.water(F, i, gio()), i => ['water', i]);
 export const tuoi = i => { const r = tuoi1(i); if (MZ && r.ok) for (let n = 1; n < R.WATER_MAX && (F.p['p' + i]?.w || 0) < R.WATER_MAX; n++) tuoi1(i); return r; };   /* Mazoo tưới đủ 3 lần mới rút 5%: chạm một cái là tưới đủ luôn */
 export const sau = lam(i => R.killBug(F, i, gio()), i => ['killBug', i]);
@@ -118,7 +118,8 @@ export const choAn = lam((k, c, q) => R.feedPen(F, k, c, q, gio()), (k, c, q) =>
 export const thuChuong = lam(k => R.collectPen(F, k, gio()), k => ['collectPen', k]);
 export const cap = () => { const a = R.xpFor(F.lv), b = R.xpFor(F.lv + 1); return { xp: F.xp - a, can: b - a, t: Math.max(0, Math.min(1, (F.xp - a) / (b - a))) }; };
 /* quà mỗi ngày */
-export const coQua = () => !MZ && R.dayOf(gio()) !== (F.qn || 0);
+let quaMz = null; export const datQua = f => { quaMz = f; };   /* Mazoo: quà điểm danh và hộp quà sáng, cũng ở langmz.js */
+export const coQua = () => MZ ? !!(quaMz && quaMz()) : R.dayOf(gio()) !== (F.qn || 0);
 export const nhanQua = lam(() => { if (!coQua()) return null; const xu = Math.round((60 + F.lv * 40) * (1 + .5 * (capNha() - 1)) * (1 + thuongDep() / 100)), ks = CAY.filter(k => CROPS[k].lv <= F.lv), k = ks[ks.length - 1 - Math.floor(Math.random() * Math.min(3, ks.length))]; F.qn = R.dayOf(gio()); F.gold += xu; F.inv[k] = (F.inv[k] || 0) + 3; return { xu, k, q: 3 }; });
 export const fmt = n => Math.floor(n).toLocaleString('vi-VN');
 export const lau = ms => { const s = Math.ceil(ms / 1000); if (s < 60) return s + ' giây'; const m = Math.ceil(s / 60); if (m < 60) return m + ' phút'; const h = Math.floor(m / 60); return h + ' giờ' + (m % 60 ? ' ' + (m % 60) + "'" : ''); };
@@ -158,7 +159,8 @@ export const congCon = () => Math.max(0, (F.wk || 0) - gio());
 export const nangCho = t(R.buyUp, k => ['buyUp', k]), muaTrang = t(R.buyDecor, k => ['buyDecor', k]), muaHieu = t(R.buyTitle, () => ['buyTitle']), muaKhung = t(R.buySkin, () => ['buySkin']);
 export const danhHieu = () => R.titleOf(F)?.n || R.lvTitle(F.lv)?.n || '';
 /* Thần Khỉ, xe quà */
-export const khi = () => R.khiEvent(gio()), dangKhi = lam(u => R.khiGive(F, gio(), u, [])), khiDaDang = () => F.kh === khi().id;
+let khiMz = null; export const datKhi = f => { khiMz = f; };   /* Mazoo: ông nấp ở đâu và đòi món gì chỉ máy chủ biết, langmz.js lo */
+export const khi = () => (MZ ? (khiMz && khiMz()) || { open: false, left: 0, want: {} } : R.khiEvent(gio())), dangKhi = lam(u => R.khiGive(F, gio(), u, [])), khiDaDang = () => F.kh === khi().id;
 export const xeQua = () => R.seedTruck(gio()), moThung1 = lam(() => R.openCrate(F, gio())), moThung = i => (MZ ? choMz(['openCrate', i + 1]) : moThung1()), daMoThung = () => F.tk && F.tk.e === xeQua().id;
 /* tượng Thần Nông: tượng nhà mình đứng trước, rồi tới cấp cao hơn (pho đầu là pho lớn ở đầu vườn) */
 export const tuongXep = () => R.placedStatues(F).map(([k, d]) => [k, d, R.statueIsOwn(F, d) ? 1 : 0]).sort((a, b) => b[2] - a[2] || b[1].l - a[1].l);
@@ -202,13 +204,13 @@ export const catMon = lam(m => { const i = dsXd().indexOf(m); if (i < 0) return 
 /* ================= MÁY CHỦ MAZOO: vườn thật nằm ở máy chủ, máy này chỉ xem và gửi việc =================
    Việc nào không may rủi thì chạy thử ngay ở máy bằng cùng bộ luật (bấm là thấy liền), rồi gửi đi; hết việc chờ thì vườn trên màn hình lấy đúng theo máy chủ.
    Các khoản chỉ game này có (quà mỗi ngày, xu lên cấp, giao hàng nhanh, thưởng theo bậc nhà, chợ người máy) đều TẮT ở đây, để chơi bên nào cũng lên cấp như nhau. */
-let slMz = 1, bao = () => {}, coRieng = false, idMz = '', rgCu = '', rgHen = 0; const VE = [], KQ = [], RG = ['nvat', 'thu', 'thuCo', 'capNha', 'xd', 'xdk', 'hd3', 'hd5', 'hdq', 'gd'], CUA = 'Món này đợi máy chủ Mazoo mở thêm, giờ chưa mua được.';
+let slMz = 1, bao = () => {}, coRieng = false, idMz = '', rgCu = '', rgHen = 0; const VE = [], KQ = [], RG = ['nvat', 'thu', 'thuCo', 'capNha', 'xd', 'xdk', 'hd3', 'hd5', 'hdq', 'gd'];
 const muaMz = (...a) => (coRieng ? ['ldnMua', ...a] : CUA);
 export const riengMo = () => !MZ || coRieng;
-function viecMz(f, v) {   /* chạy thử không may mắn: đồ hiếm rơi ra do máy chủ quyết, hiện sau */
+export function viecMz(f, v) {   /* chạy thử không may mắn: đồ hiếm rơi ra do máy chủ quyết, hiện sau */
   const m = Math.random; let r; Math.random = () => .999999; try { r = f() || { ok: false, m: '' }; } finally { Math.random = m; } if (r.m) r.m = sach(r.m); while (v.length && v[v.length - 1] == null) v.pop(); if (r.ok && v.length) M.lam(v); if (r.ok) luu(); return r;
 }
-const choMz = v => M.lam(v.filter(z => z != null)).then(r => ({ ...r, m: sach(r.m) || (r.mat ? 'Mạng chập chờn, thử lại nhé.' : '') }));
+export const choMz = v => M.lam(Object.assign(v.map(z => (z === undefined ? null : z)), { im: 1 })).then(r => ({ ...r, m: sach(r.m) || (r.mat ? 'Mạng chập chờn, thử lại nhé.' : '') }));
 /* vườn mới từ máy chủ: thay ruột, giữ nguyên F và đồ riêng */
 function datMz(G) {
   const cu = { ...F, inv: { ...F.inv } }, r = {}; for (const k of RG) r[k] = F[k]; for (const k of Object.keys(F)) delete F[k]; Object.assign(F, R.norm(JSON.parse(JSON.stringify(G))), r); F.id = idMz;
@@ -220,7 +222,7 @@ const xemMz = () => { try { localStorage.setItem(khoaSv(1), JSON.stringify({ lv:
 const TUBAO = /^(📦|👑|💎|🎉)/u;   /* các tin này game đã tự báo bằng hình */
 function xongMz(v, r) {
   const roi = {}; for (const k of [...Object.keys(r.mats || {}), ...Object.keys(r.vips || {})]) roi[k] = (r.mats?.[k] || 0) + (r.vips?.[k] || 0); if (r.ps > 0) roi.phusa = r.ps; if (r.vip && r.vipN) roi[r.vip] = r.vipN; if (r.seal) roi.seal = 1;
-  bao({ viec: v, roi, tin: (r.ev || []).filter(e => !TUBAO.test(e[0])).map(e => [sach(e[0]), !!e[1]]), loi: !r.ok && !['soilUp', 'openCrate', 'sync', 'workerTick'].includes(v[0]) ? sach(r.m) : '', phat: r.pop ? 'Mình bị bắt quả tang, mất ' + fmt(Math.max(0, r.pop.b - r.pop.a)) + ' xu.' : '', thu: r.thu || null });
+  bao({ viec: v, roi, tin: (r.ev || []).filter(e => !TUBAO.test(e[0])).map(e => [sach(e[0]), !!e[1]]), loi: !r.ok && !v.im && !['sync', 'workerTick'].includes(v[0]) ? sach(r.m) : '', phat: r.pop ? 'Mình bị bắt quả tang, mất ' + fmt(Math.max(0, r.pop.b - r.pop.a)) + ' xu.' : '', thu: r.thu || null });
   if (!r.ok && v[0] === 'ldnMua') M.docRieng(idMz).then(D => { if (D) { ganRieng(D); bao({ lai: 1 }); } });
 }
 /* đồ riêng: farm/ldn/<mã> = {t: thú đã mua, n: bậc nhà, m: {món: số đã mua}, s: chuỗi JSON dáng vẻ và chỗ đặt} */
