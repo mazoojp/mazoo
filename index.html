@@ -561,7 +561,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=311';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=312';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -746,7 +746,8 @@ async function leave() {
   try {
     if (spec) await B.set('rooms/' + code + '/spectators/' + pid, null);
     else if (room && room.phase === 'lobby') {   // phòng chờ: xóa tên khỏi danh sách, chủ phòng rời thì nhường người thật kế tiếp
-      const rest = Object.entries(room.players || {}).filter(([id, p]) => id !== pid && !p.bot).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+      const nguoi = r => Object.entries((r && r.players) || {}).filter(([id, p]) => id !== pid && !p.bot).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+      let rest = nguoi(room); if (!rest.length) { const r2 = await B.get('rooms/' + code); if (!r2) return; rest = nguoi(r2); }   /* 23/12/2026: tưởng mình là người cuối thì đọc lại phòng trước khi xoá cả phòng */
       // Firebase không cho một lần update chứa cả đường dẫn cha (rooms/<mã>) lẫn con (rooms/<mã>/players/…), nên tách hai trường hợp
       const u = rest.length ? { ['rooms/' + code + '/players/' + pid]: null, ['rooms/' + code + '/seen/' + pid]: null } : { ['rooms/' + code]: null };
       if (rest.length && room.host === pid) u['rooms/' + code + '/host'] = rest[0][0];
@@ -2750,9 +2751,11 @@ const homeKind = () => B.mode !== 'firebase' ? '' : game === 'masoi' && !me ? 'r
 const ROOM_STALE_MS = 3 * 3600e3;
 const staleRoomCodes = (raw, t, cap = 5) => { const out = []; for (const [code, r] of Object.entries(raw || {})) { if (out.length >= cap) break; if (!r || typeof r !== 'object') continue; const last = Math.max(+r.createdAt || 0, ...Object.values(r.seen || {}).map(x => +x || 0)); if (last > 0 && t - last > ROOM_STALE_MS) out.push(code); } return out; };
 let roomGcAt = 0;
+/* 23/12/2026 (trau123 báo phòng Ma Sói hay bị sập): tab trang chủ ngủ quên giữ danh sách phòng CŨ, lúc tỉnh dậy tưởng phòng đang chơi đã bỏ hoang nên xoá mất, cả phòng văng ra. Giờ đọc lại phòng từ máy chủ ngay trước khi xoá, vẫn bỏ hoang thật thì mới xoá. */
+async function roomGc(kind, codes) { for (const c of codes) try { const r = await B.get(kind + '/' + c); if (r && staleRoomCodes({ [c]: r }, tnow()).length) await B.set(kind + '/' + c, null); } catch (e) {} }
 function roomListItems() {
   const t = tnow(), out = [];
-  if (B.mode === 'firebase' && rlRaw && Date.now() - roomGcAt > 60000) { roomGcAt = Date.now(); const cs = staleRoomCodes(rlRaw, t); if (cs.length) { const u = {}; cs.forEach(c => { u[rlKind + '/' + c] = null; }); B.update(u).catch(() => {}); } }   // dọn phòng bỏ hoang (>3 giờ không ai) cho nhóm nhẹ đi
+  if (B.mode === 'firebase' && rlRaw && Date.now() - roomGcAt > 60000) { roomGcAt = Date.now(); if (!document.hidden) roomGc(rlKind, staleRoomCodes(rlRaw, t)); }   // dọn phòng bỏ hoang (>3 giờ không ai) cho nhóm nhẹ đi
   for (const [code, r] of Object.entries(rlRaw || {})) {
     if (!r || !r.players) continue;
     const pl = Object.entries(r.players), seen = r.seen || {}, spec = Object.keys(r.spectators || {}).filter(id => seen[id] && t - seen[id] < 45000).length;
@@ -2856,8 +2859,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612230929';
-const SHELL_V = 'ad79e39e347e';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612231618';
+const SHELL_V = 'd46a9b4fa31b';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
