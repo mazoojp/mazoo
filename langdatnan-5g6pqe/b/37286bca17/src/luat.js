@@ -107,8 +107,11 @@ export const gat = lam(i => R.harvest(F, i, gio()), i => ['harvest', i]);
 export const bon = lam((i, k) => R.applyFert(F, i, k, gio()), (i, k) => ['applyFert', i, k]);
 export const donXac = lam(i => R.clearDead(F, i, gio()), i => ['clearDead', i]), donPhan = lam(i => R.cleanSoil(F, i, gio()), i => ['cleanSoil', i]);   /* người chơi thật ném phân, phá luống (chỉ có ở Mazoo) */
 export const nho = lam(i => R.uproot(F, i, gio()), i => ['uproot', i]);
-export const giaO = () => R.plotCost(F.n);
-export const moO = lam(() => R.unlockPlot(F), () => ['unlockPlot']);
+/* đợt 20 (chủ: "Tăng ô đất"): máy chủ Đất Nặn không có sàn đấu giá (dân làng do máy đóng) nên ô 25 tới 34 mua thẳng bằng xu, giá nối tiếp giá khởi điểm đấu giá của Nông Trại Vui (40.000). Ghi y như ô đấu giá (F.xa) để hai máy chủ chung một kiểu dữ liệu. Máy chủ Mazoo giữ nguyên luật: phải thắng đấu giá */
+export const GIA_RUONG = [40000, 60000, 90000, 130000, 190000, 280000, 400000, 600000, 850000, 1200000];
+const ruongMoi = () => !MZ && R.plotBase(F) >= R.LAND_MAX;
+export const giaO = () => (ruongMoi() ? GIA_RUONG[R.auPlots(F)] || 0 : R.plotCost(F.n));
+export const moO = lam(() => { if (!ruongMoi()) return R.unlockPlot(F); const k = R.auPlots(F), c = GIA_RUONG[k]; if (!c || k >= R.AU_MAX_X) return { ok: false, m: 'Đã mở hết đất.' }; if (F.gold < c) return { ok: false, m: `Cần ${c} xu để mở luống mới.` }; F.gold -= c; F.xa = k + 1; F.n++; return { ok: true, m: 'Đã mở thêm một luống ở ruộng mới.' }; }, () => ['unlockPlot']);
 export const muaGiong = lam((c, q = 1) => { const C = CROPS[c], g = C.seed * q; if (F.lv < C.lv) return { ok: false, m: `Cấp ${C.lv} mới mua được.` }; if (F.gold < g) return { ok: false, m: `Cần ${g} xu.` }; F.gold -= g; F.inv[c] = (F.inv[c] || 0) + q; return { ok: true, m: `Mua ${q} giống ${C.n}` }; });
 export const ban = lam((k, q) => R.sell(F, k, q, gio()), (k, q) => ['sell', k, q]);
 /* chuồng */
@@ -145,7 +148,9 @@ export const vip = () => { don(); return R.ensureVip(F); };
 export const vipCon = () => R.vipLeft(F, gio()), vip2Con = () => R.vip2Left(F, gio());
 export const guiVip = lam(() => { const r = R.sendVip(F, gio()); if (r.ok) F.gd = (F.gd || 0) + 1; return r; }, () => ['sendVip']), moVip2 = lam(() => R.unlockVip2(F, gio()), () => ['unlockVip2']), guiVip2 = lam(() => { const r = R.sendVip2(F, gio()); if (r.ok) F.gd = (F.gd || 0) + 1; return r; }, () => ['sendVip2']);
 export const phiToc = w => (F.inv.it_rush > 0 ? 0 : R.rushFee(F, w, gio()));
-export const hoaToc = lam(w => R.useRush(F, w, gio()), w => ['useRush', w]);
+/* đợt 13: hoả tốc đơn thường thì luật chốt đơn ngay trong useRush, nên xeVe() không còn gì để báo. Ghi lại r.ve = {who, gold} cho màn hình cho xe phóng về và thả xu.
+   Máy chủ Đất Nặn: đơn thường được cộng 3% xu mỗi bậc nhà (như xeVe), trước đây giao hoả tốc bị sót phần này */
+export const hoaToc = lam(w => { const sh = w === 'order' ? F.ob?.sh : null, k = F.x2o ? 2 : 1, r = R.useRush(F, w, gio()); if (r.ok && sh) { let gold = (Math.max(0, Math.floor(+sh.o?.gold) || 0)) * k; if (!MZ) { const t = Math.round(gold * .03 * (capNha() - 1)); if (t > 0) { F.gold += t; F.earn = (F.earn || 0) + t; gold += t; } } r.ve = { who: LANG[nguoiDat(sh.o || {})], gold }; } return r; }, w => ['useRush', w]);
 /* đồ dùng, thẻ */
 export const muaDo = lam(k => R.buyItem(F, k, gio()), k => ['buyItem', k]), dungDo = lam(k => R.useItem(F, k, gio()), k => ['useItem', k]);
 export const theChay = () => { const n = gio(), a = []; if ((F.x2 || 0) > n) a.push(['Trái cây ×1,2', F.x2 - n]); if ((F.x2x || 0) > n) a.push(['Kinh nghiệm gặt ×1,2', F.x2x - n]); if ((F.x3 || 0) > n) a.push(['Kinh nghiệm ×3', F.x3 - n]); if (F.x2o) a.push(['Đơn thường kế tiếp ×2', 0]); return a; };

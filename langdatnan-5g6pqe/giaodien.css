@@ -72,10 +72,39 @@
 /* đợt 20 (chủ: "làm chợ cho dễ thao tác, thân thiện"): điện thoại cầm dọc, bảng Chợ và Hàng xóm cao tới 72% màn (bảng khác vẫn 50%), đỡ phải kéo */
 @media(orientation:portrait){.bang[data-b="cholang"],.bang[data-b="xom"]{max-height:72%}}
 /* đợt 22 (chủ: "Ưu tiên giao diện đẹp"): thanh dưới làm lại. Mỗi nút có khung chữ cao bằng nhau; điện thoại dọc thì tên hai từ xếp thành hai dòng ngay ngắn (mỗi từ một dòng), tên một từ nằm giữa khung, nên chín nút đều nhau chứ không chỗ một dòng chỗ hai dòng lệch nhau. Biểu tượng to hơn, có bóng đổ nhẹ cho nổi khỏi nền kem */
-.duoi img{filter:drop-shadow(0 2px 1.5px #5a3a1433)}.duoi .nh{display:block}.duoi .tu{display:inline}
-@media(max-width:560px){.duoi{padding:4px 3px 5px;border-radius:24px}.duoi button{height:68px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border-radius:16px;font-size:9.8px;letter-spacing:-.15px;line-height:1.04}
-  .duoi img{position:static;width:37px;height:37px;margin-top:3px;transform:none;flex:none}.duoi .nh{display:grid;place-items:center;height:24px;width:100%}.duoi .tu{display:block;width:min-content;text-align:center;transform:scaleX(.9)}   /* chữ ép hẹp một phần mười cho "Chuồng", "Xưởng" không chạm nhau */
+.duoi img{filter:drop-shadow(0 2px 1.5px #5a3a1433)}.duoi .dkh{display:block}.duoi .dtu{display:inline}
+@media(max-width:560px){.duoi{padding:4px 3px 5px;border-radius:24px}.duoi button{height:68px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border-radius:16px;font-size:min(12.5px,calc((100vw - 22px)*.031));letter-spacing:-.15px;line-height:1.06}
+  .duoi img{position:static;width:37px;height:37px;margin-top:3px;transform:none;flex:none}.duoi .dkh{display:grid;place-items:center;height:2.2em;width:100%}.duoi .dtu{display:block;width:min-content;text-align:center;transform:scaleX(.9)}   /* đợt 23 (chủ: "Mấy chữ trên thanh công cụ đè nhau"): trước đây khung chữ mang tên lớp .nh, trùng với lớp chữ nhạt cỡ 13 của cả trang nên chữ to hơn dự tính và đè nhau trên máy hẹp. Giờ lớp riêng (.dkh, .dtu), cỡ chữ tự co theo bề ngang máy sao cho từ dài nhất ("Chuồng") luôn lọt trong một nút: một nút rộng (100vw - 22px)/9 */
   .duoi .cham{right:0;top:-3px}}
-@media(max-width:400px){.duoi button{font-size:9.3px}.duoi img{width:35px;height:35px}}
+@media(max-width:400px){.duoi img{width:35px;height:35px}}@media(max-width:340px){.duoi img{width:31px;height:31px}.duoi button{height:62px}}
 /* hàng nút kéo ngang (gian chợ, nhóm ở Cả làng, lọc kho): mép phải mờ dần để biết còn kéo được */
 .gianC,.nhomC{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 34px),#0000 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 34px),#0000 100%);padding-right:30px}
+
+/* đợt 23 (chủ gửi ảnh chụp điện thoại: "mở tab thì cửa sổ phóng to hết màn hình cho dễ thao tác, nửa màn hình nhìn không được gì, mở cửa sổ không cần thao tác phía sau"):
+   điện thoại cầm dọc thì bảng nào mở ra cũng phủ từ dưới hàng tên và xu xuống sát thanh dưới. Thanh dưới ở lại làm thanh chuyển tab, nút của bảng đang mở sáng lên (bấm lần nữa là đóng).
+   --caoD: bề cao thanh dưới cộng khe 6. Bàn phím bật thì đáy bảng tựa lên bàn phím */
+.duoi button.chon{background:#ffe6b3;box-shadow:inset 0 0 0 2px #f0c47c}
+@media(orientation:portrait) and (max-width:560px){:root{--caoD:83px}
+  .bang,.bang[data-b="cholang"],.bang[data-b="xom"]{left:0;right:0;width:auto;top:calc(env(safe-area-inset-top) + 68px);bottom:calc(env(safe-area-inset-bottom)*.7 + 8px + var(--caoD));max-height:none;border-radius:24px 24px 20px 20px;box-shadow:0 4px 0 #e6c793,0 10px 28px #0d4a6855;transform:translateY(22px) scale(.985);opacity:0;transition:transform .2s ease,opacity .18s ease,visibility 0s .2s}
+  .bang.hien{transform:none;opacity:1;bottom:max(var(--kb,0px),calc(env(safe-area-inset-bottom)*.7 + 8px + var(--caoD)));transition:transform .22s cubic-bezier(.3,1.2,.5,1),opacity .16s ease}
+  .coGo .bang.hien{max-height:none}
+  .bang .than{flex:1 1 auto;min-height:0;padding-bottom:74px}   /* chừa đáy cho bong bóng chat khỏi che dòng cuối */
+  .coBang .duoi,.coBang .duoi.an{transform:none}
+  .coHd .bang{top:calc(env(safe-area-inset-top) + 80px + var(--caoHd,86px))}}   /* người mới đang được Bà Ngoại chỉ việc: bảng lùi xuống dưới thẻ lời dặn để thẻ không che mất đầu bảng (--caoHd do hd.js đo) */
+@media(orientation:portrait) and (max-width:340px){:root{--caoD:77px}}
+/* máy bảng cầm dọc: bảng nổi giữa màn cao hơn trước (44% lên 66%) cho đỡ phải kéo */
+@media(orientation:portrait) and (min-width:700px){.bang,.bang[data-b="cholang"],.bang[data-b="xom"]{max-height:66%}}
+
+/* đợt 23 (chủ: "Tạo bảng tạo tài khoản bằng gmail, fb, apple và tạo tk mới cho trực quan"): bảng tài khoản máy chủ Đất Nặn. Ba cách vào bằng hãng là ba nút lớn có biểu trưng, rồi mới tới phần email */
+.dn2 .dnD{text-align:center;margin:0 0 2px}.dn2 .dnD b{display:block;font-size:22px;font-weight:900;color:var(--cam2)}.dn2 .dnD span{display:block;font-size:13px;line-height:1.35;font-weight:600;color:var(--nhat);margin-top:2px}
+.dnc{display:flex;flex-direction:column;gap:7px}
+.dnc1{display:flex;align-items:center;gap:11px;background:#fff;border:2.5px solid var(--vien);border-radius:15px;padding:9px 12px;font-size:15.5px;font-weight:800;color:var(--nau);box-shadow:0 3px 0 #ecd5ab;text-align:left;transition:transform .08s}
+.dnc1 svg{width:26px;height:26px;flex:none}.dnc1 span{flex:1}.dnc1 i{font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:#c7b094;border-radius:9px;padding:2px 8px;white-space:nowrap}
+.dnc1.mo svg{opacity:.75}.dnc1.mo span{color:var(--nhat)}.dnc1:active{transform:translateY(2px);box-shadow:0 1px 0 #ecd5ab}
+.dn2 .dnh{margin:3px 0 1px}
+@media(max-height:700px){.dnc{gap:5px}.dnc1{padding:6px 11px;font-size:14.5px}.dnc1 svg{width:22px;height:22px}.dn2 .dnD b{font-size:19px}}
+#bia .chao2{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;padding:0}
+#bia .chao2 button.taoTk[data-tk]{display:flex;align-items:center;gap:9px;background:#fffaf0;border-radius:19px;padding:9px 16px 9px 12px;font-size:15.5px;font-weight:800;color:var(--nau);text-decoration:none;box-shadow:0 4px 0 #e6c793,0 8px 18px #0d4a6866}
+#bia .chao2 .taoTk .lg{display:flex;gap:3px;background:#fff;border-radius:12px;padding:3px 6px;box-shadow:inset 0 0 0 2px var(--vien)}#bia .chao2 .taoTk svg{width:20px;height:20px;display:block}
+#bia .chao2 button.taoTk[data-tk]:active{transform:translateY(3px);box-shadow:0 1px 0 #e6c793}
+#bia .chao2 small{background:#fffaf0e6;border-radius:12px;padding:4px 12px;font-size:12.5px;font-weight:600;color:var(--nau);line-height:1.35;max-width:88vw;text-align:center}
