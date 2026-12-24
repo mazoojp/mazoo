@@ -2864,8 +2864,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612242226';
-const SHELL_V = '627d58cb0dd4';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612250858';
+const SHELL_V = '50beacd750f7';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
@@ -2948,6 +2948,19 @@ function dmStart() {
   if (k === DM.key) return; if (DM.un) { try { DM.un(); } catch (e) {} DM.un = null; } DM.key = k; DM.conv = {}; if (!k) return;
   DM.un = B.watch('dm/' + k, v => { DM.conv = v || {}; fcDraw(); });
 }
+/* 25/12/2026: MỐC ĐÃ ĐỌC dùng chung mọi máy. Máy chủ giữ ở xem/<mã>/{c: chat chung, d/<người kia>: chat riêng} = giờ đã đọc, chỉ chính chủ đọc ghi được, chỉ tăng; Làng Đất Nặn dùng chung các mốc này.
+   Máy vẫn nhớ trong localStorage như cũ (farm.html cũng đọc ở đó); phần này chỉ kéo mốc của máy khác về, và đẩy mốc của máy này lên khi vừa đọc thật sự có tin mới. Máy bỏ quên hai phút không ai chạm thì không tính là đọc.
+   Máy chủ chưa có luật xem hoặc đang mất mạng thì XC.v để trống, mọi thứ chạy như trước. */
+const XC = { k: '', un: null, v: undefined, gui: {}, loi: 0, tay: Date.now() }, xcTay = w => { for (const e of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown']) w.addEventListener(e, () => { XC.tay = Date.now(); }, { passive: true, capture: true }); };
+xcTay(window);
+function xcStart() { const k = auth ? dmMe() : ''; if (k === XC.k) return; if (XC.un) { try { XC.un(); } catch (e) {} XC.un = null; } XC.k = k; XC.v = undefined; XC.gui = {}; if (!k) return;
+  XC.un = B.watch('xem/' + k, v => { XC.v = v || {}; const c = +XC.v.c || 0, d = XC.v.d || {}; try { if (c > fcSeen()) localStorage.setItem('farm_chat_seen', String(c)); for (const o in d) if (+d[o] > dmSeen(o)) localStorage.setItem(dmSeenK(o), String(+d[o])); } catch (e) {} fcDraw(); }); }
+function xcDay() { try { const w = document.querySelector('iframe[title="Nông Trại Vui"]')?.contentWindow; if (w && !w.__xc) { w.__xc = 1; xcTay(w); } } catch (e) {}
+  if (!XC.k || XC.v === undefined || document.hidden || Date.now() - XC.tay > 120000 || Date.now() - XC.loi < 60000) return; const u = {}, me = auth ? auth.name : '', xet = (duong, t, may, chu) => { if (t && may >= t && chu < t && !(t <= (XC.gui[duong] || 0))) { XC.gui[duong] = t; u['xem/' + XC.k + '/' + duong] = Math.max(Date.now(), t); } };
+  xet('c', Object.values(FC.msgs || {}).reduce((x, m) => (m && m.n !== me && m.t > x ? m.t : x), 0), fcSeen(), +XC.v.c || 0);
+  for (const o in DM.conv || {}) xet('d/' + o, dmMsgs(o).reduce((x, [, m]) => (m.f !== XC.k && m.t > x ? m.t : x), 0), dmSeen(o), +(XC.v.d || {})[o] || 0);
+  if (Object.keys(u).length) Promise.resolve(B.update(u)).catch(() => { XC.loi = Date.now(); XC.gui = {}; }); }
+setInterval(xcDay, 2500);
 async function dmLoadPeople() {
   if (DM.people && Date.now() - DM.pat < 60000) return; DM.pat = Date.now();
   const r = (await B.get('farm/rank')) || {}; DM.people = Object.entries(r).filter(([id, v]) => v && v.n && id !== dmMe()).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).slice(0, 200).map(([id, v]) => ({ id, n: v.n, s: v.s || 0 })); fcDraw();
@@ -3043,7 +3056,7 @@ function fcDraw() {
   if (FC.farmOpen) { if (el) el.remove(); window.__fcOn = true; fcStart(); return; }   // khung chat/oẳn tù tì trong Nông Trại đang mở: ẩn bong bóng ngoài cho khỏi chồng nhau
   if (!el) { el = document.createElement('div'); el.id = 'fcw'; document.body.appendChild(el); el.addEventListener('click', fcClick); el.addEventListener('scroll', ev => { const t = ev.target; if (t && (t.id === 'fcml' || t.id === 'dmml') && t.scrollHeight - t.scrollTop - t.clientHeight < 40) { const k = t.id === 'fcml' ? 'fc' : 'dm'; if (CHS[k].n) { CHS[k].n = 0; chBtn(t.id, k); } } }, true); el.addEventListener('change', e => { if (e.target.id === 'fcpic') { const fs = e.target.files || [], f = fs[0]; e.target.value = ''; if (fs.length > 1) { FC.err = 'Mỗi lần chỉ gửi 1 hình thôi nhé.'; return fcDraw(); } fcPic(f); } }); el.addEventListener('load', e => { const t = e.target; if (t && t.classList && t.classList.contains('fcimg')) { const ml = t.closest('.ml'); if (ml && ml.scrollHeight - ml.scrollTop - ml.clientHeight < t.offsetHeight + 80) ml.scrollTop = ml.scrollHeight; } }, true); el.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('fcimg')) { const i = document.createElement('i'); i.className = 'note'; i.textContent = '(hình đã bị xoá hoặc hết hạn)'; t.replaceWith(i); } }, true); el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fcin') fcSend(); if (e.key === 'Enter' && e.target.id === 'dmin') dmSend(); });
     el.addEventListener('input', e => { if (e.target.id === 'dmq') { DM.q = e.target.value; const p = e.target.selectionStart; fcDraw(); const i = document.getElementById('dmq'); if (i) { i.focus(); try { i.setSelectionRange(p, p); } catch (x) {} } } }); }
-  window.__fcOn = true; fcStart(); dmStart(); el.className = game === 'farm' ? 'infarm' : '';
+  window.__fcOn = true; fcStart(); dmStart(); xcStart(); el.className = game === 'farm' ? 'infarm' : '';
   const keep = document.getElementById('fcin'), draft = keep ? keep.value : '', focus = keep && document.activeElement === keep;
   const snapFc = chSnap('fcml'), snapDm = chSnap('dmml');
   const dk = document.getElementById('dmin'), ddraft = dk ? dk.value : '', dfocus = dk && document.activeElement === dk;
