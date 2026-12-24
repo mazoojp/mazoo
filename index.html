@@ -183,6 +183,9 @@
   @media(min-width:992px){.chatpair{grid-template-columns:repeat(2,minmax(0,1fr))}.chatpair .chat.sm,.chatpair .chat.sm.day,.chatpair .chat.sm.dead,.chatpair:not(.three) .chat.sm.wolf,.chatpair:not(.three) .chat.sm.love{height:min(900px,calc(100vh - 200px));min-height:420px}.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{grid-column:1 / -1;height:min(420px,55vh);min-height:0}}   /* màn rộng: chat làng và chat người chết/Sói ngang nhau, cao bằng nhau; điện thoại/máy tính bảng giữ xếp dọc */
   @media(max-width:600px){.chatpair,.chatpair.three{grid-template-columns:1fr !important}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{grid-column:auto !important}.chatpair .chat .sec .note{display:none}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(620px,72vh)}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love,.chatpair.three .chat.sm.wolf,.chatpair.three .chat.sm.love{height:min(380px,58vh)}}   /* điện thoại hẹp: các khung chat xếp dọc cho đủ chỗ gõ */
   .shopbn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#FFF4D6;border:2px solid #FF9900;color:#5C3B00;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.45} .shopbn span{flex:1;min-width:220px} .shopbn button{flex:none;white-space:nowrap}
+.ldnbn{background:var(--surf);border:1px solid var(--bd);color:var(--text)}
+.ldnbn b{font-weight:800}
+.ldnbt{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--bd);background:var(--surf2,var(--surf));color:var(--text);font-weight:700;text-decoration:none}
   .chatrow{display:flex;gap:8px} .chatrow input{height:42px}
   .chatrow button{min-width:64px}
 
@@ -561,7 +564,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=312';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=313';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -807,7 +810,9 @@ const nguOn = () => window.SHOW_NGU !== false;   // config.js: SHOW_NGU = false 
 const decoyOn = () => window.SHOW_DECOY !== false;   // config.js: SHOW_DECOY = false thì ẩn 3 tab nguỵ trang (Hộp thư, Bảng tính, Tài liệu)
 const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], sheet: ['sheet.html?v=1', 'Bảng tính', 'grid', '📊 Bảng tính'], drive: ['drive.html?v=1', 'Tài liệu', 'folder', '📁 Tài liệu'] };
 const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
-const shopBanner = () => shopOn() ? '<div class="shopbn"><span>🛒 <b>Có tiếp thị liên kết Amazon:</b> anh em có mua đồ trên Amazon thì vào tab <b>Mua sắm</b> bấm link tìm sẵn để ủng hộ mình nhé. Anh em đang làm việc không tiện lướt Amazon, mình đã tìm sẵn các nhóm hàng và sản phẩm, vào xem khi rảnh, bấm xem thoải mái, không tốn thêm đồng nào.</span> <button class="primary" data-act="go" data-game="shop">Vào xem ›</button></div>' : '';
+const shopBanner = () => '';   // 24/12/2026 (chủ web): bỏ dải giới thiệu tiếp thị liên kết Amazon ở đầu trang; tab Mua sắm vẫn còn
+// 24/12/2026 (chủ web): đường dẫn sang Làng Đất Nặn, giao diện mới của Nông Trại Vui (cùng tài khoản, cùng vườn). Câu cảnh báo in đậm theo lời chủ web
+const ldnBanner = () => farmOn() ? '<div class="shopbn ldnbn"><span>🌾 Làng Đất Nặn: đây là giao diện mới của trò nông trại, thao tác trên này cũng tương đương với trên Nông Trại Vui, ai thích giao diện đẹp thì vào đây khám phá. <b>Đây là giao diện thuần game, anh chị em văn phòng cân nhắc trước khi vào kẻo bị sếp thấy.</b></span> <a class="ldnbt" href="langdatnan-5g6pqe/" target="_blank" rel="noopener">Vào Làng Đất Nặn ›</a></div>' : '';
 const shopOn = () => window.SHOW_SHOP === true;   // config.js: SHOW_SHOP = true thì hiện tab Mua sắm (shop.html, link tiếp thị Amazon Nhật)
 const typOn = () => window.SHOW_TYPE === true;   // config.js: SHOW_TYPE = true thì hiện tab Gõ Nhanh (đua gõ chữ nhiều người, type.html)
 const farmOn = () => window.SHOW_FARM === true;   // config.js: SHOW_FARM = true thì hiện tab Nông Trại Vui (trò làm vườn có trộm cắp, farm.html)
@@ -1183,7 +1188,7 @@ function homeHTML() {
         <div class="sel" id="npassbox" style="${passHidden() ? 'display:none' : ''}"><span style="color:var(--faint);font-size:13px">Mật khẩu</span><input id="npass" data-bind="npass" type="password" class="${homeLock && homeLock.locked ? 'lockd' : ''}" placeholder="${homeLock && homeLock.locked ? 'Mật khẩu (bắt buộc)' : 'Mật khẩu (không bắt buộc)'}" value="${esc(homePass)}" autocomplete="new-password"></div>
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
-      ${shopBanner()}
+      ${ldnBanner()}
       <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${tyOn() ? '<button class="pill" data-act="go" data-game="ty">🎩 Cờ tỷ phú</button>' : ''}${khOn() ? '<button class="pill" data-act="go" data-game="kh">🏝️ Khai Hoang</button>' : ''}${farmOn() ? '<button class="pill" data-act="go" data-game="farm">🌾 Nông Trại Vui</button>' : ''}${typOn() ? '<button class="pill" data-act="go" data-game="typ">⌨️ Gõ Nhanh</button>' : ''}${shopOn() ? '<button class="pill" data-act="go" data-game="shop">🛒 Mua sắm</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
@@ -2859,8 +2864,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612231618';
-const SHELL_V = 'd46a9b4fa31b';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612241156';
+const SHELL_V = 'c449cddc31bc';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
