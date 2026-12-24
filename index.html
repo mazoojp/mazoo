@@ -812,7 +812,7 @@ const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], s
 const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
 const shopBanner = () => '';   // 24/12/2026 (chủ web): bỏ dải giới thiệu tiếp thị liên kết Amazon ở đầu trang; tab Mua sắm vẫn còn
 // 24/12/2026 (chủ web): đường dẫn sang Làng Đất Nặn, giao diện mới của Nông Trại Vui (cùng tài khoản, cùng vườn). Câu cảnh báo in đậm theo lời chủ web
-const ldnBanner = () => farmOn() ? '<div class="shopbn ldnbn"><span>🌾 Làng Đất Nặn: đây là giao diện mới của trò nông trại, thao tác trên này cũng tương đương với trên Nông Trại Vui, ai thích giao diện đẹp thì vào đây khám phá. <b>Đây là giao diện thuần game, anh chị em văn phòng cân nhắc trước khi vào kẻo bị sếp thấy.</b></span> <a class="ldnbt" href="langdatnan-5g6pqe/" target="_blank" rel="noopener">Vào Làng Đất Nặn ›</a></div>' : '';
+const ldnBanner = () => farmOn() ? '<div class="shopbn ldnbn"><span>🌾 Làng Đất Nặn: đây là giao diện mới của trò nông trại, thao tác trên này cũng tương đương với trên Nông Trại Vui, ai thích giao diện đẹp thì vào đây khám phá. <b>Đây là giao diện thuần game, anh chị em văn phòng cân nhắc trước khi vào kẻo bị sếp thấy.</b></span> <a class="ldnbt" href="lang/" target="_blank" rel="noopener">Vào Làng Đất Nặn ›</a></div>' : '';
 const shopOn = () => window.SHOW_SHOP === true;   // config.js: SHOW_SHOP = true thì hiện tab Mua sắm (shop.html, link tiếp thị Amazon Nhật)
 const typOn = () => window.SHOW_TYPE === true;   // config.js: SHOW_TYPE = true thì hiện tab Gõ Nhanh (đua gõ chữ nhiều người, type.html)
 const farmOn = () => window.SHOW_FARM === true;   // config.js: SHOW_FARM = true thì hiện tab Nông Trại Vui (trò làm vườn có trộm cắp, farm.html)
@@ -2864,8 +2864,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612241156';
-const SHELL_V = 'c449cddc31bc';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612242148';
+const SHELL_V = '627d58cb0dd4';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
