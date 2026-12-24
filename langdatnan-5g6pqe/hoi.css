@@ -85,3 +85,7 @@ i.on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc
 @media(orientation:portrait) and (max-width:560px){.tkchay{left:72px}.coBang .tkchay{left:8px;top:calc(env(safe-area-inset-top) + 9px)}}   /* điện thoại dọc: thanh né cột nút bên trái; bảng đang phủ hết màn hình thì thanh đè lên hàng tên và xu vài giây, không che đầu bảng */
 @media(min-width:620px){.coBang .tkchay{left:calc(var(--rb) + 30px)}}
 .coTruyen .tkchay{display:none}body:has(.tkchay:not([hidden])) #tin{top:calc(env(safe-area-inset-top) + 112px)}
+
+/* đợt 26: nút mũi tên trả lời nằm sẵn bên mỗi tin trong chat cả làng */
+.cBR{display:inline-flex;align-items:center;gap:6px;max-width:100%}.cBR .cB{min-width:0}.cM .cBR{flex-direction:row-reverse}
+.cR{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--vien);display:grid;place-items:center;color:var(--nhat);padding:0;cursor:pointer}.cR svg{width:17px;height:17px;display:block}.cR:active{transform:scale(.9)}.cM .cR svg{transform:scaleX(-1)}

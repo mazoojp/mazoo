@@ -108,3 +108,68 @@
 #bia .chao2 .taoTk .lg{display:flex;gap:3px;background:#fff;border-radius:12px;padding:3px 6px;box-shadow:inset 0 0 0 2px var(--vien)}#bia .chao2 .taoTk svg{width:20px;height:20px;display:block}
 #bia .chao2 button.taoTk[data-tk]:active{transform:translateY(3px);box-shadow:0 1px 0 #e6c793}
 #bia .chao2 small{background:#fffaf0e6;border-radius:12px;padding:4px 12px;font-size:12.5px;font-weight:600;color:var(--nau);line-height:1.35;max-width:88vw;text-align:center}
+
+/* ===== đợt 25: BỘ NHÀ trong bảng Nhà. Mỗi bộ một thẻ, bày đủ năm bậc, hình to dần để thấy nhà càng lên càng lớn ===== */
+.bnh{display:flex;flex-direction:column;gap:9px;margin:0 0 10px}
+.bn1{border:3px solid var(--vien);border-radius:18px;background:#fffaf0;padding:8px 8px 7px}
+.bn1.chon{border-color:#7cc142;background:#f3fbe8}
+.bnD{display:flex;align-items:center;gap:8px;margin:0 2px 7px}
+.bnD>div{flex:1;min-width:0;line-height:1.2}
+.bnD b{display:block;font-size:15px}
+.bnD small{display:block;font-size:11.5px;color:var(--nhat);font-weight:600;margin-top:1px}
+.bnT{font-style:normal;font-size:12px;font-weight:800;color:#3f8a1c;background:#dcf3c4;border-radius:999px;padding:5px 11px;white-space:nowrap}
+.bnB{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:stretch}
+.bnB button{background:#fff;border:2.5px solid var(--vien);border-radius:13px;padding:3px 1px 4px;line-height:1.1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:90px;cursor:pointer;overflow:hidden}
+.bnB button[disabled]{cursor:default}
+.bnB button.chon{border-color:#7cc142;background:#e9f8d6;box-shadow:0 0 0 2px #7cc14244}
+.bnB img{object-fit:contain;object-position:center bottom;display:block;height:auto;max-height:62px;flex:none}
+.bnB button:nth-child(1) img{width:60%}.bnB button:nth-child(2) img{width:70%}.bnB button:nth-child(3) img{width:80%}.bnB button:nth-child(4) img{width:90%}.bnB button:nth-child(5) img{width:100%}
+.bnB small{font-size:10.5px;font-weight:800;color:var(--chu,#5a3d1e);display:block;margin-top:2px;white-space:nowrap}
+.bnB button.mo{background:#f1e7d4;border-style:dashed}
+.bnB button.mo img{filter:grayscale(.6) brightness(.95);opacity:.62}
+.bnB button.mo small{color:var(--nhat);font-weight:700}
+.bn1.chua .bnB button:not(.mo){background:#fffdf7}
+@media(max-width:340px){.bnB button{height:78px}.bnB img{max-height:52px}.bnD b{font-size:14px}}
+
+/* ===== đợt 25: BẢN ĐỒ GIẤY TÌM THẦN KHỈ. Tờ giấy gấp sáu ô, mỗi ô một nơi ông có thể nấp; chạm ô để tìm, xong mỗi lần nghỉ chân 10 giây ===== */
+.bdkT{display:block;margin:2px 4px 6px;font-size:15px}
+.bdk{position:relative;margin:4px auto 10px;max-width:440px;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 5px 0 #7a5a2e30) drop-shadow(0 12px 14px #0000002b)}
+.bdkN{display:block;width:100%;height:auto;aspect-ratio:860/1162;pointer-events:none}
+.bdkO{position:absolute;background:none;border:0;padding:0;margin:0;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit;font:inherit;box-shadow:none}
+.bdkO[disabled]{cursor:default;background:none;box-shadow:none;color:inherit}
+.bdkH{position:absolute;left:var(--cx);top:var(--cy);width:47%;transform:translate(-50%,-58%);transform-origin:50% 90%;pointer-events:none}
+.bdkH img{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 2px #0006)}
+.bdkO>b{position:absolute;left:var(--cx);top:calc(var(--cy) + 19%);transform:translateX(-50%);white-space:nowrap;font-size:11.5px;line-height:1.2;font-weight:800;color:#5a3d1e;background:#fff7e0f2;border:2px solid #c89a5c;border-radius:9px;padding:1px 7px 2px;box-shadow:0 2px 0 #b9854a66;pointer-events:none;text-shadow:none}
+.bdk.duoc .bdkO:not([disabled]) .bdkH{animation:bdkNhun 2.2s ease-in-out infinite}
+.bdk.duoc .bdkO:nth-of-type(2n):not([disabled]) .bdkH{animation-delay:-.7s}
+.bdk.duoc .bdkO:nth-of-type(3n):not([disabled]) .bdkH{animation-delay:-1.4s}
+@keyframes bdkNhun{0%,100%{transform:translate(-50%,-58%) scale(1)}50%{transform:translate(-50%,-61%) scale(1.05)}}
+.bdk.duoc .bdkO:not([disabled]):active .bdkH{animation:none;transform:translate(-50%,-56%) scale(.92)}
+.bdk.duoc .bdkO[disabled]:not(.roi):not(.thay):not(.dangtim) .bdkH{opacity:.82}
+.bdkO.roi .bdkH img{filter:grayscale(.85) brightness(1.06) opacity(.58)}
+.bdkO.roi>b{opacity:.7}
+.bdkD{position:absolute;left:var(--cx);top:var(--cy);transform:translate(-50%,-75%) rotate(-12deg);font-style:normal;font-size:12.5px;line-height:1.25;font-weight:900;color:#c4352b;border:2.5px solid #c4352b;border-radius:8px;padding:1px 7px;background:#fff6e6d9;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;pointer-events:none;z-index:2}
+.bdkO.moi .bdkD{animation:bdkDau .42s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes bdkDau{0%{transform:translate(-50%,-75%) rotate(-12deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-75%) rotate(-12deg) scale(1);opacity:1}}
+.bdkL{display:none}
+.bdkO.dangtim .bdkL{display:block;position:absolute;left:var(--cx);top:var(--cy);width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;animation:bdkSoi .95s ease-in-out infinite;pointer-events:none;z-index:3}
+.bdkL::before{content:'';position:absolute;left:0;top:0;width:74%;height:74%;box-sizing:border-box;border:4px solid #6b4a2a;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffffd9,#cfefff99 55%,#9bd8ff66);box-shadow:0 3px 0 #0003}
+.bdkL::after{content:'';position:absolute;left:62%;top:66%;width:40%;height:13%;background:#6b4a2a;border-radius:5px;transform:rotate(45deg);transform-origin:left center}
+@keyframes bdkSoi{0%,100%{transform:translate(-30%,-10%) rotate(-8deg)}25%{transform:translate(20%,-28%) rotate(6deg)}50%{transform:translate(34%,12%) rotate(10deg)}75%{transform:translate(-12%,26%) rotate(-4deg)}}
+.bdkO.dangtim .bdkH{animation:bdkRung .3s linear infinite}
+@keyframes bdkRung{0%,100%{transform:translate(-50%,-58%) rotate(-2.5deg)}50%{transform:translate(-50%,-58%) rotate(2.5deg)}}
+.bdkK{position:absolute;left:var(--cx);top:var(--cy);width:52%;transform:translate(-50%,-72%);pointer-events:none;z-index:4;animation:bdkRa .6s cubic-bezier(.2,1.6,.4,1) both}
+.bdkK img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 8px #ffe27acc) drop-shadow(0 4px 3px #0006)}
+@keyframes bdkRa{0%{transform:translate(-50%,-30%) scale(.2);opacity:0}100%{transform:translate(-50%,-72%) scale(1);opacity:1}}
+.bdkO.thay::before{content:'';position:absolute;left:var(--cx);top:var(--cy);width:66%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff3b0d9 0,#ffd95a70 45%,#ffd95a00 70%);animation:bdkSang 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes bdkSang{0%,100%{opacity:.65;transform:translate(-50%,-50%) scale(.92)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+.bdkC{position:absolute;left:50%;top:50%;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:#fff8e6f5;box-shadow:0 5px 0 #b9854a88,0 0 0 4px #c89a5c;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:5;animation:bdkHien .2s ease-out both}
+.bdkC i{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(#f0a437 calc(var(--p,1)*360deg),#f0e2c4 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px))}
+.bdkC b{font-size:30px;font-weight:900;color:#c8651b;line-height:1;position:relative}
+.bdkC small{font-size:10.5px;font-weight:800;color:var(--nhat);position:relative;margin-top:1px}
+@keyframes bdkHien{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.bdk.nghi .bdkN{filter:saturate(.82)}
+.bdk.nghi::after{content:'Ông chưa ghé làng';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);white-space:nowrap;font-size:14px;font-weight:900;color:#7a4a1c;background:#fff4d2f5;border:3px solid #c89a5c;border-radius:12px;padding:5px 14px 6px;box-shadow:0 4px 0 #b9854a77;pointer-events:none;z-index:5}
+@media(orientation:landscape) and (max-height:520px){.bdk{max-width:300px}.bdkO>b{font-size:10px;padding:0 5px 1px}.bdkC{width:70px;height:70px;margin:-35px 0 0 -35px}.bdkC b{font-size:24px}}
+@media(max-width:340px){.bdkO>b{font-size:10.5px;padding:1px 5px 2px}.bdkD{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.bdkH,.bdkL,.bdkK,.bdkO.thay::before{animation:none!important}}
