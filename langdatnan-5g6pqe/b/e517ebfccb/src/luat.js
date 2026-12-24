@@ -313,7 +313,8 @@ function nhipMz() {
 export async function vaoMz(nghe) {
   const a = M.ai(); if (!a) throw Object.assign(new Error('chưa đăng nhập'), { het: 1 }); idMz = a.id; svF = 1; clearTimeout(hen); R.datNuoc(3, .05 / 3); F = {};
   const r = await M.vao(a.id, { dat: datMz, xong: xongMz, tet: v => { R.setTet(v); xepTet(); }, mat: () => bao({ mang: 1 }), het: () => bao({ het: 1 }) }); Object.assign(F, R.norm(r.F)); F.id = idMz; slMz = F.lv || 1; bao = nghe;
-  const D = await M.docRieng(a.id); coRieng = !!D; let d = D; if (!D) { let s = ''; try { s = localStorage.getItem(KR()) || ''; } catch {} d = { s }; } ganRieng(d); rgCu = goiRieng(); xemMz(); xepTet(); const e = (r.ev || []).map(z => [sach(z[0]), !!z[1]]); setTimeout(() => bao({ tin: e, thu: r.thu || null }), 2500); return !F.nvat;
+  const D = await M.docRieng(a.id); coRieng = !!D; let d = D, chuyen = false; if (!D || !D.s) { let s = ''; try { s = localStorage.getItem(KR()) || ''; } catch {} if (!D) d = { s }; else if (s) { d = { ...D, s }; chuyen = true; } }   /* 24/12/2026: máy chủ vừa có phần của làng mà chưa giữ dáng vẻ của người này: lấy bản đang giữ trong máy (nhân vật, lời dặn đã xem…) rồi chép lên máy chủ một lần, khỏi bắt tạo lại nhân vật */
+  ganRieng(d); rgCu = chuyen ? '' : goiRieng(); if (chuyen) luuRieng(); xemMz(); xepTet(); const e = (r.ev || []).map(z => [sach(z[0]), !!z[1]]); setTimeout(() => bao({ tin: e, thu: r.thu || null }), 2500); return !F.nvat;
 }
 /* cây Tết chỉ trồng được trong dịp Tết của Nông Trại Vui */
 function xepTet() { for (const k of ['mai', 'dao', 'quat']) { const i = CAY.indexOf(k), mo = R.tetOpen(gio(), F); if (mo && i < 0) CAY.push(k); if (!mo && i >= 0) CAY.splice(i, 1); } CAY.sort((a, b) => CROPS[a].lv - CROPS[b].lv); }
