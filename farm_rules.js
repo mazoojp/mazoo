@@ -14,7 +14,7 @@ export const NPC_GAP = 30 * 60 * 1000;   // 17/12/2026 (chủ web): trộm ngư�
 export const BITE_COOLDOWN = 30 * 60 * 1000;   // 18/12/2026 (chủ web): bị chó cắn hoặc dính bẫy thì chỉ chờ 5 phút là trộm lại được vườn đó
 export const MAX_PLOTS = 24, START_PLOTS = 6;
 export const GROW_FLOOR = 0.2;   /* 21/12/2026 tối (chủ web): tổng giảm thời gian khi áp dụng tất cả không quá trần 80% (trước 70%) */   // 17/12/2026 (chủ web): cộng mọi thứ (tưới, phân siêu tốc, tượng, chó cày) thời gian trồng tối thiểu còn 30% thời gian gốc
-export const WATER_MAX = 3, WATER_CUT = 0.05 / 3;   /* 19/12/2026 (chủ web: "tưới nước 3 lần giảm 5% thôi", trước đó 10%): tưới đủ 3 lần chỉ rút 5% thời gian lớn (mỗi lần ~1,7%; trước 8%/lần = 24%) */
+export const WATER_MAX = 1, WATER_CUT = 0.05, WATER_XP = 3;   /* 24/12/2026 (chủ web: "Nông trại vui sửa tưới cây thành 1 lần"): mỗi lứa tưới MỘT lần là rút đủ 5% thời gian lớn và được đủ 3 kinh nghiệm, bằng ba lần tưới trước đây. Cây đang tưới dở 1 hay 2 lần theo luật cũ thì tính là đã tưới đủ. Trước đó: 3 lần, mỗi lần 5%/3 và 1 kinh nghiệm (19/12/2026: "tưới nước 3 lần giảm 5% thôi"). Làng Đất Nặn dùng chung luật này */
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 
 /* 18/12/2026 (chủ web: "tìm cây ít ai trồng, ít tác dụng bỏ đi" … "chừa lại 8 cây cần nhất thôi", "thời gian trồng tự tính lại cho hợp lý"): CHỈ BỎ CÂY DƯỚI CẤP 26 (chủ web cùng ngày: "giảm thêm 3 loại trái cây", "đảm bảo có 2 loại cây cho người mới", "chỉ bỏ những cây dưới cấp 25, cây cấp 26 trở đi giữ nguyên"): còn 12 cây = cà rốt + ngô (cùng cấp 1, cho người mới) + 5 cây nguyên liệu xưởng (dâu, bí, khoai, nho, cam, cấp 2–16) + 5 cây cấp 26–34 giữ nguyên. 18 cây bỏ nằm ở RETIRED_CROPS. Cây cấp 2–16: giờ chín, sản lượng, kinh nghiệm tính lại theo mức lãi mỗi giờ của cấp mới (giá bán mỗi quả giữ nguyên). */
@@ -509,8 +509,8 @@ export function water(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
   if (s.s !== 'grow') return no('Ô này không cần tưới.');
   if (s.soil) return no('Ô bị ném phân, dọn trước đã!');
-  if ((p.w || 0) >= WATER_MAX) return no('Cây đã đủ nước.');
-  p.w = (p.w || 0) + 1; addXp(F, 1); return ok('Đã tưới nước, cây lớn nhanh hơn.');
+  if ((p.w || 0) >= WATER_MAX) return no('Cây này tưới rồi, mỗi lứa chỉ cần tưới một lần.');
+  p.w = (p.w || 0) + 1; addXp(F, WATER_XP); return ok('Đã tưới nước, cây lớn nhanh hơn.');
 }
 export function killBug(F, i, now) {
   const p = F.p['p' + i], s = plotState(F, i, now);
