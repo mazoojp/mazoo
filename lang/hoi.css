@@ -34,7 +34,7 @@ i.on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc
 .luoi5 .hat{width:auto;min-width:0}.luoi5 .hat img{width:46px;height:46px;margin:0 auto}
 .gx img,.ghi>img,.hang>.gx img{width:20px;height:20px;vertical-align:-4px;margin-right:3px}
 /* ---------- kẻ trộm: mấy giây để bắt ---------- */
-#batTrom{position:absolute;z-index:32;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translate(-50%,-160%);width:min(420px,calc(100% - 20px));display:grid;gap:8px;visibility:hidden;transition:transform .22s,visibility 0s .22s}#batTrom.hien{transform:translate(-50%,0);visibility:visible;transition:transform .22s}
+#batTrom{position:absolute;z-index:32;left:50%;top:calc(var(--at) + 84px);transform:translate(-50%,-160%);width:min(420px,calc(100% - 20px));display:grid;gap:8px;visibility:hidden;transition:transform .22s,visibility 0s .22s}#batTrom.hien{transform:translate(-50%,0);visibility:visible;transition:transform .22s}
 #batTrom>div{display:flex;align-items:center;gap:10px;background:#fff1ea;border:3px solid #ff9d6b;border-radius:22px;padding:8px 10px;box-shadow:0 8px 22px #7a2f1033}#batTrom img{width:44px;height:44px;object-fit:contain;flex:none}#batTrom span{flex:1;min-width:0;font-size:14px;line-height:1.3;font-weight:700;color:var(--nau)}#batTrom i{display:block;height:7px;border-radius:5px;background:var(--cam);margin-top:6px;transition:width .5s linear}#batTrom .nut{min-height:48px;min-width:70px;font-size:17px}
 /* ---------- vườn hàng xóm, giữ vườn ---------- */
 .luoi4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}.luoi4 .o3b{padding:6px 2px}.luoi4 .o3b img{width:44px;height:44px}.luoi4 .o3b b{font-size:12px}
@@ -64,7 +64,7 @@ i.on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc
 /* ---------- điện thoại: bàn phím hiện thì bảng nhích lên theo ---------- */
 @media(max-width:619px) and (orientation:portrait){.bang.hien{bottom:var(--kb,0px);transition:transform .28s cubic-bezier(.3,1.1,.5,1),bottom .22s cubic-bezier(.22,.8,.24,1)}.coGo .bang.hien{max-height:min(66%,calc(100% - var(--kb,0px) - 12px))}}   /* màn ngang và iPad: gophim.js nâng bảng */
 @media(max-width:400px){.luoi4{gap:6px}.luoi4 .o3b img{width:38px;height:38px}.banBC .hat img,.tay .hat img{width:50px;height:50px}.ngL{grid-template-columns:repeat(3,1fr)}}
-@media(max-height:480px){#batTrom{top:calc(env(safe-area-inset-top) + 8px)}.than.cK{min-height:90px}}
+@media(max-height:480px){#batTrom{top:calc(var(--at) + 8px)}.than.cK{min-height:90px}}
 @media(prefers-reduced-motion:reduce){.batBC.up .batX,.batBC.up .batT .mg,.batX.moi{animation:none}}
 
 /* bong bóng chat nổi (đợt 23, chủ: "để thêm bong bóng chat"): nút tròn nổi trên mọi bảng, kéo được, có số tin chưa đọc và lời xem trước */
@@ -84,14 +84,14 @@ i.on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc
 .btl .gtD{display:block;font-size:16px;color:var(--cam2);margin-bottom:1px}.btl .giayT>small{display:block;margin-bottom:6px}
 .btl .lichL h3 img{width:30px;height:30px}.btl .llD{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:7px 2px;border-top:2px dashed #f3e3c6;font-size:14px}.btl .lichL h3+.llD{border-top:0}.btl .llD span{color:var(--nhat);font-weight:600;white-space:nowrap;font-size:13px}
 /* THANH TIN CHẠY (đợt 23, chủ: "làm thanh thông báo chạy khi có tin tức lớn"): một thanh bo tròn hiện dưới hàng tên và xu, chữ chạy từ phải sang trái, chạm là mở Bảng tin làng */
-.tkchay{position:fixed;z-index:13;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 64px);height:40px;border-radius:20px;background:linear-gradient(#fff8e6,#ffefc4);box-shadow:0 3px 0 #e6c793,0 8px 20px #0d4a6855,inset 0 0 0 2px #f6d28c;display:flex;align-items:center;gap:6px;padding:0 12px 0 5px;max-width:620px;margin:0 auto;overflow:hidden;animation:roi .3s cubic-bezier(.3,1.4,.5,1)}
+.tkchay{position:fixed;z-index:13;left:8px;right:8px;top:calc(var(--at) + 64px);height:40px;border-radius:20px;background:linear-gradient(#fff8e6,#ffefc4);box-shadow:0 3px 0 #e6c793,0 8px 20px #0d4a6855,inset 0 0 0 2px #f6d28c;display:flex;align-items:center;gap:6px;padding:0 12px 0 5px;max-width:620px;margin:0 auto;overflow:hidden;animation:roi .3s cubic-bezier(.3,1.4,.5,1)}
 .tkchay[hidden]{display:none}.tkchay[data-l="bao"]{background:linear-gradient(#fff1e8,#ffd9c2);box-shadow:0 3px 0 #e9a98a,0 8px 20px #0d4a6855,inset 0 0 0 2px #ffb38a}
 .tkchay .tkL{flex:none;width:34px;height:34px;display:grid;place-items:center}.tkchay .tkL img{width:32px;height:32px;object-fit:contain}
 .tkchay .tkO{flex:1;min-width:0;overflow:hidden;height:100%;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 14px,#000 calc(100% - 14px),#0000 100%);mask-image:linear-gradient(90deg,#0000 0,#000 14px,#000 calc(100% - 14px),#0000 100%)}
 .tkchay .tkC{display:inline-block;white-space:nowrap;font-size:14.5px;font-weight:700;color:var(--nau);will-change:transform}.tkchay .tkC b{color:var(--cam2)}
-@media(orientation:portrait) and (max-width:560px){.tkchay{left:72px}.coBang .tkchay{left:8px;top:calc(env(safe-area-inset-top) + 9px)}}   /* điện thoại dọc: thanh né cột nút bên trái; bảng đang phủ hết màn hình thì thanh đè lên hàng tên và xu vài giây, không che đầu bảng */
+@media(orientation:portrait) and (max-width:560px){.tkchay{left:72px}.coBang .tkchay{left:8px;top:calc(var(--at) + 9px)}}   /* điện thoại dọc: thanh né cột nút bên trái; bảng đang phủ hết màn hình thì thanh đè lên hàng tên và xu vài giây, không che đầu bảng */
 @media(min-width:620px){.coBang .tkchay{left:calc(var(--rb) + 30px)}}
-.coTruyen .tkchay{display:none}body:has(.tkchay:not([hidden])) #tin{top:calc(env(safe-area-inset-top) + 112px)}
+.coTruyen .tkchay{display:none}body:has(.tkchay:not([hidden])) #tin{top:calc(var(--at) + 112px)}
 
 /* đợt 26: nút mũi tên trả lời nằm sẵn bên mỗi tin trong chat cả làng */
 .cBR{display:inline-flex;align-items:center;gap:6px;max-width:100%}.cBR .cB{min-width:0}.cM .cBR{flex-direction:row-reverse}
