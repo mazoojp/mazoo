@@ -216,7 +216,7 @@ img.gi{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-0.2em;displ
 <div class="wrap" id="app">Đang tải…</div>
 <script src="config.js?v=2"></script>
 <script type="module">
-import * as R from './farm_rules.js?v=277';
+import * as R from './farm_rules.js?v=278';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
@@ -993,10 +993,10 @@ function vfCard() {
       return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2 style="margin:0">${VFG_NAME[no]}</h2><p class="note" style="margin:4px 0 0">${sm}${pn && no === 1 ? ' · bạn đang chờ nhận ' + pn + ' món' : ''}</p></div>`; }
     return `<div class="card pen" style="border:2px solid #c9893a">${btn}<h2>${VFG_NAME[no]}</h2>${head}${facOf(ks)}${claim}</div>`; };
   const intro = `<p class="note" style="margin:0 0 4px">Góp xu + nguyên liệu mua suất. Bán đủ ${R.vfSlots('mut')} suất (hoặc ${R.VF_IDLE_MS / 3600e3} giờ không ai mua thêm) thì xưởng mở, giao hàng dần trong ${R.VF_DAYS} ngày. Mỗi người tối đa 1/3. <a href="#" data-a="tab" data-k="rules">Luật chi tiết</a></p>`;
-  const VFG_NAME = { 1: R.VF_GROUPS[0][1], 2: R.VF_GROUPS[1][1], 3: R.VF_GROUPS[2][1] };   /* 21/12/2026 (Funkyydota): 3 khung theo loại xưởng nhà Bánh / Rượu / Bếp Tiệc */
-  return card(1, R.VF_GROUPS[0][2], intro) + card(2, R.VF_GROUPS[1][2], intro) + card(3, R.VF_GROUPS[2][2], intro);
+  const VFG_NAME = Object.fromEntries(R.VF_GROUPS.map((g, i) => [i + 1, g[1]]));   /* 21/12/2026 (Funkyydota): 3 khung theo loại xưởng nhà Bánh / Rượu / Bếp Tiệc */
+  return R.VF_GROUPS.map((g, i) => card(i + 1, g[2], intro)).join('');   /* 25/12/2026: thêm khung thứ tư Xưởng Hoa làng, từ nay nhóm nào có trong VF_GROUPS thì tự hiện */
 }
-const VFNEWS = { mut: 'Mứt', banh: 'Bánh', sua: 'Sữa', ruou: 'Rượu', mut2: 'Mứt 2', banh2: 'Bánh 2', sua2: 'Sữa 2', ruou2: 'Rượu 2', gio: 'Giò chả', flan: 'Bánh flan', bbao: 'Bánh bao', kem: 'Kem', tiec: 'Heo quay', hqua: 'Quà trái cây', rdua: 'Rượu dừa', ckiwi: 'Cocktail kiwi' };
+const VFNEWS = { mut: 'Mứt', banh: 'Bánh', sua: 'Sữa', ruou: 'Rượu', mut2: 'Mứt 2', banh2: 'Bánh 2', sua2: 'Sữa 2', ruou2: 'Rượu 2', gio: 'Giò chả', flan: 'Bánh flan', bbao: 'Bánh bao', kem: 'Kem', tiec: 'Heo quay', hqua: 'Quà trái cây', rdua: 'Rượu dừa', ckiwi: 'Cocktail kiwi', lhoa1: 'Bó hồng', lhoa2: 'Nước hoa', lhoa3: 'Giỏ hoa' };
 function vfNews() {   // báo bản tin làng khi một xưởng bán hết suất (mỗi xưởng một tin, khoá cố định nên chỉ đăng một lần)
   if (WURL) return;   // server tự đăng
   if (!F || !rank) return; const sold = R.vfSold(R.vfRank(rank, XUONG._r), F, pid, XUONG); let seen = {}; try { seen = JSON.parse(ls.get('farm_vf_open') || '{}'); } catch (e) {}
