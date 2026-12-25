@@ -85,7 +85,7 @@ input:focus,textarea:focus,select.mkS:focus{filter:brightness(1.02) drop-shadow(
 .mon{border-radius:14px}.mon.du,.veJ.trung,.tph.minh{background-color:#dcf2c6}.mon.thieu{background-color:#fbdcd8}.btK .mon{background-color:#fff6e2}
 .chieuB{background-color:#d3ebbd}.nguoiB{background-color:#f6fbe9}.nguoiB.luot{background-color:#fff3da;border-color:var(--cam)}.caD{background-color:#dcecef}.batX{background-color:#d9efc4}.nhomT{background-color:#eed9b1}.xn img{background-color:#fffaf0;border:0}
 .o4.tr,.mkN.tr,.doiO .o4.tr{background-image:none;background-color:#f3e0ba8c;border:0;box-shadow:var(--lom)}.doiO .o4.chon{border-color:var(--la)}
-.cHe{border-radius:13px}.dnh span{background:none;padding:0 12px}.dnh:before{border-top:0;height:4px;margin-top:-2px;border-radius:3px;background:linear-gradient(90deg,#d9b37b 0 30%,#0000 30% 70%,#d9b37b 70%);box-shadow:none}
+.cHe{border-radius:13px}.dnc1:only-child{justify-content:center}.dnc1:only-child span{flex:none}.dnh{display:flex;align-items:center;gap:10px}.dnh span{background:none;padding:0}.dnh:before,.dnh:after{content:"";position:static;flex:1 1 14px;min-width:14px;border:0;height:4px;margin:0;border-radius:3px;background:#d9b37b;box-shadow:none}
 
 /* ---------- thanh đo: rãnh viền nâu, ruột là thỏi đất màu ---------- */
 .do,.xp,.no2,.hyc,.soV{overflow:visible;background:none!important;box-shadow:none!important;border:0 solid transparent;border-image:url(assets/k1/dat/ranh.webp) 74 82 fill/50% calc(var(--cd)*.56)/1px 1.5px 2.5px stretch}
