@@ -444,6 +444,8 @@
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] button:hover:not(:disabled){background:var(--surf3)} html:is([data-theme=excel],[data-theme=word])[data-mode=dark] input{background:var(--surf2);color:var(--text)}
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .xl-title .srch,html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .wd-title .srch{background:#333;color:#aaa}
+  /* iPhone tự phóng to cả trang khi chạm vào ô nhập có chữ nhỏ hơn 16px, nên màn hình giật mỗi lần chạm (chủ 25/12/2026: "phần đăng nhập cũng lỗi tương tự"). Trên máy cảm ứng mọi ô nhập đều 16px */
+  @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important}}
 </style>
 </head>
 <body>
@@ -2864,8 +2866,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612250932';
-const SHELL_V = '50beacd750f7';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612251056';
+const SHELL_V = '4c32a6d3a0a0';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
