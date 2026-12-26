@@ -2,13 +2,13 @@
    Hình trong game đã được src/nap.js cất ở kho 'ldn-hinh' (soát từng tệp đúng cỡ, đúng mã băm). Tệp này lo phần còn lại: mã, kiểu chữ màu, ảnh bìa, vài hình nền của bảng nút, để lần sau mở là lấy ngay trong máy.
    - Trang index.html: luôn hỏi mạng trước (có bản mới là thấy ngay), mạng quá 5 giây hoặc mất mạng thì dùng bản đã cất.
    - b/<bản>/..., tệp có ?v=, ?h=: tên đã gắn với nội dung, không bao giờ đổi, nên lấy trong máy trước. Có bản mã mới thì xoá bản mã cũ.
-   - Nhạc nền, lời nói (assets/am, đợt 41): tên tệp có mã băm nên cũng lấy trong máy trước; câu nào ghi lại (mã băm mới) thì xoá bản cũ của câu đó.
+   - Nhạc nền (assets/am, đợt 41): tên tệp có mã băm nên cũng lấy trong máy trước; bài nào thay bản mới (mã băm mới) thì xoá bản cũ. Lời nói đã bỏ (26/12/2026): dọn luôn các tệp lời cũ còn nằm trong máy người chơi.
    - Còn lại (ảnh bìa, nền bảng): đưa ngay bản trong máy, đồng thời hỏi mạng xem có bản mới không để dành cho lần sau.
    Muốn bỏ hẳn: đổi tệp này thành bản chỉ gọi registration.unregister() và xoá các kho tên ldn-ma-*. */
 const K = 'ldn-ma-1', HINH = 'ldn-hinh', GOC = new URL('./', self.location.href).pathname, nguyen = r => r && r.status === 200 && r.type === 'basic' && !r.redirected;
 const AM = /^(assets\/am\/.+)\.[0-9a-f]{8,10}\.m4a$/;
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('ldn-ma-') && k !== K) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('ldn-ma-') && k !== K) await caches.delete(k); await self.clients.claim(); const c = await caches.open(K); for (const q of await c.keys()) if (q.url.includes('/assets/am/noi/')) await c.delete(q); })()));
 const cat = async (khoa, r) => { try { const c = await caches.open(K); await c.put(khoa, r); const a0 = new URL(khoa.url || khoa), am = a0.pathname.slice(GOC.length).match(AM); if (am) { for (const q of await c.keys()) { const v = new URL(q.url).pathname, m = v.slice(GOC.length).match(AM); if (m && m[1] === am[1] && v !== a0.pathname) await c.delete(q); } return; } const b = String(khoa.url || khoa).match(/\/b\/([0-9a-f]{6,})\/src\/main\.js/); if (b) for (const q of await c.keys()) { const m = q.url.match(/\/b\/([0-9a-f]{6,})\//), v = new URL(q.url).searchParams.get('v'); if ((m && m[1] !== b[1]) || (v && v !== b[1])) await c.delete(q); } } catch {} };
 const trang = async u => {   /* trang chính */
   const khoa = new URL(GOC, u).href, cu = () => caches.open(K).then(c => c.match(khoa)); let het; const cho = new Promise(ok => { het = setTimeout(ok, 5000); });
