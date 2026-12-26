@@ -1756,7 +1756,7 @@ const TQ_ADMIN = 'cánh_hồng_phai', TQ_FROM = Date.UTC(2026, 11, 20, 17), TQ_M
 let TQ = null, tqBusy = false;
 async function tqLoad() {
   try {
-    if (!pid || pid === TQ_ADMIN || !B || B.mode === 'local') { TQ = { ok: false }; return; }
+    if (!pid || pid === TQ_ADMIN || /* chủ web đã tặng tay 21 tới 24/12/2026 */ ['trau123', 'đậu_đậu', 'michehe', 'miêu', 'susan_x0anstyle'].includes(pid) || !B || B.mode === 'local') { TQ = { ok: false }; return; }
     const u = await B.get('users/' + pid), ca = u && +u.createdAt || 0;
     if (ca < TQ_FROM || (F && F.tq)) { TQ = { ok: false }; return; }
     const conv = await B.get('dm/' + pid + '/' + TQ_ADMIN) || {};
