@@ -200,6 +200,22 @@
   }
   @media(max-width:360px){ .tabs button{font-size:9px} .tabs button .ti{font-size:18px} .grid{gap:4px} .card{padding:8px} h2{font-size:15px} .top b{font-size:15px} .stalls button{padding:0 9px;font-size:12px} }
   @media(max-height:520px) and (orientation:landscape){ .grid{grid-template-columns:repeat(6,1fr)} .plot{font-size:22px} .tabs{position:static} .wrap{padding-bottom:10px} .actbar{position:static} }
+/* 26/12/2026: CHAT RIÊNG khi mở thẳng farm.html (khối RIENG, DM bên dưới) */
+#cw .fabs{display:flex;gap:8px;justify-content:flex-end}
+#cw .fab.dm{background:#7a4fd6;border-color:#7a4fd6} #cw .ft3{display:none}
+#cw .hd button{white-space:nowrap} #cw .cnt{display:inline-block;background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-weight:700;line-height:17px;min-width:17px;padding:0 5px;text-align:center}
+#cw #dmw{flex:1;min-height:0;display:flex;flex-direction:column}
+#cw .dmd{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)} #cw .dmd button{min-height:38px;min-width:44px;padding:0 10px;font-size:17px} #cw .dmd b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cw .dmds{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain} #cw .dmds>.note{padding:14px 12px}
+#cw .dmr{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+#cw .dmr .dmx{flex:1;min-width:0} #cw .dmx b,#cw .dmx small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #cw .dmx small{color:var(--mute);font-size:12px} #cw .dmr.moi small{color:var(--text);font-weight:600} html.txtmode #cw .dmr .e2{display:none}
+#cw .dmr .dmt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;color:var(--mute);font-size:11px}
+#cw #dmml{min-height:0;gap:6px;overscroll-behavior:contain}
+#cw .dmb{align-self:flex-start;max-width:84%;padding:6px 10px;border:1px solid var(--line);border-radius:12px 12px 12px 4px;background:var(--surf);line-height:1.4;overflow-wrap:anywhere} #cw .dmb.me{align-self:flex-end;border-radius:12px 12px 4px 12px;background:#dff1e3;border-color:#bfe0c7}
+#cw .dmb small{display:block;color:var(--mute);font-size:10px} #cw .dmb.me small{text-align:right} #cw .dmb button{display:block;min-height:36px;margin:4px 0 2px;padding:0 10px;font-size:13px} html[data-mode=dark] #cw .dmb.me{background:#1f3a25;border-color:#31573b}
+#cw .dmloi{padding:3px 10px;color:var(--red)} #cw .dmtim{border-top:0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){#cw .fabs{flex-direction:column;align-items:flex-end} #cw .hd button{padding:2px 8px} html.txtmode #cw .fab{width:auto;padding:0 14px;font-size:14px} html.txtmode #cw .fi{display:none} html.txtmode #cw .ft3{display:inline}}
+@media(max-width:360px){#cw .hd{gap:3px;padding:5px 4px} #cw .hd button{padding:2px 5px;font-size:12px}}
 html.txtmode img{display:none}
 .gdseg{display:inline-flex;border:1px solid #c9a227;border-radius:999px;overflow:hidden;background:#fff8dc;vertical-align:middle}
 .gdseg button{min-height:26px;padding:0 8px;font-size:12px;border:0;border-radius:0;background:transparent;color:#5a4300;cursor:pointer}
@@ -220,6 +236,20 @@ import * as R from './farm_rules.js?v=278';
 import { WALLET, GAME_NAME, takeForExchange, dayVN, exchangeLeft } from './wallet.js?v=5';
 const { CROPS, ITEMS, THING, PRODUCTS, FERT, PENS, PRANKS, STICKERS } = R;
 try { const m = parent.document.documentElement.dataset.mode; if (m) document.documentElement.dataset.mode = m; } catch (e) {}
+/* 26/12/2026 (chủ web "làm darkmode cho link farm.html"): mở thẳng /farm.html (không nằm trong trang chính) thì tự theo chế độ đã chọn ở trang chính (masoi_mode), chưa chọn thì theo máy; có nút 🌙/☀️ góc dưới trái để đổi, nhớ lại cho lần sau */
+try { if (parent === window) {
+  const luu = () => { try { const m = localStorage.getItem('masoi_mode'); return m === 'dark' || m === 'light' ? m : ''; } catch (e) { return ''; } };
+  const dat = m => { document.documentElement.dataset.mode = m; const b = document.getElementById('dmNut'); if (b) { b.textContent = m === 'dark' ? '☀️' : '🌙'; b.title = m === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'; } };
+  const may = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.mode = luu() || may();
+  addEventListener('DOMContentLoaded', () => {
+    const b = document.createElement('button'); b.id = 'dmNut'; b.type = 'button'; b.setAttribute('aria-label', 'Đổi nền sáng, tối');
+    b.style.cssText = 'position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:60;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:19px;line-height:1;box-shadow:var(--shadow);cursor:pointer';
+    b.onclick = () => { const m = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('masoi_mode', m); } catch (e) {} dat(m); };
+    document.body.appendChild(b); dat(document.documentElement.dataset.mode);
+  });
+  addEventListener('storage', e => { if (e.key === 'masoi_mode' && (e.newValue === 'dark' || e.newValue === 'light')) dat(e.newValue); });
+} } catch (e) {}
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 try { if (localStorage.getItem('farm_quiet') === '1') document.documentElement.classList.add('quiet'); } catch (e) {}
@@ -1720,6 +1750,7 @@ function canhHtml() {
   ${CG.khoa.length ? `<h3>Đang khoá</h3><div class="list">${CG.khoa.map(x => `<div class="it"><span class="m"><b>${esc(x.n)}</b><br><span class="note">${esc(x.l)} · còn ${fmt(Math.max(0, x.u - now()))}</span></span><button data-a="cgk" data-id="${esc(x.i)}" data-n="0">🔓 Mở</button></div>`).join('')}</div>` : ''}
   <h3>Server hôm nay</h3><p class="note">Lượt gọi ${fm(D.req || 0)} / 100.000 (${pt((D.req || 0) + (D.msg || 0) / 20, 1e5)}) · ghi đĩa ${fm(D.ghi || 0)} / 100.000 (${pt(D.ghi || 0, 1e5)}) · gửi ra ${GB(D.ra || 0)} (không giới hạn) · ${D.conn || 0} trang đang mở</p></div>`;
 }
+/* 26/12/2026 (chủ web): nói rõ tin gửi cho admin của game để xét duyệt; server mới lập nên hạn chế nạn clone, mỗi người admin duyệt một lần; xem trả lời trong tin nhắn riêng. Admin nhắn lại thì thẻ báo thêm hai ngày rồi tự cất; quá bảy ngày không có trả lời cũng cất */
 /* 21/12/2026 (chủ web): acc tạo từ 21/12/2026 (giờ VN) có nút xin quà tân thủ ở Home; bấm là tự gửi tin riêng cho Cánh Hồng Phai, mỗi acc một lần (xem lại trong hộp tin) */
 const TQ_ADMIN = 'cánh_hồng_phai', TQ_FROM = Date.UTC(2026, 11, 20, 17), TQ_MARK = 'xin nhận quà tân thủ';
 let TQ = null, tqBusy = false;
@@ -1729,28 +1760,30 @@ async function tqLoad() {
     const u = await B.get('users/' + pid), ca = u && +u.createdAt || 0;
     if (ca < TQ_FROM) { TQ = { ok: false }; return; }
     const conv = await B.get('dm/' + pid + '/' + TQ_ADMIN) || {};
-    TQ = { ok: true, sent: Object.values(conv).some(m => m && m.f === pid && String(m.x || '').includes(TQ_MARK)) };
+    const ds = Object.values(conv).filter(m => m && m.x && +m.t), xin = Math.max(0, ...ds.filter(m => m.f === pid && String(m.x).includes(TQ_MARK)).map(m => +m.t)), dap = xin ? Math.max(0, ...ds.filter(m => m.f === TQ_ADMIN && +m.t > xin).map(m => +m.t)) : 0;
+    TQ = { ok: !(xin && (dap ? Date.now() - dap > 1728e5 : Date.now() - xin > 6048e5)), sent: !!xin, dap: !!dap };
   } catch (e) { TQ = { ok: false }; }
   if (view === 'home') render();
 }
 function tanThuHtml() {
   if (!TQ || !TQ.ok) return '';
-  if (TQ.clone) return '<div class="card" style="padding:8px">🚫 <b>Đây là acc clone (acc phụ)</b> nên không được nhận quà tân thủ.</div>';
-  return TQ.sent ? '<div class="card" style="padding:8px">🎁 Đã gửi yêu cầu quà tân thủ cho <b>Cánh Hồng Phai</b>. Quà sẽ được gửi vào vườn bạn sớm nhé!</div>'
-    : `<div class="card" style="padding:10px;border:2px solid #e0a812;background:#fff8dc"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div class="note" style="margin-top:4px">⚠️ Mỗi người chỉ được nhận 1 lần. <b>Acc clone (acc phụ) không được nhận quà.</b></div><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Nhận quà tân thủ</button></div></div>`;
+  if (TQ.clone) return '<div class="card" style="padding:8px">🚫 <b>Đây là acc clone (acc phụ)</b> nên không được nhận quà tân thủ. <span class="note">Server mới lập nên phải hạn chế nạn clone, mỗi người chỉ được duyệt 1 lần.</span></div>';
+  if (TQ.dap) return '<div class="card" style="padding:8px">💌 <b>Admin đã nhắn lại</b> về quà tân thủ của bạn. Mở tin nhắn riêng (nút 💌 Riêng) để xem nhé!</div>';
+  return TQ.sent ? '<div class="card" style="padding:8px">🎁 Đã gửi tin xin quà tân thủ cho <b>admin (Cánh Hồng Phai)</b>, đang chờ duyệt. Admin trả lời trong <b>tin nhắn riêng</b> (nút 💌 Riêng), nhớ vào xem nhé!</div>'
+    : `<div class="card" style="padding:10px;border:2px solid #e0a812;background:#fff8dc"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div class="note" style="margin-top:4px;line-height:1.55">📨 Bấm nút là gửi một tin nhắn riêng cho <b>admin của game (Cánh Hồng Phai)</b> để admin xét duyệt.<br>⚠️ Server mới lập nên phải hạn chế nạn clone, vì vậy mỗi người admin chỉ duyệt <b>1 lần</b>. <b>Acc clone (acc phụ) không được nhận quà.</b><br>💌 Admin trả lời trong <b>tin nhắn riêng</b> (nút 💌 Riêng), nhớ vào xem nhé.</div><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Gửi tin xin quà tân thủ</button></div></div>`;
 }
 async function tqSend() {
   if (!TQ || !TQ.ok || TQ.sent || tqBusy) return; tqBusy = true; render();
   try {
     if (WURL) {   /* 22/12/2026: hỏi máy chủ trước; acc clone thì báo ngay, không gửi tin */
       let may = ''; try { may = localStorage.getItem('mz_may') || ''; } catch (e) {}
-      const r = await B.act('tqCheck', may ? [may] : []); if (!r || !r.ok) { say((r && r.m) || 'Chưa kiểm được, thử lại sau nhé.', true); tqBusy = false; return render(); }
+      const r = await B.act('tqCheck', may ? [may] : [], khai()); /* 26/12/2026: thiếu khai() thì máy chủ tưởng trang cũ, trả "có bản mới, tải lại trang" và tin không bao giờ được gửi (hỏng từ 22/12) */ if (!r || !r.ok) { say((r && r.m) || 'Chưa kiểm được, thử lại sau nhé.', true); tqBusy = false; return render(); }
       if (r.clone) { TQ.clone = true; say('🚫 Đây là acc clone (acc phụ), không được nhận quà tân thủ.', true); tqBusy = false; return render(); }
     }
-    const x = `🎁 Chào bác, em là người chơi mới, em ${TQ_MARK} ạ. Tên: ${String(myName).slice(0, 20)} (cấp ${F.lv}). Em cảm ơn bác!`.slice(0, 200);
+    const x = `🎁 Chào admin, em là người chơi mới, em ${TQ_MARK} ạ. Tên: ${String(myName).slice(0, 20)} (cấp ${F.lv}). Nhờ admin xét duyệt giúp em, em cảm ơn!`.slice(0, 200);
     const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: pid, n: String(myName).slice(0, 20), to: 'Cánh Hồng Phai', x, t: Date.now() };
     await B.update({ ['dm/' + pid + '/' + TQ_ADMIN + '/' + k]: rec, ['dm/' + TQ_ADMIN + '/' + pid + '/' + k]: rec });
-    TQ.sent = true; say('🎁 Đã gửi tin xin quà tân thủ cho Cánh Hồng Phai. Chờ chút quà sẽ tới nhé!');
+    TQ.sent = true; say('🎁 Đã gửi tin cho admin (Cánh Hồng Phai), chờ duyệt nhé. Nhớ xem trả lời trong tin nhắn riêng 💌!');
   } catch (e) { say('Chưa gửi được, thử lại sau nhé.', true); }
   tqBusy = false; render();
 }
@@ -2123,7 +2156,7 @@ $app.addEventListener('click', e => {
   else if (a === 'shopt') { SHOPT = d.k; render(); }
   else if (a === 'sellbackq') { const el = document.getElementById('sbq_' + d.k), have = F.inv[d.k] || 0, q = Math.min(have, Math.floor(+(el && el.value))); if (!(q >= 1)) { say('Nhập số lượng muốn bán lại (từ 1).', true); return; } go('sellBack', [d.k, q], () => act(R.sellBack(F, d.k, q))); }
   else if (a === 'iconnote') { ls.set('farm_icon_note', '1'); render(); }
-  else if (a === 'icons' || a === 'iconmode') { if (a === 'iconmode' && d.k === ICON_MODE) return; ICON_MODE = a === 'iconmode' ? d.k : ICON_MODE === 'icon' ? 'emoji' : ICON_MODE === 'emoji' ? 'text' : 'icon'; if (!['icon', 'emoji', 'text'].includes(ICON_MODE)) ICON_MODE = 'icon'; ICON_ON = ICON_MODE === 'icon'; TEXT_ON = ICON_MODE === 'text'; ls.set('farm_icons', ICON_ON ? '1' : TEXT_ON ? 't' : '0'); document.documentElement.classList.toggle('txtmode', TEXT_ON); render(); if (ICON_ON) iconLoad().then(() => { try { if (typeof F !== 'undefined' && F && typeof render === 'function') render(); } catch (e) {} iconize(document.body); }); if (TEXT_ON) plainify(document.body); say(ICON_ON ? 'Giao diện: icon vẽ tay.' : TEXT_ON ? 'Giao diện tối giản: chỉ chữ, không hình, không emoji.' : 'Giao diện: emoji như cũ.'); }   /* 21/12/2026: bấm xoay vòng icon vẽ → emoji → tối giản */
+  else if (a === 'icons' || a === 'iconmode') { if (a === 'iconmode' && d.k === ICON_MODE) return; ICON_MODE = a === 'iconmode' ? d.k : ICON_MODE === 'icon' ? 'emoji' : ICON_MODE === 'emoji' ? 'text' : 'icon'; if (!['icon', 'emoji', 'text'].includes(ICON_MODE)) ICON_MODE = 'icon'; ICON_ON = ICON_MODE === 'icon'; TEXT_ON = ICON_MODE === 'text'; ls.set('farm_icons', ICON_ON ? '1' : TEXT_ON ? 't' : '0'); document.documentElement.classList.toggle('txtmode', TEXT_ON); render(); CH.khung = ''; chDraw(); if (ICON_ON) iconLoad().then(() => { try { if (typeof F !== 'undefined' && F && typeof render === 'function') render(); } catch (e) {} iconize(document.body); }); if (TEXT_ON) plainify(document.body); say(ICON_ON ? 'Giao diện: icon vẽ tay.' : TEXT_ON ? 'Giao diện tối giản: chỉ chữ, không hình, không emoji.' : 'Giao diện: emoji như cũ.'); }   /* 21/12/2026: bấm xoay vòng icon vẽ → emoji → tối giản */
   else if (a === 'tanthu') { tqSend(); return; }
   else if (a === 'napxu') { say('Game free nạp cái éo gì, cày đi 😂'); render(); return; } /* 21/12/2026 (chủ web): nút + nạp xu/kim cương chỉ để đùa, không nạp gì */
   else if (a === 'quiet') { const on = !document.documentElement.classList.contains('quiet'); document.documentElement.classList.toggle('quiet', on); ls.set('farm_quiet', on ? '1' : '0'); render(); }
@@ -2283,8 +2316,91 @@ const chPlain = x => { const b = chParse(x).b; return R.isLoa(b) ? b.slice(6) : 
 const RPS_TAG = /\s*#RPS:([^:\s]+):([a-z0-9]+):(\d+)(?::([^:\s]+))?\s*$/;
 const SONG_TAG = /\s*#SONG:(bc|xd|bn):([^\s#]{1,60})\s*$/;   /* 21/12/2026: tin mời vào sòng cờ bạc, bấm là vào thẳng */
 const embOn = () => { try { return parent !== window && parent.__fcOn === true; } catch (e) { return false; } };
+/* ---- CHAT RIÊNG 1-1 KHI MỞ THẲNG farm.html (26/12/2026, bác Ô Mai ka sê: "cái trang dành cho điện thoại đỡ lag ấy không có chat riêng", chủ web: "Sửa theo yêu cầu này nha") ----
+   Nằm trong trang chính thì bong bóng 💌 của trang chính lo, ở đây tắt hẳn (RIENG = false). Dùng CHUNG tin và chung mốc đã đọc với trang chính và Làng Đất Nặn:
+   dm/<mình>/<người kia>/<khoá> = {f, n, to, x, t} và một bản y hệt ở dm/<người kia>/<mình>/<khoá>, giữ 60 tin một cuộc (máy chủ chặn từ tin thứ 81);
+   mốc đã đọc: trong máy fc_dm_seen_<mình>_<người kia>, trên máy chủ xem/<mình>/{c: chat làng, d/<người kia>}, chỉ tăng.
+   Ruột ngăn này (#dmw) tự vẽ lấy: có tin mới thì ô đang gõ không bị dựng lại; đang kéo lên đọc tin cũ thì danh sách đứng im, tin mới chỉ đếm vào nút. */
+const RIENG = (() => { try { return parent === window; } catch (e) { return false; } })();
+const DM = { conv: null, cur: null, ten: '', pick: false, q: '', ng: [], nhap: {}, cho: {}, loi: '', last: 0, lastTxt: '', day: true, moi: 0, cuoi: '', un: null };
+const dmSeenK = o => 'fc_dm_seen_' + pid + '_' + o, dmSeen = o => +(ls.get(dmSeenK(o)) || 0);
+const DMC = new WeakMap(), dmMsgs = o => { const c = (DM.conv || {})[o]; if (!c || typeof c !== 'object') return []; let a = DMC.get(c); if (!a) DMC.set(c, a = Object.entries(c).filter(([, m]) => m && m.x).sort((x, y) => (x[0] < y[0] ? -1 : 1))); return a; };   // xếp một lần cho mỗi bản dữ liệu nhận về; KHÔNG sửa mảng trả ra
+const dmTen = o => { const r = (rank || {})[o]; if (r && r.n) return r.n; for (const [, m] of [...dmMsgs(o)].reverse()) { if (m.f === o && m.n) return m.n; if (m.f !== o && m.to) return m.to; } return o; };
+const dmMoiCua = o => { const s = dmSeen(o); return dmMsgs(o).filter(([, m]) => m.f === o && m.t > s).length; };
+const dmUnread = () => Object.keys(DM.conv || {}).filter(o => o !== pid && dmMoiCua(o)).length;
+const dmMark = o => { const t = dmMsgs(o).reduce((a, [, m]) => Math.max(a, +m.t || 0), 0); if (t > dmSeen(o)) ls.set(dmSeenK(o), String(t)); };
+const dmGio = t => { const d = new Date(t), h = chTime(t), z = x => String(x).padStart(2, '0'); return d.toDateString() === new Date(now()).toDateString() ? h : z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + h; };
+const dmNguoi = () => { DM.ng = Object.entries(rank || {}).filter(([id, r]) => id !== pid && r && r.n).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).map(([id, r]) => ({ id, n: r.n, lv: r.lv || 1, av: r.av, on: now() - (r.s || 0) < 120000 })); };   // chốt danh sách lúc mở, người vào ra không làm hàng nhảy
+const dmMat = av => `<span class="e2" aria-hidden="true">${avHtml(av) || '👨‍🌾'}</span>`;
+function dmKhung() {
+  if (DM.cur) { const n = esc(DM.ten || dmTen(DM.cur)); return `<div class="dmd"><button data-c="dmback" aria-label="Về danh sách">←</button><b>${n}</b></div><div class="ml" id="dmml"></div><button class="newmsg" id="dmnew" data-c="dmdown" style="display:none"></button><div class="note dmloi" id="dmloi" hidden></div><div class="ft"><input id="dmin" maxlength="480" placeholder="Nhắn riêng cho ${n}…" autocomplete="off" enterkeyhint="send"><button class="primary" data-c="dmsend">Gửi</button></div>`; }
+  if (DM.pick) return '<div class="dmd"><button data-c="dmback" aria-label="Về danh sách">←</button><b>Nhắn riêng cho ai?</b></div><div class="ft dmtim"><input id="dmq" type="search" placeholder="Tìm tên…" autocomplete="off"></div><div class="dmds" id="dmds"></div>';
+  return '<div class="dmds" id="dmds"></div><div class="ft"><button class="primary" data-c="dmpick" style="flex:1">+ Nhắn cho người khác</button></div>';
+}
+function dmDs() {
+  if (DM.pick) { const q = hxNorm(DM.q); return DM.ng.filter(p => !q || hxNorm(p.n).includes(q)).slice(0, 60).map(p => `<button class="dmr" data-c="dmopen" data-o="${esc(p.id)}" data-n="${esc(p.n)}">${dmMat(p.av)}<span class="dmx"><b>${esc(p.n)}</b><small>cấp ${p.lv}${p.on ? ' · 🟢 đang online' : ''}</small></span></button>`).join('') || `<div class="note">${DM.ng.length ? 'Không thấy ai tên như vậy.' : 'Đang tải danh sách…'}</div>`; }
+  if (DM.conv === null) return '<div class="note">Đang tải…</div>';
+  if (DM.cur) return dmMsgs(DM.cur).concat(Object.entries(DM.cho[DM.cur] || {}).filter(([id]) => !(DM.conv[DM.cur] || {})[id]).map(([id, m]) => [id, m, 1])).map(([, m, cho]) => { const toi = m.f === pid, q = chParse(m.x), keo = m.rp && m.rp.c && !toi && now() - m.t < 300000; return `<div class="dmb${toi ? ' me' : ''}">${q.n ? `<div class="qt"><b>${esc(q.n)}</b>${esc(q.q)}</div>` : ''}${esc(q.b)}${keo ? `<button class="primary" data-c="mtacc" data-a="${esc(m.f)}" data-id="${esc(m.rp.c)}">⚔️ Nhận kèo ${fm(+m.rp.b || 0)} xu</button>` : ''}<small>${cho ? 'đang gửi…' : dmGio(m.t)}</small></div>`; }).join('') || '<div class="note">Chưa có tin nào. Nhắn câu đầu tiên đi!</div>';
+  const cs = Object.keys(DM.conv).filter(o => o !== pid).map(o => ({ o, m: (dmMsgs(o).slice(-1)[0] || [])[1] })).filter(c => c.m).sort((a, b) => (b.m.t || 0) - (a.m.t || 0));
+  return cs.map(({ o, m }) => { const n = dmMoiCua(o), ten = dmTen(o); return `<button class="dmr${n ? ' moi' : ''}" data-c="dmopen" data-o="${esc(o)}" data-n="${esc(ten)}">${dmMat(((rank || {})[o] || {}).av)}<span class="dmx"><b>${esc(ten)}</b><small>${m.f === pid ? 'Bạn: ' : ''}${esc(chParse(m.x).b.slice(0, 80))}</small></span><span class="dmt">${dmGio(m.t)}${n ? `<b class="cnt">${n}</b>` : ''}</span></button>`; }).join('') || '<div class="note">Chưa có tin riêng nào. Bấm nút bên dưới để nhắn cho một người trong làng.</div>';
+}
+function dmDraw() {
+  const w = document.getElementById('dmw'); if (!w || !F) return; if (DM.pick && !DM.ng.length) { dmNguoi(); if (!DM.ng.length) setTimeout(dmDraw, 800); }
+  const k = dmKhung(), kk = ICON_MODE + k; if (w._k !== kk) { w.innerHTML = k; w._k = kk; w._d = null; DM.day = true; DM.moi = 0; const i = w.querySelector('#dmin'), q = w.querySelector('#dmq'); if (i) i.value = DM.nhap[DM.cur] || ''; if (q) q.value = DM.q; }
+  const e = w.querySelector('#dmml,#dmds'), d = dmDs(), doi = w._d !== d, loi = w.querySelector('#dmloi'); if (loi) { const m = DM.loi || CH.pvmsg || ''; loi.hidden = !m; loi.textContent = m; }
+  if (e.id === 'dmds') { if (doi) { const t = e.scrollTop; e.innerHTML = w._d = d; e.scrollTop = t; } return; }
+  const ds = dmMsgs(DM.cur);
+  if (w._d == null || DM.day || e.scrollHeight - e.scrollTop - e.clientHeight < 40) {
+    if (doi) e.innerHTML = w._d = d; if (doi || DM.day) { const x = () => { e.scrollTop = e.scrollHeight; }; x(); requestAnimationFrame(x); }
+    DM.cuoi = ds.length ? ds[ds.length - 1][0] : ''; DM.moi = 0; DM.day = false; if (!document.hidden) dmMark(DM.cur);
+  } else if (doi) DM.moi = ds.filter(([id, m]) => id > DM.cuoi && m.f !== pid).length;
+  const b = w.querySelector('#dmnew'); b.style.display = DM.moi ? 'block' : 'none'; b.textContent = '⬇ Có tin nhắn mới' + (DM.moi > 1 ? ' (' + DM.moi + ')' : '');
+}
+async function dmSend() {
+  const i = document.getElementById('dmin'), o = DM.cur; if (!i || !o || !F || o === pid) return; const x = i.value.replace(/\s+/g, ' ').trim().slice(0, 480); if (!x) return; CH.pvmsg = '';
+  const bao = m => { DM.loi = m; dmDraw(); }, t0 = Date.now(); if (t0 - DM.last < 1200) return bao('Từ từ thôi, gửi nhanh quá!'); if (x === DM.lastTxt && t0 - DM.last < 10000) return bao('Tin này vừa gửi rồi.');
+  const tra = m => { DM.lastTxt = ''; if (!DM.nhap[o]) { DM.nhap[o] = x; const j = document.getElementById('dmin'); if (j && DM.cur === o && !j.value) j.value = x; } bao(m); };   // gửi hỏng thì trả chữ về ô gõ
+  DM.last = t0; DM.lastTxt = x; DM.nhap[o] = i.value = ''; DM.day = true; bao(''); let cho = '';
+  try {
+    if (!(rank || {})[o] && !(await B.get(uPath(o) + '/name'))) return tra('Người này chưa chơi Nông Trại, chưa nhắn được.');
+    const t = now(), k = t.toString(36) + Math.random().toString(36).slice(2, 6), r = { f: pid, n: String(myName).slice(0, 20), to: String(DM.ten || dmTen(o)).slice(0, 20), x, t }, u = { ['dm/' + pid + '/' + o + '/' + k]: r, ['dm/' + o + '/' + pid + '/' + k]: r }, ks = dmMsgs(o).map(([id]) => id);
+    if (ks.length >= 60) for (const id of ks.slice(0, ks.length - 59)) u['dm/' + pid + '/' + o + '/' + id] = u['dm/' + o + '/' + pid + '/' + id] = null;
+    cho = k; (DM.cho[o] = DM.cho[o] || {})[k] = r; dmDraw(); await B.update(u);   // hiện ngay với chữ "đang gửi…", máy chủ nhận rồi mới hiện giờ
+  } catch (e) { if (cho) delete DM.cho[o][cho]; tra('Chưa gửi được, thử lại nhé.'); }
+}
+function dmClick(c, b) {
+  CH.pvmsg = ''; if (c === 'dmsend') { dmSend(); const i = document.getElementById('dmin'); if (i) i.focus(); return; }
+  if (c === 'dmdown') { DM.day = true; return dmDraw(); }
+  DM.loi = ''; if (c === 'dmfab') { CH.open = true; CH.tab = 'dm'; DM.cur = null; DM.pick = false; }
+  else if (c === 'dmback') { DM.cur = null; DM.pick = false; }
+  else if (c === 'dmpick') { DM.pick = true; DM.q = ''; dmNguoi(); }
+  else if (c === 'dmopen') { DM.cur = b.dataset.o; DM.ten = b.dataset.n; DM.pick = false; }
+  chDraw(); if (c === 'dmopen' && matchMedia('(pointer:fine)').matches) { const i = document.getElementById('dmin'); if (i) i.focus(); }   // điện thoại thì không tự bật bàn phím, để thấy tin trước đã
+}
+/* mốc đã đọc dùng chung mọi máy, y như khối XC của trang chính: kéo mốc của máy khác về, đẩy mốc của máy này lên khi vừa đọc thật (trang đang hiện và hai phút gần đây có chạm máy) */
+const XC = { v: undefined, gui: {}, loi: 0, tay: Date.now() };
+function xcDay() {
+  if (!pid || XC.v === undefined || document.hidden || Date.now() - XC.tay > 120000 || Date.now() - XC.loi < 60000) return; const u = {}, xet = (d, t, may, chu) => { if (t && may >= t && chu < t && !(t <= (XC.gui[d] || 0))) { XC.gui[d] = t; u['xem/' + pid + '/' + d] = Math.min(t, now() + 3000000); } };
+  xet('c', Object.values(CH.msgs || {}).reduce((x, m) => (m && m.n !== myName && m.t > x ? m.t : x), 0), chSeen(), +XC.v.c || 0);
+  for (const o in DM.conv || {}) xet('d/' + o, dmMsgs(o).reduce((x, [, m]) => (m.f !== pid && m.t > x ? m.t : x), 0), dmSeen(o), +(XC.v.d || {})[o] || 0);
+  if (Object.keys(u).length) Promise.resolve(B.update(u)).catch(() => { XC.loi = Date.now(); XC.gui = {}; });
+}
+/* thẻ quà tân thủ ở Home đang "chờ duyệt" mà admin vừa nhắn lại thì đổi chữ ngay, không đợi tải lại trang */
+function dmTq() { if (!TQ || !TQ.sent || TQ.dap) return; let xin = false; for (const [, m] of dmMsgs(TQ_ADMIN)) { if (m.f === pid && String(m.x).includes(TQ_MARK)) xin = true; else if (xin && m.f === TQ_ADMIN) { TQ.dap = true; if (view === 'home') render(); return; } } }
+function dmInit(d) {
+  if (!RIENG || DM.un) return;
+  d.addEventListener('input', e => { if (e.target.id === 'dmin') DM.nhap[DM.cur] = e.target.value; else if (e.target.id === 'dmq') { DM.q = e.target.value; dmDraw(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dmin' && !e.isComposing && e.keyCode !== 229) dmSend(); });
+  d.addEventListener('scroll', e => { const t = e.target; if (t && t.id === 'dmml' && DM.moi && t.scrollHeight - t.scrollTop - t.clientHeight < 40) { DM.day = true; dmDraw(); } }, true);
+  for (const e of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown']) addEventListener(e, () => { XC.tay = Date.now(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) chDraw(); });
+  DM.un = B.watch('dm/' + pid, v => { DM.conv = v || {}; for (const o in DM.cho) for (const k in DM.cho[o]) if ((DM.conv[o] || {})[k]) delete DM.cho[o][k]; dmTq(); chDraw(); });
+  B.watch('xem/' + pid, v => { XC.v = v || {}; const c = +XC.v.c || 0, x = XC.v.d || {}; if (c > chSeen()) ls.set('farm_chat_seen', String(c)); for (const o in x) if (+x[o] > dmSeen(o)) ls.set(dmSeenK(o), String(+x[o])); chDraw(); });
+  setInterval(xcDay, 2500);
+}
 function chatInit() {
   if (!document.getElementById('cw')) { const d = document.createElement('div'); d.id = 'cw'; document.body.appendChild(d); d.addEventListener('click', chClick); d.addEventListener('error', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('chimg')) { const i = document.createElement('i'); i.className = 'note'; i.textContent = '(hình đã bị xoá hoặc hết hạn)'; t.replaceWith(i); } }, true); d.addEventListener('load', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('chimg')) { const ml = t.closest('.ml'); if (ml && ml.scrollHeight - ml.scrollTop - ml.clientHeight < t.offsetHeight + 80) ml.scrollTop = ml.scrollHeight; } }, true); d.addEventListener('scroll', ev => { const t = ev.target; if (t && t.id === 'chml' && t.scrollHeight - t.scrollTop - t.clientHeight < 40 && CH.nn) { CH.nn = 0; CH.stick = true; chDraw(); } }, true);   /* tự kéo về tới cuối thì bày luôn các tin vừa tới */ d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chin') chSend(); }); d.addEventListener('change', e => { if (e.target.id === 'pvto') { const id = e.target.value, r = rank && rank[id]; CH.target = id && r ? { id, name: r.n } : null; chDraw(); } }); d.addEventListener('input', e => { const v = Math.floor(+e.target.value); if (e.target.id === 'betin' && v > 0) CH.bet = v; if (e.target.id === 'pvbet' && v > 0) CH.pbet = v; }); }
+  dmInit(document.getElementById('cw'));
   /* dọn tin > 7 ngày: lề 10 phút để luật máy chủ (chỉ cho xoá tin quá 7 ngày) không từ chối cả lô khi đồng hồ lệch */
   if (CH.tun) CH.tun(); CH.tun = B.watchRange('farm/chat', TRUCK_PFX, TRUCK_PFX + '\uf8ff', 80, v => { CH.truck = v || {}; if (view === 'mk') render(); });
   if (CH.nun) CH.nun(); CH.nun = B.watchRange('farm/chat', NEWS_PFX, NEWS_PFX + '\uf8ff', NEWS_MAX, v => { CH.news = v || {}; const cut = now() - CH_KEEP - 600000, old = Object.entries(CH.news).filter(([k, m]) => m && m.t < cut).slice(0, 40); if (old.length && now() - (CH.nCleanAt || 0) > 600000) { CH.nCleanAt = now(); const u = {}; old.forEach(([k]) => { u['farm/chat/' + k] = null; }); B.update(u).catch(() => {}); } if (view === 'home' || view === 'near') render(); else chDraw(); });
@@ -2414,19 +2530,21 @@ function pinHtml() {
 }
 function chDraw() {
   const el = document.getElementById('cw'); if (!el || !F) return;
-  const keep = document.getElementById('chin'), draft = keep ? keep.value : CH.draft, hadFocus = keep && document.activeElement === keep;
+  const keep = document.getElementById('chin'), draft = keep ? keep.value : CH.draft, hadFocus = keep && document.activeElement === keep; if (keep) CH.draft = draft;
   const oml = document.getElementById('chml'), oTop = oml ? oml.scrollTop : 0, oBottom = !oml || oml.scrollHeight - oml.scrollTop - oml.clientHeight < 40 || CH.stick;   // đang kéo lên đọc tin cũ thì giữ nguyên vị trí, không tự nhảy xuống
   if (CH.open && CH.tab === 'chat') ls.set('farm_chat_seen', String(now()));
-  const un = CH.open ? 0 : chUnread();
+  const un = CH.open ? 0 : chUnread(), dmun = RIENG ? dmUnread() : 0;
+  const odm = CH.open && CH.tab === 'dm' ? document.getElementById('dmw') : null, dmE = odm && odm.querySelector('#dmml,#dmds'), dmT = dmE ? dmE.scrollTop : 0, dmF = odm && odm.contains(document.activeElement) ? document.activeElement : null;   /* ngăn chat riêng tự vẽ ruột (dmDraw), khung ngoài đổi thì đặt lại đúng ruột cũ */
   let body = '', dsTin = '';   /* 25/12/2026 (chủ web): đang kéo lên đọc tin cũ thì danh sách ĐỨNG IM hẳn (giu), tin mới chỉ đếm vào nút "Có tin nhắn mới". \u0002 = chỗ đặt danh sách trong khung */
   const giu = !!oml && !oBottom && !CH.fresh && CH.open && CH.tab === 'chat';
   if (CH.open) {
-    const hd = `<div class="hd"><button class="${CH.tab === 'chat' ? 'on' : ''}" data-c="tab" data-k="chat">💬</button><button class="${CH.tab === 'rps' ? 'on' : ''}" data-c="tab" data-k="rps">✊ Oẳn tù tì${MT.cid ? ' ⚔️' : ''}</button><span class="sp"></span><button data-c="close" title="Đóng">✕</button></div>`;
+    const hd = `<div class="hd"><button class="${CH.tab === 'chat' ? 'on' : ''}" data-c="tab" data-k="chat">💬${RIENG ? ' Làng' : ''}</button>${RIENG ? `<button class="${CH.tab === 'dm' ? 'on' : ''}" data-c="tab" data-k="dm">💌 Riêng${dmun && CH.tab !== 'dm' ? ` <b class="cnt">${dmun}</b>` : ''}</button>` : ''}<button class="${CH.tab === 'rps' ? 'on' : ''}" data-c="tab" data-k="rps">✊ Oẳn tù tì${MT.cid ? ' ⚔️' : ''}</button><span class="sp"></span><button data-c="close" title="Đóng">✕</button></div>`;
     if (CH.tab === 'chat') {
       const ms = Object.entries(CH.msgs).filter(([k, m]) => m && m.x && !DISM.has(k)).map(([k, m]) => { const pq = chParse(m.x), mx = pq.b, mm = RPS_TAG.exec(mx), sg = SONG_TAG.exec(mx), txt = mm ? mx.replace(RPS_TAG, '') : sg ? mx.replace(SONG_TAG, '') : mx, canAcc = mm && m.n !== myName && now() - m.t < 5 * 60e3 && (!mm[4] || mm[4] === pid), qt = pq.n ? `<div class="qt"><b>${esc(pq.n)}</b>${esc(pq.q)}</div>` : '', rp = `<button class="rp" data-c="rp" data-n="${esc(m.n || '?')}" data-x="${esc(chPlain(m.x).slice(0, 40))}" title="Trả lời tin này">↩</button>${isSysMsg(m) ? `<button class="rp dis" data-c="dis" data-k="${esc(k)}" title="Xoá tin hệ thống này">✕</button>` : ''}`; const im = /^\[img:([a-z0-9]{8,16})\] ?([\s\S]*)$/.exec(m.x); if (im && WURL && WURL !== 'local') return `<div class="m ${m.n === myName ? 'me' : ''}"><small>${chTime(m.t)}</small> <b>${ttlByName(m.n)}${esc(m.n || '?')}:</b><img class="chimg" data-c="zoom" src="${esc(WURL + '/img/' + im[1])}" alt="hình" loading="lazy">${esc(im[2])}</div>`;   /* 18/12/2026: tin hình (gửi từ bong bóng chat trang chính) */
       if (R.isLoa(mx)) return `<div class="m loa"><small>${chTime(m.t)}</small> 📢 <b>${ttlByName(m.n)}${esc(m.n || '?')}:</b> ${qt}${esc(mx.slice(6))}${rp}</div>`; return `<div class="m ${m.n === myName ? 'me' : ''}"><small>${chTime(m.t)}</small> <b>${ttlByName(m.n)}${esc(m.n || '?')}:</b>${rp}${qt}${esc(txt)}${sg ? ` <button class="primary" data-c="song" data-g="${sg[1]}" data-r="${esc(sg[2])}" style="min-height:28px;padding:0 8px;font-size:12px">${sg[1] === 'xd' ? '🃏' : '🎲'} Vào sòng${sg[1] === 'bn' ? ' Bác Ba' : ''}</button>` : ''}${canAcc ? ` <button data-c="mtacc" data-a="${esc(mm[1])}" data-id="${esc(mm[2])}" style="min-height:28px;padding:0 8px;font-size:12px">⚔️ Nhận kèo ${esc(mm[3])} xu</button>` : ''}</div>`; }).join('') || '<div class="note">Chưa có tin nào. Chào hàng xóm đi nào! 👋</div>';
       dsTin = ms; body = `${hd}${pinHtml()}<div class="ml" id="chml">\u0002</div><button class="newmsg" id="chml_new" data-c="down" style="display:none"></button>${CH.err || CH.pvmsg ? `<div class="note" style="padding:0 8px;color:var(--red)">${esc(CH.err || CH.pvmsg)}</div>` : ''}${CH.reply ? `<div class="rpbar"><span>↩ Trả lời <b>${esc(CH.reply.n)}</b>: ${esc(CH.reply.x)}</span><button data-c="rpx" title="Bỏ trả lời">✕</button></div>` : ''}<div class="ft"><input id="chin" maxlength="200" placeholder="${CH.reply ? 'Trả lời ' + esc(CH.reply.n) + '…' : 'Nhắn cho cả làng…'}" autocomplete="off"><button data-c="loa" title="Loa làng: ${fm(R.LOA_COST)} xu, cả làng thấy">📢</button><button class="primary" data-c="send">Gửi</button></div>`;
-    } else {
+    } else if (CH.tab === 'dm') body = `${hd}<div id="dmw"></div>`;
+    else {
       const left = R.rpsLeft(F, now()), sub = `<div class="modes" style="margin:6px 0"><button class="${CH.rt === 'bot' ? 'on' : ''}" data-c="rt" data-k="bot">🤖 Với Bác Ba</button><button class="${CH.rt === 'pvp' ? 'on' : ''}" data-c="rt" data-k="pvp">🧑‍🤝‍🧑 Với người chơi</button></div>`;
       const bot = `<p class="note" style="margin:4px 0">Thắng ăn tiền cược, thua mất tiền cược, hoà không sao. Cược tối đa <b>${fm(R.RPS_MAX)} xu</b> một ván. ${Number.isFinite(R.RPS_DAILY) ? `Hôm nay còn <b>${left}</b>/${R.RPS_DAILY} ván. ` : 'Chơi bao nhiêu ván cũng được. '}Bạn có <b>${F.gold}</b> xu.</p><div class="bets">${R.RPS_BETS.map(b => `<button class="${CH.bet === b ? 'on' : ''}" data-c="bet" data-k="${b}" ${F.gold < b ? 'disabled' : ''}>${b}</button>`).join('')}<button data-c="allin" ${F.gold < R.RPS_MIN ? 'disabled' : ''}>Tất tay</button></div><div class="row" style="margin-top:6px"><span class="note">Nhập số xu:</span><input id="betin" type="number" inputmode="numeric" min="${R.RPS_MIN}" step="1" value="${CH.bet}" style="width:120px"><b>xu</b></div><div class="picks">${R.RPS_SYM.map((x, i) => `<button data-c="pick" data-k="${i}" ${left <= 0 ? 'disabled' : ''} title="${R.RPS_NAME[i]}">${x}</button>`).join('')}</div><div class="res">${CH.res || 'Chọn mức cược rồi ra tay!'}${shareBtn('bot')}</div>`;
       body = `${hd}<div class="rps"><b>✊✋✌️ Oẳn tù tì</b>${sub}${CH.rt === 'bot' ? bot : pvHtml()}</div>`;
@@ -2435,12 +2553,12 @@ function chDraw() {
   const emb = embOn(), inFr = (() => { try { return parent !== window; } catch (e) { return true; } })(); CH.emb = emb;   // 18/12/2026 (chủ web): nằm trong trang chính (iframe) thì KHÔNG BAO GIỜ hiện bong bóng chat cũ của riêng trang nông trại (có nút loa); chỉ bong bóng chat mới của trang chính. Mở thẳng farm.html thì vẫn có chat riêng.
      // nhúng trong trang chính: bong bóng chat nổi nằm ở trang chính; khi khung ở đây đang mở thì bong bóng ngoài tạm ẩn để không bị hai cái chồng nhau
   try { if (emb) parent.__fcFarmOpen(!!CH.open); } catch (e) {}
-  const khung = (body ? `<div class="pn">${body}</div>` : '') + (emb || inFr ? '' : `<button class="fab" data-c="toggle" aria-label="${CH.open ? 'Thu gọn chat' : 'Mở chat'}"><span class="fi">${CH.open ? '⬇️' : '💬'}</span><span class="ft2"> ${CH.open ? 'Thu gọn' : 'Chat · ✊ Oẳn tù tì'}</span>${un ? `<b>${un}</b>` : ''}</button>`);
-  if (!giu || khung !== CH.khung) { el.innerHTML = khung.replace('\u0002', () => (giu ? '' : dsTin)); if (giu) { document.getElementById('chml').replaceWith(oml); oml.scrollTop = oTop; }
+  const khung = (body ? `<div class="pn">${body}</div>` : '') + (emb || inFr ? '' : `<div class="fabs">${CH.open || !RIENG ? '' : `<button class="fab dm" data-c="dmfab" aria-label="Chat riêng"><span class="fi">💌</span><span class="ft2"> Riêng</span><span class="ft3">Riêng</span>${dmun ? `<b>${dmun}</b>` : ''}</button>`}<button class="fab" data-c="toggle" aria-label="${CH.open ? 'Thu gọn chat' : 'Mở chat'}"><span class="fi">${CH.open ? '⬇️' : '💬'}</span><span class="ft2"> ${CH.open ? 'Thu gọn' : 'Chat · ✊ Oẳn tù tì'}</span><span class="ft3">${CH.open ? 'Thu gọn' : 'Chat'}</span>${un ? `<b>${un}</b>` : ''}</button></div>`);
+  if (!(giu || odm) || khung !== CH.khung) { el.innerHTML = khung.replace('\u0002', () => (giu ? '' : dsTin)); if (giu) { document.getElementById('chml').replaceWith(oml); oml.scrollTop = oTop; } if (odm) { const w = document.getElementById('dmw'); if (w) { w.replaceWith(odm); if (dmE) dmE.scrollTop = dmT; if (dmF) dmF.focus(); } }
     const inp = document.getElementById('chin'); if (inp) { inp.value = draft || ''; if (hadFocus) { inp.focus(); } } } CH.khung = khung;
   const ml = document.getElementById('chml'); const keys = Object.keys(CH.msgs || {}).filter(k => CH.msgs[k] && CH.msgs[k].x).sort(), lastK = keys.length ? keys[keys.length - 1] : '';
   if (ml) { if (oBottom || CH.fresh) { ml.scrollTop = ml.scrollHeight; CH.nn = 0; CH.fresh = false; } else { CH.nn = (CH.nn || 0) + keys.filter(k => k > (CH.lastK || '')).length; } if (CH.stick) CH.stick = false; chNewBtn(); } else { CH.nn = 0; CH.fresh = true; }
-  CH.lastK = lastK;
+  CH.lastK = lastK; dmDraw();
 }
 async function chSend() {
   const inp = document.getElementById('chin'); if (!inp) return; const x = inp.value.replace(/\s+/g, ' ').trim().slice(0, 200); if (!x) return; CH.stick = true;
@@ -2458,11 +2576,12 @@ async function chClick(e) {
   const b = e.target.closest('[data-c]'); if (!b || !F) return; const c = b.dataset.c, k = b.dataset.k;
   if (c === 'zoom') { const d = document.createElement('div'); d.id = 'chz'; const i = document.createElement('img'); i.src = b.getAttribute('src'); i.alt = 'hình'; d.appendChild(i); d.addEventListener('click', () => d.remove()); document.body.appendChild(d); return; }
   if (c === 'down') { CH.nn = 0; CH.stick = true; chDraw(); return; }
-  if (c === 'toggle') { CH.open = !CH.open; if (CH.open) { ls.set('farm_chat_seen', String(now())); CH.fresh = true; } }
+  if (c.startsWith('dm')) return dmClick(c, b);
+  if (c === 'toggle') { CH.open = !CH.open; if (CH.open) { if (CH.tab === 'dm') CH.tab = 'chat'; ls.set('farm_chat_seen', String(now())); CH.fresh = true; } }
   else if (c === 'close') CH.open = false;
   else if (c === 'dis') { dismAdd(k); const m = b.closest('.m'); if (m) m.remove(); chDraw(); return; }
   else if (c === 'pin') { if (ls.get('farm_pin_min') === k) ls.set('farm_pin_min', ''); else ls.set('farm_pin_min', k); }
-  else if (c === 'tab') { CH.tab = k; CH.pvmsg = ''; }
+  else if (c === 'tab') { if (k === 'dm' && CH.tab === 'dm') { DM.cur = null; DM.pick = false; } CH.tab = k; CH.pvmsg = DM.loi = ''; }
   else if (c === 'rt') { CH.rt = k; CH.pvmsg = ''; }
   else if (c === 'bet') CH.bet = +k;
   else if (c === 'allin') CH.bet = Math.max(R.RPS_MIN, Math.min(R.RPS_MAX, F.gold));
