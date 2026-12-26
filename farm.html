@@ -1758,33 +1758,29 @@ async function tqLoad() {
   try {
     if (!pid || pid === TQ_ADMIN || !B || B.mode === 'local') { TQ = { ok: false }; return; }
     const u = await B.get('users/' + pid), ca = u && +u.createdAt || 0;
-    if (ca < TQ_FROM) { TQ = { ok: false }; return; }
+    if (ca < TQ_FROM || (F && F.tq)) { TQ = { ok: false }; return; }
     const conv = await B.get('dm/' + pid + '/' + TQ_ADMIN) || {};
-    const ds = Object.values(conv).filter(m => m && m.x && +m.t), xin = Math.max(0, ...ds.filter(m => m.f === pid && String(m.x).includes(TQ_MARK)).map(m => +m.t)), dap = xin ? Math.max(0, ...ds.filter(m => m.f === TQ_ADMIN && +m.t > xin).map(m => +m.t)) : 0;
-    TQ = { ok: !(xin && (dap ? Date.now() - dap > 1728e5 : Date.now() - xin > 6048e5)), sent: !!xin, dap: !!dap };
+    const daco = Object.values(conv).some(m => m && m.f === TQ_ADMIN && /quà tân thủ/i.test(String(m.x || '')));   /* admin đã phát tay thì thôi */
+    TQ = { ok: !daco };
   } catch (e) { TQ = { ok: false }; }
   if (view === 'home') render();
 }
+/* 26/12/2026 (chủ web "sv mazoo chuyển thành phát quà tân thủ tự động"): bấm là máy chủ phát luôn (action tqNhan), không còn gửi tin cho admin xét duyệt */
 function tanThuHtml() {
-  if (!TQ || !TQ.ok) return '';
-  if (TQ.clone) return '<div class="card" style="padding:8px">🚫 <b>Đây là acc clone (acc phụ)</b> nên không được nhận quà tân thủ. <span class="note">Server mới lập nên phải hạn chế nạn clone, mỗi người chỉ được duyệt 1 lần.</span></div>';
-  if (TQ.dap) return '<div class="card" style="padding:8px">💌 <b>Admin đã nhắn lại</b> về quà tân thủ của bạn. Mở tin nhắn riêng (nút 💌 Riêng) để xem nhé!</div>';
-  return TQ.sent ? '<div class="card" style="padding:8px">🎁 Đã gửi tin xin quà tân thủ cho <b>admin (Cánh Hồng Phai)</b>, đang chờ duyệt. Admin trả lời trong <b>tin nhắn riêng</b> (nút 💌 Riêng), nhớ vào xem nhé!</div>'
-    : `<div class="card" style="padding:10px;border:2px solid #e0a812;background:#fff8dc"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div class="note" style="margin-top:4px;line-height:1.55">📨 Bấm nút là gửi một tin nhắn riêng cho <b>admin của game (Cánh Hồng Phai)</b> để admin xét duyệt.<br>⚠️ Server mới lập nên phải hạn chế nạn clone, vì vậy mỗi người admin chỉ duyệt <b>1 lần</b>. <b>Acc clone (acc phụ) không được nhận quà.</b><br>💌 Admin trả lời trong <b>tin nhắn riêng</b> (nút 💌 Riêng), nhớ vào xem nhé.</div><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Gửi tin xin quà tân thủ</button></div></div>`;
+  if (!TQ || !TQ.ok || (F && F.tq)) return '';
+  if (TQ.clone) return '<div class="card" style="padding:8px">🚫 <b>Đây là acc clone (acc phụ)</b> nên không được nhận quà tân thủ. <span class="note">Server mới lập nên phải hạn chế nạn clone, mỗi máy chỉ một tài khoản nhận.</span></div>';
+  return `<div class="card gift" style="padding:10px;border-width:2px"><b>🎁 Quà tân thủ</b> <span class="note">dành cho người chơi mới</span><div class="note" style="margin-top:4px;line-height:1.55">Bấm nút để nhận ngay: <b>50.000 xu</b>, hạt giống 15 loại cây, thẻ x1,2 trái cây, thẻ x3 kinh nghiệm, phân và đồ tăng tốc.<br>⚠️ Mỗi tài khoản nhận <b>1 lần</b>, mỗi máy một tài khoản. <b>Acc clone (acc phụ) không được nhận quà.</b></div><div style="margin-top:6px"><button class="pri" data-a="tanthu" ${tqBusy ? 'disabled' : ''}>🎁 Nhận quà tân thủ</button></div></div>`;
 }
 async function tqSend() {
-  if (!TQ || !TQ.ok || TQ.sent || tqBusy) return; tqBusy = true; render();
+  if (!TQ || !TQ.ok || tqBusy) return; if (!WURL) { say('Cần chơi trên máy chủ Mazoo mới nhận được quà tân thủ.', true); return; }
+  tqBusy = true; render();
   try {
-    if (WURL) {   /* 22/12/2026: hỏi máy chủ trước; acc clone thì báo ngay, không gửi tin */
-      let may = ''; try { may = localStorage.getItem('mz_may') || ''; } catch (e) {}
-      const r = await B.act('tqCheck', may ? [may] : [], khai()); /* 26/12/2026: thiếu khai() thì máy chủ tưởng trang cũ, trả "có bản mới, tải lại trang" và tin không bao giờ được gửi (hỏng từ 22/12) */ if (!r || !r.ok) { say((r && r.m) || 'Chưa kiểm được, thử lại sau nhé.', true); tqBusy = false; return render(); }
-      if (r.clone) { TQ.clone = true; say('🚫 Đây là acc clone (acc phụ), không được nhận quà tân thủ.', true); tqBusy = false; return render(); }
-    }
-    const x = `🎁 Chào admin, em là người chơi mới, em ${TQ_MARK} ạ. Tên: ${String(myName).slice(0, 20)} (cấp ${F.lv}). Nhờ admin xét duyệt giúp em, em cảm ơn!`.slice(0, 200);
-    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { f: pid, n: String(myName).slice(0, 20), to: 'Cánh Hồng Phai', x, t: Date.now() };
-    await B.update({ ['dm/' + pid + '/' + TQ_ADMIN + '/' + k]: rec, ['dm/' + TQ_ADMIN + '/' + pid + '/' + k]: rec });
-    TQ.sent = true; say('🎁 Đã gửi tin cho admin (Cánh Hồng Phai), chờ duyệt nhé. Nhớ xem trả lời trong tin nhắn riêng 💌!');
-  } catch (e) { say('Chưa gửi được, thử lại sau nhé.', true); }
+    let may = ''; try { may = localStorage.getItem('mz_may') || ''; } catch (e) {}
+    const r = await go('tqNhan', may ? [may] : [], () => ({ ok: false }));
+    if (r && r.ok) { TQ.ok = false; setTimeout(() => go('sync', []), 300); }   /* quà nằm ở hộp gift trên máy chủ, gọi sync liền thì xu và đồ vào kho ngay, không phải đợi tới việc kế tiếp */
+    else if (r && /acc phụ/.test(r.m || '')) TQ.clone = true;
+    else if (r && /đã nhận|mới lập|Admin không/.test(r.m || '')) TQ.ok = false;
+  } catch (e) { say('Chưa nhận được, thử lại sau nhé.', true); }
   tqBusy = false; render();
 }
 function homeView() {
