@@ -237,3 +237,8 @@ x-cuon i.nam{cursor:grabbing;filter:brightness(1.08)}
 @media(orientation:landscape) and (max-height:430px){.bang:has(>.dd){width:min(620px,72%)}.dd>.dnt+.ghi,.dd .ddH4{display:none}.ddM{grid-template-columns:repeat(8,minmax(0,1fr))}.dd .evN2{margin:0 0 5px}.dd .evN2 button{min-height:32px;padding-top:4px;padding-bottom:4px}.ddM{gap:7px 5px}.ddO{min-height:84px;padding:2px 1px 3px}.ddO b{font-size:11.5px}.ddH{width:34px;height:34px;margin:0 0 2px}.ddH em{font-size:12.5px;right:-8px}.ddO small{font-size:11.5px}.ddO small img{width:14px;height:14px}.ddT{width:56px;height:56px}.ddL i{font-size:11.5px}.ddL img{width:19px;height:19px}.ddO .soDau{width:46px;height:46px;margin:-23px 0 0 -23px}.ddG{padding:1px 10px 6px}.ddB{min-height:36px!important;font-size:15px}.ddC{min-height:34px;font-size:12px;gap:7px}.ddC img{width:30px;height:30px}.ddQ{margin-top:4px}}
 @media(orientation:landscape) and (max-height:430px) and (max-width:740px){.ddO b{font-size:9.2px;letter-spacing:-.25px}.ddO small{font-size:10.5px}.ddO small img{width:13px;height:13px}.ddL i{font-size:10px;gap:1px}.ddL img{width:16px;height:16px}.ddT{width:46px;height:46px}.ddO.to .ddV{padding:0 3px 0 1px;gap:1px}}
 @media(orientation:portrait) and (min-width:700px){.ddM{gap:10px}.ddO{min-height:122px}.ddH{width:64px;height:64px}.ddT{width:98px;height:98px}.ddO b,.ddO small{font-size:14.5px}.ddN i{height:42px}}
+
+/* 26/12/2026: đóng bảng Đi nhanh thì thanh cuộn của nó phải ẩn theo */
+[hidden]+x-cuon{display:none!important}
+
+.nongM{display:block;margin-top:8px;padding:7px 11px;border-radius:12px;background:#ffe3c2;color:#8a3b08;font-weight:700}

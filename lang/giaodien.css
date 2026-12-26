@@ -321,7 +321,9 @@ body:not(.thuT) #thuT .cham,body:not(.thuD) #thuD .cham{display:none}
 /* nút Event (đợt 41, chủ: "tối ưu lại cái nút event đi, lộn xộn dữ lắm rồi"): một nút tròn như các nút khác, hình tờ lịch có ngôi sao, chữ dưới nút luôn là Event. Có việc đang chờ thì hiện số đỏ và tờ lịch lắc nhẹ */
 #b_event .cham{font-style:normal}#b_event.nong img{animation:evNay 2.8s infinite;transform-origin:50% 90%}
 @keyframes evNay{0%,64%,100%{transform:none}70%{transform:rotate(-7deg) scale(1.05)}76%{transform:rotate(6deg) scale(1.06)}82%{transform:rotate(-4deg) scale(1.03)}88%{transform:rotate(2deg)}}
-.dangTham #b_event,.dangTham #b_bao{display:none}
+.dangTham #b_event,.dangTham #b_bao,#cot #b_tanthu[hidden],.dangTham #cot #b_tanthu{display:none}
+/* nút Quà tân thủ (đợt 55): đứng đầu cột, thu cột lại vẫn thấy; hộp quà lắc nhẹ mời bấm */
+.thuT:not(.dangTham) #cot #b_tanthu:not([hidden]){display:grid}#b_tanthu{margin-bottom:6px}#b_tanthu span{--hN:var(--nXanh)}#b_tanthu img{animation:evNay 2.8s infinite;transform-origin:50% 90%}#b_tanthu:disabled{opacity:.6}@media(prefers-reduced-motion:reduce){#b_tanthu img{animation:none}}
 /* cái chuông: có tin chưa xem thì lắc, chữ dưới chuông đổi theo chuyện mới; mất chó, mất tượng thì chữ đỏ */
 #b_bao .cham{font-style:normal;top:-7px;right:-7px}#b_bao.nong img{animation:chLac 3.2s infinite;transform-origin:50% 12%}#b_bao.nang #baoN{background:#e5484d}
 @keyframes chLac{0%,58%,100%{transform:none}62%{transform:rotate(17deg)}67%{transform:rotate(-15deg)}72%{transform:rotate(12deg)}77%{transform:rotate(-9deg)}82%{transform:rotate(6deg)}88%{transform:rotate(-3deg)}}
