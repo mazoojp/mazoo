@@ -2951,7 +2951,7 @@ export function tetLocCa(F, n, cost, rnd = Math.random, ep = false) {
 /* 22/12/2026 (chủ web "bùa đập ô đất thả cá cho đi" … "bùa 6 8% bùa 3 15%", +10% 5%; chọn "con 50k, cá rẻ ít hơn"): ngoài hộp lộc, mỗi con cá có thể KÈM bùa may mắn (mỗi loại tối đa 1 lá).
    Con đắt nhất (50.000): +3% 70%, +6% 36%, +10% 12%. Con rẻ hơn giảm theo đúng tỉ lệ giá; con miễn phí tính như con 1.000.
    Bùa này không bán lại cho cửa hàng được (tránh đổi cá rẻ ra xu). */
-export const CA_BUA_TL = { may1: 0.70, may2: 0.36, may3: 0.12 };   // 22/12/2026 (chủ web "bùa 10 tỉ lệ thấp lại phân nửa")   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
+export const CA_BUA_TL = { may1: 0.85, may2: 0.45, may3: 0.15 };   /* 27/12 chủ web "tăng tỉ lệ rớt đồ của thả cá" */   // 22/12/2026 (chủ web "bùa 10 tỉ lệ thấp lại phân nửa")   // 22/12/2026 (chủ web "tăng tỉ lệ lên tí đi")
 export const caBuaHeSo = n => Math.max(TET_FISH_GIA[1], tetFishCost(n)) / TET_FISH_GIA[TET_FISH_TOP];
 export function caBua(F, n, rnd = Math.random, chac10 = false) {
   const h = caBuaHeSo(n), got = [];   /* 22/12/2026 (chủ web "tăng tỉ lệ rớt bùa lên gấp 2 lần"): gấp đôi là quá 100% nên mỗi loại quay riêng, một con cá có thể ra hơn 1 lá */
