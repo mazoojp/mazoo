@@ -1403,9 +1403,9 @@ export const vipHave = (F, o) => Object.entries(o.need).every(([k, q]) => (F.inv
 /* 21/12/2026 (chủ web "VIP 1 xong được làm nhiều lần, xong 6 đơn thì trở lại đơn 1 được, nhưng mỗi lần trở lại phải thanh toán 100.000"): gửi đơn VIP BẬC 1 của vòng thứ 2 trở đi (F.ob.vi ≥ 6, chia hết cho 6) phải trả thêm VIP_LOOP_FEE xu */
 export const VIP_LOOP_FEE = 100000;
 /* 21/12/2026 tối (chủ web): đất cấp 4 gấp 1,5 chỉ số cũ, cấp 5 gấp 2 (SOIL_CUT/SOIL_MORE ở trên). VIP: "vip vòng 2 tăng thêm 10% quà, mỗi lần tăng số vòng tăng 10% quà": vòng thứ n (mỗi vòng 6 đơn) nhân thưởng xu và kinh nghiệm ×(1 + 10% × (n − 1)) */
-export const VIP_ROUND_UP = 0.1;
+export const VIP_ROUND_UP = [0, 0.1, 0.3, 0.6, 1];   // 26/12/2026 (chủ web): chạy lại lần 1 +10%, lần 2 +30%, lần 3 +60%, lần 4 trở đi +100%
 export const vipRound = F => Math.floor((Math.floor(+((F && F.ob && F.ob.vi) || 0)) || 0) / 6) + 1;
-export const vipRoundMul = F => 1 + VIP_ROUND_UP * (vipRound(F) - 1);
+export const vipRoundMul = F => 1 + VIP_ROUND_UP[Math.min(VIP_ROUND_UP.length - 1, vipRound(F) - 1)];
 export const vipRewardF = (F, need) => { const r = vipReward(F.lv, need), k = vipRoundMul(F); return { ...r, gold: Math.round(r.gold * k), xp: Math.round(r.xp * k), k }; };
 export const vipLoopFee = F => { const i = Math.floor(+((F && F.ob && F.ob.vi) || 0)) || 0; return i >= 6 && i % 6 === 0 ? VIP_LOOP_FEE : 0; };
 export function sendVip(F, now) {
