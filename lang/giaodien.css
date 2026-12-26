@@ -25,7 +25,7 @@
 .nchon .ngia{display:flex;align-items:center;gap:2px;font-size:11px;font-weight:800;color:#c8641a}.nchon .ngia img{width:14px;height:14px}
 /* đợt 7: chuyện mở đầu. Hai dải tối trên dưới như phim, khung lời nằm dưới, nút bỏ qua góc trên phải. Đang kể thì giấu các nút của game */
 #truyen{position:fixed;inset:0;z-index:70;cursor:pointer;animation:mo .4s}#truyen.di{opacity:0;transition:opacity .3s}
-#truyen .trT,#truyen .trD{position:absolute;left:0;right:0;height:calc(var(--at) + 9vh);background:linear-gradient(#0b2a1aee,#0b2a1a00);pointer-events:none}#truyen .trD{top:auto;bottom:0;height:42vh;background:linear-gradient(#0b2a1a00,#0b2a1ad9 62%)}
+#truyen .trT,#truyen .trD{position:absolute;left:0;right:0;height:calc(var(--at) + 9vh);background:linear-gradient(#0b2a1aee,#0b2a1a00);pointer-events:none}#truyen .trD{top:auto;bottom:0;height:42vh;background:linear-gradient(#0b2a1a00,#0b2a1ad9 62%);box-shadow:0 140px 0 0 #0b2a1ad9}
 #truyen .trB{position:absolute;right:14px;top:calc(var(--at) + 12px);background:#fffaf0e6;border-radius:16px;padding:8px 14px;font-size:13px;font-weight:700;color:#7a5a36;min-height:36px}
 #truyen .trK{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 26px);width:min(560px,92vw);box-sizing:border-box;display:flex;align-items:center;gap:12px;background:#fffaf0f7;border-radius:26px;padding:14px 16px 26px 12px;box-shadow:0 5px 0 #e6c793,0 14px 30px #06281688;animation:roi .35s cubic-bezier(.3,1.5,.5,1)}
 #truyen .trK>img{width:84px;height:84px;object-fit:contain;flex:none}#truyen .trK b{display:block;color:var(--cam);font-size:15px;margin-bottom:2px}#truyen .trK p{margin:0;font-size:16px;line-height:1.42;font-weight:600;color:#4a3320}#truyen .trK.ke p{font-style:italic;font-weight:500}
@@ -58,7 +58,7 @@
 .caD .chua img{opacity:.62;filter:grayscale(.3)}.caD .toi{background:#fff;box-shadow:0 0 0 2px var(--cam);transform:scale(1.14);z-index:1}.caD .da:after{content:"";position:absolute;right:0;bottom:0;width:9px;height:9px;border-radius:50%;background:#58b84a;border:1.5px solid #fff}
 .caB{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.caB img{width:34px;height:34px;object-fit:contain}
 .mung .to.caTo{width:170px;height:150px;margin-top:-96px}.mung .to.caTo img{filter:drop-shadow(0 6px 6px #0d4a6866)}
-.hoiXem{position:fixed;inset:0;z-index:80;background:#0b2a1ae6;display:grid;place-items:center;padding:14px;cursor:zoom-out;animation:mo .2s}.hoiXem img{max-width:100%;max-height:100%;border-radius:22px;border:5px solid #fffaf0;box-shadow:0 14px 40px #000a}
+.hoiXem{position:fixed;inset:0;z-index:80;background:#0b2a1ae6;box-shadow:0 0 0 140px #0b2a1ae6;display:grid;place-items:center;padding:14px;cursor:zoom-out;animation:mo .2s}.hoiXem img{max-width:100%;max-height:100%;border-radius:22px;border:5px solid #fffaf0;box-shadow:0 14px 40px #000a}
 
 /* đợt 14: bảng đăng nhập mở được ngay ở màn bìa (bìa nằm lớp 50) */
 .mung.dnm{z-index:60}
@@ -226,8 +226,8 @@ select.mkS{font:inherit;font-size:16px!important;font-weight:700;flex:1;min-widt
 /* đợt 34: dãy chân dung chó giữ nhà từng cấp */
 .capcho{display:flex;gap:4px;margin:10px 0 12px}.capcho>div{flex:1 1 0;min-width:0;text-align:center}.capcho img{display:block;width:100%;max-width:54px;height:auto;aspect-ratio:1;margin:0 auto 5px;border-radius:50%;box-shadow:0 0 0 2px #d9b47a;box-sizing:border-box}.capcho small{display:block;font-size:11.5px;font-weight:700;color:var(--nau);white-space:nowrap}.capcho .nay img{box-shadow:0 0 0 3px #e2572b,0 3px 7px #0004;transform:scale(1.1)}.capcho .nay small{color:#c2401c}.capcho .xa img{filter:saturate(.45) brightness(.95);opacity:.72}
 
-/* HUY HIỆU MỐC GAME (đợt 34): hình lấy từ tấm hh.webp, --i = cột, --b = hàng (bậc), --w = bề ngang một ô */
-.hyi{--w:64px;display:block;flex:none;width:var(--w);height:calc(var(--w)*1.5714);background-repeat:no-repeat;background-size:calc(var(--w)*10) calc(var(--w)*7.857);background-position:calc(var(--i)*var(--w)*-1) calc(var(--b)*var(--w)*-1.5714)}
+/* HUY HIỆU MỐC GAME (đợt 34): mỗi huy hiệu mỗi bậc một tệp hh/<huy hiệu><bậc>.webp, --w = bề ngang */
+.hyi{--w:64px;display:block;flex:none;width:var(--w);height:calc(var(--w)*1.5714);background:no-repeat center/100% 100%}
 .hyT{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;background:linear-gradient(#fffdf4,#fff1cf)}.hyT>.hyi{--w:104px;margin:-4px 0 0 -2px}.hyT h3{margin:0 0 6px;font-size:18px;line-height:1.2}.hyT p{margin:8px 0 9px;font-size:14px;line-height:1.4;font-weight:600;color:var(--nhat)}
 .hyb{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:800;color:#fff;background:#a59c90}.hyb.b1{background:#b9683a}.hyb.b2{background:#7e8ba0}.hyb.b3{background:#d9930f}.hyb.b4{background:#1c9a70}
 .hyc{position:relative;height:20px;border-radius:99px;background:#eadfc6;overflow:hidden}.hyc i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(#ffd057,#f3a316)}.hyc em{position:relative;display:block;text-align:center;font:800 12px/20px inherit;font-style:normal;font-size:12px;line-height:20px;font-weight:800;color:#5a3c12}
@@ -238,13 +238,13 @@ select.mkS{font:inherit;font-size:16px!important;font-weight:700;flex:1;min-widt
 
 /* ================= ĐỢT 34: NGƯỜI MỚI VỀ LÀNG (chủ 24/12/2026: "làm hướng dẫn tân thủ giới thiệu tính năng game, test kĩ tránh người chơi thấy nhàm chán") =================
    Buổi đầu màn hình chỉ có vườn, tên và xu; tới bước nào thì nút bước đó mới hiện (tanthu, ttXay, ttSo do hd.js đặt), xong buổi đầu thì cả thanh nút bật ra một lượt (ttRa) */
-.tanthu #duoi,.tanthu .cotT,.tanthu #thuT,.tanthu #qua{visibility:hidden}.tanthu .bchat,.tanthu .tkchay{display:none}.coHd .tkchay{visibility:hidden}.tanthu.dangXay #hud #qua,.tanthu.dangXay #hud #qua *{visibility:hidden}
-.ttXay:not(.coBang):not(.dangXay) #b_xay,.ttSo:not(.coBang):not(.dangXay) #b_so{visibility:visible;animation:nutRa .5s cubic-bezier(.3,1.7,.5,1) backwards}
+.tanthu #duoi,.tanthu .cotT,.tanthu #thuT,.tanthu #qua{visibility:hidden}.tanthu .tkchay{display:none}.coHd .tkchay{visibility:hidden}.tanthu.dangXay #hud #qua,.tanthu.dangXay #hud #qua *{visibility:hidden}
+.ttMat:not(.coBang):not(.dangXay) #mat,.ttXay:not(.coBang):not(.dangXay) #b_xay,.ttSo:not(.coBang):not(.dangXay) #b_so{visibility:visible;animation:nutRa .5s cubic-bezier(.3,1.7,.5,1) backwards}
 @keyframes nutRa{from{opacity:0;transform:translateY(16px) scale(.55)}}
 .ttRa #duoi>button,.ttRa .cotT,.ttRa #qua{animation:nutRa .5s cubic-bezier(.3,1.7,.5,1) backwards}.ttRa #duoi>button:nth-child(2){animation-delay:.06s}.ttRa #duoi>button:nth-child(3){animation-delay:.12s}.ttRa #duoi>button:nth-child(4){animation-delay:.18s}.ttRa #duoi>button:nth-child(5){animation-delay:.24s}.ttRa #duoi>button:nth-child(6){animation-delay:.3s}.ttRa #duoi>button:nth-child(7){animation-delay:.36s}.ttRa #duoi>button:nth-child(8){animation-delay:.42s}.ttRa #duoi>button:nth-child(9){animation-delay:.48s}
 #b_so span{background:#d1443a}#b_so .cham{top:-5px;right:-5px}.dangXay #b_so{visibility:hidden}
 @media(max-width:619px){.tanthu:not(.ttXay) #hd{left:12px}}   /* cột nút bên trái chưa hiện thì thẻ lời dùng hết bề ngang */
-#hd button[data-hddi]{display:inline-block;margin-top:7px;padding:9px 20px;font-size:15px;color:#fff;text-decoration:none}
+#hd button[data-hddi],#hd button[data-hdtoi]{display:inline-block;margin-top:7px;padding:9px 20px;font-size:15px;color:#fff;text-decoration:none}
 /* thanh chạy của chuyện mở đầu và chuyến dạo làng: đủ lâu để đọc, chạm thì qua liền */
 #truyen .trC{position:absolute;left:16px;right:114px;max-width:440px;top:calc(var(--at) + 27px);display:flex;gap:5px;pointer-events:none}#truyen .trC i{flex:1;height:5px;border-radius:4px;background:#ffffff59;position:relative;overflow:hidden}#truyen .trC i.x{background:#fff}#truyen .trC i.d:after{content:'';position:absolute;inset:0;border-radius:4px;background:#fff;transform-origin:left;animation:trChay var(--t,5s) linear both}@keyframes trChay{from{transform:scaleX(0)}}
 #truyen .trK{padding-bottom:14px}
@@ -302,7 +302,9 @@ select.mkS{font:inherit;font-size:16px!important;font-weight:700;flex:1;min-widt
 .thuB .cham{font-style:normal;right:-8px;top:-9px}.thuT #thuT,.thuD #thuD{height:32px;border-radius:16px;padding:0 13px 0 11px;font-size:13px;color:#7a4f27}
 body:not(.thuT) #thuT .cham,body:not(.thuD) #thuD .cham{display:none}
 /* cột trái: đợt 40 thêm nút Event đứng đầu và cái chuông Thông báo nên là tám nút. Màn cao thì một hàng dọc; màn thấp (điện thoại nằm ngang, trình duyệt điện thoại còn thanh địa chỉ) thì xếp hai hàng, mỗi hàng bốn nút */
-#cot{position:absolute;left:14px;top:calc(var(--at) + 67px);display:grid;grid-auto-flow:row;justify-items:center;gap:15px 18px;pointer-events:none!important}#cot>*{pointer-events:auto}#thuT{margin:0 -9px -3px}
+#cot{position:absolute;left:14px;top:calc(var(--at) + 67px);display:grid;grid-auto-flow:row;justify-items:center;gap:15px 18px;pointer-events:none!important}#cot>*{pointer-events:auto}#b_them{display:none}.them{display:contents}#b_them span{--hN:var(--nNau)}
+@media(max-width:640px),(max-height:700px){body:not(.tanthu):not(.thuT) #b_them{display:grid}body:not(.tanthu) .them{display:none}body.moThem:not(.tanthu):not(.thuT) .them{display:grid;grid-template-columns:repeat(3,auto);gap:16px 20px;justify-items:center;position:absolute;left:calc(100% + 8px);bottom:-14px;z-index:3;padding:9px 13px 14px;--vk:7px;border:var(--vk) solid transparent;border-image:url(assets/k1/dat/khung.webp) 155/calc(var(--vk)*3.6)/calc(var(--vk)*.216) round;border-radius:19px;background:var(--kem) var(--van) 0 0/256px;background-clip:padding-box;box-shadow:0 9px 22px #2b160659;animation:roi .22s cubic-bezier(.3,1.5,.5,1)}}
+#thuT{margin:0 -9px -3px}
 .thuT:not(.dangTham) #cot .cotT{display:none}.raThuT #cot .cotT{animation:nutRa .36s cubic-bezier(.3,1.6,.5,1) backwards}.raThuT #cot .cotT:nth-child(3){animation-delay:.04s}.raThuT #cot .cotT:nth-child(4){animation-delay:.08s}.raThuT #cot .cotT:nth-child(5){animation-delay:.12s}.raThuT #cot .cotT:nth-child(6){animation-delay:.16s}.raThuT #cot .cotT:nth-child(7){animation-delay:.2s}.raThuT #cot .cotT:nth-child(8){animation-delay:.24s}.raThuT #cot .cotT:nth-child(9){animation-delay:.28s}.raThuT #cot .cotT:nth-child(10){animation-delay:.32s}
 @media(max-height:760px){#cot{gap:12px 18px}.cotT{width:46px;height:46px}}
 @media(max-height:700px){#cot{grid-auto-flow:column;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(6,auto)}#thuT{grid-column:1/-1;justify-self:start;margin:0 0 -3px -5px}.cotT span{font-size:9.5px;padding:2.5px 5px}}
@@ -391,3 +393,10 @@ body:not(.thuT) #thuT .cham,body:not(.thuD) #thuD .cham{display:none}
 @media(max-height:700px) and (min-height:481px){.dn.mz{gap:7px}.dn.mz .dnm1{margin-bottom:4px}}   /* điện thoại dọc: bảng Tạo tài khoản vừa khung, nút không chạm mép */
 @media(orientation:portrait) and (max-height:600px){#bia:has(.dn.mz) .ten{margin-top:4px}#bia:has(.dn.mz) .ten img{width:128px}#bia:has(.dn.mz) .svc{width:172px}#bia:has(.dn.mz) .svc>img:first-child{width:100%}#bia:has(.dn.mz) #dnhop{padding:12px 16px 10px}}   /* máy nhỏ kiểu iPhone SE: thu logo, biển tên cho nút tạo hiện đủ */
 @media(max-height:480px){.mz .dnc1{padding:6px 11px;justify-content:center}.mz .dnc1 span{flex:none}.mz:not(.dn2) .dnm1{margin:0;font-size:12px}}
+/* nhãn NEW trên event lớn đang chạy (26/12/2026) */
+.moiN{display:inline-block;flex:none;margin-left:8px;padding:3px 6px 4px;vertical-align:2px;font-size:10.5px;font-weight:900;line-height:1;letter-spacing:.5px;color:#b3261b;text-shadow:0 1px 0 #fff3b8;white-space:nowrap}
+.evH .moiN{position:absolute;right:11px;top:10px;margin:0;padding:5px 10px 6px;font-size:14px;transform:rotate(6deg)}
+#n_ev{position:absolute;left:-9px;top:-8px;margin:0;padding:3px 5px 4px;font-size:9.5px;letter-spacing:.3px;transform:rotate(-9deg);pointer-events:none}
+@media(max-height:520px){.evH .moiN{right:8px;top:7px;font-size:12px;padding:4px 7px 5px}#n_ev{left:-8px;top:-7px;font-size:8.5px}}
+/* hàng của mình: nút Chia sẻ đứng trên nút Gỡ xuống, bảng rộng thì đứng cạnh nhau (26/12/2026) */
+.mkN2{flex:none;display:flex;flex-direction:column;gap:5px}.mkR .mkN2 .nut{min-height:37px;padding:5px 11px;font-size:13.5px}

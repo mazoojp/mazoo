@@ -2,7 +2,7 @@
    Hình trong game đã được src/nap.js cất ở kho 'ldn-hinh' (soát từng tệp đúng cỡ, đúng mã băm). Tệp này lo phần còn lại: mã, kiểu chữ màu, ảnh bìa, vài hình nền của bảng nút, để lần sau mở là lấy ngay trong máy.
    - Trang index.html: luôn hỏi mạng trước (có bản mới là thấy ngay), mạng quá 5 giây hoặc mất mạng thì dùng bản đã cất.
    - b/<bản>/..., tệp có ?v=, ?h=: tên đã gắn với nội dung, không bao giờ đổi, nên lấy trong máy trước. Có bản mã mới thì xoá bản mã cũ.
-   - Nhạc nền (assets/am, đợt 41): tên tệp có mã băm nên cũng lấy trong máy trước; bài nào thay bản mới (mã băm mới) thì xoá bản cũ. Lời nói đã bỏ (26/12/2026): dọn luôn các tệp lời cũ còn nằm trong máy người chơi.
+   - Nhạc nền (assets/am, đợt 41): tên tệp có mã băm nên cũng lấy trong máy trước; bài nào thay bản mới (mã băm mới) thì xoá bản cũ. Lời nói (assets/am/noi) cũng vậy, tải khi cần; mỗi lần tệp này đổi thì dọn lời cũ một lượt.
    - Còn lại (ảnh bìa, nền bảng): đưa ngay bản trong máy, đồng thời hỏi mạng xem có bản mới không để dành cho lần sau.
    Muốn bỏ hẳn: đổi tệp này thành bản chỉ gọi registration.unregister() và xoá các kho tên ldn-ma-*. */
 const K = 'ldn-ma-1', HINH = 'ldn-hinh', GOC = new URL('./', self.location.href).pathname, nguyen = r => r && r.status === 200 && r.type === 'basic' && !r.redirected;

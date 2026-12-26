@@ -47,7 +47,7 @@
 #tin div{padding:7px 14px 8px;box-shadow:0 5px 12px #2b16064d}
 
 /* ---------- nút dài ---------- */
-.nut,.the,.thuB,.dnc1,.dnt .chon,.chaot,#tais,#vao,#bia .chao2 button.taoTk[data-tk],#ttb button,.tts button,.cotT span,.cham,.soD,.hat .sl,#vong button em,.hyb,.tkchay{border:0 solid transparent;border-image:var(--hN) 78 88 fill/40px 45px/2px 3px 6px stretch;background:none!important;box-shadow:none!important}
+.nut,.the,.thuB,.dnc1,.dnt .chon,.chaot,#tais,#vao,#bia .chao2 button.taoTk[data-tk],#ttb button,.tts button,.cotT span,.cham,.moiN,.soD,.hat .sl,#vong button em,.hyb,.tkchay{border:0 solid transparent;border-image:var(--hN) 78 88 fill/40px 45px/2px 3px 6px stretch;background:none!important;box-shadow:none!important}
 .nut{--hN:var(--nXanh);border-radius:20px;text-shadow:0 1px 1px #2b160699}
 .nut.cam{--hN:var(--nCam)}.nut.do{--hN:var(--nHong)}.nut.nhe{--hN:var(--nKem);color:#7e4f28;text-shadow:0 1px 0 #fffb}
 .nut[disabled],.nut.tatn,.nut.nhe[disabled]{--hN:var(--nXam);color:#fffdf8!important;opacity:1!important;text-shadow:0 1px 1px #6f5f4dcc}
@@ -71,7 +71,7 @@ input:focus,textarea:focus,select.mkS:focus{filter:brightness(1.02) drop-shadow(
 
 /* ---------- thanh trên ---------- */
 .the{--hN:var(--nKem);border-image-outset:2px 3px 7px}
-.cham,.soD{--hN:var(--nHong);border-image-outset:1px 1.6px 3px}.hat .sl{--hN:var(--nXanh);border-image-outset:1px 1.5px 3px}.hat .sl.mua,#vong button em.mua{--hN:var(--nVang)}#vong button em{--hN:var(--nXanh);border-image-outset:1px 1.5px 3px}
+.cham,.soD,.moiN{--hN:var(--nHong);border-image-outset:1px 1.6px 3px}.moiN{--hN:var(--nVang);border-image-outset:1.4px 2.2px 3.6px}.hat .sl{--hN:var(--nXanh);border-image-outset:1px 1.5px 3px}.hat .sl.mua,#vong button em.mua{--hN:var(--nVang)}#vong button em{--hN:var(--nXanh);border-image-outset:1px 1.5px 3px}
 .cotT span{--hN:var(--nCam);border-image-outset:1px 1.6px 3px;text-shadow:0 1px 1px #2b160680}#b_bando span{--hN:var(--nXanh)}#mat span{--hN:var(--nLam)}#b_luat span{--hN:var(--nNau)}#b_so span,#b_ungho span,#b_bao.nang #baoN{--hN:var(--nHong)}#b_event span{--hN:var(--nHong)}
 .thuB{--hN:var(--nKem);border-image-outset:1px 2px 4px}
 .tts button{--hN:var(--nKem);border-image-outset:1px 2px 4px}.tts .chon{--hN:var(--nCam);text-shadow:0 1px 1px #2b160680}
@@ -189,6 +189,7 @@ x-cuon i.nam{cursor:grabbing;filter:brightness(1.08)}
 .uhK i{border:0 solid transparent;border-image:url(assets/k1/dat/tron_trang.webp) 97 fill/50%/1.4px 2.4px 4.4px stretch;background:none!important;color:#fff}.uhK.x i{border-image-source:url(assets/k1/dat/tron_xanh.webp)}
 .uhQ{--vt:4.5px;border:var(--vt) solid transparent;border-image:var(--tMat) 94/calc(var(--vt)*7.2)/calc(var(--vt)*.42) round;border-radius:calc(var(--vt)*3.75);background-clip:padding-box;overflow:visible;box-shadow:0 2px 3px #6b3f2230}.uhQ>b{margin:3px -2px 8px;border:0 solid transparent;border-image:url(assets/k1/dat/nut_pp.webp) 78 88 fill/40px 45px/1.5px 2.4px 5px stretch;background:none;text-shadow:0 1px 1px #0006}.uhQ.mm>b{border-image-source:url(assets/k1/dat/nut_mm.webp)}.uhQ.pp .uhN2 .nut:not(.nhe){border-image-source:url(assets/k1/dat/nut_pp.webp)}
 /* đợt 41: chạm vào nhân vật của mình: lời nói là bong bóng đất nặn có đuôi, xuống dòng được. Màn hẹp thì cột nút trái lặn đi trong lúc vòng đang mở, khỏi chồng lên nhau */
+.tt2.o3{border-image-width:21px 25px;padding:3px 8px 6px}#tts.gon .o3{padding:1px 5px 4px}
 #vong p,.tt2{--hN:var(--nTrang);border:0 solid transparent;border-image:var(--hN) 78 88 fill/30px 34px/2px 3px 6px stretch;background:none;box-shadow:none}
 #vong p{padding:6px 15px 7px}
 #vong.noi p{border-image-width:40px 45px;border-image-outset:3px 4px 8px;white-space:normal;width:max-content;max-width:min(250px,64vw);padding:9px 17px 10px;font-size:15px;font-weight:800;line-height:1.25;text-align:center}
@@ -199,7 +200,7 @@ x-cuon i.nam{cursor:grabbing;filter:brightness(1.08)}
 @media(orientation:landscape) and (max-height:480px){
   .tren{padding-left:calc(env(safe-area-inset-left) + 12px);padding-right:calc(env(safe-area-inset-right) + 12px)}#cot{left:calc(env(safe-area-inset-left) + 14px);transition:opacity .16s}.bchat{right:calc(env(safe-area-inset-right) + 6px)}
   body:not(.coBang) #hd{left:calc(env(safe-area-inset-left) + 182px);width:clamp(220px,84.5vw - 238px - env(safe-area-inset-left),520px);max-width:none;align-items:center}
-  .thuT:not(.coBang) #hd,.tanthu:not(.ttXay):not(.coBang) #hd{left:calc(env(safe-area-inset-left) + 104px);width:clamp(220px,84.5vw - 160px - env(safe-area-inset-left),520px)}
+  .thuT:not(.coBang) #hd,.tanthu:not(.ttMat):not(.coBang) #hd{left:calc(env(safe-area-inset-left) + 104px);width:clamp(220px,84.5vw - 160px - env(safe-area-inset-left),520px)}
   body:has(#khay.hien) #cot{opacity:0;pointer-events:none!important}body:has(#khay.hien) #cot *{pointer-events:none!important}
   body:not(.coBang):has(#khay.hien) #hd{left:calc(env(safe-area-inset-left) + 14px);top:calc(var(--at) + 60px);width:clamp(220px,84.5vw - 70px - env(safe-area-inset-left),520px)}
 }
