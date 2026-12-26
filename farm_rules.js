@@ -135,7 +135,7 @@ export const cropRev = c => (CROPS[c] ? CROPS[c].y * CROPS[c].price : 0);
 export const fertCost = (k, c) => { const X = FERT[k]; if (!X) return 0; if (!X.rate) return X.price; return Math.max(X.price, Math.round(X.rate * cropRev(c) / 5) * 5); };
 export const fertGain = (k, c) => (k === 'fert' ? fertMore(c) * ((CROPS[c] || {}).price || 0) : Math.round((FERT[k].cut || 0) * cropRev(c)));   // giá trị đem lại (xu) để biết có lời không
 /* 20/12/2026 (chủ web "mở rộng kho phân bón"): kho mỗi loại phân 30 → 300 bao (đủ chứa quà Vua Thần Khỉ ước được mùa 250 bao) */
-export const FERT_MAX = 300, FERT_YIELD = 0.3, BOOST_CUT = 0.30, SPEED2_CUT = 0.20, SPEED_CUT = 0.10;
+export const FERT_MAX = 500, FERT_YIELD = 0.3, BOOST_CUT = 0.30, SPEED2_CUT = 0.20, SPEED_CUT = 0.10;
 export const FERT_FEE = { fert: 0, boost: 0 };   // 16/12/2026 (chủ web): mua phân rồi thì bón KHÔNG tốn phí nữa (trước đây phí 10%/15% giá hạt của cây)
 export const fertFee = (k, c) => Math.floor(((CROPS[c] || {}).seed || 0) * (FERT_FEE[k] || 0));
 export const ITEMS = {
@@ -146,9 +146,9 @@ export const ITEMS = {
   cart: { n: 'Xe rùa', e: '🛺', lv: 10, price: 3000, cart: true, d: 'Xe rùa đẩy tượng về: dùng 1 cái mỗi chuyến để (1) lấy tượng nhà mình từ ⛩️ Chùa (tab Chợ) về Kho, hoặc (2) qua vườn người khác đẩy tượng nhà mình đang chưng ở đó về Kho. Mua cất trong Kho.' },
   bua: { n: 'Bùa giữ đất', e: '📿', lv: 15, price: 50000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT ở 🏛️ Sở Địa Chính (trang Home): nếu nâng thất bại thì ô đất KHÔNG bị rớt cấp. Mất 1 bùa mỗi lần dùng, dù thành hay bại.' },   /* 19/12/2026 (chủ web): bùa cho nâng cấp đất */
   /* 22/12/2026 (chủ web "thêm bùa tăng % đập ô đất, bùa to nhất 10%, mỗi lần đập dùng được 2 bùa"): 3 cỡ bùa may mắn; giá do em đặt */
-  may1: { n: 'Bùa may mắn nhỏ (+3%)', e: '🍀', lv: 15, price: 60000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT ở 🏛️ Sở Địa Chính: tỉ lệ thành công +3%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
-  may2: { n: 'Bùa may mắn vừa (+6%)', e: '🌟', lv: 15, price: 150000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +6%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
-  may3: { n: 'Bùa may mắn lớn (+10%)', e: '💫', lv: 15, price: 300000, ng: true, noShop: true,   /* 22/12/2026 (chủ web "cửa hàng k bán thẻ 10%"): chỉ ra từ cá chép */ d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +10%. Mỗi lần nâng gắn được tối đa 2 bùa may mắn. Mất bùa dù thành hay bại.' },
+  may1: { n: 'Bùa may mắn nhỏ (+3%)', e: '🍀', lv: 15, price: 60000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT ở 🏛️ Sở Địa Chính: tỉ lệ thành công +3%. Mỗi lần nâng gắn được tối đa 3 bùa may mắn. Mất bùa dù thành hay bại.' },
+  may2: { n: 'Bùa may mắn vừa (+6%)', e: '🌟', lv: 15, price: 150000, ng: true, d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +6%. Mỗi lần nâng gắn được tối đa 3 bùa may mắn. Mất bùa dù thành hay bại.' },
+  may3: { n: 'Bùa may mắn lớn (+10%)', e: '💫', lv: 15, price: 300000, ng: true, noShop: true,   /* 22/12/2026 (chủ web "cửa hàng k bán thẻ 10%"): chỉ ra từ cá chép */ d: 'Dùng kèm khi NÂNG CẤP ĐẤT: tỉ lệ thành công +10%. Mỗi lần nâng gắn được tối đa 3 bùa may mắn. Mất bùa dù thành hay bại.' },
   trap: { n: 'Bẫy kẹp', e: '🪤', lv: 3, price: 50, cnt: true, max: 3, d: 'Mỗi cái bẫy kẻ xấu một lần: có thể sập khi có người trộm/phá, kẻ đó bị phạt nặng và bị lộ mặt (dùng hết thì mua lại). Nâng cấp để sập nhiều hơn.' },
 };
 /* cấp độ món phòng thủ (F.up['g_'+k], 0..5): bắt đầu tỉ lệ thấp, nâng dần. fence: số giờ giữ vườn. */
@@ -221,7 +221,9 @@ const auHist = (dg, d) => { const h = {}; for (const [k, v] of Object.entries((d
 /* 21/12/2026 (chủ web "giá khởi điểm của ô đất càng ngày càng tăng: ô đầu 40, ô thứ hai 50, ô thứ ba 60"): c = số phiên ĐÃ CÓ người thắng trước phiên này (lưu ở farm/dg/c; dữ liệu cũ chưa có c thì đếm sổ h); khởi điểm = AU_MIN + AU_INC × c */
 export const AU_INC = 10000;
 const auC0 = dg => (dg && dg.c != null ? Math.max(0, Math.floor(+dg.c) || 0) : Object.keys((dg && dg.h) || {}).filter(k => +k < +(dg && dg.d)).length);
-export const auStart = cur => AU_MIN + AU_INC * Math.max(0, Math.floor(+(cur && cur.c)) || 0);
+/* 26/12/2026 (chủ web "mảnh cuối 150k thì giá trở về 50k rồi cứ tiếp vòng lặp"): mảnh đầu tiên của cả làng 40.000, sau đó chạy vòng 50.000, 60.000 … 150.000 rồi quay lại 50.000 */
+export const AU_BACK = 50000, AU_TOP = 150000, AU_VONG = (AU_TOP - AU_BACK) / AU_INC + 1;
+export const auStart = cur => { const c = Math.max(0, Math.floor(+(cur && cur.c)) || 0); return c ? AU_BACK + AU_INC * ((c - 1) % AU_VONG) : AU_MIN; };
 /* 21/12/2026 (chủ web "đấu giá phải có ít nhất 3 bước giá, phải tăng 50% giá trị của ô đất của ngày đó, nếu không đấu giá sẽ không thành công"): phiên chỉ THÀNH CÔNG khi có ≥ AU_OK_K lượt ra giá VÀ giá cuối ≥ khởi điểm × AU_OK_X. Không đạt: không ai được ô, mọi người được hoàn đủ xu, danh sách đăng ký giữ sang hôm sau (không mất vé), giá khởi điểm hôm sau không tăng. */
 export const AU_OK_K = 3, AU_OK_X = 1.5;
 export const auGoal = dg => Math.ceil(auStart({ c: auC0(dg) }) * AU_OK_X / 1000) * 1000;
@@ -722,7 +724,7 @@ export function feedDog(F, now) {
   F.gold -= DOG_FOOD; F.dog = Math.max(F.dog, now) + DOG_FEED; F.dfd = dayOf(now); return ok(st.s === 'hungry' ? '🍖 Chó đói ngấu nghiến bữa ăn, lại canh nhà rồi!' : '🍖 Chó ăn no, vẫy đuôi rối rít!');
 }
 /* 19/12/2026: NÂNG CẤP ĐẤT ô i (0-based). bua = 1: dùng 📿 Bùa giữ đất (thất bại không rớt cấp). Đất mới có tác dụng với cây gieo SAU khi nâng. */
-export const SOIL_LUCK = { may1: 0.03, may2: 0.06, may3: 0.10 }, SOIL_LUCK_MAX = 2;
+export const SOIL_LUCK = { may1: 0.03, may2: 0.06, may3: 0.10 }, SOIL_LUCK_MAX = 3;   /* 26/12/2026 (chủ web "cho dùng tối đa 3 bùa +% khi nâng cấp ô đất") */
 export const soilChance = (to, luck) => Math.min(1, (SOIL_P[to] || 0) + (luck || []).reduce((a, k) => a + (SOIL_LUCK[k] || 0), 0));
 export function soilUp(F, i, bua, rnd = Math.random, luck = []) {
   i = Math.floor(+i); if (!(i >= 0 && i < F.n)) return no('Ô này chưa mở.');
@@ -2958,6 +2960,18 @@ export function caBua(F, n, rnd = Math.random, chac10 = false) {
   for (const [k, w] of Object.entries(CA_BUA_TL)) if (rnd() < w * h || (chac10 && k === 'may3')) { F.inv[ITEM_PFX + k] = (F.inv[ITEM_PFX + k] || 0) + 1; got.push(`1 ${ITEMS[k].e} ${ITEMS[k].n}`); }
   return got.join(', ');
 }
+/* 26/12/2026 (chủ web "thêm quà cho event thả cá: các loại phân, trái cây các kiểu cho sinh động"): con nào cũng kèm thêm phân và trái cây, ngoài hộp lộc và bùa.
+   Trái cây thêm trị giá khoảng 15% giá cá (con miễn phí 60 xu); phân: con miễn phí 2 bao, con trả xu 1 bao mỗi 2.500 xu (tối đa 20). Phân không bán lại được. */
+export const CA_TRAI = ['strawberry', 'bellpepper', 'grape', 'orange', 'blueberry'], CA_PHAN = ['fert', 'speed', 'speed2', 'boost'], CA_SO = 40;
+export function caKem(F, n, cost, rnd = Math.random) {
+  const got = [], tra = n > 0 && cost > 0, boc = (ds, k) => { const a = ds.slice(), o = []; while (o.length < k && a.length) o.push(a.splice(Math.floor(rnd() * a.length) % a.length, 1)[0]); return o; };
+  const val = tra ? Math.max(60, cost * 0.15) : 60, trai = boc(CA_TRAI.filter(k => CROPS[k].price <= val * 0.65), 3);   // quả đắt chỉ rơi ở cá đắt, cá rẻ khỏi lời quá tay
+  for (const k of trai) { const q = Math.max(1, Math.round(val / trai.length / CROPS[k].price)); F.inv[k] = (F.inv[k] || 0) + q; got.push(`${fm0(q)} ${CROPS[k].e} ${CROPS[k].n}`); }
+  const bao = tra ? Math.max(1, Math.min(20, Math.round(cost / 2500))) : 2, loai = CA_PHAN.filter(k => (F.lv || 1) >= FERT[k].lv), chon = boc(loai, Math.min(3, bao)); F.fz = F.fz || {};
+  let day = 0;
+  chon.forEach((k, i) => { const q = Math.floor(bao / chon.length) + (i < bao % chon.length ? 1 : 0), them = Math.max(0, Math.min(q, FERT_MAX - (F.fz[k] || 0))); day += q - them; if (them) { F.fz[k] = (F.fz[k] || 0) + them; got.push(`${them} ${FERT[k].e} ${FERT[k].n}`); } });
+  return got.join(', ') + (day ? ` (kho phân đầy, bỏ ${day} bao)` : '');
+}
 export function tetFish(F, now, rnd = Math.random) {
   if (!taoOpen(now, F)) return no(`Chỉ thả cá chép trong ngày thả cá${TET_TAO0 ? ` (${tetDateTxt(TET_TAO0)}, giờ VN)` : ''}.`); const T = tetOf(F), n = Math.floor(+T.c) || 0, cost = tetFishCost(n);
   if (F.gold < cost) return no(`Con cá chép thứ ${n + 1} giá ${fm0(cost)} xu, bạn chưa đủ.`);
@@ -2968,10 +2982,12 @@ export function tetFish(F, now, rnd = Math.random) {
   const top = n >= TET_FISH_TOP, k50 = Math.floor(+T.k) || 0, bua = caBua(F, n, rnd, top && !T.u && k50 < 3 && rnd() < 1 / (3 - k50));
   if (top) { T.k = k50 + 1; if (bua.includes(ITEMS.may3.n)) T.u = 1; }
   if (got.startsWith('💥')) T.h = 1;
+  const kem = caKem(F, n, cost, rnd);
+  F.caLs = [{ t: now, n: T.c, c: cost, q: `${got}${bua ? `, ${bua}` : ''}, ${kem}` }, ...(Array.isArray(F.caLs) ? F.caLs : [])].slice(0, CA_SO);   // sổ quà thả cá, người chơi xem lại được
   /* 22/12/2026 (chủ web "trúng phần thưởng lớn sẽ đăng lên tin làng"): trúng lớn, nổ hũ từ 100.000 xu, bùa +10%. Đang chạy thử thì không đăng (người khác chưa thấy event). */
   const to = []; if (got.startsWith('🌟') || (got.startsWith('💥') && cost * 5 >= 100000)) to.push(got.replace(/^\S+ /, '')); if (bua.includes(ITEMS.may3.n)) to.push(`${ITEMS.may3.e} ${ITEMS.may3.n}`);
   const tin = TET_ON === 1 && to.length ? { news: [`🐟 ${F.name} thả cá chép trúng ${to.join(' và ')}!`] } : {};
-  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`, tin);
+  return ok(`🐟 Thả con cá chép thứ ${T.c}${cost ? ` (${fm0(cost)} xu)` : ' (miễn phí)'}. Ông Táo ban lộc: ${got}.${bua ? ` Kèm theo ${bua}!` : ''} Quà thêm: ${kem}. Con tiếp theo giá ${fm0(tetFishCost(T.c))} xu.`, tin);
 }
 /* XÔNG ĐẤT mùng 1: người đầu tiên ghé vườn (từ cấp TET_XONG_LV, cả hai bên) → cả hai cùng nhận 1 hộp lộc; mỗi người xông tối đa TET_XONG_MAX vườn */
 export function tetXong(M, V, mid, now, rnd = Math.random) {
