@@ -566,7 +566,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=340';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=341';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -2866,8 +2866,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612272332';
-const SHELL_V = '1dff4825df27';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612280044';
+const SHELL_V = '23c06a991445';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
@@ -2980,7 +2980,7 @@ function dmHtml(tm) {
     inner = top('💌 Chọn người để nhắn', '<button data-dm="back" title="Về danh sách">←</button>') + `<div class="ft"><input id="dmq" placeholder="Tìm tên…" value="${esc(DM.q)}" autocomplete="off"></div><div class="ml" style="gap:0">${DM.people ? (ps.map(p => `<button class="go" data-dm="open" data-o="${esc(p.id)}" data-n="${esc(p.n)}" style="text-align:left;margin:2px 0;width:100%">${Date.now() - p.s < 120000 ? '🟢 ' : ''}${esc(p.n)}</button>`).join('') || '<div class="note">Không thấy ai.</div>') : '<div class="note">Đang tải danh sách…</div>'}</div>`;
   } else {
     const cs = Object.keys(DM.conv || {}).map(o => ({ o, last: dmMsgs(o).slice(-1)[0] })).filter(c => c.last).sort((a, b) => (b.last[1].t || 0) - (a.last[1].t || 0));
-    inner = top('💌 Chat riêng') + `<div class="ml" style="gap:0">${cs.map(c => { const u = dmUnreadOf(c.o), m = c.last[1]; return `<button class="go" data-dm="open" data-o="${esc(c.o)}" data-n="${esc(dmName(c.o))}" style="text-align:left;margin:2px 0;width:100%;${u ? 'font-weight:700;border-color:#1371E2' : ''}">${u ? '🔵 ' : ''}${esc(dmName(c.o))} <small style="font-weight:400;color:var(--mute)">· ${tm(m.t)} · ${esc(String(m.x).slice(0, 30))}</small></button>`; }).join('') || '<div class="note">Chưa có cuộc trò chuyện nào.</div>'}</div><div class="ft"><button class="go" data-dm="pick" style="flex:1;background:#1371E2;color:#fff;border-color:#1371E2">➕ Nhắn cho người mới</button></div>`;
+    inner = top('💌 Chat riêng') + `<div class="ml" style="gap:0">${cs.map(c => { const u = dmUnreadOf(c.o), m = c.last[1]; return `<button class="go" data-dm="open" data-o="${esc(c.o)}" data-n="${esc(dmName(c.o))}" style="text-align:left;margin:2px 0;width:100%;${u ? 'font-weight:700;border-color:#1371E2' : ''}">${u ? '🔵 ' : ''}${esc(dmName(c.o))} <small style="font-weight:${u ? 800 : 400};color:${u ? 'inherit' : 'var(--mute)'}">· ${tm(m.t)} · ${esc(String(m.x).slice(0, 30))}</small></button>`; }).join('') || '<div class="note">Chưa có cuộc trò chuyện nào.</div>'}</div><div class="ft"><button class="go" data-dm="pick" style="flex:1;background:#1371E2;color:#fff;border-color:#1371E2">➕ Nhắn cho người mới</button></div>`;
   }
   return `<div class="pn">${inner}</div>`;
 }
