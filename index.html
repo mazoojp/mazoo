@@ -569,7 +569,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=370';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=371';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -689,12 +689,13 @@ function cuocKqHTML() {   // kết quả cược ván vừa xong
   const k = S.cuoc && S.cuoc.kq; if (!k) return ''; const hang = (o, xem) => Object.entries(o || {}).sort((a, b) => (b[1].r - b[1].s) - (a[1].r - a[1].s)).map(([id, x]) => { const d = x.r - x.s, toi = xem ? auth && id === scoreKeyOf(auth.key) : id === me.pid, f = CUOC_PHE[xem ? x.p : x.f]; return `<div class="cqr${toi ? ' toi' : ''}"><span>${esc(x.n)} <i>${xem ? 'đoán ' : ''}${f || ''}</i> <i>cược ${xuS(x.s)}</i></span><b class="${d > 0 ? 'lai' : d < 0 ? 'lo' : ''}">${d > 0 ? '+' : ''}${d ? xuS(d) : 'trả lại đủ'}</b></div>`; }).join('');
   return `<div class="card cuocc"><div class="sec">💰 Kết quả cược${S.phase === 'lobby' ? ' ván trước' : ''}<span class="r">${CUOC_PHE[k.w] || ''} thắng</span></div>${k.p ? `<div class="cuocp">Người chơi, tổng ${xuS(k.tong)} xu</div>${hang(k.p)}` : '<p class="note">Ván này không có người chơi nào cược.</p>'}${k.x ? `<div class="cuocp">Khán giả đoán phe thắng</div>${hang(k.x, true)}` : ''}</div>`;
 }
+const cuocXu = '<p class="note" style="margin-top:8px"><b>Xu chỉ là điểm chơi trong game, không mua được bằng tiền, không đổi ra tiền, thẻ cào hay quà thật.</b></p>';   /* 31/12/2026 (chủ web: ghi rõ không đổi xu thành tiền) */
 function cuocLobbyHTML() {
   const host = S.host === me.pid, pl = S.players || {}, c = S.cuoc;
-  if (!c) return !host || !B.ms ? '' : `<div class="card cuocc"><div class="sec">💰 Đặt cược xu chung</div>${auth && nameKey(me.name) === auth.key ? `<p class="note">Mỗi người tự nhập số xu muốn cược, tối đa ${xuS(CUOC_MAX)} xu một ván, phe mình thắng thì hệ thống trả theo tỉ lệ. Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng, người máy bị bỏ ra, cần từ ${CUOC_MIN} người chơi thật.</p><div class="row" style="margin-top:10px"><button class="chon" data-act="cuocMo">💰 Mở đặt cược</button></div>` : '<p class="note">Muốn bật đặt cược thì vào phòng bằng tài khoản có mật khẩu.</p>'}</div>`;
+  if (!c) return !host || !B.ms ? '' : `<div class="card cuocc"><div class="sec">💰 Đặt cược xu chung</div>${auth && nameKey(me.name) === auth.key ? `<p class="note">Mỗi người tự nhập số xu muốn cược, tối đa ${xuS(CUOC_MAX)} xu một ván, phe mình thắng thì hệ thống trả theo tỉ lệ. Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng, người máy bị bỏ ra, cần từ ${CUOC_MIN} người chơi thật.</p><div class="row" style="margin-top:10px"><button class="chon" data-act="cuocMo">💰 Mở đặt cược</button></div>` : '<p class="note">Muốn bật đặt cược thì vào phòng bằng tài khoản có mật khẩu.</p>'}${cuocXu}</div>`;
   const ds = cuocDsChoi(), toi = +(pl[me.pid] || {}).cuoc || 0, dat = !toi || cuocSua;
   return `<div class="card cuocc"><div class="sec">💰 Phòng cược<span class="r">${host ? '<button class="ghost" data-act="cuocTat">Tắt đặt cược</button>' : ''}</span></div>
-    <div class="cuoch"><b>${xuS(ds.reduce((s, x) => s + x[1], 0))}</b><span>xu chung, ${ds.length} người cược</span></div>
+    <div class="cuoch"><b>${xuS(ds.reduce((s, x) => s + x[1], 0))}</b><span>xu chung, ${ds.length} người cược</span></div>${cuocXu}
     ${ds.length ? `<div style="margin-top:8px">${cuocHang(ds)}</div>` : ''}
     ${me.spec ? '' : dat ? cuocO('cuocDat', toi ? 'Sửa mức cược' : '💰 Đặt cược') : `<div class="row" style="margin-top:10px"><button data-act="cuocSua">✏️ Sửa số xu cược</button><button class="ghost" data-act="cuocRut">Rút cược</button></div>`}
     ${c.tn ? `<p class="note" style="margin-top:10px">Phe mình thắng nhận số xu cược nhân với: ${cuocTiLe(c.tn)}. Tỉ lệ theo số người lúc bắt đầu.</p>` : `<p class="note" style="margin-top:10px">Đủ ${CUOC_MIN} người thì hiện tỉ lệ trả thưởng.</p>`}
@@ -703,14 +704,14 @@ function cuocLobbyHTML() {
 const cuocHan = c => c.nhan ? `tới hết đêm ${CUOC_DEM}` : '🔒 đã khoá';
 function cuocChoiHTML() {   // người chơi đặt thêm ngay trong ván, tới hết đêm CUOC_DEM
   const c = S.cuoc; if (!c || me.spec || S.phase === 'lobby' || S.phase === 'end') return ''; const toi = (c.dat || {})[me.pid] || 0, k = cuocPhe(), o = (c.tn || {})[k], nh = (S.nhanToi || {})[k]; if (!k || (!c.nhan && !toi)) return '';
-  return `<div class="card cuocc"><div class="sec">💰 Cược phe mình thắng<span class="r">${cuocHan(c)}</span></div>${toi ? `<div class="cuoch"><b>${xuS(toi)}</b><span>xu bạn đã cược. Phe mình thắng nhận ${xuS(nh || 0)} xu.</span></div>` : ''}${!c.nhan ? '' : !o ? '<p class="note" style="margin-top:6px">Lượt này tạm không nhận cược cho phe bạn, chờ lượt sau nhé.</p>' : cuocO('cuocDat', toi ? '💰 Cược thêm' : '💰 Đặt cược') + `<p class="note" style="margin-top:4px">Lúc này phe mình thắng nhận × ${heS(o)}. Tỉ lệ đổi theo tình hình ván, thường càng trễ càng thấp. Đặt rồi thì không rút được.</p>`}</div>`;
+  return `<div class="card cuocc"><div class="sec">💰 Cược phe mình thắng<span class="r">${cuocHan(c)}</span></div>${toi ? `<div class="cuoch"><b>${xuS(toi)}</b><span>xu bạn đã cược. Phe mình thắng nhận ${xuS(nh || 0)} xu.</span></div>` : ''}${!c.nhan ? '' : !o ? '<p class="note" style="margin-top:6px">Lượt này tạm không nhận cược cho phe bạn, chờ lượt sau nhé.</p>' : cuocO('cuocDat', toi ? '💰 Cược thêm' : '💰 Đặt cược') + `<p class="note" style="margin-top:4px">Lúc này phe mình thắng nhận × ${heS(o)}. Tỉ lệ đổi theo tình hình ván, thường càng trễ càng thấp. Đặt rồi thì không rút được.</p>`}${cuocXu}</div>`;
 }
 function cuocXemHTML() {   // khán giả đoán phe thắng, tới hết đêm CUOC_DEM
   const c = S.cuoc; if (!c || S.phase === 'lobby' || S.phase === 'end') return ''; const d = S.datXem, tl = c.tl || {}, coBa = Object.keys(S.players || {}).length >= 13;
   const than = (d ? `<div class="cuoch"><b>${xuS(d.s)}</b><span>xu bạn đặt cho ${CUOC_PHE[d.p]}. Đoán đúng nhận ${xuS(d.nh)} xu.</span></div>` : '') + (!c.nhan ? (d ? '' : `<p class="note">Đã khoá đặt cược: chỉ đặt được tới hết đêm ${CUOC_DEM}.</p>`)
     : d ? (tl[d.p] ? cuocO('xemDat', '💰 Đặt thêm') + `<p class="note" style="margin-top:4px">Lúc này ${CUOC_PHE[d.p]} thắng nhận × ${heS(tl[d.p])}.</p>` : '<p class="note" style="margin-top:6px">Lượt này phe đó tạm không nhận cược, chờ lượt sau nhé.</p>')
     : `<div class="row">${['vill', 'wolf', ...(coBa ? ['ba'] : [])].map(k => `<button data-act="xemPhe" data-k="${k}" class="${cuocXemPhe() === k ? 'chon' : ''}" ${tl[k] ? '' : 'disabled'}>${CUOC_PHE[k]} ${tl[k] ? '× ' + heS(tl[k]) : 'tạm khoá'}</button>`).join('')}</div>${cuocO('xemDat', '💰 Đặt cược')}<p class="note" style="margin-top:4px">Mỗi ván đoán một phe, đặt thêm được tới hết đêm ${CUOC_DEM}. Tỉ lệ đổi theo tình hình ván, thường càng trễ càng thấp. Cần từng chơi ít nhất 5 ván Ma Sói.</p>`);
-  return `<div class="card cuocc"><div class="sec">💰 Đoán phe thắng<span class="r">${cuocHan(c)}</span></div>${than}</div>`;
+  return `<div class="card cuocc"><div class="sec">💰 Đoán phe thắng<span class="r">${cuocHan(c)}</span></div>${than}${cuocXu}</div>`;
 }
 function cuocTopHTML() {   // trang đầu: ai lời nhiều nhất từ cược Ma Sói
   if (B.ms && Date.now() - cuocTopT > 60000) { cuocTopT = Date.now(); B.get('meta/cuocxh').then(v => { const s = JSON.stringify(v); if (s !== JSON.stringify(cuocTop)) { cuocTop = v; if (!me && game === 'masoi') { const e = document.getElementById('cuoctop'); if (e) e.innerHTML = cuocTopIn(); } } }).catch(() => {}); } return `<div id="cuoctop">${cuocTopIn()}</div>`;
@@ -1261,6 +1262,8 @@ function helpBody() {
   </ol>
   <h3>💰 Phòng có đặt cược</h3>
   <ul>
+    <li><b>Xu chỉ là điểm chơi trong game, không mua được bằng tiền, không đổi ra tiền, thẻ cào hay quà thật.</b></li>
+    <li>Cấm mua bán xu, vật phẩm, tài khoản bằng tiền thật. Ai vi phạm thì bị khoá tài khoản.</li>
     <li>Chủ phòng bật ở phòng chờ. Đặt được từ phòng chờ tới <b>hết đêm ${CUOC_DEM}</b>, sau đó khoá. Cược bằng <b>xu chung</b>, phải đăng nhập tài khoản, không có người máy, cần từ ${CUOC_MIN} người chơi.</li>
     <li><b>Người chơi</b> tự nhập số xu muốn cược cho phe mình, mỗi ván từ ${CUOC_XU} tới ${xuS(CUOC_MAX)} xu, không cược vẫn chơi được. Số đặt ở phòng chờ thì sửa hoặc rút được, bắt đầu ván mới trừ xu. Vào ván chỉ đặt thêm, không rút. Phe mình thắng thì hệ thống trả số xu cược nhân với tỉ lệ của phe đó, chết rồi mà phe mình thắng vẫn được trả. Phe mình thua thì mất số xu đã cược.</li>
     <li><b>Khán giả</b> đoán phe thắng, mỗi ván một phe, đặt thêm được, cũng tối đa ${xuS(CUOC_MAX)} xu một ván. Đoán đúng nhận theo tỉ lệ ghi trên nút lúc đặt. Phải từng chơi ít nhất 5 ván Ma sói.</li>
@@ -1914,6 +1917,7 @@ function donateHTML() {
       ${links.length ? `<div class="card"><div class="sec">Liên kết ủng hộ</div><div class="row">${links.map(l => `<a class="btnlink" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🍜 ${esc(l.label)}</a>`).join('')}</div></div>` : ''}
     </div><div class="stack">
       ${qr ? `<div class="card"><label class="chk"><input type="checkbox" data-act="donateOk" ${donateOk ? 'checked' : ''}><span>${esc(D.consentText || 'Tôi hoàn toàn tự nguyện trao tặng vài yên cho người code game khổ sở kia')}</span></label></div>
+      <div class="card" style="margin:0"><p style="margin:0"><b>Ủng hộ là tự nguyện. Người ủng hộ không được nhận xu, vật phẩm, cấp hay quyền lợi nào trong game.</b></p></div>
       ${donateOk ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px">${qrs.map(q => `<div class="card" style="text-align:center;margin:0"><div style="font-size:18px;font-weight:700">${esc(q.label)}</div><p class="note" style="margin:2px 0 10px">${esc(q.note || '')}</p><img src="${esc(q.image)}" alt="Mã ${esc(q.label)} của tác giả" style="display:block;margin:0 auto;max-width:260px;width:100%;border-radius:12px;border:1px solid var(--line2);background:#fff">${q.link ? `<p style="margin:12px 0 0"><a class="btnlink" href="${esc(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.linkLabel || 'Mở app')}</a></p>` : ''}</div>`).join('')}</div>`
         : `<div class="card" style="text-align:center"><div class="sec">${qrs.map(q => esc(q.label)).join(' · ')}</div><div class="note" style="padding:28px 8px">🔒 Hãy tick vào ô phía trên để hiện mã QR.</div></div>`}` : ''}
     </div></div>` : `<div class="card"><div class="sec">Cách ủng hộ</div><p>Tác giả chưa thêm cách ủng hộ. Cảm ơn bạn đã quan tâm! 🙏</p></div>`}
@@ -2988,8 +2992,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612310408';
-const SHELL_V = 'f4544d8fc80a';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612310643';
+const SHELL_V = 'ead8537d4b4f';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
