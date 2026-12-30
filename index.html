@@ -446,7 +446,7 @@
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .xl-title .srch,html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .wd-title .srch{background:#333;color:#aaa}
   /* iPhone tự phóng to cả trang khi chạm vào ô nhập có chữ nhỏ hơn 16px, nên màn hình giật mỗi lần chạm (chủ 25/12/2026: "phần đăng nhập cũng lỗi tương tự"). Trên máy cảm ứng mọi ô nhập đều 16px */
   .cuocc{border-left:4px solid #E59700} .cuocc button.chon{background:#E59700;color:#fff;border-color:#E59700} .cuocc button:disabled{opacity:.5} .cuoch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap} .cuoch b{font-size:26px;font-weight:800;color:#B45309;letter-spacing:-.5px} html[data-mode=dark] .cuoch b{color:#FBBF24} .cuoch span{color:var(--mute);font-size:14px}
-  .cqr{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px} .cqr:nth-child(even){background:var(--surf2)} .cqr.toi{outline:2px solid #E59700} .cqr i{font-style:normal;color:var(--mute);font-size:13px} .cqr .lai{color:#009765} .cqr .lo{color:#DC2626}
+  .cqr{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px} .cqr:nth-child(even){background:var(--surf2)} .cqr.toi{outline:2px solid #E59700} .cqr i{font-style:normal;color:var(--mute);font-size:13px} .cqr b{white-space:nowrap} .cuocs{width:170px;font-size:17px;font-weight:700} .cuocn button{padding:6px 12px} .cuocp{margin:10px 0 4px;font-size:13px;color:var(--mute);font-weight:600} .cqr .lai{color:#009765} .cqr .lo{color:#DC2626}
   @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important}}
 </style>
 </head>
@@ -454,9 +454,9 @@
 <div id="app">Đang tải…</div>
 <script src="config.js?v=3"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed as wwAllowed0, needTwo as needTwo0, witchSees as witchSees0, witchWait as witchWait0, curseLeft as curseLeft0, cursePending as cursePending0, spiritReady as spiritReady0, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261230a';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=8';
-import { awardWin as walletAward } from './wallet.js?v=6';
+import { sideOf, pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed as wwAllowed0, needTwo as needTwo0, witchSees as witchSees0, witchWait as witchWait0, curseLeft as curseLeft0, cursePending as cursePending0, spiritReady as spiritReady0, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261230b';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=13';
+import { awardWin as walletAward } from './wallet.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
 const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
@@ -569,7 +569,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=366';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=367';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -629,12 +629,12 @@ function paintPass() { const bx = document.getElementById('npassbox'); if (bx) b
    Máy chủ chạy luật và giữ vai (worker/src/masoi.js). Trang này chỉ thấy phần chung rooms/<mã> và phần riêng mv/<mã>/<tài khoản>, ghép lại thành S như phòng thường;
    mọi lần ghi vào phòng được gói thành khung {a:'M'} để máy chủ xét. */
 const needTwo = r => r && r.ms ? !!r.ms.two : needTwo0(r), wwAllowed = r => r && r.ms ? !!r.ms.ww : wwAllowed0(r), curseLeft = r => r && r.ms ? !!r.ms.cl : curseLeft0(r), cursePending = r => r && r.ms ? (r.ms.cp ? me.pid : null) : cursePending0(r), spiritReady = r => r && r.ms ? !!(r.ms.sp && r.spirit) : spiritReady0(r), witchSees = r => r && r.ms ? Object.values(r.ms.se || {}) : witchSees0(r), witchWait = r => r && r.ms ? !!r.ms.w : witchWait0(r);
-const CUOC_MUC = [500, 1000, 2000, 5000], CUOC_MIN = 6, CUOC_PHE = { vill: '🧑‍🌾 Phe Dân', wolf: '🐺 Phe Sói', ba: '💘 Phe thứ ba' }, cuocMa = new Set(), xuS = n => Number(n || 0).toLocaleString('vi-VN'), heS = x => String(x).replace('.', ',');
-let mvUn = null, mvMa = '', mvV = null, phongV = null, ghepT = 0, nhanDang = false, xemPhe = '', xemSo = 500, cuocTop = null, cuocTopT = 0;
+const CUOC_MIN = 6, CUOC_XU = 10, CUOC_DEM = 3, CUOC_MAX = 20000, CUOC_NHAN = 100000, CUOC_NHANH = [1000, 5000, 10000], CUOC_PHE = { vill: '🧑‍🌾 Phe Dân', wolf: '🐺 Phe Sói', ba: '💘 Phe thứ ba' }, cuocMa = new Set(), xuS = n => Number(n || 0).toLocaleString('vi-VN'), heS = x => String(x).replace('.', ',');
+let mvUn = null, mvMa = '', mvV = null, phongV = null, ghepT = 0, nhanDang = false, xemPhe = '', cuocSo = '', cuocSua = false, cuocMoDs = {}, cuocTop = null, cuocTopT = 0;
 const cuocGoi = async (n, ...g) => { try { return await B.ms(n, g) || { ok: false, m: '' }; } catch (e) { return { ok: false, m: 'Mạng chập chờn, thử lại nhé.' }; } };
 function mvTat() { if (mvUn) try { mvUn(); } catch (e) {} mvUn = null; mvMa = ''; mvV = phongV = null; clearTimeout(ghepT); ghepT = 0; }
 function ghepCuoc(p, r) {
-  const o = { ...p, ms: {} }; r = r || {}; if (r.chat) o.chat = { ...(p.chat || {}), ...r.chat }; if (r.dat) o.datXem = r.dat; if (p.phase === 'lobby' || p.phase === 'end') return o;
+  const o = { ...p, ms: {} }; r = r || {}; if (r.chat) o.chat = { ...(p.chat || {}), ...r.chat }; if (r.dat) o.datXem = r.dat; if (r.nhan) o.nhanToi = r.nhan; if (p.phase === 'lobby' || p.phase === 'end') return o;
   for (const k of ['roles', 'turned', 'curseTurn', 'bloodTurn', 'knightMark', 'knightLast', 'couple', 'seerLog', 'lastGuard', 'witchUsed', 'spirit', 'night', 'ms', 'hunterShot', 'tieShot']) if (r[k] !== undefined && r[k] !== null) o[k] = r[k];
   if (r.hunter && p.hunter) o.hunter = r.hunter; if (r.tie && p.tie) o.tie = { ...p.tie, ...r.tie }; return o;
 }
@@ -659,27 +659,58 @@ async function vaoCuoc(code) {
   if (!auth) return setErr('Phòng ' + code + ' có đặt cược xu chung nên cần đăng nhập: nhập tên và mật khẩu tài khoản của bạn (tên mới thì đặt luôn mật khẩu) rồi bấm Vào phòng.');
   const r = await cuocGoi('vao', code); if (!r.ok) return setErr(r.m || 'Chưa vào được phòng, thử lại nhé.'); cuocMa.add(code); enter({ pid: r.pid, name: r.name || auth.name, code, ...(r.spec ? { spec: true, why: r.why } : {}) });
 }
+function cuocGui() {   // gửi số xu đang nhập: ở phòng chờ là cược phe mình, ở khán đài là đoán phe thắng
+  if (!S || !S.cuoc) return; const n = cuocSoN(), xem = !!me.spec, phe = xem ? cuocXemPhe() : ''; if (xem && !phe) return flash('Chọn phe bạn nghĩ sẽ thắng đã nhé.'); if (n < CUOC_XU) return flash(`Nhập số xu muốn cược, ít nhất ${CUOC_XU}.`); if (n > walletC) return flash(`Ví chung của bạn chỉ có ${xuS(walletC)} xu.`); if (n > cuocCon()) return flash(cuocQua());
+  if (n >= walletC / 2 && n >= 10000 && !confirm(`Cược ${xuS(n)} xu trong ví ${xuS(walletC)} xu. Thua là mất hết số này, bạn chắc chứ?`)) return; cuocLam(...(xem ? ['xem', phe, n] : ['dat', n])).then(r => { if (r.ok) { cuocSua = false; xemPhe = ''; cuocSo = ''; render(); } });
+}
 async function cuocLam(n, ...g) { const r = await cuocGoi(n, me.code, ...g); if (r.m) flash(r.m); return r; }
-const cuocChip = () => !S.cuoc || S.phase === 'end' ? '' : `<span class="chip amber">💰 ${S.cuoc.hu ? `Hũ ${xuS(S.cuoc.hu)} xu · ${Object.keys(S.cuoc.dat || {}).length} người` : 'Ván này không có hũ'}</span>${(S.cuoc.dat || {})[me.pid] ? `<span class="chip green">Bạn góp ${xuS(S.cuoc.dat[me.pid])}</span>` : ''}`;
+const cuocChip = () => !S.cuoc || S.phase === 'end' ? '' : `<span class="chip amber">💰 ${S.cuoc.tong ? `Tổng cược ${xuS(S.cuoc.tong)} xu` : 'Chưa ai cược'}</span>${(S.cuoc.dat || {})[me.pid] ? `<span class="chip green">Bạn cược ${xuS(S.cuoc.dat[me.pid])}</span>` : ''}`;
+const cuocSoN = () => Math.floor(+String(cuocSo).replace(/\D/g, '')) || 0, cuocTiLe = o => ['vill', 'wolf', 'ba'].filter(k => (o || {})[k]).map(k => `${CUOC_PHE[k]} × ${heS(o[k])}`).join(' · ');
+/* ô nhập số xu dùng chung cho người chơi và khán giả; đang gõ thì chỉ đổi dòng tính sẵn bên dưới, không vẽ lại cả trang */
+const cuocPhe = () => { if (!S || !(S.roles || {})[me.pid]) return ''; const k = sideOf(S, me.pid); return k === 'vill' || k === 'wolf' ? k : 'ba'; }, cuocXemPhe = () => (S.datXem ? S.datXem.p : ((S.cuoc || {}).tl || {})[xemPhe] ? xemPhe : '');
+const cuocCon = () => CUOC_MAX - (!S || !S.cuoc || S.phase === 'lobby' ? 0 : me.spec ? (S.datXem ? S.datXem.s : 0) : (S.cuoc.dat || {})[me.pid] || 0);   // còn đặt được bao nhiêu tới mức trần của ván
+const cuocQua = n => `Mỗi ván cược tối đa ${xuS(CUOC_MAX)} xu, bạn còn đặt được ${xuS(cuocCon())} xu.`;
+const cuocThu = () => {
+  const n = cuocSoN(), xem = me && me.spec, o = S && S.cuoc && (xem ? S.cuoc.tl : S.cuoc.tn) || {}, k = xem ? cuocXemPhe() : S && S.phase !== 'lobby' ? cuocPhe() : '', nhan = x => xuS(Math.min(CUOC_NHAN, Math.floor(n * (o[x] || 0))));
+  if (n < CUOC_XU) return `Nhập số xu, ít nhất ${CUOC_XU}. Ví của bạn có ${xuS(walletC)} xu chung.`; if (n > walletC) return `Ví của bạn chỉ có ${xuS(walletC)} xu chung. Vào Nông Trại, thẻ Ví chung, chuyển thêm xu sang nhé.`; if (n > cuocCon()) return cuocQua();
+  if (xem) return k ? `Đoán đúng nhận ${nhan(k)} xu, đoán sai mất ${xuS(n)} xu.` : 'Chọn phe bạn nghĩ sẽ thắng.'; if (k) return `Phe mình thắng nhận ${nhan(k)} xu, thua mất ${xuS(n)} xu.`;
+  return !o.vill ? `Ví của bạn có ${xuS(walletC)} xu chung.` : `Phe Dân thắng nhận ${nhan('vill')} xu, phe Sói thắng nhận ${nhan('wolf')} xu nếu bạn thuộc phe đó.`;
+};
+const cuocO = (act, chu) => cuocCon() < CUOC_XU ? `<p class="note" style="margin-top:6px">Bạn đã cược đủ mức cao nhất ${xuS(CUOC_MAX)} xu của ván này.</p>` : `<div class="row" style="margin-top:10px"><input class="cuocs" data-bind="cuoc" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="Số xu" value="${cuocSoN() ? xuS(cuocSoN()) : ''}"><button class="chon" data-act="${act}">${chu}</button></div><div class="row cuocn" style="margin-top:8px;gap:8px">${CUOC_NHANH.map(n => `<button data-act="cuocNhanh" data-n="${n}">${xuS(n)}</button>`).join('')}<button data-act="cuocNhanh" data-n="vi">Tối đa</button></div><p class="note" id="cuocthu" style="margin-top:8px">${cuocThu()}</p>`;
+/* ai cược bao nhiêu: ds = [[tên, xu, ghi chú, là mình]] */
+const cuocHang = ds => ds.sort((a, b) => b[1] - a[1]).map(([n, x, g, toi]) => `<div class="cqr${toi ? ' toi' : ''}"><span>${esc(n)}${g ? ` <i>${g}</i>` : ''}</span><b>${xuS(x)} xu</b></div>`).join('');
+const cuocDsChoi = () => { const pl = S.players || {}, o = S.phase === 'lobby' ? Object.fromEntries(Object.keys(pl).filter(id => pl[id].cuoc > 0).map(id => [id, pl[id].cuoc])) : (S.cuoc.dat || {}); return Object.entries(o).map(([id, x]) => [(pl[id] || {}).name || '?', x, '', id === me.pid]); };
+function cuocDsHTML() {   // trong ván: tổng và danh sách từng người, bấm để mở hoặc thu lại (buổi sáng mở đầu thì mở sẵn)
+  const c = S.cuoc; if (!c || S.phase === 'lobby' || S.phase === 'end') return ''; const a = cuocDsChoi(), b = Object.entries(c.kx || {}).map(([k, v]) => [v.n, v.s, `đoán ${CUOC_PHE[v.p] || ''}`, !!auth && k === scoreKeyOf(auth.key)]); if (!a.length && !b.length) return '';
+  const k = me.code + ':' + S.createdAt + ':' + (S.round === 0 ? 0 : 1), mo = cuocMoDs.k === k ? cuocMoDs.v : S.round === 0;
+  return `<div class="card cuocc"><div class="sec">💰 Ai cược bao nhiêu<span class="r"><button class="ghost" data-act="cuocDs" data-k="${k}" data-v="${mo ? '' : 1}">${mo ? 'Thu lại' : 'Xem'}</button></span></div>${mo ? `${a.length ? `<div class="cuocp">Người chơi, tổng ${xuS(a.reduce((s, x) => s + x[1], 0))} xu</div>${cuocHang(a)}` : ''}${b.length ? `<div class="cuocp">Khán giả, tổng ${xuS(b.reduce((s, x) => s + x[1], 0))} xu</div>${cuocHang(b)}` : ''}` : `<p class="note">${a.length} người chơi, ${b.length} khán giả đã cược, tổng ${xuS([...a, ...b].reduce((s, x) => s + x[1], 0))} xu chung.</p>`}</div>`;
+}
 function cuocKqHTML() {   // kết quả cược ván vừa xong
-  const k = S.cuoc && S.cuoc.kq; if (!k) return ''; const hang = (o, xem) => Object.entries(o || {}).sort((a, b) => (b[1].r - b[1].s) - (a[1].r - a[1].s)).map(([id, x]) => { const d = x.r - x.s, toi = xem ? auth && id === scoreKeyOf(auth.key) : id === me.pid; return `<div class="cqr${toi ? ' toi' : ''}"><span>${esc(x.n)}${xem ? ` <i>đoán ${CUOC_PHE[x.p] || ''}</i>` : ''}</span><b class="${d > 0 ? 'lai' : d < 0 ? 'lo' : ''}">${d > 0 ? '+' : ''}${d ? xuS(d) : 'trả lại đủ'}</b></div>`; }).join('');
-  return `<div class="card cuocc"><div class="sec">💰 Kết quả cược${S.phase === 'lobby' ? ' ván trước' : ''}<span class="r">${CUOC_PHE[k.w] || ''} thắng</span></div>${k.hu ? `<p class="note">Hũ ${xuS(k.hu)} xu chung, ${k.n} người góp.${k.hoan ? ' Mọi người góp đều cùng thắng hoặc cùng thua nên trả lại đủ.' : ''}</p>${hang(k.p)}` : '<p class="note">Ván này không có hũ người chơi.</p>'}${k.x ? `<p class="note" style="margin-top:8px">Khán giả đoán phe thắng</p>${hang(k.x, true)}` : ''}</div>`;
+  const k = S.cuoc && S.cuoc.kq; if (!k) return ''; const hang = (o, xem) => Object.entries(o || {}).sort((a, b) => (b[1].r - b[1].s) - (a[1].r - a[1].s)).map(([id, x]) => { const d = x.r - x.s, toi = xem ? auth && id === scoreKeyOf(auth.key) : id === me.pid, f = CUOC_PHE[xem ? x.p : x.f]; return `<div class="cqr${toi ? ' toi' : ''}"><span>${esc(x.n)} <i>${xem ? 'đoán ' : ''}${f || ''}</i> <i>cược ${xuS(x.s)}</i></span><b class="${d > 0 ? 'lai' : d < 0 ? 'lo' : ''}">${d > 0 ? '+' : ''}${d ? xuS(d) : 'trả lại đủ'}</b></div>`; }).join('');
+  return `<div class="card cuocc"><div class="sec">💰 Kết quả cược${S.phase === 'lobby' ? ' ván trước' : ''}<span class="r">${CUOC_PHE[k.w] || ''} thắng</span></div>${k.p ? `<div class="cuocp">Người chơi, tổng ${xuS(k.tong)} xu</div>${hang(k.p)}` : '<p class="note">Ván này không có người chơi nào cược.</p>'}${k.x ? `<div class="cuocp">Khán giả đoán phe thắng</div>${hang(k.x, true)}` : ''}</div>`;
 }
 function cuocLobbyHTML() {
-  const host = S.host === me.pid, pl = S.players || {}, c = S.cuoc, nut = CUOC_MUC.map(m => `<button data-act="${c ? 'cuocMuc' : 'cuocMo'}" data-m="${m}" class="${c && c.muc === m ? 'chon' : ''}">${xuS(m)}</button>`).join('');
-  if (!c) return !host || !B.ms ? '' : `<div class="card cuocc"><div class="sec">💰 Đặt cược xu chung</div>${auth && nameKey(me.name) === auth.key ? `<p class="note">Chọn mức góp hũ mỗi người để bật. Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng, người máy bị bỏ ra, cần từ ${CUOC_MIN} người chơi thật.</p><div class="row" style="margin-top:10px">${nut}</div>` : '<p class="note">Muốn bật đặt cược thì vào phòng bằng tài khoản có mật khẩu.</p>'}</div>`;
-  const gop = Object.keys(pl).filter(id => pl[id].cuoc), toi = !!(pl[me.pid] || {}).cuoc, du = walletC >= c.muc;
-  return `<div class="card cuocc"><div class="sec">💰 Phòng cược<span class="r">${xuS(c.muc)} xu mỗi người</span></div>
-    <div class="cuoch"><b>${xuS(gop.length * c.muc)}</b><span>xu trong hũ, ${gop.length} người góp${gop.length ? ': ' + gop.map(id => esc(pl[id].name)).join(', ') : ''}</span></div>
-    ${me.spec ? '' : `<div class="row" style="margin-top:10px"><button class="${toi ? '' : 'chon'}" data-act="cuocGop" data-v="${toi ? '' : 1}" ${!toi && !du ? 'disabled' : ''}>${toi ? '✅ Đã góp, bấm để rút' : `💰 Góp hũ ${xuS(c.muc)} xu`}</button><span class="note" style="align-self:center">Ví của bạn: <b>${xuS(walletC)}</b> xu chung${du || toi ? '' : '. Vào Nông Trại, thẻ Ví chung, chuyển thêm xu sang nhé'}</span></div>`}
-    <p class="note" style="margin-top:10px">Bắt đầu ván mới trừ xu. Phe thắng chia đều hũ cho những người phe mình đã góp (làng giữ lại 5%). Huỷ ván thì trả đủ. Không góp vẫn chơi bình thường.</p>
-    ${host ? `<div class="row" style="margin-top:10px"><span class="note" style="align-self:center">Đổi mức:</span>${nut}<button class="ghost" data-act="cuocTat">Tắt đặt cược</button></div>` : ''}</div>`;
+  const host = S.host === me.pid, pl = S.players || {}, c = S.cuoc;
+  if (!c) return !host || !B.ms ? '' : `<div class="card cuocc"><div class="sec">💰 Đặt cược xu chung</div>${auth && nameKey(me.name) === auth.key ? `<p class="note">Mỗi người tự nhập số xu muốn cược, tối đa ${xuS(CUOC_MAX)} xu một ván, phe mình thắng thì hệ thống trả theo tỉ lệ. Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng, người máy bị bỏ ra, cần từ ${CUOC_MIN} người chơi thật.</p><div class="row" style="margin-top:10px"><button class="chon" data-act="cuocMo">💰 Mở đặt cược</button></div>` : '<p class="note">Muốn bật đặt cược thì vào phòng bằng tài khoản có mật khẩu.</p>'}</div>`;
+  const ds = cuocDsChoi(), toi = +(pl[me.pid] || {}).cuoc || 0, dat = !toi || cuocSua;
+  return `<div class="card cuocc"><div class="sec">💰 Phòng cược<span class="r">${host ? '<button class="ghost" data-act="cuocTat">Tắt đặt cược</button>' : ''}</span></div>
+    <div class="cuoch"><b>${xuS(ds.reduce((s, x) => s + x[1], 0))}</b><span>xu chung, ${ds.length} người cược</span></div>
+    ${ds.length ? `<div style="margin-top:8px">${cuocHang(ds)}</div>` : ''}
+    ${me.spec ? '' : dat ? cuocO('cuocDat', toi ? 'Sửa mức cược' : '💰 Đặt cược') : `<div class="row" style="margin-top:10px"><button data-act="cuocSua">✏️ Sửa số xu cược</button><button class="ghost" data-act="cuocRut">Rút cược</button></div>`}
+    ${c.tn ? `<p class="note" style="margin-top:10px">Phe mình thắng nhận số xu cược nhân với: ${cuocTiLe(c.tn)}. Tỉ lệ theo số người lúc bắt đầu.</p>` : `<p class="note" style="margin-top:10px">Đủ ${CUOC_MIN} người thì hiện tỉ lệ trả thưởng.</p>`}
+    <p class="note" style="margin-top:6px">Mỗi ván cược tối đa ${xuS(CUOC_MAX)} xu, mỗi mạng (cùng wifi) 2 người. Bắt đầu ván mới trừ xu. Phe mình thua thì mất số xu đã cược. Huỷ ván thì trả đủ. Vào ván còn đặt thêm được tới hết đêm ${CUOC_DEM}. Không cược vẫn chơi bình thường.</p></div>`;
 }
-function cuocXemHTML() {   // khán giả đoán phe thắng trong buổi sáng mở đầu
-  const c = S.cuoc; if (!c || S.phase === 'lobby' || S.phase === 'end') return ''; const d = S.datXem, mo = S.phase === 'day' && S.round === 0 && c.tl, x = c.xem || {}, da = Object.entries(x).map(([k, v]) => `${CUOC_PHE[k]}: ${v.n} người, ${xuS(v.s)} xu`).join(' · ');
-  const than = d ? `<div class="cuoch"><b>${xuS(d.s)}</b><span>xu bạn đặt cho ${CUOC_PHE[d.p]}. Đoán đúng nhận ${xuS(Math.floor(d.s * d.o))} xu.</span></div>` : !mo ? '<p class="note">Đã khoá đặt cược: chỉ đặt được trong buổi sáng mở đầu.</p>'
-    : `<div class="row">${Object.entries(c.tl).map(([k, o]) => `<button data-act="xemPhe" data-k="${k}" class="${xemPhe === k ? 'chon' : ''}">${CUOC_PHE[k]} × ${heS(o)}</button>`).join('')}</div><div class="row" style="margin-top:8px">${[100, 500, 1000, 2000].map(n => `<button data-act="xemSo" data-n="${n}" class="${xemSo === n ? 'chon' : ''}">${xuS(n)}</button>`).join('')}<button class="chon" data-act="xemDat" ${xemPhe && walletC >= xemSo ? '' : 'disabled'}>Đặt ${xuS(xemSo)} xu</button></div><p class="note" style="margin-top:8px">${xemPhe ? `Đoán đúng nhận <b>${xuS(Math.floor(xemSo * c.tl[xemPhe]))}</b> xu chung. ` : 'Chọn phe bạn nghĩ sẽ thắng. '}Ví của bạn: ${xuS(walletC)}. Mỗi ván đặt một lần, khoá khi trời tối. Cần từng chơi ít nhất 5 ván Ma Sói.</p>`;
-  return `<div class="card cuocc"><div class="sec">💰 Đoán phe thắng<span class="r">${mo && !d ? '<span class="tcd"></span>' : ''}</span></div>${than}${da ? `<p class="note" style="margin-top:8px">Đã đặt: ${da}</p>` : ''}</div>`;
+const cuocHan = c => c.nhan ? `tới hết đêm ${CUOC_DEM}` : '🔒 đã khoá';
+function cuocChoiHTML() {   // người chơi đặt thêm ngay trong ván, tới hết đêm CUOC_DEM
+  const c = S.cuoc; if (!c || me.spec || S.phase === 'lobby' || S.phase === 'end') return ''; const toi = (c.dat || {})[me.pid] || 0, k = cuocPhe(), o = (c.tn || {})[k], nh = (S.nhanToi || {})[k]; if (!k || (!c.nhan && !toi)) return '';
+  return `<div class="card cuocc"><div class="sec">💰 Cược phe mình thắng<span class="r">${cuocHan(c)}</span></div>${toi ? `<div class="cuoch"><b>${xuS(toi)}</b><span>xu bạn đã cược. Phe mình thắng nhận ${xuS(nh || 0)} xu.</span></div>` : ''}${!c.nhan ? '' : !o ? '<p class="note" style="margin-top:6px">Lượt này tạm không nhận cược cho phe bạn, chờ lượt sau nhé.</p>' : cuocO('cuocDat', toi ? '💰 Cược thêm' : '💰 Đặt cược') + `<p class="note" style="margin-top:4px">Lúc này phe mình thắng nhận × ${heS(o)}. Tỉ lệ đổi theo tình hình ván, thường càng trễ càng thấp. Đặt rồi thì không rút được.</p>`}</div>`;
+}
+function cuocXemHTML() {   // khán giả đoán phe thắng, tới hết đêm CUOC_DEM
+  const c = S.cuoc; if (!c || S.phase === 'lobby' || S.phase === 'end') return ''; const d = S.datXem, tl = c.tl || {}, coBa = Object.keys(S.players || {}).length >= 13;
+  const than = (d ? `<div class="cuoch"><b>${xuS(d.s)}</b><span>xu bạn đặt cho ${CUOC_PHE[d.p]}. Đoán đúng nhận ${xuS(d.nh)} xu.</span></div>` : '') + (!c.nhan ? (d ? '' : `<p class="note">Đã khoá đặt cược: chỉ đặt được tới hết đêm ${CUOC_DEM}.</p>`)
+    : d ? (tl[d.p] ? cuocO('xemDat', '💰 Đặt thêm') + `<p class="note" style="margin-top:4px">Lúc này ${CUOC_PHE[d.p]} thắng nhận × ${heS(tl[d.p])}.</p>` : '<p class="note" style="margin-top:6px">Lượt này phe đó tạm không nhận cược, chờ lượt sau nhé.</p>')
+    : `<div class="row">${['vill', 'wolf', ...(coBa ? ['ba'] : [])].map(k => `<button data-act="xemPhe" data-k="${k}" class="${cuocXemPhe() === k ? 'chon' : ''}" ${tl[k] ? '' : 'disabled'}>${CUOC_PHE[k]} ${tl[k] ? '× ' + heS(tl[k]) : 'tạm khoá'}</button>`).join('')}</div>${cuocO('xemDat', '💰 Đặt cược')}<p class="note" style="margin-top:4px">Mỗi ván đoán một phe, đặt thêm được tới hết đêm ${CUOC_DEM}. Tỉ lệ đổi theo tình hình ván, thường càng trễ càng thấp. Cần từng chơi ít nhất 5 ván Ma Sói.</p>`);
+  return `<div class="card cuocc"><div class="sec">💰 Đoán phe thắng<span class="r">${cuocHan(c)}</span></div>${than}</div>`;
 }
 function cuocTopHTML() {   // trang đầu: ai lời nhiều nhất từ cược Ma Sói
   if (B.ms && Date.now() - cuocTopT > 60000) { cuocTopT = Date.now(); B.get('meta/cuocxh').then(v => { const s = JSON.stringify(v); if (s !== JSON.stringify(cuocTop)) { cuocTop = v; if (!me && game === 'masoi') { const e = document.getElementById('cuoctop'); if (e) e.innerHTML = cuocTopIn(); } } }).catch(() => {}); } return `<div id="cuoctop">${cuocTopIn()}</div>`;
@@ -928,7 +959,7 @@ function render() {
   if (!me) { $app.innerHTML = shell(homeHTML()); gcStick(); return; }
   if (!S) return $app.innerHTML = shell('<div class="card">Đang vào phòng…</div>');
   // nhớ ô nhập chat và vị trí cuộn để không bị mất khi có tin mới
-  const ae = document.activeElement, hadFocus = !!(ae && ae.dataset && ae.dataset.bind === 'chat'), caret = hadFocus ? ae.selectionStart : 0, focusCh = hadFocus ? ae.dataset.ch : '';
+  const ae = document.activeElement, hadFocus = !!(ae && ae.dataset && ae.dataset.bind === 'chat'), caret = hadFocus ? ae.selectionStart : 0, focusCh = hadFocus ? ae.dataset.ch : '', goCuoc = !!(ae && ae.dataset && ae.dataset.bind === 'cuoc'), cuocCuoi = goCuoc ? ae.value.length - ae.selectionStart : 0;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(l => { keep[l.dataset.keep] = { stick: l.scrollTop + l.clientHeight >= l.scrollHeight - 8, top: l.scrollTop }; });
   const scr = {}; document.querySelectorAll('.chatlist').forEach(l => { scr[l.id] = chatState(l); });
   if (S.phase === 'lobby') { roleSeen = false; showRole = false; }
@@ -944,7 +975,7 @@ function render() {
   window.scrollTo(sx, sy);
   document.querySelectorAll('[data-keep]').forEach(l => { const o = keep[l.dataset.keep]; l.scrollTop = l.hasAttribute('data-end') ? (!o || o.stick ? l.scrollHeight : o.top) : (o ? o.top : 0); });   // diễn biến ván: đang ở đáy thì theo dòng mới, đang cuộn lên đọc thì giữ nguyên chỗ
   document.querySelectorAll('.chatlist').forEach(l => chatRestore(l, scr[l.id]));
-  if (hadFocus) focusChat(caret, focusCh);
+  if (hadFocus) focusChat(caret, focusCh); if (goCuoc) { const i = document.querySelector('[data-bind="cuoc"]'); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(i.value.length - cuocCuoi, i.value.length - cuocCuoi); } catch (e) {} } }
   updateClock();
 }
 const chatSeen = {};   // id khung chat -> { n: số tin lần trước, pend: có tin mới chưa xem }
@@ -1230,11 +1261,15 @@ function helpBody() {
   </ol>
   <h3>💰 Phòng có đặt cược</h3>
   <ul>
-    <li>Chủ phòng bật ở phòng chờ và chọn mức góp: 500, 1.000, 2.000 hoặc 5.000 <b>xu chung</b>. Phòng này phải đăng nhập tài khoản, không có người máy, cần từ ${CUOC_MIN} người chơi.</li>
-    <li><b>Người chơi</b> bấm <b>Góp hũ</b> trước khi chia vai (không góp vẫn chơi được). Hết ván, những người góp thuộc phe thắng chia đều hũ, làng giữ lại 5%. Mọi người góp cùng thắng hoặc cùng thua thì trả lại đủ. Chết rồi mà phe mình thắng vẫn được chia.</li>
-    <li><b>Khán giả</b> đoán phe thắng trong buổi sáng mở đầu, mỗi ván một lần, từ 100 tới 2.000 xu, đoán đúng nhận theo tỉ lệ ghi trên nút. Phải từng chơi ít nhất 5 ván Ma sói.</li>
+    <li>Chủ phòng bật ở phòng chờ. Đặt được từ phòng chờ tới <b>hết đêm ${CUOC_DEM}</b>, sau đó khoá. Cược bằng <b>xu chung</b>, phải đăng nhập tài khoản, không có người máy, cần từ ${CUOC_MIN} người chơi.</li>
+    <li><b>Người chơi</b> tự nhập số xu muốn cược cho phe mình, mỗi ván từ ${CUOC_XU} tới ${xuS(CUOC_MAX)} xu, không cược vẫn chơi được. Số đặt ở phòng chờ thì sửa hoặc rút được, bắt đầu ván mới trừ xu. Vào ván chỉ đặt thêm, không rút. Phe mình thắng thì hệ thống trả số xu cược nhân với tỉ lệ của phe đó, chết rồi mà phe mình thắng vẫn được trả. Phe mình thua thì mất số xu đã cược.</li>
+    <li><b>Khán giả</b> đoán phe thắng, mỗi ván một phe, đặt thêm được, cũng tối đa ${xuS(CUOC_MAX)} xu một ván. Đoán đúng nhận theo tỉ lệ ghi trên nút lúc đặt. Phải từng chơi ít nhất 5 ván Ma sói.</li>
+    <li>Từ sáng đầu tiên sau đêm 1, tỉ lệ đổi theo tình hình ván (còn bao nhiêu người, đã treo mấy người), thường càng trễ càng thấp. Xu đặt lúc nào thì tính theo tỉ lệ lúc đó. Phe nào có thể thắng ngay trong lượt đó thì tạm không nhận cược.</li>
+    <li>Tỉ lệ lúc bắt đầu: 6 tới 9 người thì Dân × 1,7, Sói × 1,9; 10 tới 12 người thì Dân × 1,4, Sói × 2,5; từ 13 người thì Dân × 1,8, Sói × 1,9, phe thứ ba × 15. Phòng dưới 13 người, người chơi thuộc phe thứ ba mà thắng thì nhận × 5. Đã chia vai rồi mới đặt thì phe thứ ba nhận ít hơn. Mỗi người nhận về tối đa ${xuS(CUOC_NHAN)} xu một ván.</li>
+    <li>Mỗi mạng (ví dụ cùng một wifi) chỉ 2 người được cược một ván, tính chung người chơi và khán giả. Người khác vẫn chơi, vẫn xem bình thường.</li>
+    <li>Ai cược bao nhiêu đều hiện công khai cho cả phòng, trong ván và lúc kết thúc.</li>
     <li>Để công bằng, phòng có cược do máy chủ chia vai và chấm thắng thua; người chết và khán giả không thấy vai hay khung chat riêng của người khác, cũng không đăng ký làm Sói được.</li>
-    <li>Ván bỏ dở vì không còn ai thì huỷ và trả lại đủ xu. Có khán giả thì buổi sáng mở đầu kéo ít nhất 30 giây để họ kịp đặt. Thiếu xu chung thì vào Nông Trại (từ cấp 5) chuyển xu sang ví chung, 1 xu đổi 1 xu, mỗi ngày 3 lần.</li>
+    <li>Ván bỏ dở vì không còn ai thì huỷ và trả lại đủ xu. Thiếu xu chung thì vào Nông Trại (từ cấp 5) chuyển xu sang ví chung, 1 xu đổi 1 xu, không giới hạn. Đổi ngược về Nông Trại thì mỗi ngày tối đa 100.000 xu, 5 lần.</li>
   </ul>
   <h3>💬 Chat</h3>
   <ul>
@@ -1299,7 +1334,7 @@ function playersGrid(withRole, forLobby) {
   const p = S.players || {}, roles = S.roles || {}, host = S.host === me.pid;
   const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive && !(S.hunter && S.hunter.id === me.pid && !S.hunterShot);   // Thợ săn đang chờ bắn: chưa được thấy vai người khác (bắn xong mới thấy)   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
   return `<div class="pgrid">${Object.entries(p).sort((a, b) => a[1].t - b[1].t).map(([id, v]) => {
-    const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '') + (S.cuoc && (forLobby ? v.cuoc : (S.cuoc.dat || {})[id]) ? '<span class="chip amber" style="height:22px;font-size:11px" title="Đã góp hũ cược">💰</span>' : '');
+    const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '') + (S.cuoc && (forLobby ? v.cuoc > 0 : (S.cuoc.dat || {})[id]) ? `<span class="chip amber" style="height:22px;font-size:11px" title="Số xu đã cược">💰 ${xuS(forLobby ? v.cuoc : S.cuoc.dat[id])}</span>` : '');
     const meta = forLobby ? (v.ready ? '<span class="chip green" style="height:22px;font-size:11px">✅ sẵn sàng</span>' : '<span class="meta">⏳ chưa sẵn sàng</span>')
       : ((withRole || (!v.alive && !HIDE_ROLES) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>${!v.alive && withRole && whyOf(id) ? `<span class="meta" style="display:block;color:var(--red)">☠ ${esc(whyOf(id))}</span>` : ''}` : v.alive ? ((S.idiot || {})[id] ? '<span class="meta" style="color:#a16207">🤪 Thằng ngốc (đã lộ, không được bỏ phiếu)</span>' : '<span class="meta">còn sống</span>') : '<span class="meta">đã chết</span>');
     const x = forLobby && v.bot && host ? `<button class="x ghost" data-act="rmBot" data-pid="${id}" style="min-height:28px;padding:2px 10px;font-size:12px">Xóa</button>`
@@ -1435,7 +1470,7 @@ function specHTML() {
   const PH = { lobby: ['⏳ Phòng chờ', 'mute'], tie: ['⚖️ Hòa phiếu', 'red'], hunter: [S.hunter && S.hunter.id === me.pid ? '🏹 Thợ săn bắn' : '⏳ Đang chờ', 'red'], night: ['🌙 Ban đêm', 'mute'], day: ['☀️ Ban ngày', 'amber'], vote: ['🗳️ Bỏ phiếu', 'red'], end: ['🏁 Kết thúc', 'green'] }[S.phase];
   const why = me.why === 'full' ? `Phòng đã đủ ${capOf(S)} người nên bạn vào Khán đài.` : me.why === 'started' ? 'Ván đã bắt đầu nên bạn vào Khán đài.' : me.why === 'self' ? 'Bạn đã xuống Khán đài.' : 'Bạn đang ở Khán đài.';
   let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span>${S.phase !== 'lobby' ? `<span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span>` : ''}<span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${S.phase !== 'lobby' ? cuocChip() : ''}</div>`;
-  out += cuocXemHTML() + (S.phase === 'end' ? cuocKqHTML() : '') + (S.phase === 'lobby' && S.cuoc ? cuocLobbyHTML() + cuocKqHTML() : '') + rolesSummary() + recapHTML();
+  out += cuocXemHTML() + cuocDsHTML() + (S.phase === 'end' ? cuocKqHTML() : '') + (S.phase === 'lobby' && S.cuoc ? cuocLobbyHTML() + cuocKqHTML() : '') + rolesSummary() + recapHTML();
   if (S.phase === 'end') out += histHTML(S.log, S.hist);
   const full = Object.keys(p).length >= capOf(S);
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
@@ -1599,7 +1634,7 @@ function gameHTML() {
     const rd = S.ready || {}, cnt = alive.filter(id => rd[id]).length;
     if (festPollOn(S)) { const t = festTally(S), mv = (S.festPoll || {})[me.pid]; out += `<div class="card" style="border-left:4px solid #7c3aed"><div class="sec">🎉 Đêm nay có Lễ Hội không?</div><p class="note">Cả làng không ngủ, không chức năng nào hoạt động, chỉ trao đổi và bỏ phiếu: sau lần treo cổ hôm nay, làng bỏ phiếu thêm một người nữa trong đêm. Đa số bỏ Có thì Lễ Hội diễn ra.</p>${iAlive ? `<div class="row"><button class="${mv === true ? 'primary' : ''}" data-act="festVote" data-v="1">✅ Có</button><button class="${mv === false ? 'primary' : ''}" data-act="festVote" data-v="0">❌ Không</button></div>` : ''}<p class="note" style="margin-top:8px">Hiện tại: <b>${t.yes}</b> Có · <b>${t.no}</b> Không (${t.yes + t.no}/${alive.length} đã bỏ phiếu)</p></div>`; }
     if (!iAlive) out += '<div class="card note">Bạn đã chết. Xem mọi người thảo luận.</div>';
-    else out += rd[me.pid] ? `<div class="card">Bạn đã sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length}). Chờ mọi người hoặc hết giờ.${S.cuoc && S.round === 0 && S.spectators ? '<p class="note" style="margin:6px 0 0">Có khán giả nên buổi sáng này kéo ít nhất 30 giây để họ kịp đặt cược.</p>' : ''}</div>`
+    else out += rd[me.pid] ? `<div class="card">Bạn đã sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length}). Chờ mọi người hoặc hết giờ.</div>`
       : `<div class="card"><button class="primary ready-pulse" data-act="ready" style="min-width:240px">Sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length})</button><p class="note" style="margin-top:8px">Đủ người sẵn sàng hoặc hết giờ thì sang ${S.round === 0 ? 'đêm 1' : 'bỏ phiếu'}.</p></div>`;
   } else if (S.phase === 'vote') {
     const v = S.votes || {}, cnt = alive.filter(id => v[id] && canVote(S, id)).length, nVoters = votersOf(S).length;
@@ -1614,7 +1649,7 @@ function gameHTML() {
     out += `<div class="card ann"><b>${esc(S.winner || '')}</b><div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="againbtn" data-act="again" style="min-width:180px">Chơi ván mới</button><button data-act="toSpec">👀 Xuống khán đài</button><button class="ghost" data-act="leave">Thoát khỏi phòng</button></div>${ytNote('📺 Chơi vui không? Nhờ bạn bấm xem giúp mình clip YouTube này nhé:')}</div>`;
   }
   if (['night', 'vote', 'tie', 'hunter'].includes(S.phase)) { const blk = out.slice(actMark); out = out.slice(0, actMark).replace('\u0001ACT\u0001', blk); } else out = out.replace('\u0001ACT\u0001', '');   // phần chọn hành động nằm trên cùng
-  out += `<div class="card"><div class="sec">Người chơi</div>${playersGrid(S.phase === 'end', false)}</div>`;
+  out += cuocChoiHTML() + cuocDsHTML() + `<div class="card"><div class="sec">Người chơi</div>${playersGrid(S.phase === 'end', false)}</div>`;
   out += info.filter(c => !isFresh(c)).map(c => c[1]).join('');   // thẻ đã cũ: ở cuối, nằm trong dòng chảy nên không che nút nào
   const chatH = chatHTML();
   return `<div class="cols ${chatH.includes('chatpair') ? 'chat2' : ''}"><div class="stack">${out}</div><div class="stack">${S.host === me.pid ? specBtn() : ''}${S.phase === 'end' ? '' : '<button class="ghost" data-act="leave">Thoát khỏi phòng</button>'}${chatH}</div></div>${sumBottom ? `<div class="stack" style="margin-top:12px">${rolesSummary()}</div>` : ''}`;
@@ -2540,11 +2575,13 @@ async function submit(kind) {
 }
 document.addEventListener('input', e => {
   const k = e.target.dataset.bind; if (!k) return;
+  if (k === 'cuoc') { const i = e.target, cuoi = i.value.length - i.selectionStart; cuocSo = i.value.replace(/\D/g, '').slice(0, 12); i.value = cuocSoN() ? xuS(cuocSoN()) : ''; try { const c = Math.max(0, i.value.length - cuoi); i.setSelectionRange(c, c); } catch (x) {} const t = document.getElementById('cuocthu'); if (t) t.textContent = cuocThu(); return; }
   if (k === 'wgq') { wgQuery = e.target.value; const rs = document.getElementById('wgres'); if (rs) rs.innerHTML = wgResultHTML(); return; }
   if (k === 'name') { homeName = e.target.value; paintPass(); homeLookup(); } else if (k === 'npass') homePass = e.target.value; else if (k === 'chat') chatDrafts[e.target.dataset.ch || 'day'] = e.target.value; else if (k === 'cchat') cDraft = e.target.value; else if (k === 'gchat') gcDraft = e.target.value; else if (k === 'ncname') ncName = e.target.value; else if (k === 'ncchat') ncDraft = e.target.value; else if (k === 'nccode') ncCode = e.target.value.toUpperCase(); else if (k === 'gname') gcName = e.target.value; else if (k === 'mname') msgName = e.target.value; else if (k === 'mtext') msgText = e.target.value; else if (k === 'aname') authName = e.target.value; else if (k === 'apass') authPass = e.target.value; else if (k === 'frname') frName = e.target.value; else homeCode = e.target.value.toUpperCase();
 });
 document.addEventListener('keydown', e => {
   const k = e.target.dataset && e.target.dataset.bind;
+  if (e.key === 'Enter' && k === 'cuoc') { e.preventDefault(); cuocGui(); }
   if (e.key === 'Enter' && k === 'chat') { e.preventDefault(); sendChat(e.target.dataset.ch); }
   if (e.key === 'Enter' && k === 'gchat') { e.preventDefault(); gcSend(); }
   if (e.key === 'Enter' && (k === 'ncname' || k === 'nccode')) { e.preventDefault(); ncJoin(); }
@@ -2632,13 +2669,15 @@ document.addEventListener('click', e => {
   else if (a === 'witchSkip') B.set(base() + 'night/witch', { save: false, poison: null });
   else if (a === 'witchPoisonOpen') { witchOpen = !witchOpen; render(); }
   else if (a === 'kick') { if (S && S.host === me.pid && S.phase === 'lobby') sendCmd('kick', { target: el.dataset.pid }); }
-  else if (a === 'cuocMo') { if (!S || S.cuoc) return; if (!confirm(`Bật đặt cược, mỗi người góp ${xuS(+el.dataset.m)} xu chung? Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng.`)) return; el.disabled = true; cuocLam('mo', me.pid, +el.dataset.m); }
-  else if (a === 'cuocMuc') { if (S && S.cuoc && S.cuoc.muc !== +el.dataset.m) cuocLam('muc', +el.dataset.m); }
+  else if (a === 'cuocMo') { if (!S || S.cuoc) return; if (!confirm('Mở đặt cược cho phòng này? Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng.')) return; el.disabled = true; cuocLam('mo', me.pid); }
   else if (a === 'cuocTat') { if (S && S.cuoc) cuocLam('tat'); }
-  else if (a === 'cuocGop') { if (S && S.cuoc) cuocLam('dat', !!el.dataset.v); }
+  else if (a === 'cuocNhanh') { cuocSo = String(el.dataset.n === 'vi' ? Math.min(walletC, cuocCon()) : +el.dataset.n); render(); }
+  else if (a === 'cuocDat') cuocGui();
+  else if (a === 'cuocSua') { cuocSua = true; cuocSo = String((S.players[me.pid] || {}).cuoc || ''); render(); }
+  else if (a === 'cuocRut') { if (S && S.cuoc) cuocLam('dat', 0); }
+  else if (a === 'cuocDs') { cuocMoDs = { k: el.dataset.k, v: !!el.dataset.v }; render(); }
   else if (a === 'xemPhe') { xemPhe = el.dataset.k; render(); }
-  else if (a === 'xemSo') { xemSo = +el.dataset.n; render(); }
-  else if (a === 'xemDat') { if (S && S.cuoc && xemPhe) { el.disabled = true; cuocLam('xem', xemPhe, xemSo).then(r => { if (r.ok) xemPhe = ''; }); } }
+  else if (a === 'xemDat') cuocGui();
   else if (a === 'toSpec') toSpectator();
   else if (a === 'toPlayer') toPlayer();
   else if (a === 'toggleSpec') { if (S && S.host === me.pid) B.set(base() + 'allowSpec', !specOn()); }
@@ -2856,7 +2895,7 @@ function roomListItems() {
       const n = pl.length, alive = pl.filter(([, p]) => p.alive).length, rdy = pl.filter(([, p]) => p.ready).length, ph = r.hunter ? 'hunter' : r.tie && r.phase === 'vote' ? 'tie' : r.phase;
       const st = ph === 'lobby' ? `⏳ Đang chờ · ${n}/${capOf(r)} người · ${rdy} sẵn sàng` : ph === 'night' ? `🌙 Đang chơi · Đêm thứ ${r.round} · ${alive}/${n} còn sống` : ph === 'day' ? `☀️ Đang chơi · ${r.round === 0 ? 'Mở đầu ván (làm quen)' : 'Ngày thứ ' + r.round + ' (thảo luận)'} · ${alive}/${n} còn sống` : ph === 'vote' ? `🗳️ Đang chơi · Bỏ phiếu ngày ${r.round} · ${alive}/${n} còn sống` : ph === 'tie' ? `⚖️ Đang chơi · Hòa phiếu, Trưởng làng đang chọn · ${alive}/${n} còn sống` : (r.hunter || ph === 'hunter') ? `⏳ Đang chơi · Đang chờ · ${alive}/${n} còn sống` : `🏁 Vừa kết thúc · ${n} người`;
       const can = ph === 'lobby' && n < capOf(r) ? 'Vào' : r.allowSpec === false ? '' : 'Xem';
-      out.push({ code, st: (r.cuoc ? `💰 Cược ${xuS(r.cuoc.muc)} xu · ` : '') + st, host, spec, can, ord: r.createdAt || 0 });
+      out.push({ code, st: (r.cuoc ? `💰 Phòng cược · ` : '') + st, host, spec, can, ord: r.createdAt || 0 });
     } else {
       const names = pl.map(([, p]) => p.name).join(' vs '), ph = r.phase;
       const st = ph === 'wait' ? `⏳ Đang chờ đối thủ · ${pl.length}/2 người` : ph === 'play' ? `🎮 Đang chơi · ${r.moves || 0} nước` : `🏁 Vừa kết thúc`;
@@ -2949,8 +2988,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612301256';
-const SHELL_V = 'ea38531aa43c';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612301427';
+const SHELL_V = 'f4544d8fc80a';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
