@@ -445,15 +445,17 @@
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
   html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .xl-title .srch,html:is([data-theme=excel],[data-theme=word])[data-mode=dark] .wd-title .srch{background:#333;color:#aaa}
   /* iPhone tự phóng to cả trang khi chạm vào ô nhập có chữ nhỏ hơn 16px, nên màn hình giật mỗi lần chạm (chủ 25/12/2026: "phần đăng nhập cũng lỗi tương tự"). Trên máy cảm ứng mọi ô nhập đều 16px */
+  .cuocc{border-left:4px solid #E59700} .cuocc button.chon{background:#E59700;color:#fff;border-color:#E59700} .cuocc button:disabled{opacity:.5} .cuoch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap} .cuoch b{font-size:26px;font-weight:800;color:#B45309;letter-spacing:-.5px} html[data-mode=dark] .cuoch b{color:#FBBF24} .cuoch span{color:var(--mute);font-size:14px}
+  .cqr{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px} .cqr:nth-child(even){background:var(--surf2)} .cqr.toi{outline:2px solid #E59700} .cqr i{font-style:normal;color:var(--mute);font-size:13px} .cqr .lai{color:#009765} .cqr .lo{color:#DC2626}
   @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important}}
 </style>
 </head>
 <body>
 <div id="app">Đang tải…</div>
-<script src="config.js?v=2"></script>
+<script src="config.js?v=3"></script>
 <script type="module">
-import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed, needTwo, witchSees, witchWait, curseLeft, cursePending, spiritReady, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261217b';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=7';
+import { pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed as wwAllowed0, needTwo as needTwo0, witchSees as witchSees0, witchWait as witchWait0, curseLeft as curseLeft0, cursePending as cursePending0, spiritReady as spiritReady0, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261230a';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=8';
 import { awardWin as walletAward } from './wallet.js?v=6';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -490,14 +492,15 @@ async function makeBackend() {
   const cfg = window.FIREBASE_CONFIG;
   if (cfg && cfg.databaseURL) {
     const V = '1';
-    const { initializeApp } = await import(`./db.js?v=5`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
-    const m = await import(`./db.js?v=5`);
+    const { initializeApp } = await import(`./db.js?v=6`);   // kho dữ liệu trên Cloudflare, thay Firebase từ 17/12/2026
+    const m = await import(`./db.js?v=6`);
     const db = m.getDatabase(initializeApp(cfg));
     window.__fb = { m, db };   // các trò nhúng iframe (Săn Bóng, Cờ tỷ phú) dùng chung kết nối này, khỏi tốn thêm 1 kết nối mỗi tab
     m.onValue(m.ref(db, '.info/serverTimeOffset'), s => { TOFF = s.val() || 0; });   // lệch giữa đồng hồ máy này và máy chủ Firebase
     return {
       mode: 'firebase',
       login: (n, p) => m.login(db, n, p), register: (n, p) => m.register(db, n, p),   // tài khoản do server xử lý, trình duyệt không thấy mật khẩu băm
+      ms: (n, g) => m.ms(db, n, g),   // phòng có đặt cược: máy chủ chạy luật
       get: async p => (await m.get(m.ref(db, p))).val(),
       set: (p, v) => m.set(m.ref(db, p), v),
       update: u => m.update(m.ref(db), u),
@@ -566,7 +569,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=365';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=366';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -622,6 +625,67 @@ function homeLookup() {   // gõ tên xong thì xem tên đã đặt mật khẩ
 }
 const passHidden = () => !!(auth && (!homeName.trim() || nameKey(homeName.trim().replace(/\s+/g, ' ')) === auth.key));   // đã đăng nhập đúng tài khoản của tên này thì ẩn ô mật khẩu
 function paintPass() { const bx = document.getElementById('npassbox'); if (bx) bx.style.display = passHidden() ? 'none' : ''; const el = document.getElementById('npass'); if (!el) return; el.placeholder = homeLock && homeLock.locked ? 'Mật khẩu (bắt buộc)' : 'Mật khẩu (không bắt buộc)'; el.classList.toggle('lockd', !!(homeLock && homeLock.locked)); const h = document.getElementById('npasshint'); if (h) h.textContent = homeLock && homeLock.locked ? 'Tên này đã khoá bằng mật khẩu.' : 'Đặt mật khẩu để không ai dùng trùng tên bạn, và dùng được cho mọi game. Bỏ trống vẫn chơi bình thường.'; }
+/* ============ Phòng có đặt cược xu chung (30/12/2026, chủ web) ============
+   Máy chủ chạy luật và giữ vai (worker/src/masoi.js). Trang này chỉ thấy phần chung rooms/<mã> và phần riêng mv/<mã>/<tài khoản>, ghép lại thành S như phòng thường;
+   mọi lần ghi vào phòng được gói thành khung {a:'M'} để máy chủ xét. */
+const needTwo = r => r && r.ms ? !!r.ms.two : needTwo0(r), wwAllowed = r => r && r.ms ? !!r.ms.ww : wwAllowed0(r), curseLeft = r => r && r.ms ? !!r.ms.cl : curseLeft0(r), cursePending = r => r && r.ms ? (r.ms.cp ? me.pid : null) : cursePending0(r), spiritReady = r => r && r.ms ? !!(r.ms.sp && r.spirit) : spiritReady0(r), witchSees = r => r && r.ms ? Object.values(r.ms.se || {}) : witchSees0(r), witchWait = r => r && r.ms ? !!r.ms.w : witchWait0(r);
+const CUOC_MUC = [500, 1000, 2000, 5000], CUOC_MIN = 6, CUOC_PHE = { vill: '🧑‍🌾 Phe Dân', wolf: '🐺 Phe Sói', ba: '💘 Phe thứ ba' }, cuocMa = new Set(), xuS = n => Number(n || 0).toLocaleString('vi-VN'), heS = x => String(x).replace('.', ',');
+let mvUn = null, mvMa = '', mvV = null, phongV = null, ghepT = 0, nhanDang = false, xemPhe = '', xemSo = 500, cuocTop = null, cuocTopT = 0;
+const cuocGoi = async (n, ...g) => { try { return await B.ms(n, g) || { ok: false, m: '' }; } catch (e) { return { ok: false, m: 'Mạng chập chờn, thử lại nhé.' }; } };
+function mvTat() { if (mvUn) try { mvUn(); } catch (e) {} mvUn = null; mvMa = ''; mvV = phongV = null; clearTimeout(ghepT); ghepT = 0; }
+function ghepCuoc(p, r) {
+  const o = { ...p, ms: {} }; r = r || {}; if (r.chat) o.chat = { ...(p.chat || {}), ...r.chat }; if (r.dat) o.datXem = r.dat; if (p.phase === 'lobby' || p.phase === 'end') return o;
+  for (const k of ['roles', 'turned', 'curseTurn', 'bloodTurn', 'knightMark', 'knightLast', 'couple', 'seerLog', 'lastGuard', 'witchUsed', 'spirit', 'night', 'ms', 'hunterShot', 'tieShot']) if (r[k] !== undefined && r[k] !== null) o[k] = r[k];
+  if (r.hunter && p.hunter) o.hunter = r.hunter; if (r.tie && p.tie) o.tie = { ...p.tie, ...r.tie }; return o;
+}
+function theoPhong(code, nhan) {   // theo dõi phòng: phòng thường như cũ, phòng có cược thì chờ đủ hai phần rồi mới vẽ
+  const ghep = () => { ghepT = 0; if (me && me.code === code && phongV) nhan(ghepCuoc(phongV, mvV)); }, hen = () => { if (!ghepT) ghepT = setTimeout(ghep, 25); };
+  return B.watch('rooms/' + code, v => {
+    if (v && v.cuoc && B.ms) { phongV = v; cuocMa.add(code); if (mvMa !== code) nhanGhe(code, hen); return hen(); }
+    if (cuocMa.has(code)) { cuocMa.delete(code); mvTat(); if (v) beatSent = false; } nhan(v);
+  });
+}
+async function nhanGhe(code, hen, lan = 0) {   // báo máy chủ mình là tài khoản nào, nhận lại ghế của mình rồi nghe phần riêng
+  if (nhanDang || !me || me.code !== code) return; const ra = m => { leaveLocal(); homeErr = m; render(); }; if (!auth) return ra('Phòng ' + code + ' có đặt cược xu chung nên cần đăng nhập. Nhập tên và mật khẩu tài khoản rồi vào lại nhé.');
+  nhanDang = true; const r = await cuocGoi('nhan', code, me.pid); nhanDang = false; if (!me || me.code !== code || r.het) return; if (!r.ok) { if (lan < 6 && (r.auth || !r.m || /Mạng/.test(r.m))) return setTimeout(() => nhanGhe(code, hen, lan + 1), 700 + lan * 500); return ra(r.m || 'Chưa vào lại được phòng, thử lại nhé.'); }
+  me = { pid: r.pid, name: auth.name, code, ...(r.spec ? { spec: true, why: me.why || 'self' } : {}) }; store().setItem('masoi_me', JSON.stringify(me)); if (mvMa === code) return; if (mvUn) mvUn(); mvMa = code; mvUn = B.watch('mv/' + code + '/' + auth.key, v => { mvV = v; if (v && v.pid && me && me.code === code && me.pid !== v.pid) { me = { ...me, pid: v.pid }; store().setItem('masoi_me', JSON.stringify(me)); } if (hen) hen(); });
+}
+function ghiCuoc(u) {   // ghi vào phòng có cược: gói lại gửi máy chủ; phòng thường trả null để ghi như cũ
+  const ks = Object.keys(u), c = ks.length ? /^rooms\/([^/]+)/.exec(ks[0]) : null; if (!c || !cuocMa.has(c[1])) return null; const code = c[1], dau = 'rooms/' + code, map = {}; for (const k of ks) if (k === dau || k.startsWith(dau + '/')) map[k.slice(dau.length + 1)] = u[k];
+  const nhip = ks.length === 1 && k0Seen.test(ks[0]); return cuocGoi('ghi', code, map).then(r => { if (r.ok || !me || me.code !== code) return; if (r.ra) { if (!leavingNow) { mvMa = ''; nhanGhe(code); } } else if (r.m && !nhip) flash(r.m); });
+}
+const k0Seen = /^rooms\/[^/]+\/seen\//;
+async function vaoCuoc(code) {
+  if (!auth) return setErr('Phòng ' + code + ' có đặt cược xu chung nên cần đăng nhập: nhập tên và mật khẩu tài khoản của bạn (tên mới thì đặt luôn mật khẩu) rồi bấm Vào phòng.');
+  const r = await cuocGoi('vao', code); if (!r.ok) return setErr(r.m || 'Chưa vào được phòng, thử lại nhé.'); cuocMa.add(code); enter({ pid: r.pid, name: r.name || auth.name, code, ...(r.spec ? { spec: true, why: r.why } : {}) });
+}
+async function cuocLam(n, ...g) { const r = await cuocGoi(n, me.code, ...g); if (r.m) flash(r.m); return r; }
+const cuocChip = () => !S.cuoc || S.phase === 'end' ? '' : `<span class="chip amber">💰 ${S.cuoc.hu ? `Hũ ${xuS(S.cuoc.hu)} xu · ${Object.keys(S.cuoc.dat || {}).length} người` : 'Ván này không có hũ'}</span>${(S.cuoc.dat || {})[me.pid] ? `<span class="chip green">Bạn góp ${xuS(S.cuoc.dat[me.pid])}</span>` : ''}`;
+function cuocKqHTML() {   // kết quả cược ván vừa xong
+  const k = S.cuoc && S.cuoc.kq; if (!k) return ''; const hang = (o, xem) => Object.entries(o || {}).sort((a, b) => (b[1].r - b[1].s) - (a[1].r - a[1].s)).map(([id, x]) => { const d = x.r - x.s, toi = xem ? auth && id === scoreKeyOf(auth.key) : id === me.pid; return `<div class="cqr${toi ? ' toi' : ''}"><span>${esc(x.n)}${xem ? ` <i>đoán ${CUOC_PHE[x.p] || ''}</i>` : ''}</span><b class="${d > 0 ? 'lai' : d < 0 ? 'lo' : ''}">${d > 0 ? '+' : ''}${d ? xuS(d) : 'trả lại đủ'}</b></div>`; }).join('');
+  return `<div class="card cuocc"><div class="sec">💰 Kết quả cược${S.phase === 'lobby' ? ' ván trước' : ''}<span class="r">${CUOC_PHE[k.w] || ''} thắng</span></div>${k.hu ? `<p class="note">Hũ ${xuS(k.hu)} xu chung, ${k.n} người góp.${k.hoan ? ' Mọi người góp đều cùng thắng hoặc cùng thua nên trả lại đủ.' : ''}</p>${hang(k.p)}` : '<p class="note">Ván này không có hũ người chơi.</p>'}${k.x ? `<p class="note" style="margin-top:8px">Khán giả đoán phe thắng</p>${hang(k.x, true)}` : ''}</div>`;
+}
+function cuocLobbyHTML() {
+  const host = S.host === me.pid, pl = S.players || {}, c = S.cuoc, nut = CUOC_MUC.map(m => `<button data-act="${c ? 'cuocMuc' : 'cuocMo'}" data-m="${m}" class="${c && c.muc === m ? 'chon' : ''}">${xuS(m)}</button>`).join('');
+  if (!c) return !host || !B.ms ? '' : `<div class="card cuocc"><div class="sec">💰 Đặt cược xu chung</div>${auth && nameKey(me.name) === auth.key ? `<p class="note">Chọn mức góp hũ mỗi người để bật. Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng, người máy bị bỏ ra, cần từ ${CUOC_MIN} người chơi thật.</p><div class="row" style="margin-top:10px">${nut}</div>` : '<p class="note">Muốn bật đặt cược thì vào phòng bằng tài khoản có mật khẩu.</p>'}</div>`;
+  const gop = Object.keys(pl).filter(id => pl[id].cuoc), toi = !!(pl[me.pid] || {}).cuoc, du = walletC >= c.muc;
+  return `<div class="card cuocc"><div class="sec">💰 Phòng cược<span class="r">${xuS(c.muc)} xu mỗi người</span></div>
+    <div class="cuoch"><b>${xuS(gop.length * c.muc)}</b><span>xu trong hũ, ${gop.length} người góp${gop.length ? ': ' + gop.map(id => esc(pl[id].name)).join(', ') : ''}</span></div>
+    ${me.spec ? '' : `<div class="row" style="margin-top:10px"><button class="${toi ? '' : 'chon'}" data-act="cuocGop" data-v="${toi ? '' : 1}" ${!toi && !du ? 'disabled' : ''}>${toi ? '✅ Đã góp, bấm để rút' : `💰 Góp hũ ${xuS(c.muc)} xu`}</button><span class="note" style="align-self:center">Ví của bạn: <b>${xuS(walletC)}</b> xu chung${du || toi ? '' : '. Vào Nông Trại, thẻ Ví chung, chuyển thêm xu sang nhé'}</span></div>`}
+    <p class="note" style="margin-top:10px">Bắt đầu ván mới trừ xu. Phe thắng chia đều hũ cho những người phe mình đã góp (làng giữ lại 5%). Huỷ ván thì trả đủ. Không góp vẫn chơi bình thường.</p>
+    ${host ? `<div class="row" style="margin-top:10px"><span class="note" style="align-self:center">Đổi mức:</span>${nut}<button class="ghost" data-act="cuocTat">Tắt đặt cược</button></div>` : ''}</div>`;
+}
+function cuocXemHTML() {   // khán giả đoán phe thắng trong buổi sáng mở đầu
+  const c = S.cuoc; if (!c || S.phase === 'lobby' || S.phase === 'end') return ''; const d = S.datXem, mo = S.phase === 'day' && S.round === 0 && c.tl, x = c.xem || {}, da = Object.entries(x).map(([k, v]) => `${CUOC_PHE[k]}: ${v.n} người, ${xuS(v.s)} xu`).join(' · ');
+  const than = d ? `<div class="cuoch"><b>${xuS(d.s)}</b><span>xu bạn đặt cho ${CUOC_PHE[d.p]}. Đoán đúng nhận ${xuS(Math.floor(d.s * d.o))} xu.</span></div>` : !mo ? '<p class="note">Đã khoá đặt cược: chỉ đặt được trong buổi sáng mở đầu.</p>'
+    : `<div class="row">${Object.entries(c.tl).map(([k, o]) => `<button data-act="xemPhe" data-k="${k}" class="${xemPhe === k ? 'chon' : ''}">${CUOC_PHE[k]} × ${heS(o)}</button>`).join('')}</div><div class="row" style="margin-top:8px">${[100, 500, 1000, 2000].map(n => `<button data-act="xemSo" data-n="${n}" class="${xemSo === n ? 'chon' : ''}">${xuS(n)}</button>`).join('')}<button class="chon" data-act="xemDat" ${xemPhe && walletC >= xemSo ? '' : 'disabled'}>Đặt ${xuS(xemSo)} xu</button></div><p class="note" style="margin-top:8px">${xemPhe ? `Đoán đúng nhận <b>${xuS(Math.floor(xemSo * c.tl[xemPhe]))}</b> xu chung. ` : 'Chọn phe bạn nghĩ sẽ thắng. '}Ví của bạn: ${xuS(walletC)}. Mỗi ván đặt một lần, khoá khi trời tối. Cần từng chơi ít nhất 5 ván Ma Sói.</p>`;
+  return `<div class="card cuocc"><div class="sec">💰 Đoán phe thắng<span class="r">${mo && !d ? '<span class="tcd"></span>' : ''}</span></div>${than}${da ? `<p class="note" style="margin-top:8px">Đã đặt: ${da}</p>` : ''}</div>`;
+}
+function cuocTopHTML() {   // trang đầu: ai lời nhiều nhất từ cược Ma Sói
+  if (B.ms && Date.now() - cuocTopT > 60000) { cuocTopT = Date.now(); B.get('meta/cuocxh').then(v => { const s = JSON.stringify(v); if (s !== JSON.stringify(cuocTop)) { cuocTop = v; if (!me && game === 'masoi') { const e = document.getElementById('cuoctop'); if (e) e.innerHTML = cuocTopIn(); } } }).catch(() => {}); } return `<div id="cuoctop">${cuocTopIn()}</div>`;
+}
+const cuocTopIn = () => { const t = Object.values(cuocTop || {}).filter(x => x && x.l > 0).sort((a, b) => b.l - a.l).slice(0, 10); return !t.length ? '' : `<div class="card cuocc"><div class="sec">💰 Lời nhiều nhất từ cược Ma sói</div>${t.map((x, i) => `<div class="cqr"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(x.n)} <i>${x.v} ván</i></span><b class="lai">+${xuS(x.l)}</b></div>`).join('')}</div>`; };
+
 async function joinOrCreate() {   // phòng có sẵn thì vào, chưa có thì tạo phòng mới với đúng số phòng đó
   let name = homeName.trim(), code = homeCode.replace(/\s+/g, '').toUpperCase();
   if (!name) return setErr('Nhập tên của bạn.');
@@ -630,6 +694,7 @@ async function joinOrCreate() {   // phòng có sẵn thì vào, chưa có thì 
   homeCode = code;
   const gate = await masoiGate(name); if (gate.err) return setErr(gate.err); name = gate.name;
   const room = await B.get('rooms/' + code);
+  if (room && room.cuoc) return vaoCuoc(code);
   if (!room) {
     const pid = rid();
     await B.set('rooms/' + code, { host: pid, phase: 'lobby', round: 0, createdAt: tnow(), allowSpec: true, players: { [pid]: { name, alive: true, t: tnow() } }, seen: { [pid]: tnow() } });
@@ -684,7 +749,7 @@ function enter(m) {
   me = m; store().setItem('masoi_me', JSON.stringify(me)); store().setItem('masoi_name', me.name);
   homeErr = ''; S = null; showRole = false; lastSig = ''; lastSigNC = ''; beatSent = false; leavingNow = false;
   if (unwatch) unwatch();
-  unwatch = B.watch('rooms/' + me.code, v => {
+  unwatch = theoPhong(me.code, v => {
     logStart(S, v);
     S = v;
     if (!S) { leaveLocal(); render(); return; }
@@ -733,7 +798,7 @@ const SLOW_BEAT_PH = ['night', 'day', 'vote', 'hunter', 'tie'], BEAT_SLOW_MS = 1
 const beat = force => { if (!me || !S) return; const t = Date.now(); if (!force && SLOW_BEAT_PH.includes(S.phase) && t - lastBeatAt < BEAT_SLOW_MS - 500) return; lastBeatAt = t; B.set(base() + 'seen/' + me.pid, tnow()); };   // cả người chơi lẫn khán giả đều báo còn online   // nhịp tim: báo mình còn online
 setInterval(beat, 3000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(true); });   // quay lại tab: báo online ngay
-function leaveLocal() { chatHid.clear(); if (unwatch) unwatch(); unwatch = null; S = null; me = null; store().removeItem('masoi_me'); }
+function leaveLocal() { mvTat(); chatHid.clear(); if (unwatch) unwatch(); unwatch = null; S = null; me = null; store().removeItem('masoi_me'); }
 async function addBot() {
   if (!S || S.phase !== 'lobby' || S.host !== me.pid) return;
   const pl = S.players || {}, used = Object.values(pl).map(p => p.name);
@@ -781,7 +846,7 @@ function runnerId() {
 }
 let hostBusy = false;
 async function tickHost() {
-  if (!me || !S || runnerId() !== me.pid || hostBusy || !hostShouldRun()) return;
+  if (!me || !S || S.cuoc || runnerId() !== me.pid || hostBusy || !hostShouldRun()) return;   // phòng có đặt cược: máy chủ chạy luật
   hostBusy = true;
   try {
     let room = S;
@@ -800,7 +865,7 @@ function updateClock() {
   if (cd) cd.textContent = S && S.deadline ? '⏱ ' + Math.max(0, Math.ceil((S.deadline - tnow()) / 1000)) + 's' : '';
   const fh = document.getElementById('fillhint');
   if (fh) {
-    const at = S && S.phase === 'lobby' ? lobbyFillAt(S) : null, need = S ? MIN - Object.keys(S.players || {}).length : 0;
+    const at = S && S.phase === 'lobby' && !S.cuoc ? lobbyFillAt(S) : null, need = S ? MIN - Object.keys(S.players || {}).length : 0;
     fh.textContent = at ? `Nếu không ai vào thêm, sau ${Math.max(0, Math.ceil((at - tnow()) / 1000))} giây sẽ tự thêm ${need} người máy và bắt đầu.` : '';
   }
   const ab = document.getElementById('againbtn');
@@ -830,7 +895,7 @@ let walletC = 0, walletKey = '', walletUn = null;   // ô ví chung trên thanh 
 function walletWatch() {
   const k = auth ? auth.key : ''; if (k === walletKey) return;
   try { if (walletUn) walletUn(); } catch (e) {} walletUn = null; walletKey = k; walletC = 0; if (!k || !B || !B.watch) return;
-  try { walletUn = B.watch('wallet/' + k, v => { walletC = Math.max(0, Math.floor(+(v && v.c) || 0)); const el = document.getElementById('walletamt'); if (el) el.textContent = walletC.toLocaleString('vi-VN'); }); } catch (e) {}
+  try { walletUn = B.watch('wallet/' + k, v => { walletC = Math.max(0, Math.floor(+(v && v.c) || 0)); const el = document.getElementById('walletamt'); if (el) el.textContent = walletC.toLocaleString('vi-VN'); if (me && S && S.cuoc && (S.phase === 'lobby' || me.spec)) render(); }); } catch (e) {}
 }
 let homeNameFilled = false;
 function render() {
@@ -1086,7 +1151,7 @@ function shell(inner) {
       <header class="topbar">
         ${logo}<span class="greet">${cx ? 'Chào ' + esc(cx.name) + '!' : 'Chào bạn!'}</span>
         <span class="spacer"></span>
-        ${auth ? `<span class="chip" id="walletpill" title="Ví chung: xu chung kiếm từ thắng ván, đổi sang Nông Trại ở thẻ Ví chung">💱 <b id="walletamt">${walletC.toLocaleString('vi-VN')}</b><span class="lbl">&nbsp;xu chung</span></span>` : ''}
+        ${auth ? `<span class="chip" id="walletpill" title="Ví chung: xu chung kiếm từ thắng ván hoặc chuyển từ Nông Trại sang, dùng để đặt cược Ma sói và đổi về Nông Trại">💱 <b id="walletamt">${walletC.toLocaleString('vi-VN')}</b><span class="lbl">&nbsp;xu chung</span></span>` : ''}
         ${B.mode === 'firebase' ? `<span class="chip green" title="Số người đang mở trang web">🟢 <span class="onlinecnt">${onlineN}</span><span class="lbl">&nbsp;online</span></span>` : ''}
         ${inRoom ? `<span class="chip">Phòng ${esc(cx.code)}</span>` : ''}
         ${inRoom ? '<button class="primary tb hide" data-act="invite">Mời bạn bè</button>' : ''}
@@ -1163,6 +1228,14 @@ function helpBody() {
     <li>🗳️ <b>Bỏ phiếu (${DUR.vote} giây)</b>: mỗi người chọn một người để treo cổ, hoặc bấm <b>⏭️ Bỏ qua</b> nếu chưa chắc. Ai bỏ phiếu cho ai hiện công khai ngay và đổi phiếu được tới khi hết giờ. Nếu phiếu Bỏ qua không ít hơn phiếu cao nhất thì không ai bị treo. Người nhiều phiếu nhất chết, vai được giữ kín đến hết ván. Hòa phiếu thì <b>Trưởng làng chọn một trong những người hòa</b> để treo cổ (${DUR.tie} giây; Trưởng làng đã chết hoặc không quyết kịp thì mọi người hòa phiếu đều sống).</li>
     <li>Lặp lại ban đêm cho đến khi một phe thắng.</li>
   </ol>
+  <h3>💰 Phòng có đặt cược</h3>
+  <ul>
+    <li>Chủ phòng bật ở phòng chờ và chọn mức góp: 500, 1.000, 2.000 hoặc 5.000 <b>xu chung</b>. Phòng này phải đăng nhập tài khoản, không có người máy, cần từ ${CUOC_MIN} người chơi.</li>
+    <li><b>Người chơi</b> bấm <b>Góp hũ</b> trước khi chia vai (không góp vẫn chơi được). Hết ván, những người góp thuộc phe thắng chia đều hũ, làng giữ lại 5%. Mọi người góp cùng thắng hoặc cùng thua thì trả lại đủ. Chết rồi mà phe mình thắng vẫn được chia.</li>
+    <li><b>Khán giả</b> đoán phe thắng trong buổi sáng mở đầu, mỗi ván một lần, từ 100 tới 2.000 xu, đoán đúng nhận theo tỉ lệ ghi trên nút. Phải từng chơi ít nhất 5 ván Ma sói.</li>
+    <li>Để công bằng, phòng có cược do máy chủ chia vai và chấm thắng thua; người chết và khán giả không thấy vai hay khung chat riêng của người khác, cũng không đăng ký làm Sói được.</li>
+    <li>Ván bỏ dở vì không còn ai thì huỷ và trả lại đủ xu. Có khán giả thì buổi sáng mở đầu kéo ít nhất 30 giây để họ kịp đặt. Thiếu xu chung thì vào Nông Trại (từ cấp 5) chuyển xu sang ví chung, 1 xu đổi 1 xu, mỗi ngày 3 lần.</li>
+  </ul>
   <h3>💬 Chat</h3>
   <ul>
     <li><b>Chung</b>: người còn sống nói chuyện ban ngày.</li>
@@ -1197,6 +1270,7 @@ function homeHTML() {
       ${ytNote()}
     </div>
     ${roomsCardHTML()}
+    ${cuocTopHTML()}
     ${wgCardHTML()}
     ${hofCardHTML()}
     ${gamesCardHTML()}
@@ -1225,7 +1299,7 @@ function playersGrid(withRole, forLobby) {
   const p = S.players || {}, roles = S.roles || {}, host = S.host === me.pid;
   const iAmDead = !forLobby && !me.spec && !!p[me.pid] && !p[me.pid].alive && !(S.hunter && S.hunter.id === me.pid && !S.hunterShot);   // Thợ săn đang chờ bắn: chưa được thấy vai người khác (bắn xong mới thấy)   // người đã chết thấy vai của tất cả; ai chết thì vai được công khai
   return `<div class="pgrid">${Object.entries(p).sort((a, b) => a[1].t - b[1].t).map(([id, v]) => {
-    const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '');
+    const tags = (id === S.host ? '<span class="chip" style="height:22px;font-size:11px">chủ phòng</span> ' : '') + (v.bot ? '<span class="chip mute" style="height:22px;font-size:11px">người máy</span>' : '') + (S.cuoc && (forLobby ? v.cuoc : (S.cuoc.dat || {})[id]) ? '<span class="chip amber" style="height:22px;font-size:11px" title="Đã góp hũ cược">💰</span>' : '');
     const meta = forLobby ? (v.ready ? '<span class="chip green" style="height:22px;font-size:11px">✅ sẵn sàng</span>' : '<span class="meta">⏳ chưa sẵn sàng</span>')
       : ((withRole || (!v.alive && !HIDE_ROLES) || iAmDead || (!forLobby && !me.spec && knowsRole(id))) && roles[id] ? `<span class="meta t-${roles[id]}">${ROLE_NAME[roles[id]]}${v.alive ? '' : ' · đã chết'}</span>${!v.alive && withRole && whyOf(id) ? `<span class="meta" style="display:block;color:var(--red)">☠ ${esc(whyOf(id))}</span>` : ''}` : v.alive ? ((S.idiot || {})[id] ? '<span class="meta" style="color:#a16207">🤪 Thằng ngốc (đã lộ, không được bỏ phiếu)</span>' : '<span class="meta">còn sống</span>') : '<span class="meta">đã chết</span>');
     const x = forLobby && v.bot && host ? `<button class="x ghost" data-act="rmBot" data-pid="${id}" style="min-height:28px;padding:2px 10px;font-size:12px">Xóa</button>`
@@ -1260,10 +1334,10 @@ function extraPanelHTML() {   // chỉ chủ phòng, ở phòng chờ
 }
 const specBtn = () => `<button data-act="toggleSpec" title="Cho phép người vào sau (phòng đầy hoặc đang chơi) ngồi xem">👀 Khán đài: ${specOn() ? 'Bật' : 'Tắt'}</button>`;
 function lobbyHTML() {
-  const pl = S.players || {}, n = Object.keys(pl).length, host = S.host === me.pid, can = n >= MIN;
+  const pl = S.players || {}, n = Object.keys(pl).length, host = S.host === me.pid, min = S.cuoc ? CUOC_MIN : MIN, can = n >= min;
   const rdy = Object.values(pl).filter(p => p.ready).length, mineReady = !!(pl[me.pid] && pl[me.pid].ready);
   const blk = startBlock(S);
-  const hint = blk ? `⚠️ Chưa bắt đầu được: ${esc(blk)} Chủ phòng hãy bỏ chọn vai đó hoặc đợi đủ người.` : !can ? `Cần thêm ${MIN - n} người nữa (tối thiểu ${MIN}).` : rdy === n ? 'Mọi người đã sẵn sàng, đang bắt đầu…' : `Đã sẵn sàng ${rdy}/${n}. Ván tự bắt đầu khi tất cả bấm Sẵn sàng.`;
+  const hint = blk ? `⚠️ Chưa bắt đầu được: ${esc(blk)} Chủ phòng hãy bỏ chọn vai đó hoặc đợi đủ người.` : !can ? `Cần thêm ${min - n} người nữa (tối thiểu ${min}).` : rdy === n ? 'Mọi người đã sẵn sàng, đang bắt đầu…' : `Đã sẵn sàng ${rdy}/${n}. Ván tự bắt đầu khi tất cả bấm Sẵn sàng.`;
   return `<div class="cols"><div class="stack">
     ${todoHTML()}
     <div class="card"><div class="note" style="text-align:center">Số phòng</div><div class="code">${esc(me.code)}</div>
@@ -1272,22 +1346,24 @@ function lobbyHTML() {
         <button class="primary ready-pulse" data-act="lobbyReady" style="min-width:150px">${mineReady ? 'Bỏ sẵn sàng' : '✅ Sẵn sàng'}</button>
         <button class="ghost" data-act="leave">Rời phòng</button>
       </div>
-      <div class="row" style="justify-content:center;margin-top:8px"><button data-act="wantWolf" title="Chỉ mình bạn thấy. Ai bấm sẽ được ưu tiên vai Sói; nhiều người bấm thì bốc ngẫu nhiên. Người vừa làm Sói ván trước thì không được ưu tiên.">${pl[me.pid] && pl[me.pid].wantWolf ? '🐺 Đã đăng ký làm Sói (bấm để bỏ)' : '🐺 Muốn làm Sói'}</button></div>
+      <div class="row" style="justify-content:center;margin-top:8px${S.cuoc ? ';display:none' : ''}"><button data-act="wantWolf" title="Chỉ mình bạn thấy. Ai bấm sẽ được ưu tiên vai Sói; nhiều người bấm thì bốc ngẫu nhiên. Người vừa làm Sói ván trước thì không được ưu tiên.">${pl[me.pid] && pl[me.pid].wantWolf ? '🐺 Đã đăng ký làm Sói (bấm để bỏ)' : '🐺 Muốn làm Sói'}</button></div>
       <p class="note" style="text-align:center;margin-top:10px">${hint}</p>
       <p class="note" id="fillhint" style="text-align:center"></p>
       <p class="note" style="text-align:center">☀️ Thảo luận ban ngày: <b>${fmtSec(durOf(S, 'day'))}</b> · 🌙 Đêm: <b>${fmtSec(durOf(S, 'night'))}</b> · 🎭 Khi chết: KHÔNG lộ vai · 🎲 Sự kiện: <b>${eventOn(S) ? 'bật (từ 10 người, hiếm)' : 'tắt'}</b></p>
       ${extraLine()}
       ${lastGameInline()}
     </div>
+    ${cuocLobbyHTML()}
     ${host && extraOpen ? extraPanelHTML() : ''}
     <div class="card"><div class="sec">Người chơi (${n}/${capOf(S)})<span class="r">${rdy} đã sẵn sàng</span></div>${playersGrid(false, true)}
       <div class="row" style="margin-top:12px">
-        ${host && n < capOf(S) ? '<button data-act="addBot">🤖 Thêm người máy</button>' : ''}
+        ${host && !S.cuoc && n < capOf(S) ? '<button data-act="addBot">🤖 Thêm người máy</button>' : ''}
         <button data-act="toSpec" title="Xuống khán đài để xem, nhường chỗ cho người khác">👀 Xuống khán đài</button>
         ${host ? specBtn() + dayBtn() + nightBtn() + capBtn() + eventBtn() + extraBtn() : ''}
         ${host && can && rdy < n ? `<button class="primary" data-act="start" ${blk ? 'disabled title="Vai đặc biệt chưa đủ điều kiện: bỏ chọn hoặc đợi đủ người"' : ''}>Bắt đầu ngay (chủ phòng)</button>` : ''}
       </div>
     </div>
+    ${cuocKqHTML()}
     ${lastGameHTML()}
   </div><div class="stack">${chatHTML()}</div></div>`;
 }
@@ -1358,12 +1434,12 @@ function specHTML() {
   const alive = Object.keys(p).filter(id => p[id].alive), specs = onlineSpecs(S);
   const PH = { lobby: ['⏳ Phòng chờ', 'mute'], tie: ['⚖️ Hòa phiếu', 'red'], hunter: [S.hunter && S.hunter.id === me.pid ? '🏹 Thợ săn bắn' : '⏳ Đang chờ', 'red'], night: ['🌙 Ban đêm', 'mute'], day: ['☀️ Ban ngày', 'amber'], vote: ['🗳️ Bỏ phiếu', 'red'], end: ['🏁 Kết thúc', 'green'] }[S.phase];
   const why = me.why === 'full' ? `Phòng đã đủ ${capOf(S)} người nên bạn vào Khán đài.` : me.why === 'started' ? 'Ván đã bắt đầu nên bạn vào Khán đài.' : me.why === 'self' ? 'Bạn đã xuống Khán đài.' : 'Bạn đang ở Khán đài.';
-  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span>${S.phase !== 'lobby' ? `<span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span>` : ''}<span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span></div>`;
-  out += rolesSummary() + recapHTML();
+  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span>${S.phase !== 'lobby' ? `<span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span>` : ''}<span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${S.phase !== 'lobby' ? cuocChip() : ''}</div>`;
+  out += cuocXemHTML() + (S.phase === 'end' ? cuocKqHTML() : '') + (S.phase === 'lobby' && S.cuoc ? cuocLobbyHTML() + cuocKqHTML() : '') + rolesSummary() + recapHTML();
   if (S.phase === 'end') out += histHTML(S.log, S.hist);
   const full = Object.keys(p).length >= capOf(S);
   out += S.phase === 'lobby' || S.phase === 'end' ? `<div class="card"><div class="row" style="align-items:center;gap:12px"><button class="primary" data-act="toPlayer" ${full ? 'disabled' : ''}>🎮 Vào chơi</button><span class="note">${full ? `Phòng đã đủ ${capOf(S)} người, chưa có chỗ trống.` : S.phase === 'end' ? 'Hết ván rồi: còn chỗ trống nên bạn có thể lên làm người chơi cho ván sau.' : 'Phòng còn chỗ trống, bạn có thể lên làm người chơi.'}</span></div></div>` : `<div class="note" style="margin:0 4px">Ván đang chơi. Hết ván, nếu còn chỗ trống bạn có thể bấm “Vào chơi”.</div>`;
-  if (S.phase !== 'lobby' && S.phase !== 'end') out += `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (trừ khung Chat Sói), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
+  if (S.phase !== 'lobby' && S.phase !== 'end') out += S.cuoc ? `<div class="todo">👀 ${why} Phòng cược nên khán giả chỉ thấy chat làng, không thấy vai của ai. Bạn nói chuyện với khán giả khác ở khung “Người chết + người xem”; người đang chơi không thấy khung này.</div>` : `<div class="todo">👀 ${why} Khán giả thấy diễn biến ván và các khung chat (trừ khung Chat Sói), không thấy vai của người đang chơi hay hành động bí mật. Bạn chat được với các khán giả khác ở khung “Chat khán đài”; người chơi không thấy khung này.</div>`;
   if (S.announce) out += `<div class="card ann">${esc(S.announce).replace(/\n/g, '<br>')}</div>`;
   out += eventCard();
   if (S.winner) out += `<div class="card ann"><b>${esc(S.winner)}</b></div>`;
@@ -1383,7 +1459,7 @@ function specHTML() {
 
 /* ---------- Màn hình ván chơi ---------- */
 function rolesSummary() {   // ván này có những vai gì (số lượng ban đầu, công khai như người quản trò vẫn đọc to đầu ván)
-  const c = {}, oo = S.rolesOrig || {}; Object.entries(S.roles || {}).forEach(([id, r]) => { r = oo[id] || r; c[r] = (c[r] || 0) + 1; });   // người bị Sói nguyền / Trăng Máu hóa Sói vẫn tính theo vai gốc: dòng này là số lượng ĐẦU VÁN, không đổi giữa ván
+  const c = {}, oo = S.rolesOrig || {}; if (S.cuoc && S.dv) Object.assign(c, S.dv); else Object.entries(S.roles || {}).forEach(([id, r]) => { r = oo[id] || r; c[r] = (c[r] || 0) + 1; });   // người bị Sói nguyền / Trăng Máu hóa Sói vẫn tính theo vai gốc: dòng này là số lượng ĐẦU VÁN, không đổi giữa ván
   const ic = ROLE_ICON, txt = ROLE_ORDER.filter(r => c[r]).map(r => `${ic[r]} ${c[r]} ${ROLE_NAME[r]}`).join(' · ');
   return txt ? `<div class="card" style="padding:10px 16px;font-weight:600">📋 Ván này có: ${txt}</div>` : '';
 }
@@ -1471,7 +1547,7 @@ function gameHTML() {
   const p = S.players || {}, roles = S.roles || {}, myRole = roles[me.pid], iAlive = p[me.pid] && p[me.pid].alive;
   const alive = Object.keys(p).filter(id => p[id].alive);
   const PH = { tie: ['⚖️ Hòa phiếu', 'red'], hunter: [S.hunter && S.hunter.id === me.pid ? '🏹 Thợ săn bắn' : '⏳ Đang chờ', 'red'], night: ['🌙 Ban đêm', 'mute'], day: ['☀️ Ban ngày', 'amber'], vote: ['🗳️ Bỏ phiếu', 'red'], end: ['🏁 Kết thúc', 'green'] }[S.phase];
-  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span><span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span><span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${HIDE_ROLES ? '<span class="chip mute">🎭 Ẩn vai khi chết</span>' : ''}${onlineSpecs(S).length ? `<span class="chip mute">👀 ${onlineSpecs(S).length} khán giả</span>` : ''}</div>`;
+  let out = `<div class="status"><span class="chip ${PH[1]}">${PH[0]}</span><span class="chip mute">${S.round === 0 ? 'Mở đầu ván' : 'Đêm thứ ' + S.round}</span><span class="chip" id="cd"></span><span class="chip mute">${alive.length}/${Object.keys(p).length} còn sống</span>${cuocChip()}${HIDE_ROLES ? '<span class="chip mute">🎭 Ẩn vai khi chết</span>' : ''}${onlineSpecs(S).length ? `<span class="chip mute">👀 ${onlineSpecs(S).length} khán giả</span>` : ''}</div>`;
   const sumBottom = (S.round || 0) >= 3;   // qua vài lượt thì dòng "Ván này có" xuống cuối trang (nằm trong dòng chảy, không đè lên nút nào)
   out += (sumBottom ? '' : rolesSummary()) + todoHTML() + '\u0001ACT\u0001' + recapHTML();   // \u0001ACT\u0001: chỗ để phần chọn hành động (cắn/soi/bảo vệ/bỏ phiếu/bắn) được đôn lên ngay dưới hướng dẫn cho dễ bấm   // dòng "ván này có" cố định trên cùng; diễn biến (khi đã có) nằm trên thẻ vai và cập nhật ngay trong lúc chơi
   const roleCard = !myRole ? '' : `<div class="card role ${showRole && myRole ? myRole : ''} ${!roleSeen && myRole ? 'pulse' : ''}" data-act="toggleRole">${showRole && myRole
@@ -1523,7 +1599,7 @@ function gameHTML() {
     const rd = S.ready || {}, cnt = alive.filter(id => rd[id]).length;
     if (festPollOn(S)) { const t = festTally(S), mv = (S.festPoll || {})[me.pid]; out += `<div class="card" style="border-left:4px solid #7c3aed"><div class="sec">🎉 Đêm nay có Lễ Hội không?</div><p class="note">Cả làng không ngủ, không chức năng nào hoạt động, chỉ trao đổi và bỏ phiếu: sau lần treo cổ hôm nay, làng bỏ phiếu thêm một người nữa trong đêm. Đa số bỏ Có thì Lễ Hội diễn ra.</p>${iAlive ? `<div class="row"><button class="${mv === true ? 'primary' : ''}" data-act="festVote" data-v="1">✅ Có</button><button class="${mv === false ? 'primary' : ''}" data-act="festVote" data-v="0">❌ Không</button></div>` : ''}<p class="note" style="margin-top:8px">Hiện tại: <b>${t.yes}</b> Có · <b>${t.no}</b> Không (${t.yes + t.no}/${alive.length} đã bỏ phiếu)</p></div>`; }
     if (!iAlive) out += '<div class="card note">Bạn đã chết. Xem mọi người thảo luận.</div>';
-    else out += rd[me.pid] ? `<div class="card">Bạn đã sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length}). Chờ mọi người hoặc hết giờ.</div>`
+    else out += rd[me.pid] ? `<div class="card">Bạn đã sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length}). Chờ mọi người hoặc hết giờ.${S.cuoc && S.round === 0 && S.spectators ? '<p class="note" style="margin:6px 0 0">Có khán giả nên buổi sáng này kéo ít nhất 30 giây để họ kịp đặt cược.</p>' : ''}</div>`
       : `<div class="card"><button class="primary ready-pulse" data-act="ready" style="min-width:240px">Sẵn sàng ${S.round === 0 ? 'sang đêm 1' : 'bỏ phiếu'} (${cnt}/${alive.length})</button><p class="note" style="margin-top:8px">Đủ người sẵn sàng hoặc hết giờ thì sang ${S.round === 0 ? 'đêm 1' : 'bỏ phiếu'}.</p></div>`;
   } else if (S.phase === 'vote') {
     const v = S.votes || {}, cnt = alive.filter(id => v[id] && canVote(S, id)).length, nVoters = votersOf(S).length;
@@ -1532,6 +1608,7 @@ function gameHTML() {
     else out += (v[me.pid] ? `<div class="card">${v[me.pid] === 'skip' ? 'Bạn đã bỏ qua phiếu (không chọn ai). Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.' : `Bạn đã bỏ phiếu cho <b>${esc((p[v[me.pid]] || {}).name || '?')}</b>. Còn thời gian thì bạn vẫn đổi được phiếu bên dưới.`}</div>` : '') + picker(alive.filter(id => id !== me.pid), 'vote', myRole === 'chief' ? '👑 Bỏ phiếu treo cổ (lá phiếu của Trưởng làng tính là 2)' : 'Bỏ phiếu treo cổ');
     out += voteLiveHTML() + `<p class="note" style="text-align:center">Đã bỏ phiếu: ${cnt}/${nVoters}</p>`;
   } else if (S.phase === 'end') {
+    out += cuocKqHTML();
     out += `<div class="card"><div class="sec">🎭 Ai là ai trong ván này</div>${revealHTML(Object.entries(p).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, v]) => ({ n: v.name, r: roles[id], a: v.alive })))}</div>`;
     out += histHTML(S.log, S.hist);
     out += `<div class="card ann"><b>${esc(S.winner || '')}</b><div class="row" style="justify-content:center;margin-top:12px"><button class="primary" id="againbtn" data-act="again" style="min-width:180px">Chơi ván mới</button><button data-act="toSpec">👀 Xuống khán đài</button><button class="ghost" data-act="leave">Thoát khỏi phòng</button></div>${ytNote('📺 Chơi vui không? Nhờ bạn bấm xem giúp mình clip YouTube này nhé:')}</div>`;
@@ -1687,7 +1764,7 @@ function chatBox(ch) {
 function chatSplit() {
   const p = S.players || {}, mine = (S.roles || {})[me.pid], alive = p[me.pid] && p[me.pid].alive;
   const chs = me.spec ? ['day', 'dead'].concat(coupleNow() ? ['love'] : [], sisExist() ? ['sis'] : []) : ['day'];   /* khán giả chỉ đọc, không có khung Chat Sói */
-  if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive && !hunterWait()) chs.push('dead'); if (deadViewer() && !chs.includes('wolf')) chs.push('wolf'); if (deadViewer() && coupleNow() && !chs.includes('love')) chs.push('love'); if (deadViewer() && sisExist() && !chs.includes('sis')) chs.push('sis'); }
+  if (!me.spec) { if (inPack(S, me.pid)) chs.push('wolf'); if (loveOf(me.pid)) chs.push('love'); if (mine === 'sister') chs.push('sis'); if (!alive && !hunterWait()) chs.push('dead'); if (deadViewer() && !S.cuoc && !chs.includes('wolf')) chs.push('wolf'); if (deadViewer() && !S.cuoc && coupleNow() && !chs.includes('love')) chs.push('love'); if (deadViewer() && sisExist() && !chs.includes('sis')) chs.push('sis'); }
   if (admActive()) { chs.length = 0; chs.push('day', 'wolf', 'dead'); if (coupleOf(S)) chs.push('love'); if (Object.values(S.roles || {}).includes('sister')) chs.push('sis'); }   // Admin: thấy mọi khung
   { const ORD = ['day', 'dead', 'wolf', 'love', 'sis', 'spec']; chs.sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)); }
   if (chs.length === 3 && chs.includes('dead')) chs.splice(0, 3, 'day', 'dead', chs.find(k => k !== 'day' && k !== 'dead'));   // đủ ba khung (người chết là Sói / cặp đôi / chị em, hoặc khán giả): Chung và Người chết lên trên cạnh nhau, khung Sói/cặp đôi/chị em nằm dưới (người chết không gõ được vào đó)
@@ -1787,7 +1864,7 @@ async function sendMessage() {
 const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
 function donateHTML() {
   const D = window.DONATE || {}, accounts = (D.accounts || []).filter(a => a && a.value), links = (D.links || []).map(l => ({ ...l, url: safeUrl(l && l.url) })).filter(l => l.url && l.label);
-  const qr = D.qrImage && !/^[a-z]+:/i.test(D.qrImage) ? D.qrImage : (safeUrl(D.qrImage) || '');   // ảnh QR: file trong cùng thư mục hoặc link https
+  const anh = u => u && !/^[a-z]+:/i.test(u) ? u : (safeUrl(u) || ''), qrs = (D.qrs || []).map(q => ({ ...q, image: anh(q && q.image), link: safeUrl(q && q.link) })).filter(q => q.image), qr = qrs.length;   // ảnh QR: file trong cùng thư mục hoặc link https
   const has = accounts.length || links.length || qr;
   const coder = D.coderImage && !/^[a-z]+:/i.test(D.coderImage) ? D.coderImage : (safeUrl(D.coderImage) || '');   // ảnh coder: file cùng thư mục hoặc link https
   const msg = D.message || 'Game này miễn phí, không quảng cáo và hoàn toàn im lặng. Nếu bạn thấy vui, mời tác giả một bát ramen nhé. Cảm ơn bạn rất nhiều! 🙏';
@@ -1797,14 +1874,13 @@ function donateHTML() {
       <p>${esc(msg)}</p>
       <p style="font-weight:600">🥢 ${esc(D.subMessage || 'Không nhất thiết phải cả 1 bát đâu, 1 đũa ramen cũng được!')}</p>
       ${coder ? `<p style="opacity:.85;font-size:14px">${esc(D.coderCaption || 'Tác giả đang ngồi chờ bát ramen của bạn…')}</p>` : ''}</div>
-    ${has ? `<div class="${accounts.length || links.length ? 'cols' : ''}" ${accounts.length || links.length ? '' : 'style="max-width:460px;margin:0 auto;width:100%"'}><div class="stack">
+    ${has ? `<div class="${accounts.length || links.length ? 'cols' : ''}" ${accounts.length || links.length ? '' : 'style="max-width:620px;margin:0 auto;width:100%"'}><div class="stack">
       ${accounts.length ? `<div class="card"><div class="sec">Chuyển khoản</div><div class="stack" style="gap:10px">${accounts.map(a => `<div class="pl2" style="justify-content:space-between;flex-wrap:wrap"><div><b>${esc(a.label || 'Tài khoản')}</b><div style="font-size:18px;font-weight:700;letter-spacing:1px">${esc(a.value)}</div>${a.note ? `<div class="note">${esc(a.note)}</div>` : ''}</div><button data-act="copy" data-text="${esc(a.value)}">📋 Sao chép</button></div>`).join('')}</div></div>` : ''}
       ${links.length ? `<div class="card"><div class="sec">Liên kết ủng hộ</div><div class="row">${links.map(l => `<a class="btnlink" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🍜 ${esc(l.label)}</a>`).join('')}</div></div>` : ''}
     </div><div class="stack">
       ${qr ? `<div class="card"><label class="chk"><input type="checkbox" data-act="donateOk" ${donateOk ? 'checked' : ''}><span>${esc(D.consentText || 'Tôi hoàn toàn tự nguyện trao tặng vài yên cho người code game khổ sở kia')}</span></label></div>
-      <div class="card" style="text-align:center"><div class="sec">${esc(D.qrLabel || 'Quét mã QR')}</div>${donateOk
-        ? `<img src="${esc(qr)}" alt="${esc(D.qrLabel || 'Mã QR ủng hộ')}" style="max-width:260px;width:100%;border-radius:12px;border:1px solid var(--line2)">`
-        : '<div class="note" style="padding:28px 8px">🔒 Hãy tick vào ô phía trên để hiện mã QR.</div>'}</div>` : ''}
+      ${donateOk ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px">${qrs.map(q => `<div class="card" style="text-align:center;margin:0"><div style="font-size:18px;font-weight:700">${esc(q.label)}</div><p class="note" style="margin:2px 0 10px">${esc(q.note || '')}</p><img src="${esc(q.image)}" alt="Mã ${esc(q.label)} của tác giả" style="display:block;margin:0 auto;max-width:260px;width:100%;border-radius:12px;border:1px solid var(--line2);background:#fff">${q.link ? `<p style="margin:12px 0 0"><a class="btnlink" href="${esc(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.linkLabel || 'Mở app')}</a></p>` : ''}</div>`).join('')}</div>`
+        : `<div class="card" style="text-align:center"><div class="sec">${qrs.map(q => esc(q.label)).join(' · ')}</div><div class="note" style="padding:28px 8px">🔒 Hãy tick vào ô phía trên để hiện mã QR.</div></div>`}` : ''}
     </div></div>` : `<div class="card"><div class="sec">Cách ủng hộ</div><p>Tác giả chưa thêm cách ủng hộ. Cảm ơn bạn đã quan tâm! 🙏</p></div>`}
     <div class="card"><div class="sec">💌 Để lại lời nhắn cho tác giả</div>
       <p class="note" style="margin-bottom:10px">Góp ý, lời cảm ơn hay lỗi bạn gặp đều được. Chỉ tác giả đọc được lời nhắn. Đừng ghi mật khẩu hay thông tin quan trọng của bạn.${B.mode === 'local' ? ' <b>(Chế độ thử: lời nhắn chỉ lưu trong trình duyệt này, tác giả chưa nhận được.)</b>' : ''}</p>
@@ -2556,6 +2632,13 @@ document.addEventListener('click', e => {
   else if (a === 'witchSkip') B.set(base() + 'night/witch', { save: false, poison: null });
   else if (a === 'witchPoisonOpen') { witchOpen = !witchOpen; render(); }
   else if (a === 'kick') { if (S && S.host === me.pid && S.phase === 'lobby') sendCmd('kick', { target: el.dataset.pid }); }
+  else if (a === 'cuocMo') { if (!S || S.cuoc) return; if (!confirm(`Bật đặt cược, mỗi người góp ${xuS(+el.dataset.m)} xu chung? Ai chưa đăng nhập tài khoản sẽ phải ra khỏi phòng.`)) return; el.disabled = true; cuocLam('mo', me.pid, +el.dataset.m); }
+  else if (a === 'cuocMuc') { if (S && S.cuoc && S.cuoc.muc !== +el.dataset.m) cuocLam('muc', +el.dataset.m); }
+  else if (a === 'cuocTat') { if (S && S.cuoc) cuocLam('tat'); }
+  else if (a === 'cuocGop') { if (S && S.cuoc) cuocLam('dat', !!el.dataset.v); }
+  else if (a === 'xemPhe') { xemPhe = el.dataset.k; render(); }
+  else if (a === 'xemSo') { xemSo = +el.dataset.n; render(); }
+  else if (a === 'xemDat') { if (S && S.cuoc && xemPhe) { el.disabled = true; cuocLam('xem', xemPhe, xemSo).then(r => { if (r.ok) xemPhe = ''; }); } }
   else if (a === 'toSpec') toSpectator();
   else if (a === 'toPlayer') toPlayer();
   else if (a === 'toggleSpec') { if (S && S.host === me.pid) B.set(base() + 'allowSpec', !specOn()); }
@@ -2759,7 +2842,7 @@ const ROOM_STALE_MS = 3 * 3600e3;
 const staleRoomCodes = (raw, t, cap = 5) => { const out = []; for (const [code, r] of Object.entries(raw || {})) { if (out.length >= cap) break; if (!r || typeof r !== 'object') continue; const last = Math.max(+r.createdAt || 0, ...Object.values(r.seen || {}).map(x => +x || 0)); if (last > 0 && t - last > ROOM_STALE_MS) out.push(code); } return out; };
 let roomGcAt = 0;
 /* 23/12/2026 (trau123 báo phòng Ma Sói hay bị sập): tab trang chủ ngủ quên giữ danh sách phòng CŨ, lúc tỉnh dậy tưởng phòng đang chơi đã bỏ hoang nên xoá mất, cả phòng văng ra. Giờ đọc lại phòng từ máy chủ ngay trước khi xoá, vẫn bỏ hoang thật thì mới xoá. */
-async function roomGc(kind, codes) { for (const c of codes) try { const r = await B.get(kind + '/' + c); if (r && staleRoomCodes({ [c]: r }, tnow()).length) await B.set(kind + '/' + c, null); } catch (e) {} }
+async function roomGc(kind, codes) { for (const c of codes) try { const r = await B.get(kind + '/' + c); if (r && !r.cuoc && staleRoomCodes({ [c]: r }, tnow()).length) await B.set(kind + '/' + c, null); } catch (e) {} }
 function roomListItems() {
   const t = tnow(), out = [];
   if (B.mode === 'firebase' && rlRaw && Date.now() - roomGcAt > 60000) { roomGcAt = Date.now(); if (!document.hidden) roomGc(rlKind, staleRoomCodes(rlRaw, t)); }   // dọn phòng bỏ hoang (>3 giờ không ai) cho nhóm nhẹ đi
@@ -2773,7 +2856,7 @@ function roomListItems() {
       const n = pl.length, alive = pl.filter(([, p]) => p.alive).length, rdy = pl.filter(([, p]) => p.ready).length, ph = r.hunter ? 'hunter' : r.tie && r.phase === 'vote' ? 'tie' : r.phase;
       const st = ph === 'lobby' ? `⏳ Đang chờ · ${n}/${capOf(r)} người · ${rdy} sẵn sàng` : ph === 'night' ? `🌙 Đang chơi · Đêm thứ ${r.round} · ${alive}/${n} còn sống` : ph === 'day' ? `☀️ Đang chơi · ${r.round === 0 ? 'Mở đầu ván (làm quen)' : 'Ngày thứ ' + r.round + ' (thảo luận)'} · ${alive}/${n} còn sống` : ph === 'vote' ? `🗳️ Đang chơi · Bỏ phiếu ngày ${r.round} · ${alive}/${n} còn sống` : ph === 'tie' ? `⚖️ Đang chơi · Hòa phiếu, Trưởng làng đang chọn · ${alive}/${n} còn sống` : (r.hunter || ph === 'hunter') ? `⏳ Đang chơi · Đang chờ · ${alive}/${n} còn sống` : `🏁 Vừa kết thúc · ${n} người`;
       const can = ph === 'lobby' && n < capOf(r) ? 'Vào' : r.allowSpec === false ? '' : 'Xem';
-      out.push({ code, st, host, spec, can, ord: r.createdAt || 0 });
+      out.push({ code, st: (r.cuoc ? `💰 Cược ${xuS(r.cuoc.muc)} xu · ` : '') + st, host, spec, can, ord: r.createdAt || 0 });
     } else {
       const names = pl.map(([, p]) => p.name).join(' vs '), ph = r.phase;
       const st = ph === 'wait' ? `⏳ Đang chờ đối thủ · ${pl.length}/2 người` : ph === 'play' ? `🎮 Đang chơi · ${r.moves || 0} nước` : `🏁 Vừa kết thúc`;
@@ -2866,8 +2949,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612300031';
-const SHELL_V = 'c0a27194f9eb';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612301256';
+const SHELL_V = 'ea38531aa43c';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
@@ -3131,6 +3214,7 @@ function fcVis() { if (game !== 'farm' && FC.farmOpen) { FC.farmOpen = false; fc
 
 /* ============ Khởi động ============ */
 B = await makeBackend();
+if (B.ms) { const s0 = B.set, u0 = B.update; B.set = (p, v) => ghiCuoc({ [p]: v }) || s0(p, v); B.update = u => ghiCuoc(u) || u0(u); }   // việc trong phòng có đặt cược đi qua máy chủ
 if (B.mode === 'firebase') presenceStart();
 if (B.mode === 'firebase') B.watch('meta/botBeat', v => { botBeat = v || 0; beatLoaded = true; updateClock(); tickHost(); });
 homeName = store().getItem('masoi_name') || '';

@@ -39,8 +39,11 @@ window.DONATE = {
   coderCaption: '',            // chú thích dưới ảnh (để trống dùng câu mặc định)
   subMessage: '',              // dòng nhắn thêm dưới lời nhắn (để trống: "Không nhất thiết phải cả 1 bát đâu, 1 đũa ramen cũng được!")
   consentText: '',             // câu tick trước khi hiện mã QR (để trống dùng câu mặc định)
-  qrLabel: 'Quét mã PayPay',                 // tiêu đề thẻ QR, ví dụ 'Quét mã PayPay' (để trống: 'Quét mã QR')
-  qrImage: 'donate-qr3.jpg',                 // ví dụ 'donate-qr.png' (đặt file ảnh cạnh index.html) hoặc link https
+  // Mã QR, mỗi mã một dòng (chủ đổi ngày 30/12/2026). image = ảnh đặt cạnh index.html; link = địa chỉ mở thẳng app trên điện thoại (không có thì bỏ)
+  qrs: [
+    { label: 'PayPay', note: 'Người ở Nhật, quét bằng app PayPay', image: 'donate-paypay.png', link: 'https://qr.paypay.ne.jp/p2p01_cR0481QMMoerzFse', linkLabel: 'Mở PayPay' },
+    { label: 'MoMo', note: 'Người ở Việt Nam, quét bằng app MoMo hoặc app ngân hàng', image: 'donate-momo.png' },
+  ],
   accounts: [
     // { label: 'Vietcombank', value: '0123456789', note: 'Chủ tài khoản: NGUYEN VAN A' },
   ],

@@ -131,7 +131,7 @@ export function tally(votes, weight = () => 1) {   // weight(người bỏ phi�
 /* ---------- Thành tích: mỗi ván kết thúc ghi một bản ghi meta/wg/<mã phòng>_<giờ> (ghi lặp lại vẫn cùng nội dung), bảng xếp hạng cộng dồn từ các bản ghi ---------- */
 export const scoreKey = n => String(n || '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, '_').replace(/[.$#\[\]\/]/g, '_').slice(0, 40);
 const winKey = win => { const w = String(win); return w.startsWith('Kẻ chán đời') ? 'tanner' : w.startsWith('Dân') ? 'vill' : w.startsWith('Cặp đôi') ? 'love' : w.startsWith('Sói trắng') ? 'white' : 'wolf'; };
-function sideOf(room, id) {   // phe của người này khi ván kết thúc: vill | wolf | love (cặp đôi khác phe) | white | tanner (Kẻ chán đời, thắng một mình khi bị treo cổ)
+export function sideOf(room, id) {   // phe của người này khi ván kết thúc: vill | wolf | love (cặp đôi khác phe) | white | tanner (Kẻ chán đời, thắng một mình khi bị treo cổ)
   if ((room.roles || {})[id] === 'tanner') return 'tanner';
   const c = coupleOf(room);
   if (c && c.includes(id) && inPack(room, c[0]) !== inPack(room, c[1])) return 'love';
