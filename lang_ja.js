@@ -1,5 +1,16 @@
 // Bản dịch tiếng Nhật cho giao diện (tạo bằng build_ja.py). Dịch lúc hiển thị, không đổi dữ liệu ván.
 export const JA_EXACT = {
+"📱 Nông trại có app iPhone, iPad rồi": "📱 農場ゲームのiPhone・iPadアプリができました",
+"Ae rảnh tay thì tải về chơi thử giúp em nhé, đăng nhập bằng tài khoản của Nông Trại Vui.": "お時間のあるときにダウンロードして遊んでみてください。たのしい農場のアカウントでログインできます。",
+"Thấy vui thì cho em xin 5 sao và vài dòng đánh giá game ⭐": "楽しかったら、星5とひとことレビューをいただけるとうれしいです ⭐",
+"Viết đánh giá": "レビューを書く",
+"Mã QR": "QRコード",
+"Ẩn mã QR": "QRコードを隠す",
+"Quét bằng camera iPhone": "iPhoneのカメラで読み取り",
+"Tải trên App Store": "App Storeからダウンロード",
+"App Store Việt Nam không tải được": "ベトナムのApp Storeでは入手できません",
+"Thủ Thành": "城まもり",
+"🏯 Thủ Thành": "🏯 城まもり",
 "Mỗi mạng (ví dụ cùng một wifi) chỉ 2 người được cược một ván, tính chung người chơi và khán giả. Người khác vẫn chơi, vẫn xem bình thường.": "同じネットワーク（同じWi-Fiなど）から賭けられるのは、プレイヤーと観客を合わせて1試合2人までです。ほかの人もふつうに遊んだり観戦したりできます。",
 "Mỗi mạng chỉ 2 người được cược một ván, mạng của bạn đủ người rồi.": "同じネットワークから賭けられるのは1試合2人までです。このネットワークからはすでに2人が賭けています。",
 "Phe Dân": "村人陣営",

@@ -185,6 +185,10 @@
   .shopbn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#FFF4D6;border:2px solid #FF9900;color:#5C3B00;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.45} .shopbn span{flex:1;min-width:220px} .shopbn button{flex:none;white-space:nowrap}
 .ldnbn{background:var(--surf);border:1px solid var(--bd);color:var(--text)}
 .ldnbn b{font-weight:800}
+.apB{padding:12px 14px 10px}.apT{display:flex;align-items:center;gap:8px}.apT b{flex:1;font-size:15px}.apT button{flex:none;min-width:40px;min-height:40px;height:40px;padding:0;margin:-6px -6px -6px 0;border:0;background:none;color:var(--mute)}.apH{display:flex;gap:16px;align-items:center}.apC{flex:1;min-width:0}.apC p{margin:4px 0;font-size:14px;line-height:1.5}.apN{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}.apN a,.apN button{display:inline-flex;align-items:center;min-height:44px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font-size:14px;font-weight:600;text-decoration:none}.apN a.chinh{background:var(--pri);border-color:var(--pri);color:#fff}.apB small{font-size:13px;color:var(--mute)}.apQ{flex:none;width:132px;text-align:center}.apQ svg{display:block;width:132px;height:132px;border-radius:8px;margin-bottom:2px}.apQ small{display:block;font-size:12px}@media(min-width:620px){.apN .apM{display:none}}@media(max-width:619px){.apN{gap:6px}.apN a,.apN button{padding:0 10px;font-size:13.5px}.apH{display:block}.apQ{display:none;width:auto}.apQ.mo{display:block;padding:6px 0 4px}.apQ svg{width:190px;height:190px;margin:0 auto 4px}}
+.thuF{display:block;width:100%;height:calc(100vh - 80px);height:calc(100dvh - 80px);border:0;border-radius:12px;background:var(--surf2)} html[data-theme="1"] .page:has(>.thuF){padding-bottom:12px}
+@media(max-height:500px) and (min-width:768px){html[data-theme="1"] .thuF{position:fixed;z-index:5;top:0;left:68px;width:calc(100vw - 68px);height:100vh;height:100dvh;border-radius:0}}   /* điện thoại cầm ngang: game chiếm hết màn, còn thanh bên để ra */
+.shopbn .ldnap{flex:1 0 100%;min-width:0;margin-top:-4px} .ldnap a{display:inline-flex;align-items:center;min-height:36px;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:2px;margin-right:8px} .ldnap small{font-size:13px;color:var(--mute)}
 .ldnbt{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--bd);background:var(--surf2,var(--surf));color:var(--text);font-weight:700;text-decoration:none}
   .chatrow{display:flex;gap:8px} .chatrow input{height:42px}
   .chatrow button{min-width:64px}
@@ -452,10 +456,10 @@
 </head>
 <body>
 <div id="app">Đang tải…</div>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script type="module">
 import { sideOf, pairTally, summaryPlayers, canVote, votersOf, EVENTS, eventOn, eventNow, festPollOn, festTally, HIDE_ROLES, VOTE_GRACE, ROLE_NAME, EXTRA_ORDER, EXTRA_ROLES, rolePlan, extraPicks, startBlock, inPack, coupleOf, wwAllowed as wwAllowed0, needTwo as needTwo0, witchSees as witchSees0, witchWait as witchWait0, curseLeft as curseLeft0, cursePending as cursePending0, spiritReady as spiritReady0, LOVE_CHAT, KNIGHT_DELAY, MIN, MAX, CAP_OPTIONS, capOf, DUR, DAY_OPTIONS, NIGHT_OPTIONS, durOf, tallyScores, BEAT_AHEAD, AGAIN_LOCK, LOBBY_WAIT, BOT_NAMES, stepRoom, lobbyFillAt } from './rules.js?v=20261230b';
-import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=13';
+import { JA_EXACT, JA_PATS, JA_EXACT_G, JA_PATS_G } from './lang_ja.js?v=14';
 import { awardWin as walletAward } from './wallet.js?v=7';
 
 /* ============ Backend: Firebase Realtime Database hoặc chế độ thử (localStorage) ============ */
@@ -569,7 +573,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=371';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=372';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -911,11 +915,18 @@ const DECOYS = { mail: ['mail.html?v=1', 'Hộp thư', 'mail', '✉️ Thư'], s
 const decoyPills = () => decoyOn() ? Object.entries(DECOYS).map(([k, v]) => `<button class="pill" data-act="go" data-game="${k}">${v[3]}</button>`).join('') : '';
 const shopBanner = () => '';   // 24/12/2026 (chủ web): bỏ dải giới thiệu tiếp thị liên kết Amazon ở đầu trang; tab Mua sắm vẫn còn
 // 24/12/2026 (chủ web): đường dẫn sang Làng Đất Nặn, giao diện mới của Nông Trại Vui (cùng tài khoản, cùng vườn). Câu cảnh báo in đậm theo lời chủ web
-const ldnBanner = () => farmOn() ? '<div class="shopbn ldnbn"><span>🌾 Làng Đất Nặn: đây là giao diện mới của trò nông trại, thao tác trên này cũng tương đương với trên Nông Trại Vui, ai thích giao diện đẹp thì vào đây khám phá. <b>Đây là giao diện thuần game, anh chị em văn phòng cân nhắc trước khi vào kẻo bị sếp thấy.</b></span> <a class="ldnbt" href="lang/" target="_blank" rel="noopener">Vào Làng Đất Nặn ›</a></div>' : '';
+const ldnBanner = () => farmOn() ? '<div class="shopbn ldnbn"><span>🌾 Làng Đất Nặn: đây là giao diện mới của trò nông trại, thao tác trên này cũng tương đương với trên Nông Trại Vui, ai thích giao diện đẹp thì vào đây khám phá. <b>Đây là giao diện thuần game, anh chị em văn phòng cân nhắc trước khi vào kẻo bị sếp thấy.</b></span> <a class="ldnbt" href="lang/" target="_blank" rel="noopener">Vào Làng Đất Nặn ›</a>' + (appAn ? '<span class="ldnap"><a href="' + APP_URL + '" target="_blank" rel="noopener">Tải trên App Store</a> <small>App Store Việt Nam không tải được</small></span>' : '') + '</div>' : '';
 const shopOn = () => window.SHOW_SHOP === true;   // config.js: SHOW_SHOP = true thì hiện tab Mua sắm (shop.html, link tiếp thị Amazon Nhật)
 const typOn = () => window.SHOW_TYPE === true;   // config.js: SHOW_TYPE = true thì hiện tab Gõ Nhanh (đua gõ chữ nhiều người, type.html)
 const farmOn = () => window.SHOW_FARM === true;   // config.js: SHOW_FARM = true thì hiện tab Nông Trại Vui (trò làm vườn có trộm cắp, farm.html)
 const khOn = () => window.SHOW_KH === true;   // config.js: SHOW_KH = true thì hiện tab Khai Hoang (trò xây dựng trên đảo lục giác, kh.html)
+/* THẺ TẢI APP (31/12/2026, chủ: "Cho tab tải app lên nông trại vui và đầu trang masoi luôn, nhờ ae rảnh tay thì tải về chơi thử, đăng nhập bằng tài khoản của nông trại vui, nhờ đánh giá 5 sao và cmt đánh giá game giúp. Tạo luôn qr tải game nha").
+   Màn rộng hiện sẵn mã QR, điện thoại thì bấm nút mới hiện. Bấm ✕ thì thẻ thu lại thành một dòng ở chỗ khác, máy nhớ (mz_app_an). KHÔNG tặng xu hay quà để đổi lấy đánh giá: Apple cấm, app có thể bị gỡ */
+const APP_URL = 'https://apps.apple.com/app/id6852881632', APP_QR = '<svg viewBox="-3 -3 35 35" role="img" aria-label="Mã QR tải game trên App Store" shape-rendering="crispEdges"><path fill="#fff" d="M-3-3h35v35h-35z"/><path d="M0 0h7v1h-7zM8 0h1v1h-1zM15 0h5v1h-5zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h2v1h-2zM18 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM13 2h3v1h-3zM18 2h3v1h-3zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM19 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h4v1h-4zM13 7h3v1h-3zM17 7h3v1h-3zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM11 8h1v1h-1zM13 8h2v1h-2zM17 8h2v1h-2zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM0 9h3v1h-3zM5 9h1v1h-1zM7 9h1v1h-1zM11 9h2v1h-2zM19 9h4v1h-4zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h2v1h-2zM3 10h1v1h-1zM5 10h4v1h-4zM10 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM21 10h2v1h-2zM24 10h1v1h-1zM26 10h2v1h-2zM0 11h2v1h-2zM3 11h3v1h-3zM8 11h1v1h-1zM10 11h7v1h-7zM28 11h1v1h-1zM4 12h3v1h-3zM8 12h4v1h-4zM17 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM0 13h1v1h-1zM2 13h2v1h-2zM9 13h1v1h-1zM11 13h3v1h-3zM17 13h3v1h-3zM22 13h1v1h-1zM26 13h3v1h-3zM0 14h3v1h-3zM6 14h1v1h-1zM8 14h5v1h-5zM14 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM26 14h3v1h-3zM2 15h1v1h-1zM4 15h1v1h-1zM9 15h2v1h-2zM12 15h2v1h-2zM15 15h1v1h-1zM18 15h3v1h-3zM24 15h1v1h-1zM27 15h1v1h-1zM0 16h2v1h-2zM3 16h2v1h-2zM6 16h4v1h-4zM12 16h1v1h-1zM15 16h1v1h-1zM19 16h3v1h-3zM24 16h2v1h-2zM27 16h1v1h-1zM1 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM8 17h2v1h-2zM12 17h2v1h-2zM17 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h3v1h-3zM0 18h1v1h-1zM3 18h1v1h-1zM5 18h4v1h-4zM15 18h3v1h-3zM20 18h2v1h-2zM24 18h1v1h-1zM26 18h1v1h-1zM2 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM11 19h2v1h-2zM16 19h3v1h-3zM23 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM3 20h5v1h-5zM11 20h1v1h-1zM13 20h1v1h-1zM15 20h12v1h-12zM8 21h1v1h-1zM11 21h4v1h-4zM17 21h2v1h-2zM20 21h1v1h-1zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h2v1h-2zM11 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h3v1h-3zM15 23h2v1h-2zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h2v1h-2zM12 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h5v1h-5zM14 25h2v1h-2zM17 25h1v1h-1zM20 25h2v1h-2zM24 25h2v1h-2zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h6v1h-6zM16 26h1v1h-1zM18 26h1v1h-1zM20 26h2v1h-2zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h2v1h-2zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h2v1h-2zM23 27h3v1h-3zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM16 28h2v1h-2zM19 28h2v1h-2zM23 28h1v1h-1zM27 28h1v1h-1z"/></svg>';
+let appQr = false, appAn = false; try { appAn = localStorage.getItem('mz_app_an') === '1'; } catch (e) {}
+const appThe = () => appAn ? '' : `<div class="card apB"><div class="apT"><b>📱 Nông trại có app iPhone, iPad rồi</b><button data-act="appAn" title="Ẩn bảng này" aria-label="Ẩn bảng này">✕</button></div><div class="apH"><div class="apC"><p>Ae rảnh tay thì tải về chơi thử giúp em nhé, đăng nhập bằng tài khoản của Nông Trại Vui.</p><p>Thấy vui thì cho em xin 5 sao và vài dòng đánh giá game ⭐</p><div class="apN"><a class="chinh" href="${APP_URL}" target="_blank" rel="noopener">Tải trên App Store</a><a href="${APP_URL}?action=write-review" target="_blank" rel="noopener">Viết đánh giá</a><button class="apM" data-act="appQr">${appQr ? 'Ẩn mã QR' : 'Mã QR'}</button></div><small>App Store Việt Nam không tải được</small></div><div class="apQ${appQr ? ' mo' : ''}">${APP_QR}<small>Quét bằng camera iPhone</small></div></div></div>`;
+const appBam = k => { if (k === 'appQr') appQr = !appQr; else { appAn = true; try { localStorage.setItem('mz_app_an', '1'); } catch (e) {} } render(); };
+const thuOn = () => window.SHOW_THU === true;   // config.js: SHOW_THU = true thì hiện tab Thủ Thành (thu_thanh.html, một tệp do phiên game-thu-thanh đóng gói; đừng sửa tay, chép lại từ game-thu-thanh/web/thu_thanh_toi_gian.html rồi tăng ?v=)
 const tyOn = () => window.SHOW_TY === true;   // config.js: SHOW_TY = true thì hiện tab Cờ tỷ phú (file ty.html)
 const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
 const ytNote = (pre) => { const u = String(window.YT_URL || ''); return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? `<div class="note" style="margin-top:8px;text-align:center">${pre || '📺 Ae ơi, em nhờ ae 1 việc: ae tiện tay bấm vào link YouTube em dán dưới đây nhé, clip ông anh tập làm vlog mà chưa ai xem. Mọi người 1 like 1 cmt cho vui giúp em nha, cảm ơn mọi người!'} <a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(window.YT_NAME || '▶ Xem clip YouTube')} ›</b></a></div>` : ''; };   // config.js: YT_URL (link kênh YouTube); để trống thì ẩn
@@ -939,6 +950,7 @@ function render() {
   if (game === 'ngu' && !nguOn()) game = 'masoi';
   if (game === 'sh' && !shOn()) game = 'masoi';
   if (game === 'ty' && !tyOn()) game = 'masoi';
+  if (game === 'thu' && !thuOn()) game = 'masoi';
   if (game === 'kh' && !khOn()) game = 'masoi';
   if (game === 'farm' && !farmOn()) game = 'masoi';
   if (game === 'typ' && !typOn()) game = 'masoi';
@@ -949,6 +961,14 @@ function render() {
   if (game === 'typ') return $app.innerHTML = shell('<iframe src="type.html?v=2" title="Gõ Nhanh" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'farm') return $app.innerHTML = shell('<iframe src="' + FARM_V + '" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
+  if (game === 'thu') {   // Thủ Thành: ván chỉ nằm trong khung, nên trang vẽ lại (đổi sáng tối, mở thanh bên, mở luật…) thì giữ nguyên khung, chỉ thay phần xung quanh
+    const html = shell('<iframe class="thuF" src="thu_thanh.html?v=1" title="Thủ Thành"></iframe>'), cu = $app.querySelector('iframe.thuF'); if (!cu) return $app.innerHTML = html;
+    const t = document.createElement('template'); t.innerHTML = html;
+    for (let a = cu, b = t.content.querySelector('iframe.thuF'); a !== $app; a = a.parentNode, b = b.parentNode) {
+      const ds = [...b.parentNode.childNodes], k = ds.indexOf(b); while (a.previousSibling) a.previousSibling.remove(); while (a.nextSibling) a.nextSibling.remove(); a.before(...ds.slice(0, k)); a.after(...ds.slice(k + 1));
+    }
+    return;
+  }
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'tuvi') return $app.innerHTML = shell('<iframe src="tuvi.html?v=10" title="Tử vi" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -1021,6 +1041,7 @@ const ICONS = {
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="m4 7 8 6 8-6"/>',
   folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  fort: '<path d="M5 20V6h3v2.500h2.500V6h3v2.500H16V6h3v14z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
   star: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.8z"/>',
   fork: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M16 21V3c-2.5 1.5-3.5 4.5-3.5 8h3.5"/>',
@@ -1164,6 +1185,7 @@ function shell(inner) {
       ${tuviOn() ? gt('tuvi', 'star', 'Tử vi') : ''}
       ${shOn() ? gt('sh', 'eye', 'Săn Bóng') : ''}
       ${tyOn() ? gt('ty', 'dice', 'Cờ tỷ phú') : ''}
+      ${thuOn() ? gt('thu', 'fort', 'Thủ Thành') : ''}
       ${khOn() ? gt('kh', 'hex', 'Khai Hoang') : ''}
       ${farmOn() ? gt('farm', 'leaf', 'Nông Trại Vui') : ''}
       ${typOn() ? gt('typ', 'kbd', 'Gõ Nhanh') : ''}
@@ -1294,6 +1316,7 @@ function helpBody() {
 /* ---------- Trang đầu (bố cục như trang chủ Mazii) ---------- */
 function homeHTML() {
   return `<div class="stack">
+    ${farmOn() ? appThe() : ''}
     <div class="card searchcard">
       <div class="sbar">
         <div class="sbox">${ic('search')}<input data-bind="code" maxlength="8" placeholder="Nhập số phòng, ví dụ: 1234" value="${esc(homeCode)}" autocomplete="off"></div>
@@ -1302,7 +1325,7 @@ function homeHTML() {
         <button class="primary" data-act="join">Vào phòng</button>
       </div>
       ${ldnBanner()}
-      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${tyOn() ? '<button class="pill" data-act="go" data-game="ty">🎩 Cờ tỷ phú</button>' : ''}${khOn() ? '<button class="pill" data-act="go" data-game="kh">🏝️ Khai Hoang</button>' : ''}${farmOn() ? '<button class="pill" data-act="go" data-game="farm">🌾 Nông Trại Vui</button>' : ''}${typOn() ? '<button class="pill" data-act="go" data-game="typ">⌨️ Gõ Nhanh</button>' : ''}${shopOn() ? '<button class="pill" data-act="go" data-game="shop">🛒 Mua sắm</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
+      <div class="tabsrow"><button class="pill on" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${tyOn() ? '<button class="pill" data-act="go" data-game="ty">🎩 Cờ tỷ phú</button>' : ''}${thuOn() ? '<button class="pill" data-act="go" data-game="thu">🏯 Thủ Thành</button>' : ''}${khOn() ? '<button class="pill" data-act="go" data-game="kh">🏝️ Khai Hoang</button>' : ''}${farmOn() ? '<button class="pill" data-act="go" data-game="farm">🌾 Nông Trại Vui</button>' : ''}${typOn() ? '<button class="pill" data-act="go" data-game="typ">⌨️ Gõ Nhanh</button>' : ''}${shopOn() ? '<button class="pill" data-act="go" data-game="shop">🛒 Mua sắm</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}<span class="pill">${MIN}–${MAX} người</span><span class="pill">Điện thoại &amp; máy tính</span><span class="pill">Thiếu người có người máy</span>
         <button class="vm" data-act="help">Xem luật ›</button></div>
       ${homeErr ? `<div class="err">${esc(homeErr)}</div>` : '<div class="note" style="margin-top:6px">Phòng đã có thì bạn vào chơi cùng. Chưa có thì phòng mới được tạo với số này.</div>'}
       ${ytNote()}
@@ -2482,7 +2505,7 @@ async function caroSendChat() {
   caroFocusChat(0);
 }
 function caroHomeHTML() {
-  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${tyOn() ? '<button class="pill" data-act="go" data-game="ty">🎩 Cờ tỷ phú</button>' : ''}${khOn() ? '<button class="pill" data-act="go" data-game="kh">🏝️ Khai Hoang</button>' : ''}${farmOn() ? '<button class="pill" data-act="go" data-game="farm">🌾 Nông Trại Vui</button>' : ''}${typOn() ? '<button class="pill" data-act="go" data-game="typ">⌨️ Gõ Nhanh</button>' : ''}${shopOn() ? '<button class="pill" data-act="go" data-game="shop">🛒 Mua sắm</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
+  const tabs = `<button class="pill" data-act="go" data-game="masoi">🐺 Ma sói</button><button class="pill on" data-act="go" data-game="caro">⭕ Cờ caro</button><button class="pill" data-act="go" data-game="gchat">💬 Trao đổi</button>${nguOn() ? '<button class="pill" data-act="go" data-game="ngu">🌙 Ca đêm</button>' : ''}${menuOn() ? '<button class="pill" data-act="go" data-game="menu">🍽️ Thực đơn</button>' : ''}${tuviOn() ? '<button class="pill" data-act="go" data-game="tuvi">🔮 Tử vi</button>' : ''}${shOn() ? '<button class="pill" data-act="go" data-game="sh">🗡️ Săn Bóng</button>' : ''}${tyOn() ? '<button class="pill" data-act="go" data-game="ty">🎩 Cờ tỷ phú</button>' : ''}${thuOn() ? '<button class="pill" data-act="go" data-game="thu">🏯 Thủ Thành</button>' : ''}${khOn() ? '<button class="pill" data-act="go" data-game="kh">🏝️ Khai Hoang</button>' : ''}${farmOn() ? '<button class="pill" data-act="go" data-game="farm">🌾 Nông Trại Vui</button>' : ''}${typOn() ? '<button class="pill" data-act="go" data-game="typ">⌨️ Gõ Nhanh</button>' : ''}${shopOn() ? '<button class="pill" data-act="go" data-game="shop">🛒 Mua sắm</button>' : ''}${decoyPills()}${donateOn() ? '<button class="pill" data-act="go" data-game="donate">🍜 Ủng hộ 1 bát ramen</button>' : ''}`;
   const me2 = auth ? (rankList().find(x => x.key === auth.key) || { win: 0, loss: 0, draw: 0, games: 0 }) : null;
   const top = shopBanner() + (!auth ? `<div class="card searchcard">
       <div class="sec">Đăng nhập để chơi cờ caro</div>
@@ -2685,6 +2708,7 @@ document.addEventListener('click', e => {
   else if (a === 'toSpec') toSpectator();
   else if (a === 'toPlayer') toPlayer();
   else if (a === 'toggleSpec') { if (S && S.host === me.pid) B.set(base() + 'allowSpec', !specOn()); }
+  else if (a === 'appQr' || a === 'appAn') appBam(a);
   else if (a === 'side') { sideOpen = !sideOpen; render(); }
   else if (a === 'goChat') { const i = document.querySelector('[data-bind=chat]:not([disabled])') || document.querySelector('[data-bind=chat]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
   else if (a === 'focusCode') { const i = document.querySelector('[data-bind=code]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
@@ -2992,8 +3016,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612310643';
-const SHELL_V = 'ead8537d4b4f';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612310746';
+const SHELL_V = '1d6a50e2c04b';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
@@ -3001,7 +3025,7 @@ const SHELL_V = 'ead8537d4b4f';   // dấu của phần trang chính (tools/day_
 const UPD_IDLE = 60000, UPD_MAX = 1800000;
 let newVer = null, updBusy = false, updBack = false;
 window.__act = Date.now(); for (const e of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(e, () => { window.__act = Date.now(); }, { passive: true, capture: true });
-const updPlaying = () => !!(me && !me.spec && S && S.phase !== 'lobby' && S.phase !== 'end') || !!(cme && !cme.spec && C && C.phase === 'play') || ['ty', 'sh', 'kh', 'ngu', 'typ', 'pa'].includes(game);
+const updPlaying = () => !!(me && !me.spec && S && S.phase !== 'lobby' && S.phase !== 'end') || !!(cme && !cme.spec && C && C.phase === 'play') || ['ty', 'thu', 'sh', 'kh', 'ngu', 'typ', 'pa'].includes(game);
 const updTyping = () => { const f = w => { try { const a = w.document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !!a.value; } catch (e) { return false; } }; const fr = farmFrame(); return f(window) || !!(fr && f(fr.contentWindow)); };
 const farmFrame = () => document.querySelector('iframe[title="Nông Trại Vui"]');
 function updPill(on) {
@@ -3276,7 +3300,7 @@ setInterval(fcVis, 700); fcVis();
 cme = JSON.parse(store().getItem('caro_me') || 'null');
 if (cme && !auth) { store().removeItem('caro_me'); cme = null; }   // chưa đăng nhập thì không tự vào phòng
 const qGame = new URLSearchParams(location.search).get('game');
-if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (qGame === 'ty' && tyOn()) game = 'ty'; else if (qGame === 'kh' && khOn()) game = 'kh'; else if (qGame === 'farm' && farmOn()) game = 'farm'; else if (qGame === 'typ' && typOn()) game = 'typ'; else if (qGame === 'shop' && shopOn()) game = 'shop'; else if (DECOYS[qGame] && decoyOn()) game = qGame; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
+if (me) game = 'masoi'; else if (cme || qGame === 'caro') game = 'caro'; else if (qGame === 'menu' && menuOn()) game = 'menu'; else if (qGame === 'tuvi' && tuviOn()) game = 'tuvi'; else if (qGame === 'sh' && shOn()) game = 'sh'; else if (qGame === 'ty' && tyOn()) game = 'ty'; else if (qGame === 'thu' && thuOn()) game = 'thu'; else if (qGame === 'kh' && khOn()) game = 'kh'; else if (qGame === 'farm' && farmOn()) game = 'farm'; else if (qGame === 'typ' && typOn()) game = 'typ'; else if (qGame === 'shop' && shopOn()) game = 'shop'; else if (DECOYS[qGame] && decoyOn()) game = qGame; else if (qGame === 'donate' && window.SHOW_DONATE !== false) game = 'donate'; else if (qGame === 'chat') { game = 'gchat'; gcStart(); } else if (qGame === 'ngu' && window.SHOW_NGU !== false) { game = 'ngu'; nguStart(); }
 /* vừa tải lại vì có bản mới: mở lại đúng trò đang xem thay vì văng về trang Ma sói */
 try { const k = JSON.parse(sessionStorage.getItem('upd_game') || 'null'); sessionStorage.removeItem('upd_game'); if (k && Date.now() - k.t < 30000 && !me && !cme && !qGame && k.g !== game) { game = k.g; if (game === 'gchat') gcStart(); else if (game === 'ngu') nguStart(); } } catch (e) {}
 if (game === 'caro') { if (cme) caroEnter(cme); else render(); } else if (me) enter(me); else render();
