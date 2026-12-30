@@ -259,6 +259,8 @@
   @media(max-width:991px){.row2{grid-template-columns:1fr}.cols,.cols.chat2{grid-template-columns:1fr}.chatpair{position:static}.chatpair .chat.sm,.chatpair .chat.sm.day{height:min(680px,72vh)}.chatpair .chat.sm.dead{height:clamp(320px,66vh,520px)}.chatpair .chat.sm.wolf,.chatpair .chat.sm.love{height:min(420px,60vh)}.chat{position:static;height:380px}}   /* cửa sổ hẹp (các khung xếp dọc): khung Người chết + người xem cao ít nhất bằng khung Sói, đọc được nhiều tin hơn (trước cố định 220px, chỉ thấy khoảng 2 tin) */
   @media(max-width:767px){.logo{font-size:20px;gap:4px}.logo .o{width:22px;height:22px;font-size:12px}.topbar .chip{padding:0 8px}.tb{padding:8px 10px}.user{flex:0 0 36px;width:36px;height:36px}.topbar{gap:5px}.topbar .chip.green .lbl{display:none}.topbar .chip{white-space:nowrap}.sidebar{display:none}.topbar{padding:0 10px}.page{padding:12px 12px 32px}.sbar{flex-direction:column;align-items:stretch}.sel{flex:1 1 auto}.sbar>button.primary{width:100%}.greet{display:none}.tb.hide{display:none}.banner2 .big{font-size:96px;right:12px}.banner2 .bigimg{height:150px;right:8px}.banner2 h2{font-size:24px}.vocab{grid-template-columns:1fr}.code{font-size:36px;letter-spacing:6px}.hero h1{font-size:24px}}
   @media(max-width:380px){.topbar .chip.green{display:none}}
+  /* 31/12/2026 (chủ gửi hình chụp iPhone): thanh đầu trang dài hơn màn điện thoại nên cả trang bị thu nhỏ, chừa khoảng trống bên phải. Điện thoại thì chia hai dòng: tên trang, xu, số người ở trên, các nút ở dưới; không dính theo khi cuộn */
+  @media(max-width:767px){html .topbar{height:auto!important;flex-wrap:wrap;padding:8px 10px!important;gap:6px;position:static}.topbar::after{content:"";order:2;flex:0 0 100%;height:0;margin-top:-6px}.topbar .user{order:1}.topbar>.tb,.topbar>.thwrap{order:3;flex:1 1 auto}.topbar .thwrap .tb{width:100%}html .topbar .tb{min-width:0;height:36px!important;min-height:36px!important;padding:0 8px!important}.topbar:has(.user) .lbl,.topbar:has(.user) .chip.green{display:none}.ldnbn{margin-top:12px}}
 
   /* ===== Giao diện 2 (Excel) và 3 (Word): nút chọn ở thanh trên; giao diện 1 là mặc định ===== */
   .thwrap{position:relative;display:inline-block}
@@ -574,7 +576,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=374';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=375';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -3021,8 +3023,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612310830';
-const SHELL_V = 'd0c0be861540';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612310836';
+const SHELL_V = 'bc983b93387d';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
