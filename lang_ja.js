@@ -10,6 +10,7 @@ export const JA_EXACT = {
 "Tải trên App Store": "App Storeからダウンロード",
 "App Store Việt Nam không tải được": "ベトナムのApp Storeでは入手できません",
 "Thủ Thành": "城まもり",
+"Bản có hình ›": "イラスト版 ›",
 "🏯 Thủ Thành": "🏯 城まもり",
 "Mỗi mạng (ví dụ cùng một wifi) chỉ 2 người được cược một ván, tính chung người chơi và khán giả. Người khác vẫn chơi, vẫn xem bình thường.": "同じネットワーク（同じWi-Fiなど）から賭けられるのは、プレイヤーと観客を合わせて1試合2人までです。ほかの人もふつうに遊んだり観戦したりできます。",
 "Mỗi mạng chỉ 2 người được cược một ván, mạng của bạn đủ người rồi.": "同じネットワークから賭けられるのは1試合2人までです。このネットワークからはすでに2人が賭けています。",

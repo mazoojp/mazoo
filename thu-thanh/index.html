@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3b2413">
+<title>Thủ Thành Đất Nặn</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/kieu.css?v=202612312011">
+</head>
+<body>
+<div id="nen"></div>
+<canvas id="san"></canvas>
+
+<div id="hud" class="an">
+  <div class="goc tren-trai">
+    <div class="o-so" title="Tim của làng"><img data-anh="tim"><b id="so-tim">20</b></div>
+    <div class="o-so" title="Bạc"><img data-anh="dong_tien"><b id="so-tien">0</b></div>
+    <div class="o-so dai"><span>Đợt</span><b id="so-dot">0/10</b></div>
+  </div>
+  <div id="doi" class="an"></div>
+  <div class="goc tren-phai">
+    <button id="nut-nhanh" class="nut tron" title="Tốc độ">x1</button>
+    <button id="nut-am" class="nut tron" title="Tiếng"></button>
+    <button id="nut-dung" class="nut tron" title="Tạm dừng"></button>
+  </div>
+  <div class="goc duoi-trai">
+    <button id="nut-tuong" class="chan-dung" title="Bấm rồi chạm chỗ muốn tướng tới"><img id="anh-tuong" alt=""><i id="mau-tuong"></i><em id="cap-tuong">1</em><span id="hoi-tuong"></span></button>
+    <button id="nut-p0" class="nut phep"><span></span><i></i></button>
+    <button id="nut-p1" class="nut phep hai"><span></span><i></i></button>
+  </div>
+  <div class="goc goi-dot"><button id="nut-goi" class="nut goi"><span class="qs"></span><b id="chu-goi">Bắt đầu</b><small id="phu-goi"></small></button></div>
+  <div class="goc duoi-giua an" id="khung-quan"><div id="ds-quan"></div></div>
+  <div id="tin"></div>
+  <div id="menu" class="an"></div>
+  <div id="bang-tin" class="an"></div>
+  <div id="loc-nho" class="an"></div>
+</div>
+
+<div id="man-dau" class="phu">
+  <img class="bia trai" data-anh="bia_ta_tuong_moc" alt=""><img class="bia phai" data-anh="bia_giac_boss" alt="">
+  <h1><span>Thủ Thành</span><em>Đất Nặn</em></h1>
+  <p>Giặc kéo tới rồi! Dựng tháp bên đường, giữ lấy cổng làng.</p>
+  <div class="hang"><button id="nut-choi" class="nut to">Giữ làng</button><button id="nut-chung" class="nut to xanh">Chơi chung</button><button id="nut-dau" class="nut to an">Đấu hai người</button></div>
+</div>
+<div id="man-chon" class="phu an"><div class="bang rong">
+  <div class="dau-bang"><button class="nut tron" id="nut-ve" title="Quay lại">‹</button><h2 id="ten-chon">Chọn bản đồ</h2><button class="nut" id="nut-luyen">Luyện quân <b id="sao-du"></b></button></div>
+  <div id="ds-tuong"></div>
+  <div id="ds-kho"></div>
+  <div id="ds-nhom"></div>
+  <div id="ds-map"></div>
+  <label class="mo-het"><input type="checkbox" id="mo-het"> Mở hết để chơi thử (đủ bản đồ, thêm 15 sao luyện quân)</label>
+</div></div>
+<div id="man-hop" class="phu mo an"><div class="bang" id="hop"></div></div>
+<div id="xoay" class="an"><b>Xoay ngang máy</b><span>để thấy bản đồ to hơn</span><button class="nut" id="nut-ke">Cứ chơi dọc</button></div>
+<script src="js/dl.js?v=202612312011"></script>
+<script src="js/luat.js?v=202612312011"></script>
+<script src="js/may.js?v=202612312011"></script>
+<script src="js/am.js?v=202612312011"></script>
+<script src="js/ve.js?v=202612312011"></script>
+<script src="js/mang.js?v=202612312011"></script>
+<script src="js/choi.js?v=202612312011"></script>
+</body>
+</html>
