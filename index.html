@@ -187,7 +187,7 @@
 .ldnbn b{font-weight:800}
 .apB{padding:12px 14px 10px}.apT{display:flex;align-items:center;gap:8px}.apT b{flex:1;font-size:15px}.apT button{flex:none;min-width:40px;min-height:40px;height:40px;padding:0;margin:-6px -6px -6px 0;border:0;background:none;color:var(--mute)}.apH{display:flex;gap:16px;align-items:center}.apC{flex:1;min-width:0}.apC p{margin:4px 0;font-size:14px;line-height:1.5}.apN{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}.apN a,.apN button{display:inline-flex;align-items:center;min-height:44px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font-size:14px;font-weight:600;text-decoration:none}.apN a.chinh{background:var(--pri);border-color:var(--pri);color:#fff}.apB small{font-size:13px;color:var(--mute)}.apQ{flex:none;width:132px;text-align:center}.apQ svg{display:block;width:132px;height:132px;border-radius:8px;margin-bottom:2px}.apQ small{display:block;font-size:12px}@media(max-width:619px){.apH{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:0 12px;align-items:start}.apC{display:contents}.apC p{grid-column:1}.apQ{grid-column:2;grid-row:1/4;width:124px}.apQ svg{width:124px;height:124px}.apN,.apC>small{grid-column:1/-1}.apN{gap:6px}.apN a{padding:0 10px;font-size:13.5px;flex:1 1 auto;justify-content:center}}
 .lkT{color:inherit;font-weight:700;text-decoration:underline;overflow-wrap:anywhere;-webkit-user-select:auto;user-select:auto}.apQ.apTin{display:block;width:170px;margin:6px 0 2px;padding:0;text-align:center}.apQ.apTin svg{width:170px;height:170px;margin:0 0 4px;border-radius:8px}
-.thuF{display:block;width:100%;height:calc(100vh - 80px);height:calc(100dvh - 80px);border:0;border-radius:12px;background:var(--surf2)} html[data-theme="1"] .page:has(>.thuF){padding-bottom:12px}
+.thuF{display:block;width:100%;height:calc(100vh - var(--thuT,68px) - 12px);height:calc(100dvh - var(--thuT,68px) - 12px);min-height:240px;border:0;border-radius:12px;background:var(--surf2)} html[data-theme="1"] .page:has(>.thuF){padding-bottom:12px}
 @media(max-height:500px) and (min-width:768px){html[data-theme="1"] .thuF{position:fixed;z-index:5;top:0;left:68px;width:calc(100vw - 68px);height:100vh;height:100dvh;border-radius:0}}   /* điện thoại cầm ngang: game chiếm hết màn, còn thanh bên để ra */
 .shopbn .ldnap{flex:1 0 100%;min-width:0;margin-top:-4px} .ldnap a{display:inline-flex;align-items:center;min-height:36px;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:2px;margin-right:8px} .ldnap small{font-size:13px;color:var(--mute)}
 .ldnbt{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--bd);background:var(--surf2,var(--surf));color:var(--text);font-weight:700;text-decoration:none}
@@ -576,7 +576,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=376';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=377';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -933,6 +933,13 @@ const appThe = () => appAn ? '' : `<div class="card apB"><div class="apT"><b>�
 const LK = /https:\/\/(?:apps\.apple\.com\/app\/id6852881632|(?:mazoojp\.github\.io|web\.mazoo\.workers\.dev|mazoojp\.netlify\.app)(?=[\/\s,)]|$))(?:[\w\/?=&;%#.-]*[\w\/])?/g;
 const lk = s => String(s).replace(LK, u => `<a class="lkT" href="${u}" target="_blank" rel="noopener">${u}</a>`), tinQr = x => String(x).includes(APP_URL) ? `<div class="apQ apTin"><a href="${APP_URL}" target="_blank" rel="noopener">${APP_QR}</a><small>Quét bằng camera iPhone</small></div>` : '';
 const appBam = () => { appAn = true; try { localStorage.setItem('mz_app_an2', '1'); } catch (e) {} render(); };
+/* khung Thủ Thành cao vừa phần màn còn lại: thanh trên cao thấp tuỳ cỡ màn, giao diện, thứ tiếng nên đo thật (31/12/2026: màn dưới 768 thanh trên hai hàng, đáy game bị cắt 26 px) */
+const thuNghe = window.ResizeObserver ? new ResizeObserver(() => thuCao(1)) : null;
+function thuCao(do1) {
+  const f = $app.querySelector('iframe.thuF'); if (!f) return thuNghe?.disconnect(); let y = 0; for (let e = f; e; e = e.offsetParent) y += e.offsetTop; document.documentElement.style.setProperty('--thuT', y + 'px');
+  if (do1 || !thuNghe) return; thuNghe.disconnect(); for (let a = f; a !== $app; a = a.parentNode) for (let b = a.previousElementSibling; b; b = b.previousElementSibling) thuNghe.observe(b);
+}
+addEventListener('resize', () => thuCao(1));
 const thuOn = () => window.SHOW_THU === true;   // config.js: SHOW_THU = true thì hiện tab Thủ Thành (thu_thanh.html, một tệp do phiên game-thu-thanh đóng gói; đừng sửa tay, chép lại từ game-thu-thanh/web/thu_thanh_toi_gian.html rồi tăng ?v=)
 const tyOn = () => window.SHOW_TY === true;   // config.js: SHOW_TY = true thì hiện tab Cờ tỷ phú (file ty.html)
 const shOn = () => window.SHOW_SH === true;   // config.js: SHOW_SH = true thì hiện tab Săn Bóng (game suy luận phe ẩn, file sh.html)
@@ -969,12 +976,12 @@ function render() {
   if (game === 'farm') return $app.innerHTML = shell('<iframe src="' + FARM_V + '" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'thu') {   // Thủ Thành: ván chỉ nằm trong khung, nên trang vẽ lại (đổi sáng tối, mở thanh bên, mở luật…) thì giữ nguyên khung, chỉ thay phần xung quanh
-    const html = shell('<iframe class="thuF" src="thu_thanh.html?v=1" title="Thủ Thành"></iframe>'), cu = $app.querySelector('iframe.thuF'); if (!cu) return $app.innerHTML = html;
+    const html = shell('<iframe class="thuF" src="thu_thanh.html?v=1" title="Thủ Thành"></iframe>'), cu = $app.querySelector('iframe.thuF'); if (!cu) { $app.innerHTML = html; return thuCao(); }
     const t = document.createElement('template'); t.innerHTML = html;
     for (let a = cu, b = t.content.querySelector('iframe.thuF'); a !== $app; a = a.parentNode, b = b.parentNode) {
       const ds = [...b.parentNode.childNodes], k = ds.indexOf(b); while (a.previousSibling) a.previousSibling.remove(); while (a.nextSibling) a.nextSibling.remove(); a.before(...ds.slice(0, k)); a.after(...ds.slice(k + 1));
     }
-    return;
+    return thuCao();
   }
   if (game === 'ty') return $app.innerHTML = shell('<iframe src="ty.html?v=16" title="Cờ tỷ phú" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'sh') return $app.innerHTML = shell('<iframe src="sh.html?v=12" title="Săn Bóng" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
@@ -3023,8 +3030,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202612310931';
-const SHELL_V = 'cd778505d1dd';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202612311039';
+const SHELL_V = 'bbf998b39891';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
