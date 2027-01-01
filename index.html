@@ -577,7 +577,7 @@ function logStart(prev, cur) {
 }
 const statSeen = new Set();
 let cDraft = '', auth = null, authName = '', authPass = '', authErr = '', authBusy = false, rankData = null, rankLoading = false, showRank = false, donateOk = false, msgName = '', msgText = '', msgStatus = '', msgSentAt = 0;
-let FARM_V = 'farm.html?v=397';   // day_web.sh nâng số này mỗi lần đẩy
+let FARM_V = 'farm.html?v=398';   // day_web.sh nâng số này mỗi lần đẩy
 let game = 'masoi', C = null, cme = null, cUnwatch = null, cSig = '', cBeatSent = false;
 let me = null;
 let gcMsgs = {}, gcUnwatch = null, gcDraft = '', gcName = '', gcSentAt = 0, gcErr = '';
@@ -977,7 +977,7 @@ function render() {
   if (game === 'farm') return $app.innerHTML = shell('<iframe src="' + FARM_V + '" title="Nông Trại Vui" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'kh') return $app.innerHTML = shell('<iframe src="kh.html?v=5" title="Khai Hoang" style="width:100%;height:calc(100vh - 24px);min-height:640px;border:0;border-radius:12px;background:var(--surf2)"></iframe>');
   if (game === 'thu') {   // Thủ Thành: ván chỉ nằm trong khung, nên trang vẽ lại (đổi sáng tối, mở thanh bên, mở luật…) thì giữ nguyên khung, chỉ thay phần xung quanh
-    const html = shell('<a class="thuH" href="thu-thanh/" target="_blank" rel="noopener">Bản có hình ›</a><iframe class="thuF" src="thu_thanh.html?v=2" title="Thủ Thành"></iframe>'), cu = $app.querySelector('iframe.thuF'); if (!cu) { $app.innerHTML = html; return thuCao(); }
+    const html = shell('<a class="thuH" href="thu-thanh/" target="_blank" rel="noopener">Bản có hình ›</a><iframe class="thuF" src="thu_thanh.html?v=3" title="Thủ Thành"></iframe>'), cu = $app.querySelector('iframe.thuF'); if (!cu) { $app.innerHTML = html; return thuCao(); }
     const t = document.createElement('template'); t.innerHTML = html;
     for (let a = cu, b = t.content.querySelector('iframe.thuF'); a !== $app; a = a.parentNode, b = b.parentNode) {
       const ds = [...b.parentNode.childNodes], k = ds.indexOf(b); while (a.previousSibling) a.previousSibling.remove(); while (a.nextSibling) a.nextSibling.remove(); a.before(...ds.slice(0, k)); a.after(...ds.slice(k + 1));
@@ -3031,8 +3031,8 @@ setInterval(frRefresh, 2000);
 acctPing();
 
 /* ============ Tự cập nhật: có bản mới thì tải lại (trang là một ứng dụng một trang, mở lâu sẽ giữ mã cũ và dễ gây lỗi) ============ */
-let APP_V = '202701012307';
-const SHELL_V = '9b385d2aab3a';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
+let APP_V = '202701012354';
+const SHELL_V = '53224a9b6224';   // dấu của phần trang chính (tools/day_web.sh tự ghi); trùng với ver2.txt nghĩa là chỉ Nông Trại đổi
 /* 18/12/2026 (chủ web): CẬP NHẬT ÊM, không giật trang. Cứ 2 phút hỏi ver.txt; có bản mới thì đọc ver2.txt = { v, shell, farm }:
    - chỉ phần Nông Trại đổi (shell trùng SHELL_V): tải khung Nông Trại mới NGẦM phía sau, vẽ xong mới tráo, giữ tab / chỗ cuộn / cây đang chọn / chữ đang gõ. Không ở Nông Trại thì chỉ nhớ bản mới, không đụng gì.
    - trang chính đổi: phải tải lại trang, nhưng chờ lúc rảnh và mở lại đúng trò đang xem.
